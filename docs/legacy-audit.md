@@ -46,6 +46,8 @@ The original API (product + application) gives 112.00; the app's 82.64 + 2 × $1
 
 `b1 < 0` for Delaro, Quilt Xcel and Revytek: the modelled benefit falls as disease rises. Their SEs are large, so b1 is probably indistinguishable from 0. Ask the original analyst whether to show these as fitted, constrain them, or drop the disease term for those programs.
 
+It matters for the ranking: at the default inputs with 5% severity, Revytek (b1 = −0.036) ranks first, on the largest intercept (b0 = 0.051): its benefit comes almost entirely from the part of the model that doesn't depend on disease. More generally, the intercepts carry most of every corn program's benefit at realistic severities, so how the intercept should be read (L5 for soybean) matters for corn too.
+
 ### L10. Corn: Xyway LFR has `n_appl = 0` (verify)
 
 Plausibly deliberate (applied in-furrow at planting, no sprayer pass), and "Xyway LFR + Topguard EQ" has 1 (the foliar Topguard pass). Confirm, and record the reason in the parameter file.

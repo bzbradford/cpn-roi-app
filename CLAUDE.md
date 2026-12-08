@@ -31,6 +31,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 ## Rules
 
 - **Evaluate ported code and data critically.** Most of the legacy work predates careful review. Before porting a calculation, a parameter or a default, check it against its source (the original analysis code, the papers, the cost surveys), then keep, fix or replace it, and record the finding in `docs/legacy-audit.md`. A parity test against the legacy R output tells us where we differ and why; it is not a requirement to match.
+- **One implementation.** REST, MCP and the web app all go through `service.calculate`; the API layer only translates. A new input or crop belongs in the parameter files, not in the API code.
 - **Every number is traceable.** Parameters carry their source, data years, model version and citation; API responses echo the inputs used, the defaults applied and the parameter version.
 - **Statistical terms mean what they say.** An interval labelled 95% is a 95% interval; a probability states what uncertainty it includes. Prefer exact calculations to unseeded simulation.
 - **Missing is null, never 0.**
@@ -51,7 +52,9 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 
 ## Layout
 
-- `src/cpn_roi/`: `params.py` (parameter file schema, validated on load), `roi.py` (the closed-form ROI calculation).
+- `src/cpn_roi/`: `params.py` (parameter file schema, validated on load; `CPN_ROI_PARAMS_DIR` overrides where the files are read from), `roi.py` (the closed-form ROI calculation), `service.py` (`calculate`: inputs by parameter-file name and unit, validation, defaults, ranking; the one entry point for every client).
+- `src/cpn_roi/api/`: `app.py` (FastAPI: `/v1/crops`, `/v1/crops/{crop}`, `/v1/crops/{crop}/parameters`, `POST /v1/roi/{crop}`; MCP mounted at `/mcp`), `models.py` (request models built from each crop's parameter file, so OpenAPI carries the published units, ranges and defaults; response models), `mcp.py` (tools `list_crops`, `get_crop`, `calculate_roi`, calling the same service; `CPN_ROI_ALLOWED_HOSTS` sets the deployed hosts for DNS-rebinding protection, `*` turns it off).
+- `Dockerfile`: the API image (uvicorn on 8080, params baked in).
 - `params/<crop>.json`: published parameters (generated: change the pipeline, never the file).
 - `pipeline/`: `import_legacy.py` (params from the legacy snapshot, a stopgap until models are fitted here); `legacy/extract_legacy.R` (snapshot + parity fixtures from the legacy R functions); `legacy/snapshot/` (its output, do not edit).
 - `tests/`: pytest; `fixtures/legacy/` holds the legacy app's outputs over input grids.
@@ -64,6 +67,8 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 uv sync                                          # Python environment
 uv run pytest                                    # tests
 uv run ruff format . && uv run ruff check --fix . # format and lint
+uv run uvicorn cpn_roi.api.app:app --reload      # API on :8000; docs at /docs, MCP at /mcp/
+docker build -t cpn-roi-api .                    # API image (serves on 8080)
 uv run python -m pipeline.import_legacy          # rewrite params/ from the legacy snapshot
 Rscript --vanilla pipeline/legacy/extract_legacy.R  # re-snapshot the legacy app and regenerate parity fixtures (slow: ~15 min; --snapshot-only skips the fixtures)
 bin/ci                                           # everything CI checks

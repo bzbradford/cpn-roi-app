@@ -1,0 +1,9 @@
+.git
+.venv
+tmp
+web
+tests
+pipeline
+docs
+**/__pycache__
+**/node_modules

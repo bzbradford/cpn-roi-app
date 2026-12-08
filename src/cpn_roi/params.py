@@ -6,13 +6,15 @@ returns can be traced to a source and version.
 
 from __future__ import annotations
 
+import os
 from functools import cache
 from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-PARAMS_DIR = Path(__file__).resolve().parents[2] / "params"
+# The repo's params/ in development; CPN_ROI_PARAMS_DIR where the package is installed (the API image)
+PARAMS_DIR = Path(os.environ.get("CPN_ROI_PARAMS_DIR") or Path(__file__).resolve().parents[2] / "params")
 CROPS = ("corn", "soybean", "alfalfa")
 
 

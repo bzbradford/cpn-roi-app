@@ -2,15 +2,17 @@
 
 ## Handoff
 
-**2026-12-08, session 1.** First commit (`53d152c`, pushed to `github.com/bzbradford/cpn-roi-app`): docs, parameter files, ROI core, legacy parity tests.
+**2026-12-08, session 1.** Pushed: `53d152c` (docs, parameter files, ROI core, legacy parity tests) and `9c550de` (web app shell with the CPN look, `bin/ci`).
 
-Since that commit, uncommitted for the maintainer's review:
+Since then, uncommitted: the API (Phase 2).
 
-- `web/`: Svelte 5 + Vite + TypeScript + Tailwind v4 + Bits UI + ECharts (installed, not used yet), Vitest, ESLint/Prettier. Crop tabs; "Your field" inputs generated from each crop's input specs (number box + slider, presets, choice-only inputs as radio buttons); treatment costs table (unrounded defaults, blank = left out, reset); results placeholder. Crop specs are read from `params/*.json` (`src/lib/catalog.ts`) until the API serves them.
-- `bin/ci` (all green); CLAUDE.md frontend conventions; the "no personal names" rule.
-- CPN look from the seed-treatment tool: logo bar, dark green title band (yellow eyebrow, lime rule), Roboto Condensed headings, CPN palette as Tailwind tokens, favicons.
+- `src/cpn_roi/service.py`: `calculate()`, the single entry point: inputs by parameter-file name and unit (percent severity), validation, defaults listed, ranking, cost overrides, program subsets, interval level.
+- `src/cpn_roi/api/`: FastAPI REST (`/v1/crops`, `/v1/crops/{crop}`, `/v1/crops/{crop}/parameters`, `POST /v1/roi/{corn,soybean,alfalfa}`), typed per-crop request models generated from the parameter files, responses carrying the parameter version, defaults applied, probability basis and note, and source/caveats. MCP tools (`list_crops`, `get_crop`, `calculate_roi`) at `/mcp`, stateless streamable HTTP, returning the same models; a test checks MCP and REST give identical results.
+- `Dockerfile`: built and run locally (REST and MCP answer on 8080).
+- 46 Python tests.
+- New audit note on L9: Revytek ranks first at 5% corn severity on its intercept despite a negative disease slope.
 
-Next: the maintainer reviews the shell (`cd web && pnpm dev`); then Phase 2 (API), then wire the web app to it (generated client, results table and chart).
+Next: deploy test on Cloudflare Containers once the CPN account exists; then Phase 3: generate the web client from `/openapi.json`, replace `web/src/lib/catalog.ts`'s direct read of `params/`, results table and chart, and the frontend items below.
 
 ## Open questions
 
@@ -47,10 +49,13 @@ Answers needed from the original analyst (corn/soybean data and fitting code; L1
 
 ### Phase 2: API
 
-- [ ] FastAPI: list crops; a crop's programs, defaults and input schema; `POST` an ROI calculation (ranked results, inputs and defaults echoed, parameter version, citation, `probability_basis`); metadata.
-- [ ] MCP endpoint over the same operations.
-- [ ] Input validation with explicit ranges; flags for inputs outside the data (L12).
-- [ ] Dockerfile; Cloudflare Containers deploy test.
+- [x] FastAPI: list crops; a crop's programs, defaults and input schema; `POST` an ROI calculation (ranked results, inputs and defaults echoed, parameter version, citation, `probability_basis`); full parameter files.
+- [x] MCP endpoint over the same operations.
+- [x] Input validation with explicit ranges (the parameter files' UI ranges).
+- [ ] Flags for inputs outside the observed trial data, once the ranges are known (L12).
+- [x] Dockerfile.
+- [ ] Cloudflare Containers deploy test (needs the CPN account); set `CPN_ROI_ALLOWED_HOSTS` there.
+- [ ] Rate limiting at the edge (Cloudflare) rather than in the app.
 
 ### Phase 3: web app
 
