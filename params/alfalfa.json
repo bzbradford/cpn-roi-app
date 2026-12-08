@@ -1,0 +1,337 @@
+{
+  "crop": "alfalfa",
+  "model": "alfalfa_meta",
+  "name": "Alfalfa",
+  "version": "legacy-d4f8338",
+  "provenance": {
+    "source": "github.com/bzbradford/cpn-roi-tools @ d4f83385d3308f29863091af3d0053ba6a6d20cd, data/alfalfa-programs.csv and data/alfalfa_cov_matrix.R (covariance identical to the original alfalfa meta-analysis app)",
+    "data_years": null,
+    "cost_source": "Legacy app defaults (2025 alfalfa fungicide cost survey, unconfirmed)",
+    "citation": "Crop Protection Network. 2025. Alfalfa Fungicide Return on Investment Calculator. Alfalfa Pest Management Working Group.",
+    "doi": "10.31274/cpn-20250804-0",
+    "notes": [
+      "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
+      "Defoliation (percent) and RFQ (index) are passed to the model on these scales; fitting scales unconfirmed (L14)."
+    ]
+  },
+  "inputs": {
+    "yield": {
+      "label": "Hay yield",
+      "unit": "dry ton/acre",
+      "default": 1,
+      "min": 0.1,
+      "max": 2,
+      "step": 0.1,
+      "description": "Expected alfalfa dry yield on the next cutting."
+    },
+    "price": {
+      "label": "Hay price",
+      "unit": "$/ton",
+      "default": 150,
+      "min": 100,
+      "max": 300,
+      "step": 1,
+      "description": "Expected sale price of hay."
+    },
+    "rfq": {
+      "label": "Relative forage quality",
+      "unit": "RFQ",
+      "default": 150,
+      "min": 100,
+      "max": 250,
+      "step": 1,
+      "description": "Expected relative forage quality at harvest; 150 or more is typically 'Prime'."
+    },
+    "defoliation": {
+      "label": "Defoliation",
+      "unit": "%",
+      "default": 5,
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "description": "Expected defoliation level on the day of cutting."
+    },
+    "cutting_interval": {
+      "label": "Cutting interval",
+      "unit": "days",
+      "default": 30,
+      "min": 30,
+      "max": 40,
+      "step": 10,
+      "description": "Number of days between cuttings; for the first cut, leave the default.",
+      "presets": {
+        "30 days": 30,
+        "40 days": 40
+      }
+    },
+    "application_cost": {
+      "label": "Application cost",
+      "unit": "$/acre",
+      "default": 10,
+      "min": 0,
+      "max": 50,
+      "step": 0.5,
+      "description": "Sprayer application cost, added to the product cost for each application in a program."
+    }
+  },
+  "programs": [
+    {
+      "id": 1,
+      "name": "Aproach",
+      "rate": "6 fl oz/a",
+      "applications": 1,
+      "default_cost": 13.59,
+      "coefficients": {
+        "intercept": -0.034293003,
+        "duration_40": 0.049040968,
+        "defoliation": 0.003892709,
+        "rfq": -0.002330865
+      },
+      "covariance": [
+        [
+          0.00722149533,
+          -0.00621496828,
+          -0.000116431661,
+          -6.90686863e-05
+        ],
+        [
+          -0.00621496828,
+          0.00662433324,
+          1.7316787e-05,
+          4.49448314e-05
+        ],
+        [
+          -0.000116431661,
+          1.7316787e-05,
+          1.77656038e-05,
+          -2.32333702e-06
+        ],
+        [
+          -6.90686863e-05,
+          4.49448314e-05,
+          -2.32333702e-06,
+          9.06179291e-06
+        ]
+      ],
+      "defoliation_theta": 0.708336,
+      "rfq_theta": 1.020591,
+      "residual_mean": 0.0,
+      "residual_sd": 0.059409
+    },
+    {
+      "id": 2,
+      "name": "Aproach fb Fontelis",
+      "rate": "6 + 16 fl oz/a",
+      "applications": 2,
+      "default_cost": 47.99,
+      "coefficients": {
+        "intercept": -0.09146317,
+        "duration_40": 0.070305718,
+        "defoliation": 0.008051989,
+        "rfq": 0.002040833
+      },
+      "covariance": [
+        [
+          0.00940968076,
+          -0.00789324894,
+          -0.000320014034,
+          7.97360542e-06
+        ],
+        [
+          -0.00789324894,
+          0.00826243298,
+          0.000128435897,
+          -3.35816048e-05
+        ],
+        [
+          -0.000320014034,
+          0.000128435897,
+          3.94163146e-05,
+          1.55356808e-07
+        ],
+        [
+          7.97360542e-06,
+          -3.35816048e-05,
+          1.55356808e-07,
+          5.89210813e-06
+        ]
+      ],
+      "defoliation_theta": 0.700509,
+      "rfq_theta": 1.012894,
+      "residual_mean": 0.0,
+      "residual_sd": 0.065177968
+    },
+    {
+      "id": 3,
+      "name": "Fontelis",
+      "rate": "16 fl oz/a",
+      "applications": 1,
+      "default_cost": 34.4,
+      "coefficients": {
+        "intercept": -0.119326736,
+        "duration_40": 0.087845806,
+        "defoliation": 0.006570599,
+        "rfq": -0.002918179
+      },
+      "covariance": [
+        [
+          0.00177491837,
+          -0.00166825396,
+          -1.39874576e-05,
+          2.71852604e-05
+        ],
+        [
+          -0.00166825396,
+          0.00177799877,
+          8.56988007e-06,
+          -1.8895531e-05
+        ],
+        [
+          -1.39874576e-05,
+          8.56988007e-06,
+          2.23303183e-06,
+          -3.5307263e-09
+        ],
+        [
+          2.71852604e-05,
+          -1.8895531e-05,
+          -3.5307263e-09,
+          3.09287713e-06
+        ]
+      ],
+      "defoliation_theta": 0.919026,
+      "rfq_theta": 1.004755,
+      "residual_mean": 0.0,
+      "residual_sd": 0.030090927
+    },
+    {
+      "id": 4,
+      "name": "Headline",
+      "rate": "6 fl oz/a",
+      "applications": 1,
+      "default_cost": 9.61,
+      "coefficients": {
+        "intercept": 0.004124729,
+        "duration_40": 0.026332959,
+        "defoliation": 0.003186603,
+        "rfq": 0.002835359
+      },
+      "covariance": [
+        [
+          0.00253402054,
+          -0.0023339134,
+          -3.46389643e-05,
+          -8.92709689e-06
+        ],
+        [
+          -0.0023339134,
+          0.00360584218,
+          -4.75246549e-05,
+          -3.98468329e-06
+        ],
+        [
+          -3.46389643e-05,
+          -4.75246549e-05,
+          1.62267401e-05,
+          -3.94687967e-07
+        ],
+        [
+          -8.92709689e-06,
+          -3.98468329e-06,
+          -3.94687967e-07,
+          5.90379681e-06
+        ]
+      ],
+      "defoliation_theta": 0.817598,
+      "rfq_theta": 1.006564,
+      "residual_mean": 0.0,
+      "residual_sd": 0.099640751
+    },
+    {
+      "id": 5,
+      "name": "Priaxor",
+      "rate": "4 fl oz/a",
+      "applications": 1,
+      "default_cost": 17.81,
+      "coefficients": {
+        "intercept": 0.053925606,
+        "duration_40": -0.02649179,
+        "defoliation": 0.006442489,
+        "rfq": 0.004198665
+      },
+      "covariance": [
+        [
+          0.0012437992,
+          -0.00113852933,
+          -1.36087452e-05,
+          -6.28126888e-06
+        ],
+        [
+          -0.00113852933,
+          0.00180065437,
+          -2.2573601e-05,
+          6.16547551e-06
+        ],
+        [
+          -1.36087452e-05,
+          -2.2573601e-05,
+          4.79641507e-06,
+          -1.02141748e-07
+        ],
+        [
+          -6.28126888e-06,
+          6.16547551e-06,
+          -1.02141748e-07,
+          2.23306058e-06
+        ]
+      ],
+      "defoliation_theta": 0.667129,
+      "rfq_theta": 1.00172,
+      "residual_mean": 0.0,
+      "residual_sd": 0.069407809
+    },
+    {
+      "id": 6,
+      "name": "Quadris",
+      "rate": "9 fl oz/a",
+      "applications": 1,
+      "default_cost": 14.77,
+      "coefficients": {
+        "intercept": 0.022576893,
+        "duration_40": 0.018732381,
+        "defoliation": 0.007515576,
+        "rfq": 0.00300856
+      },
+      "covariance": [
+        [
+          0.00143104113,
+          -0.00137797018,
+          -2.29295735e-05,
+          7.64862385e-06
+        ],
+        [
+          -0.00137797018,
+          0.00195102773,
+          -4.11686133e-06,
+          -9.19533757e-06
+        ],
+        [
+          -2.29295735e-05,
+          -4.11686133e-06,
+          1.24231487e-05,
+          1.21890656e-06
+        ],
+        [
+          7.64862385e-06,
+          -9.19533757e-06,
+          1.21890656e-06,
+          3.59697885e-06
+        ]
+      ],
+      "defoliation_theta": 0.930354,
+      "rfq_theta": 1.016001,
+      "residual_mean": 0.0,
+      "residual_sd": 0.074345208
+    }
+  ]
+}

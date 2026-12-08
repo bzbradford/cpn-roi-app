@@ -1,0 +1,5 @@
+Snapshot of the legacy ROI app's parameters, written by extract_legacy.R. Do not edit.
+app: github.com/bzbradford/cpn-roi-tools @ d4f83385d3308f29863091af3d0053ba6a6d20cd
+alfalfa-covariance.json: 'app' from app/data/alfalfa_cov_matrix.R,
+  'analysis' from meta-analysis-alfalfa-main/app/net_benefit_functions.R (cov_matrix_list)
+written: 2026-12-08

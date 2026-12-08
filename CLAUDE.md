@@ -1,0 +1,57 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## Project
+
+CPN Fungicide ROI: a rebuild of the Crop Protection Network's Fungicide ROI Calculator (an R Shiny app on campus Posit Connect, copied with its source data into `tmp/cpn-roi-tools/`) as a Python pipeline and API with a Svelte frontend. The API is the product: the web app, the CPN chat agent and outside users all call the same endpoints, so every number has one implementation.
+
+It is one service in the Crop Protection Network's modernization of its decision tools. Peer projects, for reference only (borrow what fits, don't copy by default):
+
+- `../agweather2`: weather and disease/insect models (Django, Svelte via Inertia, uv workspace). Its "evaluate ported logic critically" practice applies here too.
+- `../wisp3`: irrigation scheduling (Rails, Svelte via Inertia, ECharts charts with pure option builders).
+- `../whats-on-your-seed-v2`: CPN seed-treatment search (static Svelte 5 site, Python uv pipeline, GitHub Actions). Closest in shape to this app's frontend.
+- `tmp/cpn-agent/`: the chat agent prototype (FastAPI, Claude tool loop, MCP). It carries its own ROI port (`cpn_agent/roi.py`), which this API should replace.
+
+## Documentation
+
+All project context lives in the repo, not in Claude's memory, so anyone can read it.
+
+- `PLAN.md`: where things stand. **Handoff** first (rewrite it at the end of each session), then open questions for the maintainer, decisions, what waits on others, and the phased work. Read it at the start of a session.
+- `docs/legacy-audit.md`: what we found checking the legacy code and data (L# IDs, never renumbered), and what we did about each. Check it before porting anything.
+- `tmp/`: gitignored reference material (legacy app, the original analysis repos, cost surveys, UI edit notes, the agent prototype) and the maintainer's private `tmp/TODO.md`. Read-only.
+
+## Target architecture
+
+- **Pipeline** (`pipeline/`, Python, uv): ingest trial data and cost surveys, fit or import the yield-response models, validate, and publish versioned parameter files (`params/`, committed, generated: never hand-edit). Model fitting may call R until a Python port reproduces it.
+- **API** (`api/`, FastAPI, Python 3.13, uv): stateless ROI calculations from the published parameters; OpenAPI docs; the same operations exposed as MCP tools. No database unless a need appears.
+- **Web** (`web/`, Svelte 5 runes + Vite + TypeScript strict, pnpm): static build, calls the API through a client generated from its OpenAPI schema. Must work inside a cross-origin iframe (the CPN site embeds it).
+- **Hosting:** Cloudflare (Workers static assets for the web build, Cloudflare Containers for the API image, $5/mo plan approved). Keep everything deployable elsewhere (a plain Docker image), e.g. campus Posit Connect as a fallback.
+
+## Rules
+
+- **Evaluate ported code and data critically.** Most of the legacy work predates careful review. Before porting a calculation, a parameter or a default, check it against its source (the original analysis code, the papers, the cost surveys), then keep, fix or replace it, and record the finding in `docs/legacy-audit.md`. A parity test against the legacy R output tells us where we differ and why; it is not a requirement to match.
+- **Every number is traceable.** Parameters carry their source, data years, model version and citation; API responses echo the inputs used, the defaults applied and the parameter version.
+- **Statistical terms mean what they say.** An interval labelled 95% is a 95% interval; a probability states what uncertainty it includes. Prefer exact calculations to unseeded simulation.
+- **Missing is null, never 0.**
+- **Business logic stays out of `.svelte` files**: pure TypeScript in `web/src/lib/` with Vitest tests; components render state.
+- **Tests never use the network.**
+
+## Layout
+
+- `src/cpn_roi/`: `params.py` (parameter file schema, validated on load), `roi.py` (the closed-form ROI calculation).
+- `params/<crop>.json`: published parameters (generated: change the pipeline, never the file).
+- `pipeline/`: `import_legacy.py` (params from the legacy snapshot, a stopgap until models are fitted here); `legacy/extract_legacy.R` (snapshot + parity fixtures from the legacy R functions); `legacy/snapshot/` (its output, do not edit).
+- `tests/`: pytest; `fixtures/legacy/` holds the legacy app's outputs over input grids.
+
+## Commands
+
+```bash
+uv sync                                          # Python environment
+uv run pytest                                    # tests
+uv run ruff format . && uv run ruff check --fix . # format and lint
+uv run python -m pipeline.import_legacy          # rewrite params/ from the legacy snapshot
+Rscript --vanilla pipeline/legacy/extract_legacy.R  # re-snapshot the legacy app and regenerate parity fixtures (slow: ~15 min)
+```
+
+Run R from the repo root with `--vanilla`: inside `tmp/cpn-roi-tools/app` its `.Rprofile` bootstraps renv.

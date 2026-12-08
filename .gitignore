@@ -1,0 +1,27 @@
+# Reference material from the legacy apps (not part of this repo)
+tmp/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+.svelte-kit/
+test-results/
+playwright-report/
+
+# Env and editors
+.env
+.env.*
+!.env.example
+.DS_Store
+.vscode/
+.idea/
+.wrangler/

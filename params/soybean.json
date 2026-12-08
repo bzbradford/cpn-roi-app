@@ -1,0 +1,177 @@
+{
+  "crop": "soybean",
+  "model": "severity_linear",
+  "name": "Soybean (white mold)",
+  "version": "legacy-d4f8338",
+  "provenance": {
+    "source": "github.com/bzbradford/cpn-roi-tools @ d4f83385d3308f29863091af3d0053ba6a6d20cd, data/soybean-programs.csv",
+    "data_years": null,
+    "cost_source": "Legacy app defaults, described as U.S. median prices (check against the soybean program cost workbook, L8)",
+    "citation": "Crop Protection Network. 2025. Soybean White Mold Return on Investment Calculator. North Central Regional Committee on Soybean Diseases (NCERA-137).",
+    "doi": "10.31274/cpn-20250918-0",
+    "notes": [
+      "All programs share one yield model (b0, b1 and SEs); programs differ only by theta. The intercept gives every program a 7.3% benefit at zero disease (L5, unconfirmed).",
+      "theta read as disease with the program as a proportion of untreated disease (L6, unconfirmed).",
+      "b0–b1 covariance not published; taken as 0 (L1).",
+      "No field-level residual SD; the breakeven probability covers coefficient uncertainty only (L3).",
+      "Severity scale and presets disagree with the legacy docs' disease index bands (L7)."
+    ]
+  },
+  "residual_sd": null,
+  "inputs": {
+    "yield": {
+      "label": "Yield",
+      "unit": "bu/acre",
+      "default": 40,
+      "min": 1,
+      "max": 80,
+      "step": 1,
+      "description": "Typical yield, absent any disease pressure."
+    },
+    "price": {
+      "label": "Sale price",
+      "unit": "$/bu",
+      "default": 12,
+      "min": 0.01,
+      "max": 18,
+      "step": 0.01,
+      "description": "Expected sale price of harvested grain."
+    },
+    "severity": {
+      "label": "White mold severity",
+      "unit": "%",
+      "default": 15,
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "description": "Expected white mold severity at the end of the season.",
+      "presets": {
+        "Low": 15,
+        "High": 30
+      }
+    },
+    "application_cost": {
+      "label": "Application cost",
+      "unit": "$/acre",
+      "default": 10,
+      "min": 0,
+      "max": 50,
+      "step": 0.5,
+      "description": "Sprayer application cost, added to the product cost for each application in a program."
+    }
+  },
+  "programs": [
+    {
+      "id": 1,
+      "name": "Cobra @ R1",
+      "rate": "6 fl oz",
+      "applications": 1,
+      "default_cost": 2.03,
+      "theta": 0.498969,
+      "b0": 0.0733,
+      "b1": 0.55,
+      "b0_se": 0.029,
+      "b1_se": 0.204,
+      "b0_b1_cov": null,
+      "notes": []
+    },
+    {
+      "id": 2,
+      "name": "Cobra @ V4/V5",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "default_cost": 2.7,
+      "theta": 0.8233,
+      "b0": 0.0733,
+      "b1": 0.55,
+      "b0_se": 0.029,
+      "b1_se": 0.204,
+      "b0_b1_cov": null,
+      "notes": []
+    },
+    {
+      "id": 3,
+      "name": "Delaro Complete @ R3",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "default_cost": 27.03,
+      "theta": 0.7076,
+      "b0": 0.0733,
+      "b1": 0.55,
+      "b0_se": 0.029,
+      "b1_se": 0.204,
+      "b0_b1_cov": null,
+      "notes": []
+    },
+    {
+      "id": 4,
+      "name": "Endura @ R1 fb R3",
+      "rate": "8 fl oz ea.",
+      "applications": 2,
+      "default_cost": 82.64,
+      "theta": 0.35,
+      "b0": 0.0733,
+      "b1": 0.55,
+      "b0_se": 0.029,
+      "b1_se": 0.204,
+      "b0_b1_cov": null,
+      "notes": []
+    },
+    {
+      "id": 5,
+      "name": "Endura @ R3",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "default_cost": 41.32,
+      "theta": 0.4755,
+      "b0": 0.0733,
+      "b1": 0.55,
+      "b0_se": 0.029,
+      "b1_se": 0.204,
+      "b0_b1_cov": null,
+      "notes": []
+    },
+    {
+      "id": 6,
+      "name": "Miravis Neo @ R3",
+      "rate": "16 fl oz",
+      "applications": 1,
+      "default_cost": 27.92,
+      "theta": 0.826,
+      "b0": 0.0733,
+      "b1": 0.55,
+      "b0_se": 0.029,
+      "b1_se": 0.204,
+      "b0_b1_cov": null,
+      "notes": []
+    },
+    {
+      "id": 7,
+      "name": "Omega @ R1 fb Miravis Neo @ R3",
+      "rate": "16 fl oz ea.",
+      "applications": 2,
+      "default_cost": 86.96,
+      "theta": 0.6861,
+      "b0": 0.0733,
+      "b1": 0.55,
+      "b0_se": 0.029,
+      "b1_se": 0.204,
+      "b0_b1_cov": null,
+      "notes": []
+    },
+    {
+      "id": 8,
+      "name": "Omega @ R3",
+      "rate": "16 fl oz",
+      "applications": 1,
+      "default_cost": 59.04,
+      "theta": 0.6305,
+      "b0": 0.0733,
+      "b1": 0.55,
+      "b0_se": 0.029,
+      "b1_se": 0.204,
+      "b0_b1_cov": null,
+      "notes": []
+    }
+  ]
+}
