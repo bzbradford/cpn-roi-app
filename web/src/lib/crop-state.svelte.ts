@@ -1,6 +1,7 @@
+import type { RoiRequest } from './api/client'
 import type { CropSpec, ProgramSpec } from './catalog'
 import { APPLICATION_COST } from './catalog'
-import { defaultCosts, defaultValues, inputError, totalCost, type Costs } from './inputs'
+import { buildRoiRequest, defaultCosts, defaultValues, inputError, totalCost, type Costs } from './inputs'
 
 export interface IncludedProgram {
   program: ProgramSpec
@@ -23,6 +24,8 @@ export class CropState {
   readonly programs: IncludedProgram[]
   /** True when any product cost differs from its default */
   readonly costsChanged: boolean
+  /** The calculator request for the current choices; null while any input is unusable */
+  readonly request: RoiRequest | null
 
   constructor(spec: CropSpec) {
     this.spec = spec
@@ -45,6 +48,7 @@ export class CropState {
       })
     })
     this.costsChanged = $derived(spec.programs.some((p) => this.costs[p.id] !== p.default_cost))
+    this.request = $derived(this.valid ? buildRoiRequest(spec, this.values, this.costs) : null)
   }
 
   reset() {

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Regenerate what the web app takes from the API: web/openapi.json (committed, so the web build doesn't
+# need Python), web/src/lib/api/schema.d.ts (its types), and the test fixtures in web/src/test/fixtures/
+# (each crop's spec and a default ROI response, from the real API). `bin/types --check` fails if any is stale.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+out=web/openapi.json
+schema=web/src/lib/api/schema.d.ts
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+fixtures=web/src/test/fixtures
+
+mkdir -p "$tmp/fixtures"
+uv run python - "$tmp" <<'PY'
+import json, sys
+from pathlib import Path
+from fastapi.testclient import TestClient
+from cpn_roi.api.app import app
+from cpn_roi.params import CROPS
+
+out = Path(sys.argv[1])
+(out / "openapi.json").write_text(json.dumps(app.openapi(), indent=2) + "\n")
+with TestClient(app) as client:
+    for crop in CROPS:
+        spec = client.get(f"/v1/crops/{crop}").json()
+        (out / "fixtures" / f"{crop}-spec.json").write_text(json.dumps(spec, indent=2) + "\n")
+        roi = client.post(f"/v1/roi/{crop}", json={}).json()
+        (out / "fixtures" / f"{crop}-roi.json").write_text(json.dumps(roi, indent=2) + "\n")
+PY
+(cd web && pnpm exec openapi-typescript "$tmp/openapi.json" -o "$tmp/schema.d.ts" --alphabetize >/dev/null)
+
+if [[ "${1:-}" == "--check" ]]; then
+  if ! cmp -s "$tmp/openapi.json" "$out" || ! cmp -s "$tmp/schema.d.ts" "$schema" ||
+    ! diff -rq "$tmp/fixtures" "$fixtures" >/dev/null; then
+    echo "API types or fixtures are stale: run bin/types" >&2
+    exit 1
+  fi
+  echo "API types and fixtures up to date"
+else
+  cp "$tmp/openapi.json" "$out"
+  cp "$tmp/schema.d.ts" "$schema"
+  rm -rf "$fixtures" && cp -r "$tmp/fixtures" "$fixtures"
+  echo "wrote $out, $schema and $fixtures/"
+fi

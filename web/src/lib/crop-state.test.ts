@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import corn from '../../../params/corn.json'
+import corn from '../test/fixtures/corn-spec.json'
 import type { CropSpec } from './catalog'
 import { CropState } from './crop-state.svelte'
 
-const spec = corn as unknown as CropSpec
+const spec = corn as CropSpec
 
 describe('CropState', () => {
   it('starts at the defaults with every program included', () => {
@@ -43,5 +43,15 @@ describe('CropState', () => {
     expect(s.costsChanged).toBe(false)
     expect(s.values.application_cost).toBe(10)
     expect(s.values.yield).toBe(150)
+  })
+})
+
+describe('CropState.request', () => {
+  it('is the calculator request while inputs are usable, and null otherwise', () => {
+    const s = new CropState(spec)
+    expect(s.request?.inputs.yield).toBe(180)
+    expect(s.request?.costs).toEqual({})
+    s.values.yield = 0
+    expect(s.request).toBeNull()
   })
 })

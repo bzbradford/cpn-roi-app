@@ -1,0 +1,215 @@
+{
+  "crop": "corn",
+  "name": "Corn",
+  "parameters_version": "legacy-d4f8338",
+  "yield_units": "bu/acre",
+  "probability_basis": "mean_response",
+  "provenance": {
+    "source": "github.com/bzbradford/cpn-roi-tools @ d4f83385d3308f29863091af3d0053ba6a6d20cd, data/corn-programs.csv",
+    "data_years": "2019\u20132022 (per the legacy docs; unconfirmed, L11)",
+    "cost_source": "Legacy app defaults, described as U.S. median prices (survey year unconfirmed, L11)",
+    "citation": "Crop Protection Network. 2024. Corn Fungicide Return on Investment Calculator. Corn Disease Working Group.",
+    "doi": "10.31274/cpn-20240724-0",
+    "notes": [
+      "b0\u2013b1 covariance not published; taken as 0 (L1).",
+      "No field-level residual SD; the breakeven probability covers coefficient uncertainty only (L3).",
+      "The legacy tau column is unused and not carried over (L11).",
+      "Severity range offered goes beyond the observed trial severities, which are not yet known (L12)."
+    ]
+  },
+  "inputs": {
+    "yield": {
+      "label": "Yield",
+      "unit": "bu/acre",
+      "default": 180.0,
+      "min": 1.0,
+      "max": 400.0,
+      "step": 1.0,
+      "description": "Typical yield, absent any disease pressure.",
+      "presets": {},
+      "choice_only": false
+    },
+    "price": {
+      "label": "Sale price",
+      "unit": "$/bu",
+      "default": 5.0,
+      "min": 0.01,
+      "max": 10.0,
+      "step": 0.01,
+      "description": "Expected sale price of harvested grain.",
+      "presets": {},
+      "choice_only": false
+    },
+    "severity": {
+      "label": "Disease severity",
+      "unit": "%",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 50.0,
+      "step": 1.0,
+      "description": "Expected disease severity on the ear leaf at the end of the season.",
+      "presets": {
+        "Low": 1.0,
+        "High": 5.0
+      },
+      "choice_only": false
+    },
+    "application_cost": {
+      "label": "Application cost",
+      "unit": "$/acre",
+      "default": 10.0,
+      "min": 0.0,
+      "max": 50.0,
+      "step": 0.5,
+      "description": "Sprayer application cost, added to the product cost for each application in a program.",
+      "presets": {},
+      "choice_only": false
+    }
+  },
+  "programs": [
+    {
+      "id": 1,
+      "name": "Adastrio",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "default_cost": 20.0,
+      "notes": []
+    },
+    {
+      "id": 2,
+      "name": "Aproach Prima",
+      "rate": "6.8 fl oz",
+      "applications": 1,
+      "default_cost": 15.4,
+      "notes": []
+    },
+    {
+      "id": 3,
+      "name": "Delaro",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "default_cost": 18.91,
+      "notes": [
+        "Negative disease slope: the modelled benefit falls as severity rises (L9)."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Delaro Complete",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "default_cost": 23.44,
+      "notes": []
+    },
+    {
+      "id": 5,
+      "name": "Headline AMP",
+      "rate": "10 fl oz",
+      "applications": 1,
+      "default_cost": 14.52,
+      "notes": []
+    },
+    {
+      "id": 7,
+      "name": "Lucento",
+      "rate": "5 fl oz",
+      "applications": 1,
+      "default_cost": 18.55,
+      "notes": []
+    },
+    {
+      "id": 8,
+      "name": "Miravis Neo",
+      "rate": "13.7 fl oz",
+      "applications": 1,
+      "default_cost": 23.71,
+      "notes": []
+    },
+    {
+      "id": 10,
+      "name": "Proline",
+      "rate": "5.7 fl oz",
+      "applications": 1,
+      "default_cost": 26.39,
+      "notes": []
+    },
+    {
+      "id": 11,
+      "name": "Quadris",
+      "rate": "6 fl oz",
+      "applications": 1,
+      "default_cost": 7.2,
+      "notes": []
+    },
+    {
+      "id": 12,
+      "name": "Quilt Xcel",
+      "rate": "10.5 fl oz",
+      "applications": 1,
+      "default_cost": 10.5,
+      "notes": [
+        "Negative disease slope: the modelled benefit falls as severity rises (L9)."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Revytek",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "default_cost": 23.4,
+      "notes": [
+        "Negative disease slope: the modelled benefit falls as severity rises (L9)."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Tilt",
+      "rate": "4 fl oz",
+      "applications": 1,
+      "default_cost": 3.23,
+      "notes": []
+    },
+    {
+      "id": 15,
+      "name": "Topguard EQ",
+      "rate": "5 fl oz",
+      "applications": 1,
+      "default_cost": 11.99,
+      "notes": []
+    },
+    {
+      "id": 16,
+      "name": "Trivapro",
+      "rate": "13.7 fl oz",
+      "applications": 1,
+      "default_cost": 20.23,
+      "notes": []
+    },
+    {
+      "id": 17,
+      "name": "Veltyma",
+      "rate": "7 fl oz",
+      "applications": 1,
+      "default_cost": 22.7,
+      "notes": []
+    },
+    {
+      "id": 18,
+      "name": "Xyway LFR",
+      "rate": "15.2 fl oz",
+      "applications": 0,
+      "default_cost": 22.98,
+      "notes": [
+        "No sprayer pass charged; presumably applied in-furrow at planting (L10, unconfirmed)."
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Xyway LFR + Topguard EQ",
+      "rate": "15.2 + 5 fl oz",
+      "applications": 1,
+      "default_cost": 34.97,
+      "notes": []
+    }
+  ]
+}

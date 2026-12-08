@@ -7,8 +7,15 @@ export default defineConfig({
   // Relative asset paths, so the build works under any path (Workers, a subfolder, an iframe)
   base: './',
   plugins: [tailwindcss(), svelte()],
-  // TEMPORARY: the crop specs are read from ../params until the API serves them (src/lib/catalog.ts)
-  server: { fs: { allow: ['.', '../params'] } },
+  // The API in development (uv run uvicorn cpn_roi.api.app:app, or bin/dev): /api/v1/... → :8000/v1/...
+  server: {
+    proxy: {
+      '/api': {
+        target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8000',
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+    },
+  },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

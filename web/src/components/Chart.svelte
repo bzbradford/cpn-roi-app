@@ -1,0 +1,57 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+
+  import type { ECharts } from 'echarts/core'
+
+  import type { EChartsCoreOption } from '@/lib/charts/echarts'
+  import { readPalette, type Palette } from '@/lib/charts/palette'
+
+  // build turns the palette and the chart's width (px, to the nearest 20) into its option; it's rerun when
+  // the data it reads or the width changes
+  let {
+    build,
+    height,
+    label,
+  }: { build: (palette: Palette, width: number) => EChartsCoreOption; height: number; label: string } =
+    $props()
+
+  let element: HTMLDivElement
+  let chart: ECharts | undefined = $state()
+  let width = $state(0)
+
+  onMount(() => {
+    let disposed = false
+    let starting = false
+    // Starts once the chart has a size (a chart in a hidden tab has none), then follows its width.
+    // ECharts is loaded on demand: it's most of the bundle, and the inputs don't need it
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth === 0) return
+      const rounded = Math.round(element.clientWidth / 20) * 20
+      if (rounded !== width) width = rounded
+      if (chart) chart.resize()
+      else if (!starting) {
+        starting = true
+        void import('@/lib/charts/echarts').then(({ echarts }) => {
+          if (!disposed) chart = echarts.init(element, undefined, { renderer: 'canvas' })
+        })
+      }
+    })
+    observer.observe(element)
+    return () => {
+      disposed = true
+      observer.disconnect()
+      chart?.dispose()
+    }
+  })
+
+  $effect(() => {
+    if (chart && width) chart.setOption(build(readPalette(element), width), { notMerge: true })
+  })
+
+  $effect(() => {
+    void height
+    chart?.resize()
+  })
+</script>
+
+<div bind:this={element} role="img" aria-label={label} style:height={`${height}px`} class="w-full"></div>

@@ -6,13 +6,14 @@ import {
   defaultValues,
   fieldInputs,
   inputError,
-  isChoiceOnly,
   parseCost,
   parseNumber,
+  buildRoiRequest,
   totalCost,
 } from './inputs'
 
 const input = (over: Partial<InputSpec> = {}): InputSpec => ({
+  choice_only: false,
   label: 'Yield',
   unit: 'bu/acre',
   default: 180,
@@ -35,7 +36,9 @@ const program = (over: Partial<ProgramSpec> = {}): ProgramSpec => ({
 const spec: CropSpec = {
   crop: 'corn',
   name: 'Corn',
-  version: 'test',
+  parameters_version: 'test',
+  yield_units: 'bu/acre',
+  probability_basis: 'mean_response',
   provenance: { source: '', data_years: null, cost_source: null, citation: null, doi: null, notes: [] },
   inputs: {
     yield: input(),
@@ -56,27 +59,6 @@ describe('defaults', () => {
 
   it('lists field inputs in order, without the application cost', () => {
     expect(fieldInputs(spec).map(([name]) => name)).toEqual(['yield', 'price'])
-  })
-})
-
-describe('isChoiceOnly', () => {
-  it('is true when the presets are every allowed value', () => {
-    const interval = input({
-      min: 30,
-      max: 40,
-      step: 10,
-      default: 30,
-      presets: { '30 days': 30, '40 days': 40 },
-    })
-    expect(isChoiceOnly(interval)).toBe(true)
-  })
-
-  it('is false for a range with presets', () => {
-    expect(isChoiceOnly(input({ min: 0, max: 50, presets: { Low: 1, High: 5 } }))).toBe(false)
-  })
-
-  it('is false without presets', () => {
-    expect(isChoiceOnly(input())).toBe(false)
   })
 })
 
@@ -123,5 +105,22 @@ describe('costs', () => {
     expect(parseCost('-1').error).toMatch(/negative/)
     expect(parseCost('x').error).toBe('Not a number')
     expect(parseCost('12.50')).toEqual({ value: 12.5, error: null })
+  })
+})
+
+describe('buildRoiRequest', () => {
+  it('sends every input and only the costs the user changed', () => {
+    const costs = { ...defaultCosts(spec.programs), 1: 25 }
+    expect(buildRoiRequest(spec, defaultValues(spec), costs)).toEqual({
+      inputs: { yield: 180, price: 5, application_cost: 10 },
+      costs: { '1': 25 },
+    })
+  })
+
+  it('sends null for a program left out, and leaves out blank inputs', () => {
+    const values = { ...defaultValues(spec), price: null }
+    const req = buildRoiRequest(spec, values, { 1: 20.23, 2: null })
+    expect(req.costs).toEqual({ '2': null })
+    expect(req.inputs).toEqual({ yield: 180, application_cost: 10 })
   })
 })

@@ -7,6 +7,7 @@ echo "== python"
 uv run ruff format --check .
 uv run ruff check .
 uv run pytest -q
+bin/types --check
 
 echo "== web"
 cd web
@@ -15,3 +16,4 @@ pnpm lint
 pnpm check
 pnpm test
 pnpm build
+

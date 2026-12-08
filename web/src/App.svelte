@@ -3,9 +3,7 @@
 
   import AppHeader from './components/AppHeader.svelte'
   import CropPanel from './components/CropPanel.svelte'
-  import { CROPS, loadCrop, type CropId } from './lib/catalog'
-
-  const LABELS: Record<CropId, string> = { corn: 'Corn', soybean: 'Soybean', alfalfa: 'Alfalfa' }
+  import { CROP_LABELS, CROPS, loadCrop, type CropId } from './lib/catalog'
 
   let crop: CropId = $state('corn')
 </script>
@@ -21,7 +19,7 @@
             value={id}
             class="rounded-md px-5 py-2 font-heading text-lg font-bold whitespace-nowrap text-ink-muted hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 data-[state=active]:bg-brand-700 data-[state=active]:text-white"
           >
-            {LABELS[id]}
+            {CROP_LABELS[id]}
           </Tabs.Trigger>
         {/each}
       </Tabs.List>
@@ -34,7 +32,7 @@
               <CropPanel {spec} />
             {/key}
           {:catch error}
-            <p class="text-loss">Couldn’t load {LABELS[id]}: {error.message}</p>
+            <p class="text-loss">Couldn’t load {CROP_LABELS[id]}: {error.message}</p>
           {/await}
         </Tabs.Content>
       {/each}

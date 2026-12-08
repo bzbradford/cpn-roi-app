@@ -45,7 +45,8 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - **Look:** the CPN palette and type of the seed-treatment tool (`../whats-on-your-seed-v2/src/styles/base.css`): CPN green, a dark green title band (`bg-brand-700`) with a yellow eyebrow and a lime (`accent`) rule, Roboto Condensed headings, Arial body. CPN logo and favicons in `src/assets/` (copied from that repo). Yellow is for accents on green, never text on white.
 - Tailwind v4 through design tokens in `src/app.css` (`bg-surface`, `text-ink`, `text-ink-muted`, `border-line`, `border-control` for input borders (3:1 on white), `brand-*`, `accent`, `yellow`, `text-gain` / `text-loss`), not raw palette colors. ESLint enforces Tailwind's canonical class spellings; Prettier sorts classes.
 - Bits UI for controls that need it (Tabs, Tooltip, RadioGroup so far); native elements where they work as well (number inputs, range sliders, tables).
-- ECharts through pure, unit-tested option builders (D7).
+- ECharts through pure, unit-tested option builders (D7), rendered by `Chart.svelte` (loads ECharts on demand, starts once the chart has a size, passes its width to the builder for phone layouts).
+- The web app talks to the API only through `src/lib/api/client.ts` at `VITE_API_URL` (default `/api`: Vite proxies it in development; in production the host routes `/api` to the API). Its types come from the API's OpenAPI schema: change the API, run `bin/types`, then fix what the type checker finds.
 - Works in a cross-origin iframe; relative asset paths (`base: './'`); no CDN resources (fonts are bundled).
 - Costs show to the cent (L18). Accessibility: every control has a label; errors are tied to their input with `aria-describedby`.
 - Visual changes: make them, let the maintainer look in their own dev server, then add tests once the behaviour settles.
@@ -58,7 +59,8 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - `params/<crop>.json`: published parameters (generated: change the pipeline, never the file).
 - `pipeline/`: `import_legacy.py` (params from the legacy snapshot, a stopgap until models are fitted here); `legacy/extract_legacy.R` (snapshot + parity fixtures from the legacy R functions); `legacy/snapshot/` (its output, do not edit).
 - `tests/`: pytest; `fixtures/legacy/` holds the legacy app's outputs over input grids.
-- `web/`: the Svelte app (its own pnpm package). `src/lib/` pure TypeScript with Vitest tests (`catalog.ts` crop specs, `inputs.ts` input and cost rules, `format.ts`), `crop-state.svelte.ts` the only runes module (thin glue); `src/components/` render state; `src/app.css` Tailwind entry and design tokens.
+- `web/`: the Svelte app (its own pnpm package). `src/lib/` pure TypeScript with Vitest tests: `api/client.ts` (openapi-fetch client and types; `api/schema.d.ts` is generated), `catalog.ts` (crop specs from the API), `inputs.ts` (input and cost rules, the ROI request), `charts/` (ECharts setup, palette, pure option builders), `format.ts`. Runes glue: `crop-state.svelte.ts` (one crop's choices) and `roi-query.svelte.ts` (debounced, cancelling calls to the calculator). `src/components/` render state; `src/app.css` Tailwind entry and design tokens. `openapi.json` and `src/test/fixtures/` (crop specs and ROI responses) are generated from the API by `bin/types`.
+- `bin/types`: regenerate the web app's API types and fixtures after any API change (`--check` in CI).
 - `bin/ci`: every check, Python then web.
 
 ## Commands
@@ -71,6 +73,8 @@ uv run uvicorn cpn_roi.api.app:app --reload      # API on :8000; docs at /docs, 
 docker build -t cpn-roi-api .                    # API image (serves on 8080)
 uv run python -m pipeline.import_legacy          # rewrite params/ from the legacy snapshot
 Rscript --vanilla pipeline/legacy/extract_legacy.R  # re-snapshot the legacy app and regenerate parity fixtures (slow: ~15 min; --snapshot-only skips the fixtures)
+bin/dev                                          # API (:8000) + web (:5173, proxying /api) together
+bin/types                                        # after changing the API: web types and fixtures
 bin/ci                                           # everything CI checks
 
 cd web

@@ -1,3 +1,4 @@
+import type { RoiRequest } from './api/client'
 import { APPLICATION_COST, type CropSpec, type InputSpec, type ProgramSpec } from './catalog'
 
 /** Every input's default value, by input name */
@@ -8,14 +9,6 @@ export function defaultValues(spec: CropSpec): Record<string, number> {
 /** The field inputs (yield, price, severity, ...) in the parameter file's order: every input but the application cost */
 export function fieldInputs(spec: CropSpec): [string, InputSpec][] {
   return Object.entries(spec.inputs).filter(([name]) => name !== APPLICATION_COST)
-}
-
-/** True when the presets are the only values the input allows (e.g. a 30- or 40-day cutting interval) */
-export function isChoiceOnly(input: InputSpec): boolean {
-  const presets = Object.values(input.presets ?? {})
-  if (presets.length === 0) return false
-  const allowed = Math.round((input.max - input.min) / input.step) + 1
-  return allowed === presets.length
 }
 
 /** What the user typed, as a number; null when blank or not a number. Accepts thousands separators. */
@@ -52,4 +45,27 @@ export function parseCost(text: string): { value: number | null; error: string |
   if (value === null) return { value: null, error: 'Not a number' }
   if (value < 0) return { value: null, error: 'Cost can’t be negative' }
   return { value, error: null }
+}
+
+/**
+ * The calculator request for these choices: every input, and cost overrides only where the user changed a
+ * default (so the API reports which costs are the user's); null leaves a program out.
+ */
+export function buildRoiRequest(
+  spec: CropSpec,
+  values: Record<string, number | null>,
+  costs: Costs,
+): RoiRequest {
+  const inputs: Record<string, number> = {}
+  for (const name of Object.keys(spec.inputs)) {
+    const value = values[name]
+    if (value != null) inputs[name] = value
+  }
+  const overrides: Record<string, number | null> = {}
+  for (const p of spec.programs) {
+    const cost = costs[p.id]
+    if (cost === undefined || cost === p.default_cost) continue
+    overrides[String(p.id)] = cost
+  }
+  return { inputs, costs: overrides }
 }

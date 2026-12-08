@@ -2,17 +2,9 @@
 
 ## Handoff
 
-**2026-12-08, session 1.** Pushed: `53d152c` (docs, parameter files, ROI core, legacy parity tests) and `9c550de` (web app shell with the CPN look, `bin/ci`).
+**2026-12-08, end of session 1.** Everything is committed and pushed: docs, parameters, ROI core and legacy parity tests; the API (REST, MCP, Docker image); the web app wired to the API (crop specs and live results, ranked net-benefit chart, results table). `bin/dev` runs both; `bin/ci` is green.
 
-Since then, uncommitted: the API (Phase 2).
-
-- `src/cpn_roi/service.py`: `calculate()`, the single entry point: inputs by parameter-file name and unit (percent severity), validation, defaults listed, ranking, cost overrides, program subsets, interval level.
-- `src/cpn_roi/api/`: FastAPI REST (`/v1/crops`, `/v1/crops/{crop}`, `/v1/crops/{crop}/parameters`, `POST /v1/roi/{corn,soybean,alfalfa}`), typed per-crop request models generated from the parameter files, responses carrying the parameter version, defaults applied, probability basis and note, and source/caveats. MCP tools (`list_crops`, `get_crop`, `calculate_roi`) at `/mcp`, stateless streamable HTTP, returning the same models; a test checks MCP and REST give identical results.
-- `Dockerfile`: built and run locally (REST and MCP answer on 8080).
-- 46 Python tests.
-- New audit note on L9: Revytek ranks first at 5% corn severity on its intercept despite a negative disease slope.
-
-Next: deploy test on Cloudflare Containers once the CPN account exists; then Phase 3: generate the web client from `/openapi.json`, replace `web/src/lib/catalog.ts`'s direct read of `params/`, results table and chart, and the frontend items below.
+Start next session with the **UI/UX review** (Phase 3, first item): the app works and matches the legacy layout, but the chart in particular reproduces the Shiny/plotly design rather than asking what a grower or agronomist needs to see. Then the other Phase 3 items. Waiting on others: see below.
 
 ## Open questions
 
@@ -59,12 +51,18 @@ Answers needed from the original analyst (corn/soybean data and fitting code; L1
 
 ### Phase 3: web app
 
+- [ ] **UI/UX review before building more UI** (maintainer, 2026-12-08). The current results view ports the legacy Shiny app's charts and table faithfully, and they look like it: functional, not beautiful. Step back and design for the questions users bring ("which programs pay at my prices and disease pressure?", "how sure is that?", "what if costs or severity change?") instead of carrying over what R Shiny and plotly made easy. Consider: what the first screen should answer; how to show uncertainty and breakeven probability intuitively (not raw whiskers and unexplained point sizes); comparing a few chosen programs; how inputs and results sit together on desktop and phone; sensitivity (results across severities or prices); typography, spacing and color in the chart to match the CPN look; an embed-friendly layout. Sketch options (an artifact or a prototype branch) and agree on a direction before the items below.
 - [x] App shell: crop tabs; inputs from the crop specs; cost table (unrounded defaults, L18).
-- [ ] Generated API client (replacing `src/lib/catalog.ts`'s direct read of `params/`); results table and cost-vs-benefit chart (ECharts); about/methods pages from the documentation drafts.
+- [x] Generated API client; crop specs and results from the API; results table; ranked net-benefit chart with intervals.
+- [ ] Cost-vs-benefit scatter (legacy's other chart: total cost vs net benefit, with the breakeven probability shown readably, not as unexplained point size).
+- [ ] CSV download of the results (legacy had copy/CSV/Excel).
+- [ ] Phone layout for the results table (cards, or fewer columns) and the cost table (the Total column runs off the edge at 390 px).
+- [ ] About/methods pages from the documentation drafts.
 - [ ] Program selection: a checkbox per program and a select-all checkbox (with the mixed state), so a few programs can be compared at a time instead of the whole list. Separate from the cost field (a blank cost still leaves a program out); decide whether results show only the checked programs.
 - [ ] Cost table: the Total column sits higher than the product cost input in each row; align them vertically.
 - [ ] The UI edit notes ("Yield Preserved", "Not Profitable", tooltips, point-size legend).
 - [ ] Iframe embed mode; accessibility checks; Playwright e2e.
+- [ ] Production routing: the web build and `/api` on one host (a Worker serving the static build and forwarding `/api/*` to the API container, stripping the prefix).
 
 ### Phase 4: pipeline
 

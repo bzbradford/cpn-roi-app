@@ -1,0 +1,139 @@
+{
+  "crop": "alfalfa",
+  "name": "Alfalfa",
+  "parameters_version": "legacy-d4f8338",
+  "yield_units": "dry ton/acre",
+  "probability_basis": "field",
+  "provenance": {
+    "source": "github.com/bzbradford/cpn-roi-tools @ d4f83385d3308f29863091af3d0053ba6a6d20cd, data/alfalfa-programs.csv and data/alfalfa_cov_matrix.R (covariance identical to the original alfalfa meta-analysis app)",
+    "data_years": null,
+    "cost_source": "Legacy app defaults (2025 alfalfa fungicide cost survey, unconfirmed)",
+    "citation": "Crop Protection Network. 2025. Alfalfa Fungicide Return on Investment Calculator. Alfalfa Pest Management Working Group.",
+    "doi": "10.31274/cpn-20250804-0",
+    "notes": [
+      "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
+      "Defoliation (percent) and RFQ (index) are passed to the model on these scales; fitting scales unconfirmed (L14)."
+    ]
+  },
+  "inputs": {
+    "yield": {
+      "label": "Hay yield",
+      "unit": "dry ton/acre",
+      "default": 1.0,
+      "min": 0.1,
+      "max": 2.0,
+      "step": 0.1,
+      "description": "Expected alfalfa dry yield on the next cutting.",
+      "presets": {},
+      "choice_only": false
+    },
+    "price": {
+      "label": "Hay price",
+      "unit": "$/ton",
+      "default": 150.0,
+      "min": 100.0,
+      "max": 300.0,
+      "step": 1.0,
+      "description": "Expected sale price of hay.",
+      "presets": {},
+      "choice_only": false
+    },
+    "rfq": {
+      "label": "Relative forage quality",
+      "unit": "RFQ",
+      "default": 150.0,
+      "min": 100.0,
+      "max": 250.0,
+      "step": 1.0,
+      "description": "Expected relative forage quality at harvest; 150 or more is typically 'Prime'.",
+      "presets": {},
+      "choice_only": false
+    },
+    "defoliation": {
+      "label": "Defoliation",
+      "unit": "%",
+      "default": 5.0,
+      "min": 0.0,
+      "max": 50.0,
+      "step": 1.0,
+      "description": "Expected defoliation level on the day of cutting.",
+      "presets": {},
+      "choice_only": false
+    },
+    "cutting_interval": {
+      "label": "Cutting interval",
+      "unit": "days",
+      "default": 30.0,
+      "min": 30.0,
+      "max": 40.0,
+      "step": 10.0,
+      "description": "Number of days between cuttings; for the first cut, leave the default.",
+      "presets": {
+        "30 days": 30.0,
+        "40 days": 40.0
+      },
+      "choice_only": true
+    },
+    "application_cost": {
+      "label": "Application cost",
+      "unit": "$/acre",
+      "default": 10.0,
+      "min": 0.0,
+      "max": 50.0,
+      "step": 0.5,
+      "description": "Sprayer application cost, added to the product cost for each application in a program.",
+      "presets": {},
+      "choice_only": false
+    }
+  },
+  "programs": [
+    {
+      "id": 1,
+      "name": "Aproach",
+      "rate": "6 fl oz/a",
+      "applications": 1,
+      "default_cost": 13.59,
+      "notes": []
+    },
+    {
+      "id": 2,
+      "name": "Aproach fb Fontelis",
+      "rate": "6 + 16 fl oz/a",
+      "applications": 2,
+      "default_cost": 47.99,
+      "notes": []
+    },
+    {
+      "id": 3,
+      "name": "Fontelis",
+      "rate": "16 fl oz/a",
+      "applications": 1,
+      "default_cost": 34.4,
+      "notes": []
+    },
+    {
+      "id": 4,
+      "name": "Headline",
+      "rate": "6 fl oz/a",
+      "applications": 1,
+      "default_cost": 9.61,
+      "notes": []
+    },
+    {
+      "id": 5,
+      "name": "Priaxor",
+      "rate": "4 fl oz/a",
+      "applications": 1,
+      "default_cost": 17.81,
+      "notes": []
+    },
+    {
+      "id": 6,
+      "name": "Quadris",
+      "rate": "9 fl oz/a",
+      "applications": 1,
+      "default_cost": 14.77,
+      "notes": []
+    }
+  ]
+}

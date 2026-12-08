@@ -1,0 +1,1164 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CPN Fungicide ROI API",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold) and alfalfa: each fungicide program's expected yield\nbenefit, net benefit with a confidence interval, breakeven cost and breakeven probability, for your\nyield, prices, disease pressure and treatment costs.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/v1/crops": {
+      "get": {
+        "tags": [
+          "crops"
+        ],
+        "summary": "List the crops",
+        "operationId": "list_crops_v1_crops_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CropSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Crops V1 Crops Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/crops/{crop}": {
+      "get": {
+        "tags": [
+          "crops"
+        ],
+        "summary": "A crop's inputs, programs and sources",
+        "operationId": "get_crop_v1_crops__crop__get",
+        "parameters": [
+          {
+            "name": "crop",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Crop"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CropSpecOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/crops/{crop}/parameters": {
+      "get": {
+        "tags": [
+          "crops"
+        ],
+        "summary": "A crop's full parameter file",
+        "description": "The published model parameters (coefficients, covariances, provenance) behind the calculation.",
+        "operationId": "get_parameters_v1_crops__crop__parameters_get",
+        "parameters": [
+          {
+            "name": "crop",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Crop"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Parameters V1 Crops  Crop  Parameters Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/roi/corn": {
+      "post": {
+        "tags": [
+          "roi"
+        ],
+        "summary": "Rank corn fungicide programs by expected net benefit",
+        "operationId": "roi_corn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CornRoiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/roi/soybean": {
+      "post": {
+        "tags": [
+          "roi"
+        ],
+        "summary": "Rank soybean fungicide programs by expected net benefit",
+        "operationId": "roi_soybean",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoybeanRoiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/roi/alfalfa": {
+      "post": {
+        "tags": [
+          "roi"
+        ],
+        "summary": "Rank alfalfa fungicide programs by expected net benefit",
+        "operationId": "roi_alfalfa",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlfalfaRoiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AlfalfaInputs": {
+        "properties": {
+          "yield": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2.0,
+                "minimum": 0.1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yield",
+            "description": "Hay yield (dry ton/acre). Expected alfalfa dry yield on the next cutting. Default 1."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 300.0,
+                "minimum": 100.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Hay price ($/ton). Expected sale price of hay. Default 150."
+          },
+          "rfq": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 250.0,
+                "minimum": 100.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rfq",
+            "description": "Relative forage quality (RFQ). Expected relative forage quality at harvest; 150 or more is typically 'Prime'. Default 150."
+          },
+          "defoliation": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defoliation",
+            "description": "Defoliation (%). Expected defoliation level on the day of cutting. Default 5."
+          },
+          "cutting_interval": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  30,
+                  40
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutting Interval",
+            "description": "Cutting interval (days). Number of days between cuttings; for the first cut, leave the default. Default 30."
+          },
+          "application_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Cost",
+            "description": "Application cost ($/acre). Sprayer application cost, added to the product cost for each application in a program. Default 10."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AlfalfaInputs",
+        "description": "Alfalfa inputs. Leave any out to use its default; the response lists defaults applied."
+      },
+      "AlfalfaRoiRequest": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/AlfalfaInputs"
+          },
+          "costs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Costs",
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+          },
+          "programs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programs",
+            "description": "Only these program ids (default: every program)."
+          },
+          "level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.5,
+            "title": "Level",
+            "description": "Confidence level of the intervals (default 0.95).",
+            "default": 0.95
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AlfalfaRoiRequest"
+      },
+      "CornInputs": {
+        "properties": {
+          "yield": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 400.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yield",
+            "description": "Yield (bu/acre). Typical yield, absent any disease pressure. Default 180."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Sale price ($/bu). Expected sale price of harvested grain. Default 5."
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity",
+            "description": "Disease severity (%). Expected disease severity on the ear leaf at the end of the season. Default 1."
+          },
+          "application_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Cost",
+            "description": "Application cost ($/acre). Sprayer application cost, added to the product cost for each application in a program. Default 10."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CornInputs",
+        "description": "Corn inputs. Leave any out to use its default; the response lists defaults applied."
+      },
+      "CornRoiRequest": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/CornInputs"
+          },
+          "costs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Costs",
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+          },
+          "programs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programs",
+            "description": "Only these program ids (default: every program)."
+          },
+          "level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.5,
+            "title": "Level",
+            "description": "Confidence level of the intervals (default 0.95).",
+            "default": 0.95
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CornRoiRequest"
+      },
+      "CropSpecOut": {
+        "properties": {
+          "crop": {
+            "type": "string",
+            "title": "Crop"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parameters_version": {
+            "type": "string",
+            "title": "Parameters Version"
+          },
+          "yield_units": {
+            "type": "string",
+            "title": "Yield Units"
+          },
+          "probability_basis": {
+            "type": "string",
+            "enum": [
+              "field",
+              "mean_response"
+            ],
+            "title": "Probability Basis"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceOut"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/InputSpecOut"
+            },
+            "type": "object",
+            "title": "Inputs"
+          },
+          "programs": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramOut"
+            },
+            "type": "array",
+            "title": "Programs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crop",
+          "name",
+          "parameters_version",
+          "yield_units",
+          "probability_basis",
+          "provenance",
+          "inputs",
+          "programs"
+        ],
+        "title": "CropSpecOut"
+      },
+      "CropSummary": {
+        "properties": {
+          "crop": {
+            "type": "string",
+            "title": "Crop"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parameters_version": {
+            "type": "string",
+            "title": "Parameters Version"
+          },
+          "programs": {
+            "type": "integer",
+            "title": "Programs"
+          },
+          "inputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Inputs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crop",
+          "name",
+          "parameters_version",
+          "programs",
+          "inputs"
+        ],
+        "title": "CropSummary"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InputSpecOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "default": {
+            "type": "number",
+            "title": "Default"
+          },
+          "min": {
+            "type": "number",
+            "title": "Min"
+          },
+          "max": {
+            "type": "number",
+            "title": "Max"
+          },
+          "step": {
+            "type": "number",
+            "title": "Step"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "presets": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Presets",
+            "description": "Named values offered in the UI."
+          },
+          "choice_only": {
+            "type": "boolean",
+            "title": "Choice Only",
+            "description": "True when the presets are the only values allowed."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "unit",
+          "default",
+          "min",
+          "max",
+          "step",
+          "description",
+          "choice_only"
+        ],
+        "title": "InputSpecOut"
+      },
+      "ProgramOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate",
+            "description": "Product rate per application."
+          },
+          "applications": {
+            "type": "integer",
+            "title": "Applications",
+            "description": "Sprayer passes, each charged the application cost."
+          },
+          "default_cost": {
+            "type": "number",
+            "title": "Default Cost",
+            "description": "Default product cost for the whole program, $/acre."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "rate",
+          "applications",
+          "default_cost"
+        ],
+        "title": "ProgramOut"
+      },
+      "ProgramResultOut": {
+        "properties": {
+          "program_id": {
+            "type": "integer",
+            "title": "Program Id"
+          },
+          "program": {
+            "type": "string",
+            "title": "Program"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          },
+          "applications": {
+            "type": "integer",
+            "title": "Applications"
+          },
+          "product_cost": {
+            "type": "number",
+            "title": "Product Cost",
+            "description": "$/acre for the whole program."
+          },
+          "cost_source": {
+            "type": "string",
+            "enum": [
+              "default",
+              "user"
+            ],
+            "title": "Cost Source"
+          },
+          "application_cost": {
+            "type": "number",
+            "title": "Application Cost",
+            "description": "Application cost for all of the program's applications, $/acre."
+          },
+          "total_cost": {
+            "type": "number",
+            "title": "Total Cost",
+            "description": "Product plus application cost, $/acre."
+          },
+          "yield_benefit": {
+            "type": "number",
+            "title": "Yield Benefit",
+            "description": "Expected yield preserved, in the crop's yield units per acre."
+          },
+          "yield_benefit_low": {
+            "type": "number",
+            "title": "Yield Benefit Low"
+          },
+          "yield_benefit_high": {
+            "type": "number",
+            "title": "Yield Benefit High"
+          },
+          "net_benefit": {
+            "type": "number",
+            "title": "Net Benefit",
+            "description": "Expected yield benefit \u00d7 price \u2212 total cost, $/acre."
+          },
+          "net_benefit_low": {
+            "type": "number",
+            "title": "Net Benefit Low"
+          },
+          "net_benefit_high": {
+            "type": "number",
+            "title": "Net Benefit High"
+          },
+          "breakeven_cost": {
+            "type": "number",
+            "title": "Breakeven Cost",
+            "description": "The total cost at which the expected net benefit is zero, $/acre."
+          },
+          "breakeven_probability": {
+            "type": "number",
+            "title": "Breakeven Probability",
+            "description": "See probability_note."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program_id",
+          "program",
+          "rate",
+          "applications",
+          "product_cost",
+          "cost_source",
+          "application_cost",
+          "total_cost",
+          "yield_benefit",
+          "yield_benefit_low",
+          "yield_benefit_high",
+          "net_benefit",
+          "net_benefit_low",
+          "net_benefit_high",
+          "breakeven_cost",
+          "breakeven_probability"
+        ],
+        "title": "ProgramResultOut"
+      },
+      "ProvenanceOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "data_years": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Years"
+          },
+          "cost_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Source"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "data_years",
+          "cost_source",
+          "citation",
+          "doi",
+          "notes"
+        ],
+        "title": "ProvenanceOut"
+      },
+      "RoiResponse": {
+        "properties": {
+          "crop": {
+            "type": "string",
+            "title": "Crop"
+          },
+          "parameters_version": {
+            "type": "string",
+            "title": "Parameters Version"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Inputs",
+            "description": "Every input used, defaults included."
+          },
+          "defaults_applied": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Defaults Applied"
+          },
+          "yield_units": {
+            "type": "string",
+            "title": "Yield Units"
+          },
+          "level": {
+            "type": "number",
+            "title": "Level",
+            "description": "Confidence level of the _low/_high intervals."
+          },
+          "probability_basis": {
+            "type": "string",
+            "enum": [
+              "field",
+              "mean_response"
+            ],
+            "title": "Probability Basis"
+          },
+          "probability_note": {
+            "type": "string",
+            "title": "Probability Note"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramResultOut"
+            },
+            "type": "array",
+            "title": "Results",
+            "description": "Highest expected net benefit first."
+          },
+          "left_out": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "description": "Program ids left out because their cost was set to null."
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceOut"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crop",
+          "parameters_version",
+          "inputs",
+          "defaults_applied",
+          "yield_units",
+          "level",
+          "probability_basis",
+          "probability_note",
+          "results",
+          "left_out",
+          "source"
+        ],
+        "title": "RoiResponse"
+      },
+      "SourceOut": {
+        "properties": {
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "citation",
+          "doi",
+          "source",
+          "notes"
+        ],
+        "title": "SourceOut"
+      },
+      "SoybeanInputs": {
+        "properties": {
+          "yield": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 80.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yield",
+            "description": "Yield (bu/acre). Typical yield, absent any disease pressure. Default 40."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 18.0,
+                "minimum": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Sale price ($/bu). Expected sale price of harvested grain. Default 12."
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity",
+            "description": "White mold severity (%). Expected white mold severity at the end of the season. Default 15."
+          },
+          "application_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Cost",
+            "description": "Application cost ($/acre). Sprayer application cost, added to the product cost for each application in a program. Default 10."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SoybeanInputs",
+        "description": "Soybean (white mold) inputs. Leave any out to use its default; the response lists defaults applied."
+      },
+      "SoybeanRoiRequest": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/SoybeanInputs"
+          },
+          "costs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Costs",
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+          },
+          "programs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programs",
+            "description": "Only these program ids (default: every program)."
+          },
+          "level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.5,
+            "title": "Level",
+            "description": "Confidence level of the intervals (default 0.95).",
+            "default": 0.95
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SoybeanRoiRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

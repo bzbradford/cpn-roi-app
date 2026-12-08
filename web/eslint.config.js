@@ -6,7 +6,7 @@ import globals from 'globals'
 import ts from 'typescript-eslint'
 
 export default ts.config(
-  { ignores: ['dist', 'node_modules', 'src/lib/api/schema.d.ts'] },
+  { ignores: ['dist', 'node_modules', 'src/lib/api/schema.d.ts', 'src/test/fixtures'] },
   js.configs.recommended,
   ts.configs.recommended,
   svelte.configs.recommended,
