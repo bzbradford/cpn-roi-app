@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+@plugin '@tailwindcss/forms';
+
+/* Roboto Condensed for headings, as in the CPN seed-treatment tool: SIL Open Font License 1.1
+   (src/assets/RobotoCondensed-OFL.txt). Bundled, no CDN */
+@font-face {
+  font-family: 'Roboto Condensed';
+  src: url('./assets/roboto-condensed.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * Design tokens: the CPN palette shared with the seed-treatment tool (whats-on-your-seed-v2,
+ * src/styles/base.css). Components use these names (bg-surface, text-ink, bg-brand-700, ...) rather than
+ * raw colors, so the look is defined once.
+ */
+@theme {
+  --font-sans: Arial, 'Helvetica Neue', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
+
+  /* CPN green; brand-700 is the dark green of the title band and active controls */
+  --color-brand-50: #edf3df;
+  --color-brand-100: #e2eadb;
+  --color-brand-600: #0b6623;
+  --color-brand-700: #084d1a;
+  --color-brand-800: #063d14;
+  /* CPN lime (rules and accents on green) and yellow (eyebrow labels; never text on white) */
+  --color-accent: #a7c339;
+  --color-yellow: #feda2f;
+
+  /* Surfaces and text */
+  --color-surface: #f7f7f2;
+  --color-surface-raised: #fff;
+  --color-ink: #233b2d;
+  --color-ink-muted: #566359;
+  --color-line: #dce2d7;
+  --color-control: #87967f;
+
+  /* Results: profit and loss as text (WCAG AA on white and surface) */
+  --color-gain: #0b6623;
+  --color-loss: #9c4239;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+  }
+}

@@ -36,6 +36,18 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - **Missing is null, never 0.**
 - **Business logic stays out of `.svelte` files**: pure TypeScript in `web/src/lib/` with Vitest tests; components render state.
 - **Tests never use the network.**
+- **No personal names in the repo** (code, docs, data): refer to roles (the original analyst, the project lead, the maintainer). Names and the maintainer's action items live in the gitignored `tmp/TODO.md`.
+
+## Frontend conventions
+
+- Svelte 5 runes only; TypeScript strict with `noUncheckedIndexedAccess`.
+- **Look:** the CPN palette and type of the seed-treatment tool (`../whats-on-your-seed-v2/src/styles/base.css`): CPN green, a dark green title band (`bg-brand-700`) with a yellow eyebrow and a lime (`accent`) rule, Roboto Condensed headings, Arial body. CPN logo and favicons in `src/assets/` (copied from that repo). Yellow is for accents on green, never text on white.
+- Tailwind v4 through design tokens in `src/app.css` (`bg-surface`, `text-ink`, `text-ink-muted`, `border-line`, `border-control` for input borders (3:1 on white), `brand-*`, `accent`, `yellow`, `text-gain` / `text-loss`), not raw palette colors. ESLint enforces Tailwind's canonical class spellings; Prettier sorts classes.
+- Bits UI for controls that need it (Tabs, Tooltip, RadioGroup so far); native elements where they work as well (number inputs, range sliders, tables).
+- ECharts through pure, unit-tested option builders (D7).
+- Works in a cross-origin iframe; relative asset paths (`base: './'`); no CDN resources (fonts are bundled).
+- Costs show to the cent (L18). Accessibility: every control has a label; errors are tied to their input with `aria-describedby`.
+- Visual changes: make them, let the maintainer look in their own dev server, then add tests once the behaviour settles.
 
 ## Layout
 
@@ -43,6 +55,8 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - `params/<crop>.json`: published parameters (generated: change the pipeline, never the file).
 - `pipeline/`: `import_legacy.py` (params from the legacy snapshot, a stopgap until models are fitted here); `legacy/extract_legacy.R` (snapshot + parity fixtures from the legacy R functions); `legacy/snapshot/` (its output, do not edit).
 - `tests/`: pytest; `fixtures/legacy/` holds the legacy app's outputs over input grids.
+- `web/`: the Svelte app (its own pnpm package). `src/lib/` pure TypeScript with Vitest tests (`catalog.ts` crop specs, `inputs.ts` input and cost rules, `format.ts`), `crop-state.svelte.ts` the only runes module (thin glue); `src/components/` render state; `src/app.css` Tailwind entry and design tokens.
+- `bin/ci`: every check, Python then web.
 
 ## Commands
 
@@ -51,7 +65,14 @@ uv sync                                          # Python environment
 uv run pytest                                    # tests
 uv run ruff format . && uv run ruff check --fix . # format and lint
 uv run python -m pipeline.import_legacy          # rewrite params/ from the legacy snapshot
-Rscript --vanilla pipeline/legacy/extract_legacy.R  # re-snapshot the legacy app and regenerate parity fixtures (slow: ~15 min)
+Rscript --vanilla pipeline/legacy/extract_legacy.R  # re-snapshot the legacy app and regenerate parity fixtures (slow: ~15 min; --snapshot-only skips the fixtures)
+bin/ci                                           # everything CI checks
+
+cd web
+pnpm dev                                         # Vite dev server
+pnpm check                                       # svelte-check + tsc
+pnpm test                                        # vitest
+pnpm lint / pnpm format                          # prettier + eslint (incl. Tailwind class rules)
 ```
 
 Run R from the repo root with `--vanilla`: inside `tmp/cpn-roi-tools/app` its `.Rprofile` bootstraps renv.

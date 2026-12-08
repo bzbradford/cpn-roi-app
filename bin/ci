@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Everything CI checks: Python lint and tests, then the web app's lint, types, tests and build.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+echo "== python"
+uv run ruff format --check .
+uv run ruff check .
+uv run pytest -q
+
+echo "== web"
+cd web
+pnpm install --frozen-lockfile --silent
+pnpm lint
+pnpm check
+pnpm test
+pnpm build

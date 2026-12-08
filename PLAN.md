@@ -2,14 +2,15 @@
 
 ## Handoff
 
-**2026-12-08, session 1.** Repo created locally (`main`, nothing committed; GitHub remote `bzbradford/cpn-roi-app` not created yet). In place:
+**2026-12-08, session 1.** First commit (`53d152c`, pushed to `github.com/bzbradford/cpn-roi-app`): docs, parameter files, ROI core, legacy parity tests.
 
-- `CLAUDE.md`, this plan, `docs/legacy-audit.md` (L1–L19).
-- Python project (uv, Python 3.13, ruff, pytest): `src/cpn_roi/params.py` (parameter file schema, validated on load), `src/cpn_roi/roi.py` (closed-form ROI core).
-- `params/{corn,soybean,alfalfa}.json`, written by `pipeline/import_legacy.py` from the legacy snapshot in `pipeline/legacy/snapshot/`, with provenance and audit notes.
-- `pipeline/legacy/extract_legacy.R`: snapshots the legacy parameters and runs the legacy R functions themselves over input grids → `tests/fixtures/legacy/*.csv`. `tests/test_legacy_parity.py` compares: point estimates identical; exact breakeven probabilities agree with the legacy simulation within Monte Carlo error; the legacy "95% CI" confirmed as ±1 SE on both coefficients (L1).
+Since that commit, uncommitted for the maintainer's review:
 
-Next: Phase 1's web scaffold, then Phase 2 (API).
+- `web/`: Svelte 5 + Vite + TypeScript + Tailwind v4 + Bits UI + ECharts (installed, not used yet), Vitest, ESLint/Prettier. Crop tabs; "Your field" inputs generated from each crop's input specs (number box + slider, presets, choice-only inputs as radio buttons); treatment costs table (unrounded defaults, blank = left out, reset); results placeholder. Crop specs are read from `params/*.json` (`src/lib/catalog.ts`) until the API serves them.
+- `bin/ci` (all green); CLAUDE.md frontend conventions; the "no personal names" rule.
+- CPN look from the seed-treatment tool: logo bar, dark green title band (yellow eyebrow, lime rule), Roboto Condensed headings, CPN palette as Tailwind tokens, favicons.
+
+Next: the maintainer reviews the shell (`cd web && pnpm dev`); then Phase 2 (API), then wire the web app to it (generated client, results table and chart).
 
 ## Open questions
 
@@ -37,7 +38,8 @@ Answers needed from the original analyst (corn/soybean data and fitting code; L1
 ### Phase 1: calculation core
 
 - [x] Python scaffold: uv project, ruff, pytest.
-- [ ] Web scaffold: pnpm Svelte 5 app (`web/`) with svelte-check, Vitest, ESLint/Prettier; `bin/ci`; pyright.
+- [x] Web scaffold: pnpm Svelte 5 app (`web/`) with svelte-check, Vitest, ESLint/Prettier, Tailwind v4, Bits UI; `bin/ci`.
+- [ ] pyright for the Python side; CI on GitHub Actions running `bin/ci`.
 - [x] Parameter file format (`cpn_roi.params`): per crop, programs with coefficients, covariance, theta, costs, applications, rate; provenance (source, data years, cost source, citation, DOI, audit notes); input ranges and presets. Validated on load (ranges, symmetric PSD covariance, unique ids).
 - [x] Import today's parameters from the legacy app, checking each against the original analysis (L5–L11, L17): `pipeline/import_legacy.py`.
 - [x] Parity fixtures from the legacy R functions over an input grid: `pipeline/legacy/extract_legacy.R`.
@@ -52,7 +54,10 @@ Answers needed from the original analyst (corn/soybean data and fitting code; L1
 
 ### Phase 3: web app
 
-- [ ] Generated API client; crop tabs; inputs; cost table (unrounded defaults, L18); results table and cost-vs-benefit chart (ECharts); about/methods pages from the documentation drafts.
+- [x] App shell: crop tabs; inputs from the crop specs; cost table (unrounded defaults, L18).
+- [ ] Generated API client (replacing `src/lib/catalog.ts`'s direct read of `params/`); results table and cost-vs-benefit chart (ECharts); about/methods pages from the documentation drafts.
+- [ ] Program selection: a checkbox per program and a select-all checkbox (with the mixed state), so a few programs can be compared at a time instead of the whole list. Separate from the cost field (a blank cost still leaves a program out); decide whether results show only the checked programs.
+- [ ] Cost table: the Total column sits higher than the product cost input in each row; align them vertically.
 - [ ] The UI edit notes ("Yield Preserved", "Not Profitable", tooltips, point-size legend).
 - [ ] Iframe embed mode; accessibility checks; Playwright e2e.
 
