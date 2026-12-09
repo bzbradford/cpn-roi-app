@@ -1,11 +1,11 @@
 import type { ProgramResult } from '../api/client'
-import { formatDollars, formatProbability } from '../format'
+import { formatDollars, formatProbability, formatSignedDollars, formatTickDollars } from '../format'
 import type { EChartsCoreOption } from './echarts'
 import { withAlpha, type Palette } from './palette'
 
 /** Pixels per program row, so the chart grows with the number of programs */
-export const ROW_HEIGHT = 30
-const GRID = { top: 36, bottom: 48, left: 8, right: 16 }
+export const ROW_HEIGHT = 34
+const GRID = { top: 58, bottom: 52, left: 8, right: 8 }
 
 export function netBenefitHeight(count: number): number {
   return GRID.top + GRID.bottom + Math.max(count, 1) * ROW_HEIGHT
@@ -19,33 +19,79 @@ export function niceStep(span: number, ticks: number): number {
   return step * power
 }
 
-/** The x-axis: every interval and zero, on round ticks, about `ticks` of them */
-export function xAxisRange(results: ProgramResult[], ticks = 6): { min: number; max: number; step: number } {
-  const min = Math.min(0, ...results.map((r) => r.net_benefit_low))
-  const max = Math.max(0, ...results.map((r) => r.net_benefit_high))
+/** A value axis covering `low`..`high` and zero, on round ticks, about `ticks` of them */
+export function niceRange(low: number, high: number, ticks = 6): { min: number; max: number; step: number } {
+  const min = Math.min(0, low)
+  const max = Math.max(0, high)
   const step = niceStep(Math.max(max - min, 1), ticks)
   return { min: Math.floor(min / step) * step, max: Math.ceil(max / step) * step, step }
 }
 
 /**
- * Expected net benefit per program, highest at the top, with its confidence interval as a whisker; the
- * area left of zero is shaded "Not profitable". `level` is the interval's confidence level (0.95). `width`
- * (px) scales the labels and ticks to the chart, down to a phone.
+ * The x-axis: every interval and zero, on round ticks, about `ticks` of them, with at least one tick
+ * either side of zero (room for the "Not profitable" and "Profitable" labels)
+ */
+export function xAxisRange(results: ProgramResult[], ticks = 6): { min: number; max: number; step: number } {
+  const range = niceRange(
+    Math.min(...results.map((r) => r.net_benefit_low)),
+    Math.max(...results.map((r) => r.net_benefit_high)),
+    ticks,
+  )
+  if (range.max === 0) range.max = range.step
+  if (range.min === 0) range.min = -range.step
+  return range
+}
+
+/** The interval's parts left and right of zero, for the two-tone band: [from, to, side] */
+export function bandSegments(low: number, high: number): [number, number, 'loss' | 'gain'][] {
+  if (high <= 0) return [[low, high, 'loss']]
+  if (low >= 0) return [[low, high, 'gain']]
+  return [
+    [low, 0, 'loss'],
+    [0, high, 'gain'],
+  ]
+}
+
+/** The tooltip for a program, shared by the charts */
+export function programTooltip(r: ProgramResult, pct: number, muted = false): string {
+  return [
+    `<strong>${escapeHtml(r.program)}</strong> <span style="opacity:.7">${escapeHtml(r.rate)}${muted ? ' · not checked' : ''}</span>`,
+    `Expected net benefit: <strong>${formatSignedDollars(r.net_benefit)}</strong>/acre`,
+    `${pct}% interval: ${formatDollars(r.net_benefit_low)} to ${formatDollars(r.net_benefit_high)}`,
+    `Chance to break even: <strong>${formatProbability(r.breakeven_probability)}</strong>`,
+    `Total cost: ${formatDollars(r.total_cost)}/acre · breakeven cost ${formatDollars(r.breakeven_cost)}`,
+  ].join('<br>')
+}
+
+/**
+ * Programs ranked by expected net benefit, best at the top. Each row shows the interval as a band, red
+ * where it's a loss and green where it's a gain (so the share of the band past zero reads at a glance),
+ * the expected value as a dot, and the chance to break even as a number on the right. `level` is the
+ * interval's confidence level (0.95). `width` (px) scales the labels and ticks, down to a phone.
+ *
+ * Rows are drawn in the order given. `muted` programs (unchecked: not in the user's selection) are drawn
+ * in gray, and a rule marks where they start; the caller lists them last.
  */
 export function netBenefitOption(
   results: ProgramResult[],
   level: number,
   palette: Palette,
   width = 800,
+  muted: ReadonlySet<number> = new Set(),
 ): EChartsCoreOption {
   const ranked = [...results].reverse() // the category axis draws its first item at the bottom
+  const isMuted = (i: number) => muted.has(ranked[i]?.program_id ?? -1)
+  // the top-most muted row, when muted rows follow checked ones: the rule goes above it
+  const firstMutedRow = ranked.findLastIndex((r) => muted.has(r.program_id))
+  const rule = firstMutedRow >= 0 && firstMutedRow < ranked.length - 1 ? firstMutedRow : -1
   const names = ranked.map((r) => r.program)
   const narrow = width < 560
-  const labelWidth = Math.round(Math.min(180, width * (narrow ? 0.34 : 0.28)))
-  const ticks = Math.max(2, Math.min(8, Math.floor((width - labelWidth) / 90)))
+  const labelWidth = Math.round(Math.min(170, width * (narrow ? 0.3 : 0.24)))
+  const ticks = Math.max(2, Math.min(8, Math.floor((width - labelWidth - 80) / 90)))
   const { min, max, step } = xAxisRange(results, ticks)
   const pct = Math.round(level * 100)
   const fontSize = narrow ? 11 : 12
+  const headingStyle = { color: palette.muted, fontSize: narrow ? 10 : 11, fontWeight: 'bold' as const }
 
   return {
     animation: false,
@@ -55,16 +101,12 @@ export function netBenefitOption(
     tooltip: {
       trigger: 'item',
       confine: true,
+      borderColor: palette.line,
+      textStyle: { color: palette.ink, fontSize: 12 },
+      extraCssText: 'box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 6px;',
       formatter: (p: { dataIndex: number }) => {
         const r = ranked[p.dataIndex]
-        if (!r) return ''
-        return [
-          `<strong>${escapeHtml(r.program)}</strong>`,
-          `Expected net benefit: ${formatDollars(r.net_benefit)}/acre`,
-          `${pct}% interval: ${formatDollars(r.net_benefit_low)} to ${formatDollars(r.net_benefit_high)}`,
-          `Breakeven probability: ${formatProbability(r.breakeven_probability)}`,
-          `Total cost: ${formatDollars(r.total_cost)}/acre`,
-        ].join('<br>')
+        return r ? programTooltip(r, pct, isMuted(p.dataIndex)) : ''
       },
     },
     xAxis: {
@@ -72,90 +114,158 @@ export function netBenefitOption(
       min,
       max,
       interval: step,
-      name: narrow ? 'Net benefit ($/acre)' : `Expected net benefit ($/acre), with ${pct}% interval`,
+      name: narrow
+        ? `Net benefit ($/acre), ${pct}% interval`
+        : `Expected net benefit ($/acre), with ${pct}% interval`,
       nameLocation: 'middle',
-      nameGap: 30,
-      axisLabel: { formatter: (v: number) => formatDollars(v).replace('.00', ''), fontSize },
+      nameGap: 32,
+      nameTextStyle: { color: palette.muted, fontSize },
+      axisLabel: { formatter: formatTickDollars, fontSize, color: palette.muted },
+      axisLine: { show: false },
+      axisTick: { show: false },
       splitLine: { lineStyle: { color: palette.line } },
     },
-    yAxis: {
-      type: 'category',
-      data: names,
-      axisTick: { show: false },
-      axisLine: { show: false },
-      axisLabel: {
-        color: palette.ink,
-        width: labelWidth,
-        overflow: 'break',
-        lineHeight: fontSize + 2,
-        fontSize,
+    yAxis: [
+      {
+        type: 'category',
+        data: names,
+        axisTick: { show: false },
+        axisLine: { show: false },
+        axisLabel: {
+          color: (_: string, i: number) => (isMuted(i) ? palette.muted : palette.ink),
+          width: labelWidth,
+          overflow: 'break',
+          lineHeight: fontSize + 2,
+          fontSize,
+        },
       },
-    },
+      {
+        type: 'category',
+        data: names,
+        position: 'right',
+        name: narrow ? 'Chance' : 'Chance to\nbreak even',
+        nameLocation: 'end',
+        nameGap: 30, // above the "Profitable" label
+        nameTextStyle: { ...headingStyle, align: 'right', lineHeight: 13 },
+        axisTick: { show: false },
+        axisLine: { show: false },
+        axisLabel: {
+          fontSize,
+          fontWeight: 'bold',
+          color: (_: string, i: number) => (isMuted(i) ? palette.muted : palette.ink),
+          formatter: (_: string, i: number) => formatProbability(ranked[i]?.breakeven_probability ?? 0),
+        },
+      },
+    ],
     series: [
       {
-        name: 'Interval',
+        name: 'Expected net benefit',
         type: 'custom',
-        silent: true,
-        renderItem: (_params: unknown, api: CustomApi) => {
-          const y = api.value(0)
-          const low = api.coord([api.value(1), y])
-          const high = api.coord([api.value(2), y])
-          const cap = 5
-          const style = { stroke: palette.muted, lineWidth: 1.5 }
+        renderItem: (params: { coordSys: { x: number; width: number } }, api: CustomApi) => {
+          const row = api.value(0)
+          const net = api.value(1)
+          const low = api.value(2)
+          const high = api.value(3)
+          const off = api.value(4) === 1
+          const [, y] = api.coord([0, row])
+          const bandHeight = narrow ? 8 : 10
+          const r = bandHeight / 2
+          const segments = bandSegments(low, high)
+          const band = segments.map(([from, to, side], i) => {
+            const [x1] = api.coord([from, row])
+            const [x2] = api.coord([to, row])
+            const color = off ? palette.muted : side === 'gain' ? palette.gain : palette.loss
+            // round the band's two outer ends only
+            const radius = segments.length === 1 ? r : i === 0 ? [r, 0, 0, r] : [0, r, r, 0]
+            return {
+              type: 'rect',
+              shape: { x: x1, y: y - r, width: Math.max(x2 - x1, 1), height: bandHeight, r: radius },
+              style: {
+                fill: withAlpha(color, off ? (side === 'gain' ? 0.2 : 0.12) : side === 'gain' ? 0.28 : 0.24),
+              },
+            }
+          })
+          const [cx] = api.coord([net, row])
+          const half = api.size([0, 1])[1] / 2
           return {
             type: 'group',
             children: [
-              { type: 'line', shape: { x1: low[0], y1: low[1], x2: high[0], y2: high[1] }, style },
-              { type: 'line', shape: { x1: low[0], y1: low[1] - cap, x2: low[0], y2: low[1] + cap }, style },
+              // the whole row is the hover target, tinted on hover
               {
-                type: 'line',
-                shape: { x1: high[0], y1: high[1] - cap, x2: high[0], y2: high[1] + cap },
-                style,
+                type: 'rect',
+                shape: { x: params.coordSys.x, y: y - half, width: params.coordSys.width, height: half * 2 },
+                style: { fill: 'transparent' },
+                emphasis: { style: { fill: withAlpha(palette.brand, 0.05) } },
               },
+              ...band,
+              {
+                type: 'circle',
+                shape: { cx, cy: y, r: off ? (narrow ? 4 : 5) : narrow ? 5 : 6 },
+                style: {
+                  fill: off ? withAlpha(palette.muted, 0.7) : net >= 0 ? palette.gain : palette.loss,
+                  stroke: palette.surface,
+                  lineWidth: 2,
+                },
+              },
+              ...(row === rule
+                ? [
+                    {
+                      type: 'line',
+                      shape: {
+                        x1: params.coordSys.x,
+                        y1: y - half,
+                        x2: params.coordSys.x + params.coordSys.width,
+                        y2: y - half,
+                      },
+                      style: { stroke: palette.muted, lineWidth: 1 },
+                    },
+                    {
+                      type: 'text',
+                      x: params.coordSys.x + 4,
+                      y: y - half + 3,
+                      style: {
+                        text: 'Not checked',
+                        fill: palette.muted,
+                        font: `bold ${narrow ? 10 : 11}px Arial`,
+                        verticalAlign: 'top',
+                      },
+                    },
+                  ]
+                : []),
             ],
           }
         },
-        encode: { x: [1, 2], y: 0 },
-        data: ranked.map((r, i) => [i, r.net_benefit_low, r.net_benefit_high]),
-        z: 1,
-      },
-      {
-        name: 'Expected net benefit',
-        type: 'scatter',
-        symbolSize: narrow ? 10 : 12,
-        data: ranked.map((r, i) => ({
-          value: [r.net_benefit, i],
-          itemStyle: { color: r.net_benefit >= 0 ? palette.gain : palette.loss },
-        })),
-        z: 2,
+        encode: { x: [1, 2, 3], y: 0, tooltip: [1] },
+        data: ranked.map((r, i) => [
+          i,
+          r.net_benefit,
+          r.net_benefit_low,
+          r.net_benefit_high,
+          muted.has(r.program_id) ? 1 : 0,
+        ]),
         markLine: {
           silent: true,
           symbol: 'none',
-          label: { show: false },
           lineStyle: { color: palette.ink, type: 'solid', width: 1 },
+          label: { show: false },
           data: [{ xAxis: 0 }],
         },
-        // Region labels sit just above the plot, at its outer edges, so they never cover a program's row
+        // "Not profitable" and "Profitable" sit just above the plot, either side of zero
         markArea: {
           silent: true,
-          label: { fontWeight: 'bold', fontSize, offset: [0, -22] },
+          itemStyle: { color: 'transparent' },
+          label: { fontWeight: 'bold', fontSize: narrow ? 10 : 11, offset: [0, -20] },
           data: [
             [
               {
-                name: 'Not profitable',
+                name: '◂ Not profitable',
                 xAxis: min,
-                itemStyle: { color: withAlpha(palette.loss, 0.07) },
-                label: { color: palette.loss, position: 'insideTopLeft' },
+                label: { color: palette.loss, position: 'insideTopRight' },
               },
               { xAxis: 0 },
             ],
             [
-              {
-                name: 'Profitable',
-                xAxis: 0,
-                itemStyle: { color: withAlpha(palette.gain, 0.05) },
-                label: { color: palette.gain, position: 'insideTopRight' },
-              },
+              { name: 'Profitable ▸', xAxis: 0, label: { color: palette.gain, position: 'insideTopLeft' } },
               { xAxis: max },
             ],
           ],
@@ -168,21 +278,23 @@ export function netBenefitOption(
 /** The chart's text alternative for screen readers */
 export function describe(results: ProgramResult[], pct: number): string {
   if (results.length === 0) return 'No programs to show.'
-  const profitable = results.filter((r) => r.net_benefit >= 0).length
+  const profitable = results.filter((r) => r.net_benefit > 0).length
   const best = results[0]!
   return (
     `Expected net benefit per acre for ${results.length} fungicide programs, with ${pct}% intervals. ` +
     `${profitable} of ${results.length} have a positive expected net benefit. ` +
-    `Highest: ${best.program}, ${formatDollars(best.net_benefit)} per acre.`
+    `Highest: ${best.program}, ${formatDollars(best.net_benefit)} per acre, ` +
+    `${formatProbability(best.breakeven_probability)} chance to break even.`
   )
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 }
 
 /** The parts of ECharts' custom-series API renderItem uses */
-interface CustomApi {
+export interface CustomApi {
   value: (dim: number) => number
   coord: (point: [number, number]) => [number, number]
+  size: (dataSize: [number, number]) => [number, number]
 }

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import roi from '../test/fixtures/corn-roi.json'
+import sweep from '../test/fixtures/corn-sweep.json'
 import { fakeFetch } from '../test/fetch'
 import { apiClient, type RoiRequest, type RoiResponse } from './api/client'
-import { RoiQuery } from './roi-query.svelte'
+import { RoiQuery, SweepQuery } from './roi-query.svelte'
 
 const request = (severity: number): RoiRequest => ({ inputs: { severity }, costs: {} })
 
@@ -79,5 +80,17 @@ describe('RoiQuery', () => {
     await vi.advanceTimersByTimeAsync(300)
     expect(fetch.calls).toHaveLength(0)
     expect(q.loading).toBe(false)
+  })
+})
+
+describe('SweepQuery', () => {
+  it('asks the crop’s sweep endpoint', async () => {
+    const fetch = fakeFetch(() => [200, sweep])
+    const q = new SweepQuery('corn', 0, apiClient(fetch))
+    q.update({ ...request(5), vary: 'price' })
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetch.calls[0]?.url).toMatch(/\/api\/v1\/roi\/corn\/sweep$/)
+    expect(fetch.calls[0]?.body).toEqual({ ...request(5), vary: 'price' })
+    expect(q.result?.vary).toBe('severity')
   })
 })

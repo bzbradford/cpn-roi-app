@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import roi from '../../test/fixtures/corn-roi.json'
 import type { ProgramResult, RoiResponse } from '../api/client'
+import { formatProbability } from '../format'
 import {
+  bandSegments,
   describe as describeChart,
   netBenefitHeight,
   netBenefitOption,
@@ -16,41 +18,51 @@ type Series = { type: string; data: unknown[]; markArea?: { data: { name?: strin
 
 describe('netBenefitOption', () => {
   const option = netBenefitOption(results, 0.95, DEFAULT_PALETTE) as {
-    yAxis: { data: string[] }
+    yAxis: { data: string[]; axisLabel: { formatter?: (v: string, i: number) => string } }[]
     xAxis: { min: number; max: number; name: string }
     series: Series[]
   }
+  const series = option.series[0]!
 
   it('puts the highest expected net benefit at the top', () => {
     // the category axis draws its first item at the bottom
-    expect(option.yAxis.data.at(-1)).toBe(results[0]!.program)
-    expect(option.yAxis.data[0]).toBe(results.at(-1)!.program)
+    expect(option.yAxis[0]!.data.at(-1)).toBe(results[0]!.program)
+    expect(option.yAxis[0]!.data[0]).toBe(results.at(-1)!.program)
   })
 
-  it('draws each interval and point from the results', () => {
-    const [intervals, points] = option.series
+  it('draws each estimate and interval from the results', () => {
     const last = results.length - 1
-    expect(intervals!.data[last]).toEqual([last, results[0]!.net_benefit_low, results[0]!.net_benefit_high])
-    expect((points!.data[last] as { value: number[] }).value).toEqual([results[0]!.net_benefit, last])
+    const r = results[0]!
+    expect(series.data[last]).toEqual([last, r.net_benefit, r.net_benefit_low, r.net_benefit_high, 0])
   })
 
-  it('colors points by profit or loss', () => {
-    const points = option.series[1]!.data as { value: number[]; itemStyle: { color: string } }[]
-    for (const p of points) {
-      expect(p.itemStyle.color).toBe(p.value[0]! >= 0 ? DEFAULT_PALETTE.gain : DEFAULT_PALETTE.loss)
-    }
+  it('shows each program’s chance to break even on the right', () => {
+    const right = option.yAxis[1]!
+    const last = results.length - 1
+    expect(right.axisLabel.formatter!('', last)).toBe(formatProbability(results[0]!.breakeven_probability))
   })
 
-  it('shades "Not profitable" left of zero and "Profitable" right of it', () => {
-    const areas = option.series[1]!.markArea!.data
+  it('labels "Not profitable" left of zero and "Profitable" right of it', () => {
+    const areas = series.markArea!.data
     expect(areas.map((a) => [a[0]!.name, a[0]!.xAxis, a[1]!.xAxis])).toEqual([
-      ['Not profitable', option.xAxis.min, 0],
-      ['Profitable', 0, option.xAxis.max],
+      ['◂ Not profitable', option.xAxis.min, 0],
+      ['Profitable ▸', 0, option.xAxis.max],
     ])
   })
 
   it('names the interval level on the axis', () => {
     expect(option.xAxis.name).toContain('95% interval')
+  })
+})
+
+describe('bandSegments', () => {
+  it('splits an interval at zero into its loss and gain parts', () => {
+    expect(bandSegments(-5, 8)).toEqual([
+      [-5, 0, 'loss'],
+      [0, 8, 'gain'],
+    ])
+    expect(bandSegments(2, 8)).toEqual([[2, 8, 'gain']])
+    expect(bandSegments(-9, -1)).toEqual([[-9, -1, 'loss']])
   })
 })
 
@@ -65,8 +77,11 @@ describe('xAxisRange', () => {
     expect(Math.abs(max % step)).toBe(0)
   })
 
-  it('includes zero when every interval is positive', () => {
-    expect(xAxisRange([r(4, 10)]).min).toBe(0)
+  it('keeps a tick either side of zero when every interval is on one side', () => {
+    const positive = xAxisRange([r(4, 10)])
+    expect(positive.min).toBe(-positive.step)
+    const negative = xAxisRange([r(-10, -4)])
+    expect(negative.max).toBe(negative.step)
   })
 
   it('uses fewer, wider ticks when asked for fewer', () => {
@@ -89,12 +104,12 @@ it('shortens the axis title and narrows the labels on a phone', () => {
   const wide = netBenefitOption(results, 0.95, DEFAULT_PALETTE, 900) as { xAxis: { name: string } }
   const phone = netBenefitOption(results, 0.95, DEFAULT_PALETTE, 340) as {
     xAxis: { name: string }
-    yAxis: { axisLabel: { width: number; overflow: string } }
+    yAxis: { axisLabel: { width: number; overflow: string } }[]
   }
-  expect(wide.xAxis.name).toContain('95% interval')
-  expect(phone.xAxis.name).toBe('Net benefit ($/acre)')
-  expect(phone.yAxis.axisLabel.overflow).toBe('break')
-  expect(phone.yAxis.axisLabel.width).toBeLessThan(130)
+  expect(wide.xAxis.name).toBe('Expected net benefit ($/acre), with 95% interval')
+  expect(phone.xAxis.name).toBe('Net benefit ($/acre), 95% interval')
+  expect(phone.yAxis[0]!.axisLabel.overflow).toBe('break')
+  expect(phone.yAxis[0]!.axisLabel.width).toBeLessThan(130)
 })
 
 it('grows with the number of programs', () => {
@@ -110,4 +125,18 @@ it('describes the chart for screen readers', () => {
 
 it('turns a hex color into rgba', () => {
   expect(withAlpha('#9c4239', 0.1)).toBe('rgba(156, 66, 57, 0.1)')
+})
+
+it('grays out unchecked programs and draws them last', () => {
+  const muted = new Set([results[0]!.program_id])
+  const order = [...results.slice(1), results[0]!]
+  const option = netBenefitOption(order, 0.95, DEFAULT_PALETTE, 800, muted) as {
+    yAxis: { data: string[]; axisLabel: { color: (v: string, i: number) => string } }[]
+    series: { data: number[][] }[]
+  }
+  // the bottom row (first in the category axis) is the unchecked program
+  expect(option.yAxis[0]!.data[0]).toBe(results[0]!.program)
+  expect(option.series[0]!.data[0]![4]).toBe(1)
+  expect(option.yAxis[0]!.axisLabel.color('', 0)).toBe(DEFAULT_PALETTE.muted)
+  expect(option.yAxis[0]!.axisLabel.color('', 1)).toBe(DEFAULT_PALETTE.ink)
 })

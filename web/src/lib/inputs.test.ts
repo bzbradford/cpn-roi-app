@@ -8,6 +8,8 @@ import {
   inputError,
   parseCost,
   parseNumber,
+  presetLabel,
+  presetName,
   buildRoiRequest,
   totalCost,
 } from './inputs'
@@ -122,5 +124,20 @@ describe('buildRoiRequest', () => {
     const req = buildRoiRequest(spec, values, { 1: 20.23, 2: null })
     expect(req.costs).toEqual({ '2': null })
     expect(req.inputs).toEqual({ yield: 180, application_cost: 10 })
+  })
+})
+
+describe('presets', () => {
+  const severity = input({ label: 'Severity', unit: '%', presets: { Low: 1, High: 5 } })
+
+  it('names the preset a value matches, or null for a custom value', () => {
+    expect(presetName(5, severity)).toBe('High')
+    expect(presetName(3, severity)).toBeNull()
+    expect(presetName(null, severity)).toBeNull()
+  })
+
+  it('labels a preset with its value and unit', () => {
+    expect(presetLabel('Low', 1, '%')).toBe('Low (1%)')
+    expect(presetLabel('Low', 15, 'DIX')).toBe('Low (15 DIX)')
   })
 })

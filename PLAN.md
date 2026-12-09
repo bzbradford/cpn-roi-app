@@ -4,15 +4,24 @@
 
 **2026-12-08, end of session 1.** Everything is committed and pushed: docs, parameters, ROI core and legacy parity tests; the API (REST, MCP, Docker image); the web app wired to the API (crop specs and live results, ranked net-benefit chart, results table). `bin/dev` runs both; `bin/ci` is green.
 
-Start next session with the **UI/UX review** (Phase 3, first item): the app works and matches the legacy layout, but the chart in particular reproduces the Shiny/plotly design rather than asking what a grower or agronomist needs to see. Then the other Phase 3 items. Waiting on others: see below.
+**Later the same day:** the corn and soybean trial data and analyses arrived (`tmp/meta-analysis-corn-fungicides/`, `tmp/meta-analysis-soybean-white-mold/`; alfalfa moved to `tmp/meta-analysis-alfalfa-main/`). Surveyed in `docs/source-data.md`; findings in `docs/legacy-audit.md` (second pass, L20–L24). All three crops' legacy parameters are reconstructed or reproduced from analysis-ready datasets that are here, so Phase 4 can start; the plot → per-trial step and the upstream pipelines' code are missing.
+
+**Session 2 (2026-12-08): UI/UX review, first pass, not committed.** The results view is redesigned around the questions users bring (D11) and most of Phase 3 is built: an answer above the charts, a new ranking chart, cost vs. benefit, a what-if view on a new sweep endpoint (REST and MCP), a table with phone cards and CSV download, program checkboxes, an About page, embed mode. `bin/ci` is green. The maintainer should look in their own dev server and push back on the direction (Q4) before tests are added for the components and before the remaining Phase 3 items.
 
 ## Open questions
 
-None open.
+- **Q1. Refit or keep?** Decided: refit (D12).
+- **Q2. Fit in Python?** Every legacy fit reproduces in Python (statsmodels, scipy), so D5's "R allowed" may not be needed. Proposal: Python only.
+- **Q3. Where the pipeline starts.** Decided: from the raw data (D12). The per-trial tables we have now stay useful for checking the plot → per-trial step against the legacy fits.
+
+- **Q4. The UI direction (D11).** Does the redesign answer the right questions? Points to look at: the wording of the answer ("6 of 17 programs are expected to pay…", "Not certain: every 95% interval includes a loss"); "Chance to break even" instead of "breakeven probability" in the UI (the API keeps its names); the two-tone interval bands; cost vs. benefit as value of yield preserved against cost with a breakeven diagonal (the legacy chart plotted net benefit against cost); the what-if view (best 4 by default, colors that stay with a program). Settled: unchecked programs (products a grower doesn't have) stay in the results, grayed out below the checked ones; the answer covers the checked ones.
+- **Q5. Credits on the About page.** Contributors, funding and contacts per crop (in the documentation drafts) are left out: the repo keeps no personal names. Options: the CPN website's page around the embed carries them; or a credits file published outside the repo. The draft's "simulations" wording is replaced by the exact calculation (D9).
+
+- **Q6. Disease severity inputs** (to settle with the refit, D12). The input is the expected end-of-season disease level in an *untreated* field (corn: % severity on the ear leaf; soybean: the white mold disease severity index, DIX 0–100, which the app labels "%"); the model turns it into yield preserved as b0 + b1·(1 − θ)·severity, and the yield preserved is shown in the results, not the input. Questions for the project lead and the original analyst: (a) the intercept b0 credits every program with a yield gain at 0% disease and dominates corn at realistic severities (L5, L9): show as fitted, explain it in the UI, or refit? (b) presets: corn 1 / 5 (corn data median 8.2%, p90 42.7%); soybean 15 / 30 (DIX median 29.5; the paper uses 20 / 40 / 60) (L7); (c) custom ranges: corn 0–50 is inside the data; soybean DIX above ~40 rests on two environments (L7, L12); (d) relabel soybean's unit as a disease index rather than "%". Ranges and labels come from the parameter files (the pipeline), not the UI.
 
 ## Waiting on others
 
-Answers needed from the original analyst (corn/soybean data and fitting code; L1, L3, L5, L6, L9–L14, L19), the project lead (L7, UI edit notes, the CPN Cloudflare account) and the CPN website team (DNS, no rush). The maintainer tracks these in the gitignored `tmp/TODO.md`; record the answers here and in `docs/legacy-audit.md` as they arrive.
+Answers needed from the original analyst (the merged 2019–2025 corn dataset and its fit script, the soybean b1 = 0.55, the soybean cleaning code, the upstream pipeline repos: `docs/source-data.md`; L5, L9, L11, L19–L22), the project lead (L7, UI edit notes, the CPN Cloudflare account) and the CPN website team (DNS, no rush). The maintainer tracks these in the gitignored `tmp/TODO.md`; record the answers here and in `docs/legacy-audit.md` as they arrive.
 
 ## Decisions
 
@@ -26,6 +35,8 @@ Answers needed from the original analyst (corn/soybean data and fitting code; L1
 - **D8 (2026-12-08). Breakeven probability** means the chance the program pays for itself in a field like the user's (coefficient uncertainty + field-level residual variance), as the current interpretation (L3). Where a crop has no residual SD yet, results say `probability_basis: mean_response`.
 - **D9 (2026-12-08). Closed-form statistics:** intervals by the delta method at a stated level, probabilities by the exact normal tail; no simulation in the API (L1, L2).
 - **D10 (2026-12-08). Styling:** Tailwind v4 + Bits UI (headless components). The seed-treatment tool moves to Tailwind too when it gets its API.
+- **D12 (2026-12-08). Refit everything from the raw data.** Once the raw trial data arrive from the original analysis work, the pipeline refits all three crops from it (plot level → per-trial means → θ/τ and yield response, with covariances, residual variances and observed input ranges), fixing the defects found in the audit rather than reproducing the legacy numbers: the missing b0–b1 covariance (L1), soybean's shared and mixed fits (L5, L21), corn's negative slopes and intercept-driven benefit (L9), alfalfa's thin intercepts (L19), and L20–L24. The refit publishes a new parameter version; the parity tests then report the differences from the legacy app. The legacy parameters stay as a stopgap until then. Presets, ranges and labels are revisited with the refit (Q6).
+- **D11 (2026-12-08, proposed, Q4). Results design:** the results answer three questions in order. *Which programs pay at my inputs?* A one-sentence answer and three figures (best expected return, best chance to break even, how many are expected to pay) above the charts. *How sure is that?* The ranking chart draws each 95% interval as a band, red left of zero and green right, with the chance to break even as a number beside each row (no unexplained point sizes); the answer says when every interval includes a loss. *What if it changes?* A what-if view over one input (severity or defoliation by default; price, yield, application cost) from `POST /v1/roi/{crop}/sweep`, comparing up to four programs in the validated series colors with the rest as faint context. Cost vs. benefit and the full table (cards on a phone, CSV download) sit in tabs. Inputs stay on the left on a desktop; programs and costs fold away on a phone, so the answer comes after the field inputs. Embedded (in any iframe, or `?embed=1`), the CPN header is dropped and the page posts its height to the parent.
 
 ## Phases
 
@@ -44,30 +55,41 @@ Answers needed from the original analyst (corn/soybean data and fitting code; L1
 - [x] FastAPI: list crops; a crop's programs, defaults and input schema; `POST` an ROI calculation (ranked results, inputs and defaults echoed, parameter version, citation, `probability_basis`); full parameter files.
 - [x] MCP endpoint over the same operations.
 - [x] Input validation with explicit ranges (the parameter files' UI ranges).
+- [x] Sweep: the calculation across values of one input (`POST /v1/roi/{crop}/sweep`, MCP `sweep_roi`), for what-if questions and the sensitivity chart.
 - [ ] Flags for inputs outside the observed trial data, once the ranges are known (L12).
 - [x] Dockerfile.
-- [ ] Cloudflare Containers deploy test (needs the CPN account); set `CPN_ROI_ALLOWED_HOSTS` there.
+- [ ] Cloudflare Containers deploy test (needs the CPN account: setup steps and cost in `docs/deploy.md`); set `CPN_ROI_ALLOWED_HOSTS` there.
 - [ ] Rate limiting at the edge (Cloudflare) rather than in the app.
 
 ### Phase 3: web app
 
-- [ ] **UI/UX review before building more UI** (maintainer, 2026-12-08). The current results view ports the legacy Shiny app's charts and table faithfully, and they look like it: functional, not beautiful. Step back and design for the questions users bring ("which programs pay at my prices and disease pressure?", "how sure is that?", "what if costs or severity change?") instead of carrying over what R Shiny and plotly made easy. Consider: what the first screen should answer; how to show uncertainty and breakeven probability intuitively (not raw whiskers and unexplained point sizes); comparing a few chosen programs; how inputs and results sit together on desktop and phone; sensitivity (results across severities or prices); typography, spacing and color in the chart to match the CPN look; an embed-friendly layout. Sketch options (an artifact or a prototype branch) and agree on a direction before the items below.
+- [~] **UI/UX review before building more UI** (maintainer, 2026-12-08). First pass done (D11), waiting on the maintainer's review (Q4). The current results view ports the legacy Shiny app's charts and table faithfully, and they look like it: functional, not beautiful. Step back and design for the questions users bring ("which programs pay at my prices and disease pressure?", "how sure is that?", "what if costs or severity change?") instead of carrying over what R Shiny and plotly made easy. Consider: what the first screen should answer; how to show uncertainty and breakeven probability intuitively (not raw whiskers and unexplained point sizes); comparing a few chosen programs; how inputs and results sit together on desktop and phone; sensitivity (results across severities or prices); typography, spacing and color in the chart to match the CPN look; an embed-friendly layout. Sketch options (an artifact or a prototype branch) and agree on a direction before the items below.
 - [x] App shell: crop tabs; inputs from the crop specs; cost table (unrounded defaults, L18).
 - [x] Generated API client; crop specs and results from the API; results table; ranked net-benefit chart with intervals.
-- [ ] Cost-vs-benefit scatter (legacy's other chart: total cost vs net benefit, with the breakeven probability shown readably, not as unexplained point size).
-- [ ] CSV download of the results (legacy had copy/CSV/Excel).
-- [ ] Phone layout for the results table (cards, or fewer columns) and the cost table (the Total column runs off the edge at 390 px).
-- [ ] About/methods pages from the documentation drafts.
-- [ ] Program selection: a checkbox per program and a select-all checkbox (with the mixed state), so a few programs can be compared at a time instead of the whole list. Separate from the cost field (a blank cost still leaves a program out); decide whether results show only the checked programs.
-- [ ] Cost table: the Total column sits higher than the product cost input in each row; align them vertically.
-- [ ] The UI edit notes ("Yield Preserved", "Not Profitable", tooltips, point-size legend).
-- [ ] Iframe embed mode; accessibility checks; Playwright e2e.
+- [x] Cost-vs-benefit scatter (legacy's other chart: total cost vs net benefit, with the breakeven probability shown readably, not as unexplained point size).
+- [x] CSV download of the results (legacy had copy/CSV/Excel); each row carries the inputs and parameter version.
+- [x] Phone layout for the results table (cards) and the cost table (fits at 390 px).
+- [x] About/methods page from the documentation drafts (credits pending, Q5).
+- [x] Program selection: a checkbox per program and a select-all checkbox (with the mixed state). Separate from the cost field (a blank cost still leaves a program out); unchecked programs stay in the results, grayed out and listed after the checked ones (`lib/compare.ts`); the answer at the top covers the checked ones, the what-if view compares checked ones by default, and the CSV has a `checked` column.
+- [x] Cost table: the Total column aligned with the product cost input.
+- [x] The UI edit notes ("Yield Preserved", "Not Profitable", tooltips; the point-size legend is gone with the point sizes).
+- [x] Preset inputs (disease severity): preset buttons plus a Custom choice that opens the box and slider.
+- [x] Iframe embed mode (`lib/embed.ts`: header dropped, height posted to the parent).
+- [~] Accessibility: axe finds no violations on any results view or About (checked by hand with axe-core in a browser, not yet in CI).
+- [~] Component tests: a first set documents the general behaviour (`web/src/components/*.test.ts`: presets and Custom, program checkboxes and costs, the answer, the table's checked/unchecked order, reset, the calculator call). **Make the suite complete once the design settles (Q4):** every component's states (loading, errors, empty, phone layouts), the what-if view, CSV download, embed mode.
+- [ ] Playwright e2e against fixture-backed API routes, and axe in CI.
+- [ ] Mark what-if values outside the trials' observed range once it's known (L12): the sweep runs over the whole input range, so corn severity's realistic values (presets 1 and 5) take a tenth of the chart and alfalfa defoliation runs past the observed 38.75%. Consider sweep ranges from the data or the presets.
 - [ ] Production routing: the web build and `/api` on one host (a Worker serving the static build and forwarding `/api/*` to the API container, stripping the prefix).
 
 ### Phase 4: pipeline
 
 - [ ] Cost-survey ingest (xlsx → default costs with medians, sources, year).
-- [ ] Trial data ingest and model fitting per crop, when the raw data and fitting code are in hand.
+- [ ] Per-trial table schema (one row per trial × program: treated/untreated yield and severity means, MSE, n, year, state, timing, trial type), validated on load; one importer per source (corn parquet/CSV, soybean clean CSV, alfalfa from_pipeline CSV). Q3.
+- [ ] **Refit from the raw data (D12)**, waiting on the raw data from the original analysis work:
+  - [ ] Plot-level ingest → per-trial means and MSE, per crop.
+  - [ ] Fits per crop (θ/τ, yield response with covariance, residual variance, observed input ranges per program) with the audit's fixes (L1, L5, L9, L19–L24); publish to `params/` as a new version with provenance. Q2.
+  - [ ] Presets, custom ranges and labels from the refit data (Q6); flag inputs outside the observed ranges (L12).
+  - [ ] Compare with the legacy parameters (parity report) and write up what changed and why.
 - [ ] GitHub Actions: run, validate, commit parameter changes.
 
 ### Later

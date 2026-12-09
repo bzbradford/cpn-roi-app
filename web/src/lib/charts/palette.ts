@@ -4,20 +4,27 @@ export interface Palette {
   muted: string
   line: string
   brand: string
+  accent: string
   gain: string
   loss: string
   surface: string
+  /** Categorical colors for compared programs, in fixed order */
+  series: [string, string, string, string]
 }
 
-const TOKENS: Record<keyof Palette, string> = {
+type Single = Exclude<keyof Palette, 'series'>
+
+const TOKENS: Record<Single, string> = {
   ink: '--color-ink',
   muted: '--color-ink-muted',
   line: '--color-line',
   brand: '--color-brand-700',
+  accent: '--color-accent',
   gain: '--color-gain',
   loss: '--color-loss',
   surface: '--color-surface-raised',
 }
+const SERIES_TOKENS = ['--color-series-1', '--color-series-2', '--color-series-3', '--color-series-4']
 
 /** Fallbacks for tests and for a stylesheet that hasn't loaded */
 export const DEFAULT_PALETTE: Palette = {
@@ -25,18 +32,24 @@ export const DEFAULT_PALETTE: Palette = {
   muted: '#566359',
   line: '#dce2d7',
   brand: '#084d1a',
+  accent: '#a7c339',
   gain: '#0b6623',
   loss: '#9c4239',
   surface: '#ffffff',
+  series: ['#2a6fb8', '#c86a12', '#20a396', '#b8397a'],
 }
 
 export function readPalette(element: Element = document.documentElement): Palette {
   const style = getComputedStyle(element)
-  const entries = Object.entries(TOKENS).map(([key, token]) => {
-    const value = style.getPropertyValue(token).trim()
-    return [key, value || DEFAULT_PALETTE[key as keyof Palette]]
-  })
-  return Object.fromEntries(entries) as Palette
+  const read = (token: string, fallback: string) => style.getPropertyValue(token).trim() || fallback
+  const singles = Object.fromEntries(
+    (Object.entries(TOKENS) as [Single, string][]).map(([key, token]) => [
+      key,
+      read(token, DEFAULT_PALETTE[key]),
+    ]),
+  ) as Record<Single, string>
+  const series = SERIES_TOKENS.map((t, i) => read(t, DEFAULT_PALETTE.series[i]!)) as Palette['series']
+  return { ...singles, series }
 }
 
 /** A hex color at an alpha, for fills: #9c4239 → rgba(156, 66, 57, 0.08) */

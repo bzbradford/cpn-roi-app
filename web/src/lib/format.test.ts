@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest'
 
-import { formatDollars, formatNumber, formatProbability } from './format'
+import {
+  formatDollars,
+  formatNumber,
+  formatProbability,
+  formatSignedDollars,
+  formatTickDollars,
+  formatWithUnit,
+} from './format'
 
 it('formats dollars to the cent', () => {
   expect(formatDollars(3.23)).toBe('$3.23')
@@ -17,4 +24,22 @@ it('formats yields to two decimals at most', () => {
   expect(formatNumber(3.937)).toBe('3.94')
   expect(formatNumber(9)).toBe('9')
   expect(formatNumber(0.0683)).toBe('0.068')
+})
+
+it('signs gains and losses', () => {
+  expect(formatSignedDollars(12.594)).toBe('+$12.59')
+  expect(formatSignedDollars(-3.18)).toBe('−$3.18')
+  expect(formatSignedDollars(0.001)).toBe('$0.00')
+})
+
+it('drops whole cents on axis ticks only', () => {
+  expect(formatTickDollars(20)).toBe('$20')
+  expect(formatTickDollars(-2.5)).toBe('-$2.50')
+})
+
+it('writes a value with its unit', () => {
+  expect(formatWithUnit(5, '%')).toBe('5%')
+  expect(formatWithUnit(180, 'bu/acre')).toBe('180 bu/acre')
+  expect(formatWithUnit(5, '$/bu')).toBe('$5.00/bu')
+  expect(formatWithUnit(150, 'RFQ')).toBe('150 RFQ')
 })

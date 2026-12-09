@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { RadioGroup } from 'bits-ui'
   import { untrack } from 'svelte'
 
   import type { InputSpec } from '@/lib/catalog'
-  import { parseNumber } from '@/lib/inputs'
+  import { parseNumber, presetLabel, presetName } from '@/lib/inputs'
 
   import InfoTip from './InfoTip.svelte'
 
@@ -32,31 +33,50 @@
 
   const presets = $derived(Object.entries(input.presets ?? {}))
   const errorId = $derived(`${id}-error`)
+  const chip =
+    'rounded-full border border-control px-3 py-0.5 text-sm hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-brand-600 data-[state=checked]:border-brand-600 data-[state=checked]:bg-brand-50 data-[state=checked]:font-semibold data-[state=checked]:text-brand-800'
+
+  // With presets, the box and slider show only for a custom value: picking "Custom" opens them at the
+  // current value; a typed or slid value that happens to equal a preset stays custom until a preset is picked
+  // svelte-ignore state_referenced_locally
+  let custom = $state(presets.length > 0 && presetName(value, input) === null)
+  const choice = $derived(custom ? 'custom' : (presetName(value, input) ?? 'custom'))
+  const showBox = $derived(presets.length === 0 || choice === 'custom')
+
+  function choose(name: string) {
+    if (name === 'custom') {
+      custom = true
+      return
+    }
+    custom = false
+    const preset = input.presets?.[name]
+    if (preset !== undefined) value = preset
+  }
 </script>
 
 <div class="space-y-1.5">
   <div class="flex items-center gap-1">
-    <label for={id} class="font-semibold">{input.label}</label>
+    <label id={`${id}-label`} for={id} class="font-semibold">{input.label}</label>
     <span class="text-sm text-ink-muted">({input.unit})</span>
     <InfoTip text={input.description} label={input.label} />
   </div>
 
   {#if presets.length}
-    <div class="flex flex-wrap gap-1.5" role="group" aria-label={`${input.label} presets`}>
+    <RadioGroup.Root
+      class="flex flex-wrap gap-1.5"
+      aria-labelledby={`${id}-label`}
+      orientation="horizontal"
+      value={choice}
+      onValueChange={choose}
+    >
       {#each presets as [name, preset] (name)}
-        <button
-          type="button"
-          class="rounded-full border border-control px-3 py-0.5 text-sm hover:border-brand-600 aria-pressed:border-brand-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-800"
-          aria-pressed={value === preset}
-          onclick={() => (value = preset)}
-        >
-          {name} ({preset}{input.unit === '%' ? '%' : ` ${input.unit}`})
-        </button>
+        <RadioGroup.Item value={name} class={chip}>{presetLabel(name, preset, input.unit)}</RadioGroup.Item>
       {/each}
-    </div>
+      <RadioGroup.Item value="custom" class={chip}>Custom</RadioGroup.Item>
+    </RadioGroup.Root>
   {/if}
 
-  <div class="flex items-center gap-3">
+  <div class={['flex items-center gap-3', !showBox && 'hidden']}>
     <input
       {id}
       type="text"

@@ -47,9 +47,23 @@ export function parseCost(text: string): { value: number | null; error: string |
   return { value, error: null }
 }
 
+/** Which programs the user can use (checked), by program id; the rest show muted in the results */
+export type Selection = Record<number, boolean>
+
+export function selectAll(programs: ProgramSpec[], on = true): Selection {
+  return Object.fromEntries(programs.map((p) => [p.id, on]))
+}
+
+/** For a select-all checkbox: every program checked, none, or some (its mixed state) */
+export function selectionState(programs: ProgramSpec[], selected: Selection): 'all' | 'none' | 'some' {
+  const n = programs.filter((p) => selected[p.id]).length
+  return n === programs.length ? 'all' : n === 0 ? 'none' : 'some'
+}
+
 /**
  * The calculator request for these choices: every input, and cost overrides only where the user changed a
- * default (so the API reports which costs are the user's); null leaves a program out.
+ * default (so the API reports which costs are the user's); null leaves a program out. Unchecked programs
+ * are still calculated: the results show them muted, below the checked ones.
  */
 export function buildRoiRequest(
   spec: CropSpec,
@@ -68,4 +82,15 @@ export function buildRoiRequest(
     overrides[String(p.id)] = cost
   }
   return { inputs, costs: overrides }
+}
+
+/** The preset a value matches, by name; null for a custom value */
+export function presetName(value: number | null | undefined, input: InputSpec): string | null {
+  if (value == null) return null
+  return Object.entries(input.presets ?? {}).find(([, v]) => v === value)?.[0] ?? null
+}
+
+/** A preset's button label: "Low (1%)", "High (30 RFQ)" */
+export function presetLabel(name: string, value: number, unit: string): string {
+  return `${name} (${value}${unit === '%' ? '%' : ` ${unit}`})`
 }

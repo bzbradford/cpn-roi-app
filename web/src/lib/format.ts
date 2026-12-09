@@ -24,3 +24,23 @@ export function formatProbability(value: number): string {
   if (value < 0.01) return '<1%'
   return percent.format(value)
 }
+
+/** A gain or loss with its sign: +$12.59, −$3.18 (a true minus sign) */
+export function formatSignedDollars(value: number): string {
+  const text = dollars.format(Math.abs(value))
+  if (Math.round(value * 100) === 0) return text
+  return value > 0 ? `+${text}` : `−${text}`
+}
+
+/** An axis tick in dollars, without cents when it's whole: 20 → "$20", -2.5 → "-$2.50" */
+export function formatTickDollars(value: number): string {
+  return dollars.format(value).replace(/\.00$/, '')
+}
+
+/** An input's value with its unit: 5 % → "5%", 180 bu/acre → "180 bu/acre", 5 $/bu → "$5.00/bu" */
+export function formatWithUnit(value: number, unit: string): string {
+  if (unit === '%') return `${decimal.format(value)}%`
+  const money = /^\$\/(.+)$/.exec(unit)
+  if (money) return `${dollars.format(value)}/${money[1]}`
+  return `${decimal.format(value)} ${unit}`
+}

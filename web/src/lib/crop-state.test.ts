@@ -46,6 +46,31 @@ describe('CropState', () => {
   })
 })
 
+it('notices a changed field input, and resets the field without touching costs', () => {
+  const s = new CropState(spec)
+  expect(s.fieldChanged).toBe(false)
+  s.values.application_cost = 20
+  expect(s.fieldChanged).toBe(false) // a cost, not a field input
+  s.values.severity = 20
+  s.costs[spec.programs[0]!.id] = 99
+  expect(s.fieldChanged).toBe(true)
+  s.resetField()
+  expect(s.fieldChanged).toBe(false)
+  expect(s.values.severity).toBe(1)
+  expect(s.values.application_cost).toBe(20)
+  expect(s.costs[spec.programs[0]!.id]).toBe(99)
+})
+
+it('treats a bad product cost as unusable until it is fixed or reset', () => {
+  const s = new CropState(spec)
+  const id = spec.programs[0]!.id
+  s.costErrors[id] = 'Cost can’t be negative'
+  expect(s.valid).toBe(false)
+  expect(s.request).toBeNull()
+  s.resetCosts()
+  expect(s.valid).toBe(true)
+})
+
 describe('CropState.request', () => {
   it('is the calculator request while inputs are usable, and null otherwise', () => {
     const s = new CropState(spec)
@@ -53,5 +78,27 @@ describe('CropState.request', () => {
     expect(s.request?.costs).toEqual({})
     s.values.yield = 0
     expect(s.request).toBeNull()
+  })
+})
+
+describe('CropState selection', () => {
+  it('starts with every program checked and asks for all of them', () => {
+    const s = new CropState(spec)
+    expect(s.selection).toBe('all')
+    expect(s.request?.programs).toBeUndefined()
+  })
+
+  it('still asks for every program when some are unchecked, and reports the mixed state', () => {
+    const s = new CropState(spec)
+    const [a, b] = spec.programs
+    s.selectAll(false)
+    expect(s.selection).toBe('none')
+    s.selected[a!.id] = true
+    s.selected[b!.id] = true
+    expect(s.selection).toBe('some')
+    expect(s.request?.programs).toBeUndefined()
+    expect(s.programs).toHaveLength(spec.programs.length)
+    s.selectAll(true)
+    expect(s.selection).toBe('all')
   })
 })

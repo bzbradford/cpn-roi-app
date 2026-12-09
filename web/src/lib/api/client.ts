@@ -15,12 +15,20 @@ export type ProgramSpec = Schemas['ProgramOut']
 export type RoiResponse = Schemas['RoiResponse']
 export type ProgramResult = Schemas['ProgramResultOut']
 export type ProbabilityBasis = RoiResponse['probability_basis']
+export type SweepResponse = Schemas['SweepResponse']
+export type SweepSeries = Schemas['SweepSeriesOut']
 
 /** What the calculator takes for every crop: inputs by name, cost overrides by program id, a program subset */
 export interface RoiRequest {
   inputs: Record<string, number>
   costs: Record<string, number | null>
   programs?: number[]
+}
+
+/** The same, with one input to vary across values (default: round values across its range) */
+export interface SweepRequest extends RoiRequest {
+  vary: string
+  values?: number[]
 }
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? '/api'

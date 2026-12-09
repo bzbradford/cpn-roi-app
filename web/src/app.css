@@ -44,6 +44,16 @@
   --color-loss: #9c4239;
 }
 
+/* Chart series (programs compared in the what-if chart): checked with the dataviz palette validator, every
+   pair (not just neighbours) distinct for color-vision deficiencies, 3:1 on white. Static: always emitted,
+   since charts read them from CSS rather than through classes */
+@theme static {
+  --color-series-1: #2a6fb8;
+  --color-series-2: #c86a12;
+  --color-series-3: #20a396;
+  --color-series-4: #b8397a;
+}
+
 @layer base {
   h1,
   h2,

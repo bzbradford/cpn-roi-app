@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest'
+
+import roi from '../test/fixtures/corn-roi.json'
+import corn from '../test/fixtures/corn-spec.json'
+import type { ProgramResult, RoiResponse } from './api/client'
+import type { CropSpec } from './catalog'
+import { describeInputs, summarize } from './summary'
+
+const base = roi as RoiResponse
+const row = (program: string, net: number, low: number, high: number, p: number): ProgramResult => ({
+  ...base.results[0]!,
+  program,
+  net_benefit: net,
+  net_benefit_low: low,
+  net_benefit_high: high,
+  breakeven_probability: p,
+})
+const withResults = (results: ProgramResult[]): RoiResponse => ({ ...base, results })
+
+describe('summarize', () => {
+  it('counts programs expected to pay and names the best', () => {
+    const s = summarize(
+      withResults([row('A', 10, -5, 25, 0.8), row('B', 2, -9, 13, 0.6), row('C', -4, -12, 4, 0.2)]),
+    )!
+    expect(s.paying.map((r) => r.program)).toEqual(['A', 'B'])
+    expect(s.best.program).toBe('A')
+    expect(s.headline).toBe('2 of 3 programs are expected to pay for themselves at these inputs.')
+    expect(s.certainty).toMatch(
+      /^Not a sure thing: every program’s 95% interval for its average return includes a loss\. .*80% \(A\)/,
+    )
+  })
+
+  it('says which pay on average even at the low end of the interval', () => {
+    const s = summarize(
+      withResults([row('A', 10, 2, 18, 0.99), row('B', 6, 1, 11, 0.95), row('C', 1, -3, 5, 0.6)]),
+    )!
+    expect(s.clear).toHaveLength(2)
+    expect(s.certainty).toBe('2 are expected to pay on average even at the low end of their 95% intervals.')
+  })
+
+  it('finds the likeliest separately from the best', () => {
+    const s = summarize(withResults([row('A', 10, -20, 40, 0.7), row('B', 8, -2, 18, 0.9)]))!
+    expect(s.likeliest.program).toBe('B')
+  })
+
+  it('says so when nothing pays, and handles one program', () => {
+    expect(summarize(withResults([row('A', -1, -5, 3, 0.3), row('B', -2, -6, 2, 0.2)]))!.headline).toBe(
+      'No program is expected to pay for itself at these inputs.',
+    )
+    expect(summarize(withResults([row('A', 4, -1, 9, 0.7)]))!.headline).toBe(
+      'The program is expected to pay for itself, by +$4.00/acre.',
+    )
+    expect(summarize(withResults([]))).toBeNull()
+  })
+})
+
+it('describes the inputs behind a result', () => {
+  expect(describeInputs(base, corn as CropSpec)).toBe('180 bu/acre · $5.00/bu · disease severity 1%')
+})
+
+it('answers for the checked programs only', () => {
+  const all = withResults([row('A', 10, -5, 25, 0.8), row('B', 2, -9, 13, 0.6), row('C', -4, -12, 4, 0.2)])
+  const checked = all.results.slice(1)
+  const s = summarize(all, checked)!
+  expect(s.best.program).toBe('B')
+  expect(s.headline).toBe('1 of 2 checked programs are expected to pay for themselves at these inputs.')
+  expect(summarize(all, [])).toBeNull()
+  expect(summarize(all, [all.results[2]!])!.headline).toBe(
+    'Your one checked program isn’t expected to pay for itself at these inputs.',
+  )
+})

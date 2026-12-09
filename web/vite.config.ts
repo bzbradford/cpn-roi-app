@@ -21,6 +21,12 @@ export default defineConfig({
   },
   // ECharts is loaded on demand with the chart; prebundle it so the dev server doesn't reload on first use
   optimizeDeps: {
-    include: ['echarts/core', 'echarts/charts', 'echarts/components', 'echarts/renderers'],
+    include: [
+      'echarts/core',
+      'echarts/charts',
+      'echarts/components',
+      'echarts/features',
+      'echarts/renderers',
+    ],
   },
 })

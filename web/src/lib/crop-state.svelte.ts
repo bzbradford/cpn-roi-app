@@ -1,7 +1,18 @@
 import type { RoiRequest } from './api/client'
 import type { CropSpec, ProgramSpec } from './catalog'
 import { APPLICATION_COST } from './catalog'
-import { buildRoiRequest, defaultCosts, defaultValues, inputError, totalCost, type Costs } from './inputs'
+import {
+  buildRoiRequest,
+  defaultCosts,
+  defaultValues,
+  fieldInputs,
+  inputError,
+  selectAll,
+  selectionState,
+  totalCost,
+  type Costs,
+  type Selection,
+} from './inputs'
 
 export interface IncludedProgram {
   program: ProgramSpec
@@ -16,12 +27,20 @@ export class CropState {
   values: Record<string, number | null> = $state({})
   /** Product cost by program id; null leaves the program out */
   costs: Costs = $state({})
+  /** Programs the user can use; unchecked ones stay in the results, muted and listed last */
+  selected: Selection = $state({})
+  /** Why a typed product cost can't be used, by program id; the last usable cost stays in `costs` */
+  costErrors: Record<number, string | null> = $state({})
 
   /** Why each input can't be used, by name (null when it can) */
   readonly errors: Record<string, string | null>
   readonly valid: boolean
   /** Programs with a cost, with their total cost; empty while the application cost is unusable */
   readonly programs: IncludedProgram[]
+  /** Whether every program, none or some are checked */
+  readonly selection: 'all' | 'none' | 'some'
+  /** True when any field input (every input but the application cost) differs from its default */
+  readonly fieldChanged: boolean
   /** True when any product cost differs from its default */
   readonly costsChanged: boolean
   /** The calculator request for the current choices; null while any input is unusable */
@@ -38,26 +57,47 @@ export class CropState {
         ]),
       ),
     )
-    this.valid = $derived(Object.values(this.errors).every((e) => e === null))
+    // a bad product cost makes the results stale too: they'd still use the last usable cost
+    this.valid = $derived(
+      Object.values(this.errors).every((e) => e === null) &&
+        Object.values(this.costErrors).every((e) => e == null),
+    )
     this.programs = $derived.by(() => {
       const appl = this.values[APPLICATION_COST]
       if (appl == null || this.errors[APPLICATION_COST]) return []
       return spec.programs.flatMap((p) => {
         const cost = this.costs[p.id]
-        return cost == null ? [] : [{ program: p, productCost: cost, totalCost: totalCost(p, cost, appl) }]
+        if (cost == null) return []
+        return [{ program: p, productCost: cost, totalCost: totalCost(p, cost, appl) }]
       })
     })
+    this.fieldChanged = $derived(
+      fieldInputs(spec).some(([name, input]) => this.values[name] !== input.default),
+    )
     this.costsChanged = $derived(spec.programs.some((p) => this.costs[p.id] !== p.default_cost))
+    this.selection = $derived(selectionState(spec.programs, this.selected))
     this.request = $derived(this.valid ? buildRoiRequest(spec, this.values, this.costs) : null)
   }
 
   reset() {
     this.values = defaultValues(this.spec)
     this.costs = defaultCosts(this.spec.programs)
+    this.selected = selectAll(this.spec.programs)
+  }
+
+  /** Check or uncheck every program */
+  selectAll(on: boolean) {
+    this.selected = selectAll(this.spec.programs, on)
+  }
+
+  /** Field inputs back to their defaults; costs and selection untouched */
+  resetField() {
+    for (const [name, input] of fieldInputs(this.spec)) this.values[name] = input.default
   }
 
   resetCosts() {
     this.costs = defaultCosts(this.spec.programs)
+    this.costErrors = {}
     this.values[APPLICATION_COST] = this.spec.inputs[APPLICATION_COST]?.default ?? null
   }
 }

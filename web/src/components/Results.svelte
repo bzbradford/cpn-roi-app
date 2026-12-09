@@ -1,23 +1,55 @@
 <script lang="ts">
-  import type { CropSpec } from '@/lib/catalog'
+  import { Tabs } from 'bits-ui'
+
+  import { APPLICATION_COST } from '@/lib/catalog'
+  import { COST_BENEFIT_HEIGHT, costBenefitOption } from '@/lib/charts/costBenefit'
   import { netBenefitHeight, netBenefitOption } from '@/lib/charts/netBenefit'
+  import type { CropState } from '@/lib/crop-state.svelte'
+  import { arrange } from '@/lib/compare'
+  import { csvFileName, resultsCsv } from '@/lib/csv'
+  import { WhatIfState } from '@/lib/what-if.svelte'
   import type { RoiQuery } from '@/lib/roi-query.svelte'
 
   import Chart from './Chart.svelte'
   import ResultsTable from './ResultsTable.svelte'
+  import Sources from './Sources.svelte'
+  import Summary from './Summary.svelte'
+  import WhatIf from './WhatIf.svelte'
 
-  let { query, spec, inputsValid }: { query: RoiQuery; spec: CropSpec; inputsValid: boolean } = $props()
+  let { query, crop }: { query: RoiQuery; crop: CropState } = $props()
 
+  const spec = $derived(crop.spec)
   const result = $derived(query.result)
+  // old results stay on screen, dimmed, while new ones load, while an input is unusable and after a failed request
+  const stale = $derived(query.loading || !crop.valid || query.error !== null)
+  // svelte-ignore state_referenced_locally
+  const whatIf = new WhatIfState(crop)
+  let view = $state('ranking')
+  // checked programs first; unchecked ones muted, below them
+  const arranged = $derived(result ? arrange(result.results, crop.selected) : null)
+
   const defaults = $derived(
     result?.defaults_applied
-      .filter((name) => name !== 'application_cost')
+      .filter((name) => name !== APPLICATION_COST)
       .map((name) => spec.inputs[name]?.label.toLowerCase() ?? name) ?? [],
   )
+
+  function download() {
+    if (!result) return
+    const url = URL.createObjectURL(
+      new Blob([resultsCsv(result, arranged?.rows, arranged?.muted)], { type: 'text/csv;charset=utf-8' }),
+    )
+    const a = Object.assign(document.createElement('a'), { href: url, download: csvFileName(spec.crop) })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+  }
+
+  const tab =
+    'border-b-2 border-transparent px-1 pb-2 text-sm font-semibold whitespace-nowrap text-ink-muted hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600 data-[state=active]:border-brand-600 data-[state=active]:text-brand-700 sm:text-base'
 </script>
 
-<div class="space-y-4" aria-busy={query.loading}>
-  {#if !inputsValid}
+<div class="flex flex-1 flex-col gap-5" aria-busy={query.loading}>
+  {#if !crop.valid}
     <p class="rounded-md border border-loss/40 bg-loss/5 p-3 text-sm text-loss" role="status">
       Fix the highlighted inputs to update the results.
     </p>
@@ -27,38 +59,93 @@
   {/if}
 
   {#if result}
-    {#if result.results.length === 0}
-      <p class="text-ink-muted">No programs included: enter a product cost for at least one program.</p>
+    {#if result.results.length === 0 || !arranged}
+      <p class="text-ink-muted">
+        No programs to compare: enter a product cost for at least one program under Programs and costs.
+      </p>
     {:else}
-      <div class={['space-y-4 transition-opacity', (query.loading || !inputsValid) && 'opacity-60']}>
-        <Chart
-          label={`Chart: expected net benefit per acre for ${result.results.length} programs`}
-          height={netBenefitHeight(result.results.length)}
-          build={(palette, width) => netBenefitOption(result.results, result.level, palette, width)}
-        />
-        <ResultsTable {result} />
+      <div class={['space-y-5 transition-opacity', stale && 'opacity-60']}>
+        <Summary {result} {spec} checked={arranged.checked} noneChecked={crop.selection === 'none'} />
+
+        <Tabs.Root bind:value={view}>
+          <div class="flex items-end justify-between gap-4 border-b border-line">
+            <Tabs.List
+              class="flex gap-4 overflow-x-auto overflow-y-hidden sm:gap-6"
+              aria-label="Results view"
+            >
+              <Tabs.Trigger value="ranking" class={tab}>Ranking</Tabs.Trigger>
+              <Tabs.Trigger value="cost" class={tab}>Cost vs. benefit</Tabs.Trigger>
+              <Tabs.Trigger value="whatif" class={tab}>What if…</Tabs.Trigger>
+              <Tabs.Trigger value="table" class={tab}>Table</Tabs.Trigger>
+            </Tabs.List>
+            <button
+              type="button"
+              class="mb-1.5 hidden shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600 sm:inline-flex"
+              onclick={download}
+            >
+              <svg viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true">
+                <path
+                  d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z"
+                />
+                <path
+                  d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"
+                />
+              </svg>
+              Download CSV
+            </button>
+          </div>
+
+          <Tabs.Content value="ranking" class="pt-4">
+            <p class="mb-2 text-sm text-ink-muted">
+              Each band is the {Math.round(result.level * 100)}% interval for a program’s expected net
+              benefit; the dot is the estimate. The more of a band that lies right of zero, the likelier the
+              program pays.{#if arranged.muted.size}{' '}
+                Programs you haven’t checked are grayed out at the bottom.{/if}
+            </p>
+            <Chart
+              label={`Chart: expected net benefit per acre for ${result.results.length} programs`}
+              height={netBenefitHeight(result.results.length)}
+              build={(palette, width) =>
+                netBenefitOption(arranged.rows, result.level, palette, width, arranged.muted)}
+            />
+          </Tabs.Content>
+
+          <Tabs.Content value="cost" class="pt-4">
+            <p class="mb-2 text-sm text-ink-muted">
+              What each program costs against what the yield it preserves is worth at your price. Programs
+              above the diagonal are expected to pay for themselves on average; the higher above it, the more
+              they return. Whiskers show the
+              {Math.round(result.level * 100)}% interval.
+            </p>
+            <Chart
+              label={`Chart: total cost against the value of the yield preserved for ${result.results.length} programs`}
+              height={COST_BENEFIT_HEIGHT}
+              build={(palette, width) =>
+                costBenefitOption(arranged.rows, result.level, palette, width, arranged.muted)}
+            />
+          </Tabs.Content>
+
+          <Tabs.Content value="whatif" class="pt-4">
+            {#if view === 'whatif'}
+              <WhatIf {crop} state={whatIf} />
+            {/if}
+          </Tabs.Content>
+
+          <Tabs.Content value="table" class="pt-4">
+            <ResultsTable {result} rows={arranged.rows} muted={arranged.muted} />
+            <button
+              type="button"
+              class="mt-3 inline-flex items-center gap-1.5 rounded-md border border-control px-3 py-1 text-sm font-semibold text-brand-700 hover:border-brand-600 sm:hidden"
+              onclick={download}
+            >
+              Download CSV
+            </button>
+          </Tabs.Content>
+        </Tabs.Root>
       </div>
     {/if}
 
-    <div class="space-y-1 border-t border-line pt-3 text-xs text-ink-muted">
-      <p>{result.probability_note}</p>
-      {#if defaults.length}
-        <p>Using default values for: {defaults.join(', ')}.</p>
-      {/if}
-      <p>
-        Estimates from university fungicide trials, not predictions.
-        {#if result.source.citation}{result.source.citation}{/if}
-        {#if result.source.doi}
-          <a
-            class="underline hover:text-brand-700"
-            href={`https://doi.org/${result.source.doi}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            doi:{result.source.doi}
-          </a>{/if}. Parameters {result.parameters_version}.
-      </p>
-    </div>
+    <Sources {result} {spec} {defaults} />
   {:else if query.loading}
     <p class="text-ink-muted" role="status">Calculating…</p>
   {/if}
