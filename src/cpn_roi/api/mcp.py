@@ -13,7 +13,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
 from ..params import CROPS, load_params
-from ..service import DEFAULT_LEVEL, InputError, calculate
+from ..service import DEFAULT_LEVEL, InputError, calculate, sweep
 from . import models
 
 Crop = Literal["corn", "soybean", "alfalfa"]
@@ -78,6 +78,29 @@ def calculate_roi(
     except InputError as e:
         raise ToolError(f"Invalid request: {e}") from e
     return models.roi_response(calc)
+
+
+@mcp_server.tool()
+def sweep_roi(
+    crop: Crop,
+    vary: str,
+    values: list[float] | None = None,
+    inputs: dict[str, float] | None = None,
+    costs: dict[int, float | None] | None = None,
+    programs: list[int] | None = None,
+    level: float = DEFAULT_LEVEL,
+) -> models.SweepResponse:
+    """How each program's results change across values of one input, every other input held fixed: for
+    what-if questions ("what if severity is higher?", "at what price does this program pay?").
+
+    vary: an input name (as in calculate_roi). values: in that input's units, sorted ascending (default: about 20 round
+    values across its range). Other arguments as in calculate_roi. Returns one series per program, with
+    an entry per value: expected yield preserved, net benefit with its interval, breakeven probability."""
+    try:
+        sw = sweep(crop, vary, values=values, inputs=inputs, costs=costs, programs=programs, level=level)
+    except InputError as e:
+        raise ToolError(f"Invalid request: {e}") from e
+    return models.sweep_response(sw)
 
 
 def mcp_transport_security() -> TransportSecuritySettings:

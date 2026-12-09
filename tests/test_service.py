@@ -4,7 +4,7 @@ import pytest
 
 from cpn_roi.params import load_params
 from cpn_roi.roi import alfalfa_benefit, economics, severity_benefit
-from cpn_roi.service import InputError, calculate
+from cpn_roi.service import InputError, calculate, sweep, sweep_values
 
 
 def test_defaults_are_applied_and_listed() -> None:
@@ -95,3 +95,32 @@ def test_choice_only_input_rejects_other_values() -> None:
 def test_unknown_crop() -> None:
     with pytest.raises(InputError):
         calculate("wheat")
+
+
+def test_sweep_values_are_round_and_span_the_range() -> None:
+    corn = load_params("corn").inputs
+    assert sweep_values(corn["severity"]) == [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
+    price = sweep_values(corn["price"])
+    assert price[0] == corn["price"].min and price[-1] == corn["price"].max and price[1:3] == [0.5, 1]
+    assert sweep_values(load_params("alfalfa").inputs["cutting_interval"]) == [30, 40]
+
+
+def test_sweep_repeats_calculate_with_one_input_varied() -> None:
+    sw = sweep("soybean", "price", [12, 8, 12], inputs={"price": 1, "severity": 30})
+    assert sw.values == [8, 12]  # sorted, duplicates dropped
+    assert [c.inputs["price"] for c in sw.calculations] == [8, 12]
+    assert sw.calculations[1] == calculate("soybean", {"price": 12, "severity": 30})
+
+
+@pytest.mark.parametrize(
+    ("args", "key"),
+    [
+        (("corn", "rfq"), "vary"),
+        (("corn", "severity", []), "values"),
+        (("corn", "severity", [51]), "values.0"),
+    ],
+)
+def test_sweep_rejects_bad_requests(args: tuple, key: str) -> None:
+    with pytest.raises(InputError) as e:
+        sweep(*args)
+    assert key in e.value.problems

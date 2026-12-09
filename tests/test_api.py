@@ -90,6 +90,31 @@ def test_roi_rejects_bad_requests(client: TestClient, body: dict, loc: list[str]
     assert loc in [d["loc"] for d in r.json()["detail"]]
 
 
+def test_sweep_matches_single_calculations(client: TestClient) -> None:
+    body = {"inputs": {"price": 4.5, "severity": 20}, "vary": "severity", "values": [0, 10, 25]}
+    r = client.post("/v1/roi/corn/sweep", json=body)
+    assert r.status_code == 200, r.text
+    sw = r.json()
+    assert sw["values"] == [0, 10, 25]
+    assert "severity" not in sw["inputs"] and "severity" not in sw["defaults_applied"]
+    assert [s["program_id"] for s in sw["series"]] == [p.id for p in load_params("corn").programs]
+    for i, severity in enumerate(sw["values"]):
+        single = client.post("/v1/roi/corn", json={"inputs": {"price": 4.5, "severity": severity}}).json()
+        for x in single["results"]:
+            s = next(s for s in sw["series"] if s["program_id"] == x["program_id"])
+            assert s["net_benefit"][i] == x["net_benefit"]
+            assert s["breakeven_probability"][i] == x["breakeven_probability"]
+
+
+def test_sweep_defaults_and_errors(client: TestClient) -> None:
+    sw = client.post("/v1/roi/alfalfa/sweep", json={"vary": "cutting_interval"}).json()
+    assert sw["values"] == [30, 40]
+    assert client.post("/v1/roi/corn/sweep", json={"vary": "rfq"}).status_code == 422
+    bad = client.post("/v1/roi/corn/sweep", json={"vary": "severity", "values": [5, 70]})
+    assert bad.status_code == 422
+    assert bad.json()["detail"][0]["loc"] == ["body", "values", "1"]
+
+
 def test_openapi_carries_the_published_ranges(client: TestClient) -> None:
     schemas = client.get("/openapi.json").json()["components"]["schemas"]
     severity = schemas["CornInputs"]["properties"]["severity"]["anyOf"][0]
@@ -118,7 +143,7 @@ def test_mcp_tools(client: TestClient) -> None:
     )
     v = init["protocolVersion"]
     names = [t["name"] for t in mcp(client, "tools/list", version=v)["tools"]]
-    assert names == ["list_crops", "get_crop", "calculate_roi"]
+    assert names == ["list_crops", "get_crop", "calculate_roi", "sweep_roi"]
 
     result = mcp(
         client,

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerate what the web app takes from the API: web/openapi.json (committed, so the web build doesn't
 # need Python), web/src/lib/api/schema.d.ts (its types), and the test fixtures in web/src/test/fixtures/
-# (each crop's spec and a default ROI response, from the real API). `bin/types --check` fails if any is stale.
+# (each crop's spec and a default ROI response, and a corn severity sweep, from the real API). `bin/types --check` fails if any is stale.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -28,6 +28,8 @@ with TestClient(app) as client:
         (out / "fixtures" / f"{crop}-spec.json").write_text(json.dumps(spec, indent=2) + "\n")
         roi = client.post(f"/v1/roi/{crop}", json={}).json()
         (out / "fixtures" / f"{crop}-roi.json").write_text(json.dumps(roi, indent=2) + "\n")
+    sweep = client.post("/v1/roi/corn/sweep", json={"vary": "severity"}).json()
+    (out / "fixtures" / "corn-sweep.json").write_text(json.dumps(sweep, indent=2) + "\n")
 PY
 (cd web && pnpm exec openapi-typescript "$tmp/openapi.json" -o "$tmp/schema.d.ts" --alphabetize >/dev/null)
 

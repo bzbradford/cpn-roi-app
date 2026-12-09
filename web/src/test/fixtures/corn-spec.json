@@ -47,7 +47,7 @@
       "min": 0.0,
       "max": 50.0,
       "step": 1.0,
-      "description": "Expected disease severity on the ear leaf at the end of the season.",
+      "description": "Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased).",
       "presets": {
         "Low": 1.0,
         "High": 5.0

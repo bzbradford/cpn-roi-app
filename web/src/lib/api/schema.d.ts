@@ -75,6 +75,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/roi/alfalfa/sweep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How alfalfa program results change across values of one input
+         * @description The ROI calculation repeated with one input (severity, price, yield, ...) set to each of a list of values and every other input held fixed: for sensitivity charts and what-if questions.
+         */
+        post: operations["sweep_alfalfa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roi/corn": {
         parameters: {
             query?: never;
@@ -92,6 +112,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/roi/corn/sweep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How corn program results change across values of one input
+         * @description The ROI calculation repeated with one input (severity, price, yield, ...) set to each of a list of values and every other input held fixed: for sensitivity charts and what-if questions.
+         */
+        post: operations["sweep_corn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roi/soybean": {
         parameters: {
             query?: never;
@@ -103,6 +143,26 @@ export interface paths {
         put?: never;
         /** Rank soybean fungicide programs by expected net benefit */
         post: operations["roi_soybean"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/roi/soybean/sweep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How soybean program results change across values of one input
+         * @description The ROI calculation repeated with one input (severity, price, yield, ...) set to each of a list of values and every other input held fixed: for sensitivity charts and what-if questions.
+         */
+        post: operations["sweep_soybean"];
         delete?: never;
         options?: never;
         head?: never;
@@ -130,7 +190,7 @@ export interface components {
             cutting_interval?: (30 | 40) | null;
             /**
              * Defoliation
-             * @description Defoliation (%). Expected defoliation level on the day of cutting. Default 5.
+             * @description Defoliation (%). Expected defoliation on the day of cutting in an untreated field. Default 5.
              */
             defoliation?: number | null;
             /**
@@ -171,6 +231,39 @@ export interface components {
              */
             programs?: number[] | null;
         };
+        /** AlfalfaSweepRequest */
+        AlfalfaSweepRequest: {
+            /**
+             * Costs
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost.
+             */
+            costs?: {
+                [key: string]: number | null;
+            };
+            inputs?: components["schemas"]["AlfalfaInputs"];
+            /**
+             * Level
+             * @description Confidence level of the intervals (default 0.95).
+             * @default 0.95
+             */
+            level: number;
+            /**
+             * Programs
+             * @description Only these program ids (default: every program).
+             */
+            programs?: number[] | null;
+            /**
+             * Values
+             * @description Values of the varied input, in its units; sorted ascending, duplicates dropped (default: about 20 round values across its range, or its choices).
+             */
+            values?: number[] | null;
+            /**
+             * Vary
+             * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values`.
+             * @enum {string}
+             */
+            vary: "yield" | "price" | "rfq" | "defoliation" | "cutting_interval" | "application_cost";
+        };
         /**
          * CornInputs
          * @description Corn inputs. Leave any out to use its default; the response lists defaults applied.
@@ -188,7 +281,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description Disease severity (%). Expected disease severity on the ear leaf at the end of the season. Default 1.
+             * @description Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 1.
              */
             severity?: number | null;
             /**
@@ -218,6 +311,39 @@ export interface components {
              * @description Only these program ids (default: every program).
              */
             programs?: number[] | null;
+        };
+        /** CornSweepRequest */
+        CornSweepRequest: {
+            /**
+             * Costs
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost.
+             */
+            costs?: {
+                [key: string]: number | null;
+            };
+            inputs?: components["schemas"]["CornInputs"];
+            /**
+             * Level
+             * @description Confidence level of the intervals (default 0.95).
+             * @default 0.95
+             */
+            level: number;
+            /**
+             * Programs
+             * @description Only these program ids (default: every program).
+             */
+            programs?: number[] | null;
+            /**
+             * Values
+             * @description Values of the varied input, in its units; sorted ascending, duplicates dropped (default: about 20 round values across its range, or its choices).
+             */
+            values?: number[] | null;
+            /**
+             * Vary
+             * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values`.
+             * @enum {string}
+             */
+            vary: "yield" | "price" | "severity" | "application_cost";
         };
         /** CropSpecOut */
         CropSpecOut: {
@@ -456,7 +582,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description White mold severity (%). Expected white mold severity at the end of the season. Default 15.
+             * @description White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field. Default 15.
              */
             severity?: number | null;
             /**
@@ -486,6 +612,109 @@ export interface components {
              * @description Only these program ids (default: every program).
              */
             programs?: number[] | null;
+        };
+        /** SoybeanSweepRequest */
+        SoybeanSweepRequest: {
+            /**
+             * Costs
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost.
+             */
+            costs?: {
+                [key: string]: number | null;
+            };
+            inputs?: components["schemas"]["SoybeanInputs"];
+            /**
+             * Level
+             * @description Confidence level of the intervals (default 0.95).
+             * @default 0.95
+             */
+            level: number;
+            /**
+             * Programs
+             * @description Only these program ids (default: every program).
+             */
+            programs?: number[] | null;
+            /**
+             * Values
+             * @description Values of the varied input, in its units; sorted ascending, duplicates dropped (default: about 20 round values across its range, or its choices).
+             */
+            values?: number[] | null;
+            /**
+             * Vary
+             * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values`.
+             * @enum {string}
+             */
+            vary: "yield" | "price" | "severity" | "application_cost";
+        };
+        /** SweepResponse */
+        SweepResponse: {
+            /** Crop */
+            crop: string;
+            /** Defaults Applied */
+            defaults_applied: string[];
+            /**
+             * Inputs
+             * @description Every other input used, defaults included.
+             */
+            inputs: {
+                [key: string]: number;
+            };
+            /** Left Out */
+            left_out: number[];
+            /** Level */
+            level: number;
+            /** Parameters Version */
+            parameters_version: string;
+            /**
+             * Probability Basis
+             * @enum {string}
+             */
+            probability_basis: "field" | "mean_response";
+            /** Probability Note */
+            probability_note: string;
+            /**
+             * Series
+             * @description One per program, in the parameter file's order.
+             */
+            series: components["schemas"]["SweepSeriesOut"][];
+            source: components["schemas"]["SourceOut"];
+            /**
+             * Values
+             * @description Its values; each series has one entry per value.
+             */
+            values: number[];
+            /**
+             * Vary
+             * @description The input varied.
+             */
+            vary: string;
+            /** Yield Units */
+            yield_units: string;
+        };
+        /** SweepSeriesOut */
+        SweepSeriesOut: {
+            /** Breakeven Probability */
+            breakeven_probability: number[];
+            /** Net Benefit */
+            net_benefit: number[];
+            /** Net Benefit High */
+            net_benefit_high: number[];
+            /** Net Benefit Low */
+            net_benefit_low: number[];
+            /** Program */
+            program: string;
+            /** Program Id */
+            program_id: number;
+            /**
+             * Total Cost
+             * @description Product plus application cost, $/acre (the same at every value).
+             */
+            total_cost: number;
+            /**
+             * Yield Benefit
+             * @description One per value of the varied input.
+             */
+            yield_benefit: number[];
         };
         /** ValidationError */
         ValidationError: {
@@ -626,6 +855,39 @@ export interface operations {
             };
         };
     };
+    sweep_alfalfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlfalfaSweepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SweepResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     roi_corn: {
         parameters: {
             query?: never;
@@ -659,6 +921,39 @@ export interface operations {
             };
         };
     };
+    sweep_corn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CornSweepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SweepResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     roi_soybean: {
         parameters: {
             query?: never;
@@ -679,6 +974,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sweep_soybean: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoybeanSweepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SweepResponse"];
                 };
             };
             /** @description Validation Error */

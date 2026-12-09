@@ -121,7 +121,8 @@ def corn(commit: str) -> dict:
                 "min": 0,
                 "max": 50,
                 "step": 1,
-                "description": "Expected disease severity on the ear leaf at the end of the season.",
+                "description": "Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area "
+                "diseased).",
                 "presets": {"Low": 1, "High": 5},
             },
             "application_cost": APPLICATION_COST,
@@ -179,12 +180,13 @@ def soybean(commit: str) -> dict:
             },
             "severity": {
                 "label": "White mold severity",
-                "unit": "%",
+                "unit": "DIX",  # a disease severity index, not a percentage (L7)
                 "default": 15,
                 "min": 0,
                 "max": 50,
                 "step": 1,
-                "description": "Expected white mold severity at the end of the season.",
+                "description": "Expected end-of-season white mold disease severity index (DIX, on a 0–100 "
+                "scale) in an untreated field.",
                 "presets": {"Low": 15, "High": 30},
             },
             "application_cost": APPLICATION_COST,
@@ -275,7 +277,7 @@ def alfalfa(commit: str) -> dict:
                 "min": 0,
                 "max": 50,
                 "step": 1,
-                "description": "Expected defoliation level on the day of cutting.",
+                "description": "Expected defoliation on the day of cutting in an untreated field.",
             },
             "cutting_interval": {
                 "label": "Cutting interval",

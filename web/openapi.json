@@ -240,6 +240,132 @@
           }
         }
       }
+    },
+    "/v1/roi/corn/sweep": {
+      "post": {
+        "tags": [
+          "roi"
+        ],
+        "summary": "How corn program results change across values of one input",
+        "description": "The ROI calculation repeated with one input (severity, price, yield, ...) set to each of a list of values and every other input held fixed: for sensitivity charts and what-if questions.",
+        "operationId": "sweep_corn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CornSweepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/roi/soybean/sweep": {
+      "post": {
+        "tags": [
+          "roi"
+        ],
+        "summary": "How soybean program results change across values of one input",
+        "description": "The ROI calculation repeated with one input (severity, price, yield, ...) set to each of a list of values and every other input held fixed: for sensitivity charts and what-if questions.",
+        "operationId": "sweep_soybean",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoybeanSweepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/roi/alfalfa/sweep": {
+      "post": {
+        "tags": [
+          "roi"
+        ],
+        "summary": "How alfalfa program results change across values of one input",
+        "description": "The ROI calculation repeated with one input (severity, price, yield, ...) set to each of a list of values and every other input held fixed: for sensitivity charts and what-if questions.",
+        "operationId": "sweep_alfalfa",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlfalfaSweepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -300,7 +426,7 @@
               }
             ],
             "title": "Defoliation",
-            "description": "Defoliation (%). Expected defoliation level on the day of cutting. Default 5."
+            "description": "Defoliation (%). Expected defoliation on the day of cutting in an untreated field. Default 5."
           },
           "cutting_interval": {
             "anyOf": [
@@ -386,6 +512,87 @@
         "type": "object",
         "title": "AlfalfaRoiRequest"
       },
+      "AlfalfaSweepRequest": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/AlfalfaInputs"
+          },
+          "costs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Costs",
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+          },
+          "programs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programs",
+            "description": "Only these program ids (default: every program)."
+          },
+          "level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.5,
+            "title": "Level",
+            "description": "Confidence level of the intervals (default 0.95).",
+            "default": 0.95
+          },
+          "vary": {
+            "type": "string",
+            "enum": [
+              "yield",
+              "price",
+              "rfq",
+              "defoliation",
+              "cutting_interval",
+              "application_cost"
+            ],
+            "title": "Vary",
+            "description": "The input to vary; its value in `inputs`, if any, is replaced by each of `values`."
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array",
+                "maxItems": 51,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values",
+            "description": "Values of the varied input, in its units; sorted ascending, duplicates dropped (default: about 20 round values across its range, or its choices)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "vary"
+        ],
+        "title": "AlfalfaSweepRequest"
+      },
       "CornInputs": {
         "properties": {
           "yield": {
@@ -428,7 +635,7 @@
               }
             ],
             "title": "Severity",
-            "description": "Disease severity (%). Expected disease severity on the ear leaf at the end of the season. Default 1."
+            "description": "Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 1."
           },
           "application_cost": {
             "anyOf": [
@@ -497,6 +704,85 @@
         "additionalProperties": false,
         "type": "object",
         "title": "CornRoiRequest"
+      },
+      "CornSweepRequest": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/CornInputs"
+          },
+          "costs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Costs",
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+          },
+          "programs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programs",
+            "description": "Only these program ids (default: every program)."
+          },
+          "level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.5,
+            "title": "Level",
+            "description": "Confidence level of the intervals (default 0.95).",
+            "default": 0.95
+          },
+          "vary": {
+            "type": "string",
+            "enum": [
+              "yield",
+              "price",
+              "severity",
+              "application_cost"
+            ],
+            "title": "Vary",
+            "description": "The input to vary; its value in `inputs`, if any, is replaced by each of `values`."
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array",
+                "maxItems": 51,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values",
+            "description": "Values of the varied input, in its units; sorted ascending, duplicates dropped (default: about 20 round values across its range, or its choices)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "vary"
+        ],
+        "title": "CornSweepRequest"
       },
       "CropSpecOut": {
         "properties": {
@@ -1049,7 +1335,7 @@
               }
             ],
             "title": "Severity",
-            "description": "White mold severity (%). Expected white mold severity at the end of the season. Default 15."
+            "description": "White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0\u2013100 scale) in an untreated field. Default 15."
           },
           "application_cost": {
             "anyOf": [
@@ -1118,6 +1404,247 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SoybeanRoiRequest"
+      },
+      "SoybeanSweepRequest": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/SoybeanInputs"
+          },
+          "costs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Costs",
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+          },
+          "programs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programs",
+            "description": "Only these program ids (default: every program)."
+          },
+          "level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.5,
+            "title": "Level",
+            "description": "Confidence level of the intervals (default 0.95).",
+            "default": 0.95
+          },
+          "vary": {
+            "type": "string",
+            "enum": [
+              "yield",
+              "price",
+              "severity",
+              "application_cost"
+            ],
+            "title": "Vary",
+            "description": "The input to vary; its value in `inputs`, if any, is replaced by each of `values`."
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array",
+                "maxItems": 51,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values",
+            "description": "Values of the varied input, in its units; sorted ascending, duplicates dropped (default: about 20 round values across its range, or its choices)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "vary"
+        ],
+        "title": "SoybeanSweepRequest"
+      },
+      "SweepResponse": {
+        "properties": {
+          "crop": {
+            "type": "string",
+            "title": "Crop"
+          },
+          "parameters_version": {
+            "type": "string",
+            "title": "Parameters Version"
+          },
+          "vary": {
+            "type": "string",
+            "title": "Vary",
+            "description": "The input varied."
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Values",
+            "description": "Its values; each series has one entry per value."
+          },
+          "inputs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Inputs",
+            "description": "Every other input used, defaults included."
+          },
+          "defaults_applied": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Defaults Applied"
+          },
+          "yield_units": {
+            "type": "string",
+            "title": "Yield Units"
+          },
+          "level": {
+            "type": "number",
+            "title": "Level"
+          },
+          "probability_basis": {
+            "type": "string",
+            "enum": [
+              "field",
+              "mean_response"
+            ],
+            "title": "Probability Basis"
+          },
+          "probability_note": {
+            "type": "string",
+            "title": "Probability Note"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SweepSeriesOut"
+            },
+            "type": "array",
+            "title": "Series",
+            "description": "One per program, in the parameter file's order."
+          },
+          "left_out": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Left Out"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceOut"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crop",
+          "parameters_version",
+          "vary",
+          "values",
+          "inputs",
+          "defaults_applied",
+          "yield_units",
+          "level",
+          "probability_basis",
+          "probability_note",
+          "series",
+          "left_out",
+          "source"
+        ],
+        "title": "SweepResponse"
+      },
+      "SweepSeriesOut": {
+        "properties": {
+          "program_id": {
+            "type": "integer",
+            "title": "Program Id"
+          },
+          "program": {
+            "type": "string",
+            "title": "Program"
+          },
+          "total_cost": {
+            "type": "number",
+            "title": "Total Cost",
+            "description": "Product plus application cost, $/acre (the same at every value)."
+          },
+          "yield_benefit": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Yield Benefit",
+            "description": "One per value of the varied input."
+          },
+          "net_benefit": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Net Benefit"
+          },
+          "net_benefit_low": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Net Benefit Low"
+          },
+          "net_benefit_high": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Net Benefit High"
+          },
+          "breakeven_probability": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Breakeven Probability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program_id",
+          "program",
+          "total_cost",
+          "yield_benefit",
+          "net_benefit",
+          "net_benefit_low",
+          "net_benefit_high",
+          "breakeven_probability"
+        ],
+        "title": "SweepSeriesOut"
       },
       "ValidationError": {
         "properties": {

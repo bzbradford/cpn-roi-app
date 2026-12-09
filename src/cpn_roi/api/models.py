@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from ..params import CROPS, AlfalfaCrop, NumberInput, SeverityCrop, load_params
 from ..roi import ProbabilityBasis
-from ..service import DEFAULT_LEVEL, Calculation, choice_only
+from ..service import DEFAULT_LEVEL, MAX_SWEEP_VALUES, Calculation, Sweep, choice_only
 
 PROBABILITY_NOTES: dict[str, str] = {
     "field": "Chance the program's yield benefit pays for its total cost in a field like yours: includes "
@@ -169,6 +169,35 @@ def _request_model(crop: str) -> type[BaseModel]:
 REQUEST_MODELS: dict[str, type[BaseModel]] = {crop: _request_model(crop) for crop in CROPS}
 
 
+def _sweep_request_model(crop: str) -> type[BaseModel]:
+    p = load_params(crop)
+    names = tuple(p.inputs)
+    return create_model(
+        f"{crop.capitalize()}SweepRequest",
+        __base__=REQUEST_MODELS[crop],
+        vary=(
+            Literal[names],  # type: ignore[valid-type]
+            Field(
+                description="The input to vary; its value in `inputs`, if any, is replaced by each of `values`."
+            ),
+        ),
+        values=(
+            list[float] | None,
+            Field(
+                None,
+                min_length=1,
+                max_length=MAX_SWEEP_VALUES,
+                description="Values of the varied input, in its units; sorted ascending, duplicates dropped "
+                "(default: about 20 round values "
+                "across its range, or its choices).",
+            ),
+        ),
+    )
+
+
+SWEEP_REQUEST_MODELS: dict[str, type[BaseModel]] = {crop: _sweep_request_model(crop) for crop in CROPS}
+
+
 # Responses ------------------------------------------------------------------------------------------
 
 
@@ -255,4 +284,67 @@ def roi_response(calc: Calculation) -> RoiResponse:
             source=p.provenance.source,
             notes=p.provenance.notes,
         ),
+    )
+
+
+class SweepSeriesOut(Out):
+    program_id: int
+    program: str
+    total_cost: float = Field(description="Product plus application cost, $/acre (the same at every value).")
+    yield_benefit: list[float] = Field(description="One per value of the varied input.")
+    net_benefit: list[float]
+    net_benefit_low: list[float]
+    net_benefit_high: list[float]
+    breakeven_probability: list[float]
+
+
+class SweepResponse(Out):
+    crop: str
+    parameters_version: str
+    vary: str = Field(description="The input varied.")
+    values: list[float] = Field(description="Its values; each series has one entry per value.")
+    inputs: dict[str, float] = Field(description="Every other input used, defaults included.")
+    defaults_applied: list[str]
+    yield_units: str
+    level: float
+    probability_basis: ProbabilityBasis
+    probability_note: str
+    series: list[SweepSeriesOut] = Field(description="One per program, in the parameter file's order.")
+    left_out: list[int]
+    source: SourceOut
+
+
+def sweep_response(sw: Sweep) -> SweepResponse:
+    first = roi_response(sw.calculations[0])
+    by_value = [{r.program_id: r for r in roi_response(c).results} for c in sw.calculations]
+    order = [p.id for p in load_params(first.crop).programs if p.id in by_value[0]]
+    series = []
+    for pid in order:
+        rows = [m[pid] for m in by_value]
+        series.append(
+            SweepSeriesOut(
+                program_id=pid,
+                program=rows[0].program,
+                total_cost=rows[0].total_cost,
+                yield_benefit=[r.yield_benefit for r in rows],
+                net_benefit=[r.net_benefit for r in rows],
+                net_benefit_low=[r.net_benefit_low for r in rows],
+                net_benefit_high=[r.net_benefit_high for r in rows],
+                breakeven_probability=[r.breakeven_probability for r in rows],
+            )
+        )
+    return SweepResponse(
+        crop=first.crop,
+        parameters_version=first.parameters_version,
+        vary=sw.vary,
+        values=sw.values,
+        inputs={k: v for k, v in first.inputs.items() if k != sw.vary},
+        defaults_applied=[d for d in first.defaults_applied if d != sw.vary],
+        yield_units=first.yield_units,
+        level=first.level,
+        probability_basis=first.probability_basis,
+        probability_note=first.probability_note,
+        series=series,
+        left_out=first.left_out,
+        source=first.source,
     )

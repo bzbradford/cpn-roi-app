@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from .. import __version__
 from ..params import CROPS, PARAMS_DIR
-from ..service import InputError, calculate
+from ..service import InputError, calculate, sweep
 from . import models
 from .mcp import mcp_server, mcp_transport_security
 
@@ -122,5 +122,36 @@ for _crop in CROPS:
         summary=f"Rank {_crop} fungicide programs by expected net benefit",
         operation_id=f"roi_{_crop}",
     )(_roi_endpoint(_crop))
+
+
+def _sweep_endpoint(crop: str) -> Callable[..., models.SweepResponse]:
+    request_model = models.SWEEP_REQUEST_MODELS[crop]
+
+    def endpoint(body: request_model) -> models.SweepResponse:  # type: ignore[valid-type]
+        data = body.model_dump()
+        sw = sweep(
+            crop,
+            data["vary"],
+            values=data["values"],
+            inputs=data["inputs"],
+            costs=data["costs"],
+            programs=data["programs"],
+            level=data["level"],
+        )
+        return models.sweep_response(sw)
+
+    endpoint.__name__ = f"sweep_{crop}"
+    return endpoint
+
+
+for _crop in CROPS:
+    app.post(
+        f"/v1/roi/{_crop}/sweep",
+        tags=["roi"],
+        summary=f"How {_crop} program results change across values of one input",
+        description="The ROI calculation repeated with one input (severity, price, yield, ...) set to each "
+        "of a list of values and every other input held fixed: for sensitivity charts and what-if questions.",
+        operation_id=f"sweep_{_crop}",
+    )(_sweep_endpoint(_crop))
 
 app.mount("/mcp", mcp_app)

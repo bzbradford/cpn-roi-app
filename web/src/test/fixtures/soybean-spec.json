@@ -43,12 +43,12 @@
     },
     "severity": {
       "label": "White mold severity",
-      "unit": "%",
+      "unit": "DIX",
       "default": 15.0,
       "min": 0.0,
       "max": 50.0,
       "step": 1.0,
-      "description": "Expected white mold severity at the end of the season.",
+      "description": "Expected end-of-season white mold disease severity index (DIX, on a 0\u2013100 scale) in an untreated field.",
       "presets": {
         "Low": 15.0,
         "High": 30.0

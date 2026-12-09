@@ -7,6 +7,7 @@ defoliation in percent); the conversion to the model's scales happens here, once
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -173,3 +174,69 @@ def _basis(params: SeverityCrop | AlfalfaCrop) -> ProbabilityBasis:
     if isinstance(params, AlfalfaCrop):
         return "field"
     return "mean_response" if params.residual_sd is None else "field"
+
+
+MAX_SWEEP_VALUES = 51
+
+
+@dataclass(frozen=True)
+class Sweep:
+    """`calculate` repeated with one input set to each of `values`: how the results change with it."""
+
+    vary: str
+    values: list[float]
+    calculations: list[Calculation]  # one per value, in the order of `values`
+
+
+def sweep_values(spec: NumberInput, count: int = 21) -> list[float]:
+    """About `count` values across an input's range: its ends and the round numbers between them (a
+    1, 2, 2.5 or 5 × 10^k step on the input's own step); its presets when they are the
+    only values allowed."""
+    if spec.presets and choice_only(spec):
+        return sorted(spec.presets.values())
+    raw = (spec.max - spec.min) / max(count - 1, 1)
+    power = 10 ** math.floor(math.log10(raw))
+    candidates = [m * power for m in (1, 2, 2.5, 5, 10, 20)]
+    on_grid = [c for c in candidates if c >= raw * (1 - 1e-9) and _multiple(c, spec.step)]
+    step = max(on_grid[0] if on_grid else spec.step, spec.step)
+    inner = [k * step for k in range(math.floor(spec.min / step) + 1, math.ceil(spec.max / step))]
+    values = [spec.min, *(v for v in inner if spec.min < v < spec.max), spec.max]
+    return [round(float(v), 10) for v in values]
+
+
+def _multiple(x: float, step: float) -> bool:
+    return math.isclose(x / step, round(x / step), abs_tol=1e-9)
+
+
+def sweep(
+    crop: str,
+    vary: str,
+    values: Sequence[float] | None = None,
+    inputs: Mapping[str, float | None] | None = None,
+    costs: Mapping[int, float | None] | None = None,
+    programs: Sequence[int] | None = None,
+    level: float = DEFAULT_LEVEL,
+) -> Sweep:
+    """Calculate across values of one input, every other input held as given (or its default).
+
+    values: sorted ascending, duplicates dropped; default `sweep_values` over the input's range. inputs[vary],
+    if given, is replaced by each value.
+    """
+    if crop not in CROPS:
+        raise InputError({"crop": f"unknown crop; expected one of {', '.join(CROPS)}"})
+    params = load_params(crop)
+    if vary not in params.inputs:
+        raise InputError({"vary": f"unknown input; expected {', '.join(params.inputs)}"})
+    spec = params.inputs[vary]
+    chosen = sorted(set(values)) if values is not None else sweep_values(spec)
+    problems: dict[str, str] = {}
+    if not 1 <= len(chosen) <= MAX_SWEEP_VALUES:
+        problems["values"] = f"give 1 to {MAX_SWEEP_VALUES} values"
+    for i, v in enumerate(chosen):
+        if problem := check_input(vary, v, spec):
+            problems[f"values.{i}"] = problem
+    if problems:
+        raise InputError(problems)
+    base = dict(inputs or {})
+    calcs = [calculate(crop, {**base, vary: v}, costs, programs, level) for v in chosen]
+    return Sweep(vary=vary, values=chosen, calculations=calcs)
