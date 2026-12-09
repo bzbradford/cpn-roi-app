@@ -1,9 +1,10 @@
 # Snapshot the legacy ROI app's parameters and record its outputs as parity fixtures.
 #
-#   Rscript --vanilla pipeline/legacy/extract_legacy.R [--snapshot-only] [legacy_root]
+#   Rscript --vanilla pipeline/legacy/extract_legacy.R [--snapshot-only] [legacy_root [alfalfa_root]]
 #
 # legacy_root defaults to tmp/cpn-roi-tools (the gitignored copy of github.com/bzbradford/cpn-roi-tools
-# plus the original analysis repos). Run from the repo root. Needs only base R, jsonlite and MASS.
+# plus the original app repos); alfalfa_root to tmp/meta-analysis-alfalfa-main (the original alfalfa
+# analysis). Run from the repo root. Needs only base R, jsonlite and MASS.
 # --snapshot-only skips the fixtures (the slow part, ~15 min).
 #
 # Writes:
@@ -27,14 +28,12 @@ args <- commandArgs(trailingOnly = TRUE)
 snapshot_only <- "--snapshot-only" %in% args
 args <- setdiff(args, "--snapshot-only")
 legacy_root <- if (length(args) >= 1) args[[1]] else "tmp/cpn-roi-tools"
+alfalfa_root <- if (length(args) >= 2) args[[2]] else "tmp/meta-analysis-alfalfa-main"
 app_dir <- file.path(legacy_root, "app")
 
-# The original alfalfa analysis app, wherever it sits under legacy_root
-analysis_alfalfa <- list.files(
-  legacy_root, pattern = "^net_benefit_functions\\.R$", recursive = TRUE, full.names = TRUE
-)
-analysis_alfalfa <- analysis_alfalfa[grepl("meta-analysis-alfalfa", analysis_alfalfa, fixed = TRUE)]
-if (length(analysis_alfalfa) != 1) stop("expected one meta-analysis-alfalfa net_benefit_functions.R, found ", length(analysis_alfalfa))
+# The original alfalfa analysis app
+analysis_alfalfa <- file.path(alfalfa_root, "app", "net_benefit_functions.R")
+if (!file.exists(analysis_alfalfa)) stop("original alfalfa analysis not found: ", analysis_alfalfa)
 snapshot_dir <- "pipeline/legacy/snapshot"
 fixture_dir <- "tests/fixtures/legacy"
 dir.create(snapshot_dir, recursive = TRUE, showWarnings = FALSE)

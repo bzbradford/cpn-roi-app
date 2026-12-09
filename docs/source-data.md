@@ -1,0 +1,74 @@
+# Source data and analyses
+
+What we have of the trial data and the original analyses behind each crop's parameters, where each legacy parameter comes from, and what is missing. Surveyed 2026-12-08 (second pass, after the corn and soybean material arrived). Findings that need a decision or an answer are in `docs/legacy-audit.md` (L20 onward); this file is the map.
+
+All of it is gitignored reference material under `tmp/`, one folder per crop. Several analysts worked on these at different times, so a crop's folder can hold overlapping or partial copies from different efforts; more shares are expected. File new shares under the crop they belong to and note here what each adds.
+
+| Folder | Contents |
+| --- | --- |
+| `tmp/meta-analysis-corn-fungicides/` | Corn: trial data 2019–2025, cleaning notebooks, SAS network meta-analysis (NMA), the economic analysis (R), manuscript. |
+| `tmp/meta-analysis-soybean-white-mold/` | Soybean white mold: the analysis dataset, standardised plot-level files, SAS NMA output, the economic notebooks (Python, Colab), the published manuscript and reviews. Plus two folders that arrived with the corn share and were moved here: `White Mold Meta-Analysis Project/` (plot-level Uniform White Mold Fungicide Trial workbooks 2019–2024 and a master file) and `White Mold Forecast/` (a draft statement of work only). |
+| `tmp/meta-analysis-alfalfa-main/` | Alfalfa: the original analysis repo (raw trial workbooks, upstream-pipeline output, cleaning, reports, the analyst's app). |
+| `tmp/cpn-roi-tools/` | The legacy CPN app and the original per-crop apps and APIs. |
+
+`tmp/meta-analysis-corn-fungicides/Corn Fungicide WI/automation/` contains a cloud service-account key file and the readmes contain the trial-upload tool's password. Never copy either into the repo.
+
+## The shared shape
+
+All three crops use the same two-stage economic model (the method of PHYTO-04-18-0124-R, in `Corn Fungicide WI/Materials/references/`), not the NMA:
+
+1. **Disease control, θ and τ.** Per program, treated severity is modelled given untreated severity: mean θ·x_nt, SD τ·x_nt (beta likelihood for corn and soybean, normal for alfalfa). θ is the proportion of disease *remaining*; τ is a separately fitted spread, not a copy of θ.
+2. **Yield response, b0 and b1.** OLS of the proportional yield benefit, (treated − untreated) / untreated, on the disease difference, (untreated − treated severity) / 100 (alfalfa adds RFQ and cutting duration). Expected benefit = P·Y·[b0 + b1·(1 − θ)·x_nt] − cost.
+
+The per-trial input is one row per trial × program with treated and untreated means (yield, severity) and the trial's MSE. The NMA (SAS PROC GLIMMIX) produces the efficacy tables in the papers; the ROI parameters don't use it, so SAS is not on the ROI's path.
+
+## Corn
+
+**Legacy parameters: a 2019–2025 refit, reproduced.** Appending the 2025 trial rows (`New Corn Fungicide/automation/database/*.parquet`) to `Corn Fungicide WI/NMA-oldcorn-v2-2025/datasets/processed/corn2023_pipeline1_newcorn.csv` (2019–2024) and fitting OLS `yield_bft ~ dis_diff` per program (as in `NMA-results/EconAnalysis/pre_made_sampling/monte_carlo_calcs.R`) reproduces b0, b1 and both SEs to 7 decimals for 9 of the 17 programs (Adastrio after dropping one row, `22_LA_Xyway1`); the other 8 are close (e.g. Veltyma b0 0.026016 vs 0.026041), consistent with different product-name standardisation. About 1,560 rows, 212 trials. The exact merged file and the script run are not in the folder.
+
+Programs rest on very different data: Adastrio, Aproach Prima, Proline, Quadris and Tilt only on 2023–2025 trials (29–50 rows); Delaro and Quilt Xcel only on 2019–2020; Veltyma and Trivapro on 200+ rows across all years.
+
+Earlier parameter generations, for reference: the published 2019–2022 fit (manuscript Table 10; `Econ-2025/parameters-inference.xlsx` sheet `params_2023v`), and a 2019–2022 "2025v" fit (sheet `params_2025v`, identical to `files/fung_models_df.rds` in the original corn v2 app under `tmp/cpn-roi-tools/`; 12 programs, 1,058 rows).
+
+**Lineage.**
+
+1. Plot data → per-trial ANOVA (treatment and check means, MSE). 2019–2022: SAS, done by the trial coordinator (`Materials/from …/230707/META_Corn fungicide trials_ANOVAs_…xlsx`). 2023 onward: the upload tool (`y ~ treatment + (1|rep)`), with a self-contained Python port in `New Corn Fungicide/processing_tx_tankmix_2025_fixed_v2.ipynb`.
+2. Upload tool: a Google Sheets template per trial (`New Corn Fungicide/automation/readme v2.docx`), validated and pushed to one parquet per trial on Google Drive (`automation/database/`: 669 rows 2023–2025; `Corn Fungicide WI/automation/database_backup/`: 2019–2022 stakeholder trials). Its export adds effect sizes, variances and weights. The tool's code is in external repos (`UW-Madison-DSI/meta-automation`, `meta-dashboard`), not here.
+3. Merge and clean: `NMA-results/NMA-final-results/0224/1_DataCleaning/codefor_sources_unification.ipynb` (2019–2022 → `0224_revised_.csv`, 1,154 rows), then `NMA-oldcorn-v2-2025/sanitycheck.ipynb` (→ `corn2023_pipeline1_newcorn.csv`, 2019–2024). The 2025 merge is missing.
+4. Economic fit: `monte_carlo_calcs.R` (θ/τ by ML on a beta, then per-program OLS). Its input `data/joined_1102_nma_v3_ref.csv` is missing.
+
+**Default costs:** the manuscript used `Materials/from …/230929/Treatment costs in corn.xlsx` (product + aerial application). The legacy defaults (Delaro 18.91, Headline AMP 14.52, …) are in neither; their source is unknown (L11).
+
+## Soybean (white mold)
+
+**Analysis dataset:** `manuscript/meta-analysis/Dataset/soybean_250401_clean.csv`: 256 rows, one per program × environment, 30 environments, 2017–2024, 8 states. Cleaned from `from_pipeline/soybean_250401.xlsx` (316 rows, the upstream pipeline's output); the cleaning code is missing. Standardised plot data: `manuscript/mechanistic/raw_data/Environment_*.xlsx` (1,638 plots). Original yearly workbooks: `White Mold Meta-Analysis Project/Raw Data/` (2019–2024; its master file covers 2019–2023 only).
+
+**Where the legacy parameters come from** (all from Colab notebooks reading Google Drive):
+
+- θ: per-program beta ML of treated on untreated disease index (DIX), printed exactly in the June 2025 economic notebook (`manuscript/Econ-analysis/manuscript/econmodel-…approach.ipynb`, not the `final-` one). The final notebook (Nov 2025) and the published paper give different values (Cobra V4/V5: app 0.823, final notebook 0.859, paper 0.74).
+- τ: fitted alongside θ (0.22–0.37); the legacy app's τ = θ is a copy error.
+- b0 = 0.0733, SEs 0.029 / 0.204: one pooled OLS, n = 80 (reproduced exactly from the clean dataset; slope 0.616).
+- b1 = 0.55: no saved fit produces it. The final notebook hard-codes 0.0737 / 0.5526.
+- The published model (PhytoFrontiers proof, `manuscript/revisions/PHYTOFR-07-25-0068-R_Proof_hi-2.pdf`) is a WLS fit on n = 69: α = 0.082 (SE 0.031), β = 0.559 (SE 0.216).
+
+The NMA ran in SAS (`results-metanalysis.html`, `Results.xlsx`); its `.sas` script is missing, and not needed for the ROI. `mechanistic/mechanistic-yieldisease.ipynb` (nonlinear yield–DIX curves) feeds the paper's yield-loss tables, not the app.
+
+**Defects in the notebooks:** program relabelling merges distinct programs (Cobra V4/V5 fb Domark R3 into Cobra V4/V5; Oxidate 5.0 and Phostrol + Topsin into Oxidate 2.0; mislabels Procidic and NanoStress); no random seeds (the paper says 42); the original app's breakeven simulation applies θ twice and uses historical, not user, disease.
+
+## Alfalfa
+
+**Legacy parameters: reproduced exactly** from `1_data/from_pipeline/alfalfa_250109.csv` (312 rows, 105 trials; output of an upstream pipeline whose code is not here). The source is a deprecated Colab notebook (`3_analysis/deprecated/profitability/econ_alfalfa.ipynb`) whose final cells were not saved: per program, `statsmodels` OLS of `yield_ratio − 1 ~ C(duration) + defoliation_difference + rfq_effect_size`, on rows with yield and disease severity present (the severity filter looks accidental: 312 → 201 rows) and programs with ≥ 4 rows. `residuals_sd` is the SD of the residuals (ddof 1), not the regression σ; the covariance matrices are classical OLS `cov_params()`. RFQ and defoliation θ/τ by normal ML (defoliation θ within 1e-5, flat likelihood). Fit on 78 rows, 17 trials, Arlington WI, 2015–2017. `2_processing/cleaning.R` and the `3_analysis/FinalReports_v2` reports are the meta-analysis, not on the parameters' path.
+
+Raw data: `1_data/raw_data/` (105 workbooks, one per trial × cut × variety, 2011–2020, 2,098 plot rows). The upstream aggregation pools application rates (e.g. Aproach 6 and 12 fl oz into one row), and raw rates disagree with the app's labels (Fontelis "1.5" vs "16 fl oz/a").
+
+## What a reproducible pipeline needs that isn't here
+
+| Step | Corn | Soybean | Alfalfa |
+| --- | --- | --- | --- |
+| Raw plot data | yes (workbooks, parquet) | yes (yearly workbooks, `Environment_*.xlsx`) | yes (workbooks) |
+| Plot → per-trial means and MSE | SAS (2019–22, outputs only); upload tool (external repo); Python port in a notebook | missing (upstream pipeline, external repo `UW-Madison-DSI/whitemold-meta-analysis`) | missing (checked by hand against raw means: straightforward) |
+| Merge, name standardisation, cleaning | notebooks to 2024; 2025 merge missing | missing (316 → 256 rows) | notebook (Colab) |
+| θ/τ and yield-response fits | R script (input file missing; Monte Carlo bug) | notebooks; b1 = 0.55 unexplained | notebook cells unsaved; reproduced |
+| Default costs | source of the legacy values unknown | cost xlsx in `tmp/cpn-roi-tools/documents/` | 2025 cost survey in `4_materials/` |
+
+In every case the analysis-ready per-trial dataset (or a near reconstruction) is here, so we can refit now; what we can't yet do from raw files alone is the plot → per-trial step for soybean and alfalfa and the 2019–2022 SAS ANOVAs for corn, and the external upload-tool repos would fill those gaps.
