@@ -60,6 +60,10 @@ It matters for the ranking: at the default inputs with 5% severity, Revytek (b1 
 
 *Third pass (2026-12-08, from the app):* with the default yield and price, corn's yield benefit spans 1.56–9.23 bu/acre at 0% severity, 1.58–9.20 at 1% and 1.64–9.06 at 5% (the Low and High presets), and 5, 6 and 7 of 17 programs pay. The severity input barely moves corn's answer across the presets; at 0% the model still credits every program with its intercept. The UI says nothing about this yet. Soybean: 2.93 bu/acre for every program at DIX 0 (the shared intercept), 3.51–5.08 at 15.
 
+*Fourth pass (2026-12-09, the what-if chart):* sweeping severity 0–50% at the defaults (180 bu/acre, $5/bu) makes the slopes visible as lines falling while every other program's rises. Revytek: yield benefit 9.23 → 7.51 bu/acre, net +$12.76 → +$4.12, rank 1 → 13. Quilt Xcel: 4.07 → 3.12 bu/acre, net −$0.17 → −$4.89, rank 7 → 15. Delaro: 5.18 → 3.72 bu/acre, net −$3.03 → −$10.30, rank 8 → 16. Meanwhile Adastrio rises from rank 10 to 1 and Quadris from 11 to 3: the ranking at high severity is driven by the slopes, at low severity by the intercepts. None of the three negative slopes is distinguishable from zero (95% intervals: Revytek −0.21 to +0.14, Delaro −0.24 to +0.16, Quilt Xcel −0.21 to +0.17), and Delaro and Quilt Xcel rest on 2019–2020 data only (L20). Agronomically, a fungicide's yield benefit should not shrink as the disease it controls gets worse; the fit has no evidence either way for these three, and draws the noise as a confident trend.
+
+For the refit: fit the programs together with partial pooling (program-level random intercepts and slopes, plus trial-level effects for L24), so a program's slope is pulled toward the common slope unless its own data say otherwise; report each program's n, trials, years and severity range beside its fit; and check every program's behaviour across the input ranges (PLAN, Phase 4: per-program behaviour checks). Constraining b1 ≥ 0 or dropping the term per program are fallbacks if pooling isn't adopted; decide with the original analyst.
+
 ### L10. Corn: Xyway LFR has `n_appl = 0` (verify)
 
 Plausibly deliberate (applied in-furrow at planting, no sprayer pass), and "Xyway LFR + Topguard EQ" has 1 (the foliar Topguard pass). Confirm, and record the reason in the parameter file.
@@ -115,6 +119,21 @@ The original alfalfa app defaulted to 40 days; the UI edit notes ask for 30, and
 Aproach (−0.034), Aproach fb Fontelis (−0.091) and Fontelis (−0.119) have negative intercepts, so at low defoliation the model predicts the fungicide *reduces* yield (Fontelis at 0% defoliation, 30-day cut: about −12% before the RFQ term). The duration and RFQ terms partly offset it, and the intercept and duration coefficients are strongly negatively correlated, so the intercept alone may not mean much. Ask the original analyst whether this reflects the data (a real yield penalty) or the parameterization, and how the app should present it. Related to L4 and L9.
 
 *Second pass:* the intercept is the predicted change on a 30-day cutting (the reference level of duration) with no disease or RFQ difference, and for these three programs the 30-day level rests on **one** trial (9 rows each, 4 parameters, 5 residual degrees of freedom). At 40 days Aproach's baseline is +0.015. A small-sample artefact, not evidence of a yield penalty. How to present (or whether to publish) programs this thin is part of L22.
+
+### L25. Alfalfa: single programs whose terms run against the rest (open)
+
+Found sweeping each input per program (2026-12-09), at the defaults otherwise:
+
+- **Priaxor** has a negative `duration_40` (−0.026): its benefit *falls* on a 40-day cutting (0.066 → 0.039 t/acre) while every other program's rises; it drops from rank 1 to 4.
+- **Aproach** and **Fontelis** have negative `rfq` coefficients (−0.0023, −0.0029): their benefit falls as the untreated RFQ rises, the other four rise. The effect is tiny over 100–250 (under 0.01 t/acre).
+
+All of these sit on fits of 4 parameters to as few as 9 rows (L19, L22) and are probably noise. Treat with the same pooling as corn (L9) in the refit and check each program's behaviour across the input ranges.
+
+### L26. Alfalfa: no program pays at the default yield and price (open)
+
+At the defaults (1 dry ton/acre per cutting, $150/ton, $10 application), every program's expected net benefit is negative at every combination of RFQ, defoliation and cutting interval in the input ranges: the best is Priaxor at −$3.37 (50% defoliation, beyond the observed 38.75%, L12). Fontelis never pays anywhere in the input ranges, even at 2 t/acre and $300/ton with free application. Aproach, Fontelis and Aproach fb Fontelis predict a yield *loss* at the defaults (L19). Programs only pay at high yield × price (e.g. 2 t/acre at $300/ton: Priaxor up to +$80, Headline and Quadris up to about +$30).
+
+This may be the honest answer (fungicide on a single alfalfa cutting rarely pays), but check it against the original alfalfa app and paper, and decide whether the defaults (1 t/acre per cutting, $150/ton) represent a typical field. If the refit agrees, the UI should say plainly that no program is expected to pay at these inputs rather than leave the grower to infer it.
 
 ## Source analyses (second pass)
 
