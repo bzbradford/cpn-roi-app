@@ -195,7 +195,8 @@ export function whatIfOption(input: WhatIfInput, palette: Palette, width = 800):
         const color = palette.series[slots.get(s.program_id) ?? 0]!
         return {
           ...line(s, color, 2.5, 3),
-          emphasis: { focus: 'series', lineStyle: { width: 3.5 } },
+          // no hover highlight: with the axis tooltip it fades the other lines in and out as the pointer moves
+          emphasis: { disabled: true },
           endLabel: {
             show: endLabels,
             formatter: s.program,
