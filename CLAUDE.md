@@ -76,7 +76,7 @@ uv run uvicorn cpn_roi.api.app:app --reload      # API on :8000; docs at /docs, 
 docker build -t cpn-roi-api .                    # API image (serves on 8080)
 uv run python -m pipeline.import_legacy          # rewrite params/ from the legacy snapshot
 Rscript --vanilla pipeline/legacy/extract_legacy.R  # re-snapshot the legacy app and regenerate parity fixtures (slow: ~15 min; --snapshot-only skips the fixtures)
-bin/dev                                          # API (:8000) + web (:5173, proxying /api) together
+bin/dev                                          # API (:8000 or next free) + web (:5173 or next free, proxying /api to it)
 bin/types                                        # after changing the API: web types and fixtures
 bin/ci                                           # everything CI checks
 

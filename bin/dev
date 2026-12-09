@@ -1,11 +1,35 @@
 #!/usr/bin/env bash
-# The API (uvicorn, :8000, reloading) and the web app (Vite, :5173, proxying /api to the API) together.
-# Ctrl-C stops both. Start either on its own if one is already running.
+# The API (uvicorn, reloading) and the web app (Vite, proxying /api to the API) together.
+# Each takes the first free port from its default: the API from 8000 (API_PORT overrides the start),
+# the web app from 5173 (Vite moves on by itself). Vite is told which port the API got.
+# Ctrl-C stops both.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-uv run uvicorn cpn_roi.api.app:app --reload --port 8000 &
+# First port from $1 that nothing is listening on (on any address: a bind to 127.0.0.1 fails
+# if another app holds 0.0.0.0 or the same port).
+free_port() {
+  uv run --no-sync python - "$1" <<'PY'
+import socket, sys
+start = int(sys.argv[1])
+for port in range(start, start + 100):
+    with socket.socket() as s:
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            continue
+        print(port)
+        break
+else:
+    sys.exit(f"no free port in {start}-{start + 99}")
+PY
+}
+
+api_port=$(free_port "${API_PORT:-8000}")
+[[ $api_port != "${API_PORT:-8000}" ]] && echo "bin/dev: port ${API_PORT:-8000} is busy; API on :$api_port"
+
+uv run uvicorn cpn_roi.api.app:app --reload --port "$api_port" &
 api=$!
 trap 'kill $api 2>/dev/null || true' EXIT INT TERM
 
-cd web && pnpm dev
+cd web && API_PROXY_TARGET="http://127.0.0.1:$api_port" pnpm dev
