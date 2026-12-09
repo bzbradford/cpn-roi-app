@@ -39,7 +39,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - **Missing is null, never 0.**
 - **Business logic stays out of `.svelte` files**: pure TypeScript in `web/src/lib/` with Vitest tests; components render state.
 - **Tests never use the network.**
-- **No personal names in the repo** (code, docs, data): refer to roles (the original analyst, the project lead, the maintainer). Names and the maintainer's action items live in the gitignored `tmp/TODO.md`.
+- **Roles by default, names by choice.** In code, docs and data, refer to people by role (the original analyst, the project lead, the maintainer), so names don't come in by accident from the source data and repos. The maintainer may be named (e.g. the repo address). Name anyone else only case by case, when it's appropriate and agreed (e.g. credits on the About page). The maintainer's action items live in the gitignored `tmp/TODO.md`.
 
 ## Frontend conventions
 

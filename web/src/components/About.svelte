@@ -1,8 +1,8 @@
 <!--
   About and methods, adapted from the CPN documentation drafts (tmp/cpn-roi-tools/documents/
   cpn_roi_documentation.md). The methods describe this calculator (exact calculations, not simulations).
-  Contributors, funding and contacts per crop are still to come from the project lead: the repository
-  keeps no personal names, so they need a home outside it (see PLAN.md).
+  Contributors, funding and contacts per crop are still to come: names go in case by case, once the
+  project lead confirms the list (PLAN.md, Q5).
 -->
 <script lang="ts">
   const link = 'font-semibold text-brand-700 underline hover:text-brand-800'
