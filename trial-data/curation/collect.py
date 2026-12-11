@@ -36,6 +36,7 @@ COORD = f"{CORN_OLD}/Materials/from *"  # the trial coordinator's shares (folder
 SOY = "meta-analysis-soybean-white-mold"
 WM = f"{SOY}/White Mold Meta-Analysis Project/Raw Data"
 ALF = "meta-analysis-alfalfa-main"
+SOY2 = "soybean-white-mold-data"  # second soybean share (2026-12-11): the upstream pipeline's data folder
 TOOLS = "cpn-roi-tools/documents"
 
 STATES = {"Iowa": "IA", "Indiana": "IN", "Michigan": "MI", "Wisconsin": "WI", "North Dakota": "ND"}
@@ -331,6 +332,49 @@ RULES: list[Rule] = [
         "soybean-white-mold/reference",
         "program_counts.csv",
         expect=1,
+    ),
+    # ── Soybean, second share: the upstream pipeline's data folder ───────────────────────────────
+    # Its raw_data/Environment_*.xlsx match raw/environments/ cell for cell, and soybean_250401(1).xlsx
+    # and the obsolete/*(1).xlsx files match their namesakes, so they are not collected.
+    Rule(
+        "soy-env-originals",
+        f"{SOY2}/raw_data/orginal_csv/Environment_*.xlsx",
+        "soybean-white-mold/raw/environments/originals",
+        expect=32,
+    ),
+    Rule(
+        "soy-upload-validation-rules",
+        f"{SOY2}/soybean acceptable value validation.xlsx",
+        "soybean-white-mold/templates-legacy",
+        "upload-tool_validation-rules.xlsx",
+        expect=1,
+    ),
+    Rule(
+        "soy-draft-programs",
+        f"{SOY2}/draft_program_250321.xlsx",
+        "soybean-white-mold/reference",
+        "draft_program_250321.xlsx",
+        expect=1,
+    ),
+    Rule(
+        "soy-pipeline-250401-original",
+        f"{SOY2}/soybean_250401.xlsx",
+        "soybean-white-mold/reference",
+        "soybean_250401_pipeline_original.xlsx",
+        expect=1,
+    ),
+    Rule(
+        "soy-pipeline-250401-parquet",
+        f"{SOY2}/soybean_250401.parquet",
+        "soybean-white-mold/reference",
+        "soybean_250401_pipeline.parquet",
+        expect=1,
+    ),
+    Rule(
+        "soy-pipeline-snapshots",
+        f"{SOY2}/obsolete/df_*[!)].xlsx",  # not the "(1)" copies
+        "soybean-white-mold/reference/pipeline-snapshots",
+        expect=3,
     ),
     # ── Alfalfa ──────────────────────────────────────────────────────────────────────────────────
     Rule("alf-upload", f"{ALF}/1_data/raw_data/*.xlsx", "alfalfa-foliar/raw/upload-tool", expect=105),

@@ -26,8 +26,11 @@ Not collected: the 2009–16 network meta-analysis dataset (an older study; the 
 | Standardised environment files | `raw/environments/` | plot | 32 environments 2017–2024 in one layout (the original analyst's); 31 xlsx and Environment_12 only as csv |
 | Yearly workbooks 2019–2024 | `raw/yearly/<year>/` | plot | 22 workbooks, each with its own layout; 2021 also has a compiled workbook |
 | Master file 2019–2023 | `raw/master/` | plot | combined plot data and trial metadata, the coordinator's analysis |
+| Original environment exports | `raw/environments/originals/` | plot | the 32 environments as first compiled, before the analyst's fixes (`.` for missing, rep codes 22/33/44 in environment 1, no stage for at-planting products); from the second share |
 
-Reference: the upstream pipeline's output (`soybean_250401_pipeline.xlsx`, 316 rows), the analysis dataset (`soybean_250401_clean.csv`, 256 rows, 30 environments) and the program counts.
+Reference: the upstream pipeline's output (`soybean_250401_pipeline.xlsx`, 316 rows, with a `programs` column added later; `soybean_250401_pipeline_original.xlsx` and `.parquet` without it), three earlier pipeline snapshots (`pipeline-snapshots/`, January–March 2025), the pipeline's program definition (`draft_program_250321.xlsx`), the analysis dataset (`soybean_250401_clean.csv`, 256 rows, 30 environments) and the program counts. `templates-legacy/upload-tool_validation-rules.xlsx`: the upload tool's accepted values for soybean.
+
+**Second share (2026-12-11, `soybean-white-mold-data`):** the upstream pipeline's data folder. Its standardised environment files are the ones we already had (same content); new are the original exports, the snapshots, the program definition and the validation rules. It answers none of the open questions: the originals are the analyst's compilations, not the cooperators' workbooks (S1 stays open).
 
 ## Alfalfa (`alfalfa-foliar`)
 
@@ -61,3 +64,4 @@ DI IDs are stable; add new ones at the end. Each says what is affected, and what
 - **DI12. The legacy upload tool encodes missing as the text `NA`** and uses 0 for "no insecticide" rates. Adapters turn `NA` into blank and must not read 0 as a measurement where it means "not applied".
 - **DI13. Soybean: two "experimental" products are registered products under their code names.** F9654-1 is Lucento and USF0728 is Delaro (the codes are on their EPA labels). The legacy analysis treated them as separate programs; the clean data records them as Lucento and Delaro (`curation/schema/aliases.csv`), and the analysis decides whether pre-registration trials pool with later ones.
 - **DI14. Soybean trials include products without a white mold claim on their label** (Cadet, Badge X2, Phostrol; Heads Up is labelled as a seed treatment only), and Xyway LFR may not touch soybean seed in-furrow. Recorded as applied; worth a note wherever results for them are shown.
+- **DI15. Soybean: the legacy program definition ignores rate and application method.** A program was product + growth stage per application (`reference/draft_program_250321.xlsx`), so 23 of its 99 programs merge treatments at different rates (Endura 6 or 8 oz; Cobra 6 or 8 fl oz) or with different equipment (above-canopy, drop nozzles, 360 Undercover). The template records both (`Rate`, `Method`), and the analysis decides what to pool.

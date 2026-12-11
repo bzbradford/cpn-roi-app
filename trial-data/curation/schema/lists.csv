@@ -11,7 +11,9 @@ rate_unit,L/ha,
 rate_unit,% v/v,
 rate_unit,fl oz/cwt seed,
 rate_unit,g/cwt seed,
-method,ground,"broadcast foliar, ground sprayer"
+method,ground,"broadcast foliar, ground sprayer, nozzles above the canopy (legacy: 'Standard Above')"
+method,drop nozzle,ground sprayer with drop nozzles into the canopy (legacy: 'Drop Nozzle')
+method,360 Undercover,ground sprayer with 360 Undercover canopy nozzles (legacy: '360 Under Cover')
 method,aerial,"broadcast foliar, aircraft or drone"
 method,chemigation,
 method,in-furrow,"at planting, in the seed furrow"
