@@ -235,7 +235,15 @@ class Checker:
                         "Treatments", r["_row"], "Application", "applied products need an application number"
                     )
                 if r.get("rate") is not None and r.get("rate_unit") is None:
-                    self.err("Treatments", r["_row"], "Rate unit", "a rate needs its unit")
+                    if self.curated:
+                        self.warn(
+                            "Treatments",
+                            r["_row"],
+                            "Rate unit",
+                            "a rate without its unit (not in the source)",
+                        )
+                    else:
+                        self.err("Treatments", r["_row"], "Rate unit", "a rate needs its unit")
             apps = sorted({r["application"] for r in rs if r.get("application") is not None})
             if apps and apps != list(range(1, len(apps) + 1)):
                 self.warn(

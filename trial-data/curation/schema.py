@@ -240,6 +240,27 @@ PLOTS = Sheet(
     ),
 )
 
+# Plot columns some systems add after 'Hybrid or variety': design factors other than the treatments.
+PLOT_FACTORS = {
+    "alfalfa-foliar": (
+        Column(
+            "cutting_interval_days",
+            "Cutting interval (days)",
+            "integer",
+            min=20,
+            max=60,
+            description="The plot's harvest schedule, where it is a factor of the design",
+        ),
+        Column("alfalfa_class", "Alfalfa class", "list", list="alfalfa_class"),
+    ),
+}
+
+
+def _plots(system: str) -> Sheet:
+    cols = list(PLOTS.columns)
+    at = next(i for i, c in enumerate(cols) if c.id == "hybrid_variety") + 1
+    return Sheet(PLOTS.name, (*cols[:at], *PLOT_FACTORS.get(system, ()), *cols[at:]), PLOTS.description)
+
 
 def _harvests(system: str) -> Sheet:
     measures = tuple(
@@ -311,7 +332,7 @@ def system_spec(system: str) -> SystemSpec:
     if row is None:
         raise ValueError(f"unknown system {system!r}; known: {', '.join(systems())}")
     crop = row["crop"]
-    sheets = (TRIAL, TREATMENTS, PLOTS, _harvests(system), *_protocols(system, crop))
+    sheets = (TRIAL, TREATMENTS, _plots(system), _harvests(system), *_protocols(system, crop))
     spec = SystemSpec(system, crop, row["title"], row["yield_basis"], sheets, _vocabularies(crop))
     for s in sheets:
         for c in s.columns:

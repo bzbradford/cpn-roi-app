@@ -55,7 +55,7 @@ A program like "Cobra V5 fb Endura R1 + NIS" is three rows: Cobra (application 1
 
 ### `plots` (one row per plot)
 
-`plot`, `rep`, `trt`, and `hybrid_variety` only when it varies by plot. `excluded` and `exclusion_reason` mark plots the cooperator considers invalid (kept, not deleted).
+`plot`, `rep`, `trt`, and `hybrid_variety` only when it varies by plot. Alfalfa adds `Cutting interval (days)` and `Alfalfa class` for trials where they are design factors. `excluded` and `exclusion_reason` mark plots the cooperator considers invalid (kept, not deleted).
 
 ### `harvests` (one row per plot × harvest)
 
@@ -102,7 +102,7 @@ Source columns the template has no place for, keyed by plot, verbatim. Nothing i
 - `products.csv`: product, type (fungicide, insecticide, adjuvant), active ingredients, FRAC groups, and known aliases from the legacy data (`Headline_AMP`, `TopguardEQ_Lucento`, `Aproach Prima/Induce` …).
 - `systems.csv`: the crop systems. `protocols.csv`, `protocol-columns.csv`, `harvest-measures.csv`: per system, the rating sheets and their columns, and the harvest measures (label with unit, type, valid range, description).
 - `lists.csv`: the small vocabularies (states, trial types, designs, methods, rate units, diseases …).
-- `growth-stages.csv`: per crop, in order. Alfalfa also has early / mid / late regrowth, as the legacy data records timing within the cutting cycle.
+- `growth-stages.csv`: per crop, in order. (The legacy alfalfa data's Early / Mid / Late is the cut's place in the season, the same for every treatment, not a growth stage; adapters keep it in notes.)
 
 The blank templates (dropdowns, column notes, the readme) and the validator are generated from these and the sheet definitions, so they never disagree.
 

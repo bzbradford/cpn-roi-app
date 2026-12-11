@@ -41,7 +41,7 @@ def fill(path: Path, system: str, edit: Any = None) -> Path:
         if label in trial:
             row[1].value = trial[label]
     product = {"corn": "Veltyma", "soybean": "Endura", "alfalfa": "Headline"}[crop]
-    stage = {"corn": "R1", "soybean": "R3", "alfalfa": "mid regrowth"}[crop]
+    stage = {"corn": "R1", "soybean": "R3", "alfalfa": "bud"}[crop]
     t = wb["Treatments"]
     t.append([1, "Untreated", None, "Nontreated"])
     t.append([2, product, 1, product, 7, "fl oz/A", stage, date(2025, 7, 10), "ground"])

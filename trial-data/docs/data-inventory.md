@@ -49,6 +49,9 @@ Seven files in `costs/raw/`: the 2024–25 U.S. fungicide cost summaries (all pr
 | System | Source | Clean trials | Not converted |
 | --- | --- | --- | --- |
 | corn-foliar | upload-tool workbooks 2019–2025 (`adapters/corn_upload.py`) | 129 of 131 | 2024 GA, both versions (DI2); the 10 pre-edit `originals/` (DI3) and 3 `dropped/` (DI4) wait on answers |
+| alfalfa-foliar | upload-tool workbooks 2011–2020 (`adapters/alfalfa_upload.py`) | 24 site-year trials from all 105 files | none |
+
+Parity with the legacy datasets (`curation/checks/`): corn 897 of 914 legacy treatment summaries reproduced (the rest are legacy pooling, DI16); alfalfa 305 of 312 (DI18).
 
 ## Issues
 
@@ -73,3 +76,4 @@ DI IDs are stable; add new ones at the end. Each says what is affected, and what
 - **DI15. Soybean: the legacy program definition ignores rate and application method.** A program was product + growth stage per application (`reference/draft_program_250321.xlsx`), so 23 of its 99 programs merge treatments at different rates (Endura 6 or 8 oz; Cobra 6 or 8 fl oz) or with different equipment (above-canopy, drop nozzles, 360 Undercover). The template records both (`Rate`, `Method`), and the analysis decides what to pool.
 - **DI16. Corn: the legacy upload tool pooled treatments the source keeps apart.** Its per-trial summaries merge Xyway LFR at different rates (5.9 and 11.8; 7.6 and 15.2 fl oz/A) and placements (in-furrow and 2x2), and Veltyma at 7 and 8 fl oz/A (19_WI_Foliar), in 15 trials. The clean files keep them apart; `curation/checks/corn_upload_parity.py` shows every other legacy summary reproduced (897 of 914).
 - **DI17. Corn: data-entry errors in the upload-tool workbooks.** 2023_KS2 recorded the year as 2003 (corrected to 2023: the file name and planting date agree). Planting dates in another year: 21_IN_Xyway1 (2023-05-27), 2022_MI_Foliar014 (2021-05-24), 2022_MI_Foliar027 (2021-05-11), 2023_TN (2024-04-17); kept as recorded, question C12. 2023_ND and 2025_DE mycotoxin record a severity of 0 with no disease name (kept in Source extras).
+- **DI18. Alfalfa: structure the source leaves implicit.** No plot numbers: a plot is taken to be rep × treatment × cutting interval × variety, the same plot in every cut (question A1; judged sound by the maintainer). Three trials repeat a product and rate within one rep (14219: Aproach 6 and 12; 16213: Aproach 6; 17218: Serenade ASO 32): kept as separate treatments in order of appearance (question A5); 17218 also has 2 treatments in cut 2 and 4 in cut 3. 'Application Timing' (Early / Mid / Late) is the cut's place in the season, not a growth stage. Rates have no units: taken from the label where the value is in the label's range, else blank (18 rates; question A2). Parity: 305 of 312 legacy rows reproduced; 3 have one plot fewer in the legacy count with the same mean, and 4 legacy rows (2019–20 Priaxor) have no yield where the source has 1.3, 1.0, 0.9 and 1.0 T/A (question A6).

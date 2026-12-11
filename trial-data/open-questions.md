@@ -72,6 +72,10 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **A4. Products we can't identify:** BAS 70004F (2014), QRD001.109 (2016), "QST713 HICFU 150FS" (2017; a Bacillus subtilis QST 713 formulation?). And "Respect" (2011 Arlington and Monroe, insecticide at 4): Respect EC (zeta-cypermethrin)?
 
+**A5. Treatments that look identical.** Within one rep, these trials have two treatments with the same product and rate: 2014 Arlington (trial 14219: Aproach at 6 and at 12), 2016 Arlington (16213: Aproach at 6), 2017 Arlington (17218: Serenade ASO at 32; this trial also has 2 treatments in cut 2 and 4 in cut 3, and four untreated plots per rep). How did they differ (number of applications, timing, adjuvant)?
+
+**A6. 2019–2020 Priaxor yields.** In trials 19208 and 20260 a few Priaxor plots have yields of exactly 1.3, 1.0, 0.9 and 1.0 T/A (Hybriforce-3430 and DKA40-51RR, cuts 2–4), which the earlier analysis treated as missing. Are these real or placeholders?
+
 ## Costs
 
 **K1. 2025 alfalfa fungicide cost survey.** There are two different versions of this workbook in circulation. Which is current?

@@ -46,10 +46,7 @@ soybean,R5,16,
 soybean,R6,17,
 soybean,R7,18,
 soybean,R8,19,
-alfalfa,early regrowth,1,"position in the cutting cycle, as the legacy data records it (Early / Mid / Late)"
-alfalfa,mid regrowth,2,"position in the cutting cycle, as the legacy data records it (Early / Mid / Late)"
-alfalfa,late regrowth,3,"position in the cutting cycle, as the legacy data records it (Early / Mid / Late)"
-alfalfa,vegetative,4,
-alfalfa,bud,5,
-alfalfa,early bloom,6,
-alfalfa,full bloom,7,
+alfalfa,vegetative,1,
+alfalfa,bud,2,
+alfalfa,early bloom,3,
+alfalfa,full bloom,4,
