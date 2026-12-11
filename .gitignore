@@ -26,7 +26,12 @@ playwright-report/
 .idea/
 .wrangler/
 
-# Trial data (backed up outside git); only the inventory is committed
-data/*
-!data/manifest.csv
-!data/README.md
+# Trial data (backed up outside git); only the inventories are committed
+trial-data/data/*
+!trial-data/data/manifest.csv
+!trial-data/data/README.md
+trial-data/exports/*/*
+!trial-data/exports/*/export.json
+# The ROI pipeline's copy of the trial-data exports
+pipeline/data/*
+!pipeline/data/README.md

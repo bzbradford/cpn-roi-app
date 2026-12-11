@@ -1,0 +1,74 @@
+# CPN trial data
+
+Fungicide trial data for the Crop Protection Network's decision tools: collected from wherever it arrives, brought up to one data template, and exported per crop system for the tools that use it (the ROI calculator first; a trial database later).
+
+This folder is self-contained so it can move out of the ROI repo into its own project once the design settles (e.g. code in its own git repo, data on a shared drive). It has its own `pyproject.toml` and environment, and nothing in it imports from the ROI repo. The only link is the export, copied into the ROI repo's `pipeline/data/`.
+
+## Workflow
+
+```
+legacy files / collaborator workbooks
+   │  curation/collect.py           copy originals into data/<system>/raw/, with checksums
+   ▼
+data/<system>/raw/
+   │  curation/adapters/…           one per legacy format, run once per source (kept as the record)
+   │  (new data: collaborators fill in the template; no adapter needed)
+   ▼
+data/<system>/clean/<trial>.xlsx    one workbook per trial in the data template, validated
+   │  curation/export.py            wide → long, all trials of a system
+   ▼
+exports/<system>/                   the contract with consumers
+   │  copied by the consumer (ROI: bin/import-trial-data)
+   ▼
+consumer (ROI pipeline, database, …)
+```
+
+- **Curation** brings data up to the template. Adapters run once; afterwards the clean workbook is the source of truth and is fixed in place (with a provenance entry), not regenerated. Raw files never change.
+- **Exports** are generated from the clean workbooks only, and can be rebuilt at any time.
+- **Consumers** read exports only, never `data/`. Program names, aggregation to trial means and model fitting belong to them.
+
+## Crop systems
+
+A system is a crop and the pest problem its trials target; each has its own rating protocols and peculiarities, and its own export. Current: `corn-foliar`, `soybean-white-mold`, `alfalfa-foliar`. A new system is a new folder under `data/` and `exports/`, its protocols in `curation/schema/`, and adapters for its legacy sources.
+
+## Layout
+
+| Path | In git | Contents |
+| --- | --- | --- |
+| `curation/` | yes | `collect.py` now; adapters, `schema/` (products, protocols, growth stages), template generator, validator and export to come |
+| `docs/data-template.md` | yes | The data template: the one-workbook-per-trial format (draft) |
+| `docs/data-inventory.md` | yes | What we hold per system, coverage, and the data issues (DI#, never renumbered) |
+| `data/` | `manifest.csv`, `README.md` | `<system>/raw/`, `clean/`, `reference/` (legacy derived datasets, for parity checks only), `templates-legacy/`; `costs/` |
+| `exports/<system>/` | `export.json` | The tables consumers read |
+| `templates/` | yes | Blank Excel templates for collaborators (generated) |
+
+## Exports (draft)
+
+One folder per system; tidy tables in CSV (UTF-8, ISO dates, blank for missing), keyed so they join without lookups:
+
+| Table | One row per | Key |
+| --- | --- | --- |
+| `trials.csv` | trial | `trial_id` |
+| `treatments.csv` | trial × treatment × application × product | `trial_id`, `trt`, `application`, `product` |
+| `plots.csv` | plot | `trial_id`, `plot` |
+| `harvests.csv` | plot × harvest | `trial_id`, `plot`, `harvest` |
+| `ratings.csv` | plot × rating × date × subsample × value column (long) | `trial_id`, `plot`, `rating`, `date`, `subsample`, `measure` |
+| `trial_means.csv` | trial × treatment × measure, for trials without plot data (DI1) | `trial_id`, `trt`, `measure` |
+| `export.json` | the export | system, export date, template version, row counts, the SHA-256 of every table and of every clean workbook it was built from |
+
+Consumers record the export's date and checksums with whatever they derive from it (the ROI repo, in each parameter version's provenance).
+
+## Commands
+
+```bash
+uv sync                                  # environment (from this folder)
+uv run python -m curation.collect        # copy legacy files into data/ (CPN_LEGACY_DIR: the legacy folder, default ../tmp)
+uv run ruff format . && uv run ruff check --fix .
+```
+
+## Rules
+
+- **Nothing lost.** Raw files stay byte for byte; clean workbooks record every change in `provenance` and keep unmapped source columns in `source_extras`.
+- **Missing is blank, never 0.**
+- **Names.** Data files may name cooperators; files in git do not (legacy paths that carry names live only in the gitignored `data/sources.csv`). Refer to people by role in code and docs.
+- **Windows and shared drives** (for later): keep the git checkout and `.venv` outside synced folders, point the scripts at the data folder, skip Excel's `~$` lock files, keep paths short.

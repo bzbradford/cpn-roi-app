@@ -1,0 +1,465 @@
+path,bytes,sha256,rule
+alfalfa-foliar/raw/upload-tool/11_Arl_cut2.xlsx,13902,3f2989fda6fb57bc76bd824ed31dc877850229e73fc301e14643feae5b419aeb,alf-upload
+alfalfa-foliar/raw/upload-tool/11_Arl_cut3.xlsx,16221,b88f76b50dd67b31a396e188d01d0121ebfbde02463d83b7e14af9aec9ad9150,alf-upload
+alfalfa-foliar/raw/upload-tool/11_Mon_cut2.xlsx,16392,1406a68f881b9cc21deceb81bee25cb4b4c278603310411335d260e30b2858bc,alf-upload
+alfalfa-foliar/raw/upload-tool/11_Mon_cut3.xlsx,16409,2e9453a664aac56df6020647847067e0cfd26e135fbcd8cfff19fb9eaaab1a57,alf-upload
+alfalfa-foliar/raw/upload-tool/12_ArlSyn_cut1.xlsx,18826,db99dd6a23ee6a5145c96e8927fc2899e402891c677ff1ef9b18cd0ba4b75c97,alf-upload
+alfalfa-foliar/raw/upload-tool/12_ArlSyn_cut2.xlsx,18820,eadef102ebd7db3ed1ca484889bcf6ef7b293c123b060cc18d60bfcefa430aaf,alf-upload
+alfalfa-foliar/raw/upload-tool/12_Arl_cut1.xlsx,16246,c842725b68d08b06af0da41a113254c14844a6ab7049ffb26d9891bacb13875f,alf-upload
+alfalfa-foliar/raw/upload-tool/12_Arl_cut2.xlsx,14256,281097821bdd865e1dc1d4518fabc538ce8e022a9f8ff84e782553dd2390d520,alf-upload
+alfalfa-foliar/raw/upload-tool/12_Arl_cut4.xlsx,14572,717b42f76591371b580357b89deec677cba5a8c371c5cc2c73118381ac7bb734,alf-upload
+alfalfa-foliar/raw/upload-tool/12_Tom_cut1.xlsx,14547,e619cd403206b15e1c161d17c0f927db9d693bf895857a75bd9f2ddb928f7e77,alf-upload
+alfalfa-foliar/raw/upload-tool/12_Tom_cut2.xlsx,14554,327780b657120ed406455586609ec5a9a3b7e6b494ff1f8875f42d61a472367f,alf-upload
+alfalfa-foliar/raw/upload-tool/12_Wau_cut1.xlsx,14551,a02599fa3219088f58b8b55bb6edd4b302c95cbec73707c56028f9e0a8902d07,alf-upload
+alfalfa-foliar/raw/upload-tool/12_Wau_cut2.xlsx,14554,7ddac0b93eaf221930c166a5e40404b2ebfc2e0dc75d21d4ee809258738a2df6,alf-upload
+alfalfa-foliar/raw/upload-tool/12_Wau_cut4.xlsx,14575,f9fe1f1cad41d22e84932fd3973e2dfa818cf399e6fa49e65e9b7a69b6f8a429,alf-upload
+alfalfa-foliar/raw/upload-tool/13_ArlDuP_cut1.xlsx,18574,30eeeb07f6b6e97902ea76ab2071ecceb0bb8b26069ac88f73fb71a39336073a,alf-upload
+alfalfa-foliar/raw/upload-tool/13_ArlDuP_cut2.xlsx,18653,734876d50a45a6018192e04470430ab68dfa7cac87e5dffa2714be9b44949ae1,alf-upload
+alfalfa-foliar/raw/upload-tool/13_ArlDuP_cut3.xlsx,18676,3c519d2c1db107fb9870acfd40c9e6c449a388cd86d19a4da18be97876dad1ae,alf-upload
+alfalfa-foliar/raw/upload-tool/13_Arl_cut1.xlsx,19003,fa954ff944f8523721d0917ed8b8b68f762d7eb8fc25b37df0dc508598079550,alf-upload
+alfalfa-foliar/raw/upload-tool/13_Arl_cut2.xlsx,19114,96b8d7fb38404e591e55f2cd234ef80d5227752e2a5e3ba8ae4fdf5ca6497c07,alf-upload
+alfalfa-foliar/raw/upload-tool/13_Arl_cut3.xlsx,23064,4e6f9356c3db9467989f207c630e315c99fa0343c6b0651616dc2d00b1252f04,alf-upload
+alfalfa-foliar/raw/upload-tool/13_Mon_cut1.xlsx,17530,69b47a2e0e8486bd9130dd30f953e3eda7e5b1fe63c2ecb448ab9244a3e83a92,alf-upload
+alfalfa-foliar/raw/upload-tool/13_Mon_cut2.xlsx,18122,6413604d9f8a59fbfc956bd9c145aead52b5e4396daa6a26d5d85cbc0f3d7aeb,alf-upload
+alfalfa-foliar/raw/upload-tool/13_Mon_cut3.xlsx,18133,12cb812c6edff4b4af2c8932479a4efb34803066f61dce2e23dd9d72fed377db,alf-upload
+alfalfa-foliar/raw/upload-tool/13_Wau_cut1.xlsx,18099,37e75e95e85dee42a9589f33802e39de441710e91d058660a197830bfe8cfb82,alf-upload
+alfalfa-foliar/raw/upload-tool/13_Wau_cut2.xlsx,18134,16388a2efdfc36acbf557d1828db2e4cbcdb67a8857c8d524c3144442d75ef9f,alf-upload
+alfalfa-foliar/raw/upload-tool/13_Wau_cut4.xlsx,18100,90a3356b07658a63d4ab3224020be57d3c7606dc21775fd5b1faf187af98391a,alf-upload
+alfalfa-foliar/raw/upload-tool/14219_Arl_cut1.xlsx,21571,ee400acab818e76c31dd938bdf0a7ad0c26d0f04a191d8fa5035d0d6ae41ab8c,alf-upload
+alfalfa-foliar/raw/upload-tool/14219_Arl_cut2.xlsx,21831,1542c164ebf649c67fbcfd3e18b37c812e680d943540e4a4d06036ce08aeebcc,alf-upload
+alfalfa-foliar/raw/upload-tool/14219_Arl_cut3.xlsx,21608,e581ea445fdf37753e03b189e8d1a0f39a71d1f1a4b6f3268565ebe8a41bfaa2,alf-upload
+alfalfa-foliar/raw/upload-tool/14_Arl_cut1.xlsx,18084,c4d2725a8dbf6e9f1de4786366b5b698b748750de27188aeb42d72a115ae0a30,alf-upload
+alfalfa-foliar/raw/upload-tool/14_Arl_cut2.xlsx,18074,61127f8c2ecd3025afe39c62eafd564f20f16c2c6b8c568ebe0b8c0ddda6fbfd,alf-upload
+alfalfa-foliar/raw/upload-tool/14_Arl_cut3.xlsx,18017,1c5bacf5f3aa9caf24a7e4e390b1d10f19d106fde28c21ac28cd794097012153,alf-upload
+alfalfa-foliar/raw/upload-tool/14_Nwaup_cut1.xlsx,17534,3466630c3b096e62652997eaefcce7af8898a47d41734c6516064e1da3bd035c,alf-upload
+alfalfa-foliar/raw/upload-tool/14_Nwaup_cut2.xlsx,18224,c0e3b47f5b0f5105182bd37d72800063367a05516dffc3ab098e7a64e4d3ecfd,alf-upload
+alfalfa-foliar/raw/upload-tool/14_Nwaup_cut4.xlsx,18175,a03c0d3ce30689d78e37b1c9df23ac92f56dd3ff8e29fd359e8ede6ac2ce22bd,alf-upload
+alfalfa-foliar/raw/upload-tool/14_Swaup_cut1.xlsx,18221,2403ad911a515bdd3a5d3e1230974be2e1f9191fe8cb876da24e0ba245a6033e,alf-upload
+alfalfa-foliar/raw/upload-tool/14_Swaup_cut2.xlsx,18165,e116dbb5f9275cd78d803a429dae63d85552d062bb61efdc07ce37a408674555,alf-upload
+alfalfa-foliar/raw/upload-tool/14_Swaup_cut4.xlsx,18118,b1c2b25a8ecf35f5d341ac5dbe85cc37f7167ae0b3be378db27fac25cd2617ef,alf-upload
+alfalfa-foliar/raw/upload-tool/15216_Arl_cut1.xlsx,22926,c63a9b6cebd7cd24eb2a2406fdc20fd1d00f0f04a032a52e1238c44706379382,alf-upload
+alfalfa-foliar/raw/upload-tool/15216_Arl_cut2.xlsx,23034,a0d4c99e5f2dcdaa5360a81f391d2bd4d41b5a49eef8a0cd00b6aab928c22180,alf-upload
+alfalfa-foliar/raw/upload-tool/15216_Arl_cut3.xlsx,23065,5d8279894e7ea6bdaea2340e3604e4af54df63a612a4b260e7ae240d41ac184c,alf-upload
+alfalfa-foliar/raw/upload-tool/15218_Arl_cut1 Duration 30 DKA4.xlsx,19904,f0668afe295343a05e7e86715699b17370e646fb387a14441da1de06594e1cbf,alf-upload
+alfalfa-foliar/raw/upload-tool/15218_Arl_cut1 Duration 30 Harv.xlsx,19894,78b79837ecd99c83fb338f4b89ec55bbe6d7d90b7772cc862a74e57f90b47b20,alf-upload
+alfalfa-foliar/raw/upload-tool/15218_Arl_cut1 Duration 40 DKA4.xlsx,20047,5526542f05c06ec59d070d768808f33d4368a00d37b4eacdc5457e8ae0a6af99,alf-upload
+alfalfa-foliar/raw/upload-tool/15218_Arl_cut1 Duration 40 Harv.xlsx,20015,c8d8845b5b6e307e15a29b9ab3674e0390d36f42350f9f496368c34f65694334,alf-upload
+alfalfa-foliar/raw/upload-tool/15218_Arl_cut2 Duration 30 DKA4.xlsx,20031,71cd8e30e746aaf8de4796ffcd7b162946c320be8cb23c96d32deed899cd8e2e,alf-upload
+alfalfa-foliar/raw/upload-tool/15218_Arl_cut2 Duration 30 Harv.xlsx,20047,505bd8079982e656c72a6c8274a6960f90f12c1f249bb111d34e570bb0a0bb64,alf-upload
+alfalfa-foliar/raw/upload-tool/15218_Arl_cut2 Duration 40 DKA4.xlsx,20038,a56f0396c784d47d7ddf7e5abfd0082ade4f58508cf66625d1d7cdf26abd44a8,alf-upload
+alfalfa-foliar/raw/upload-tool/15218_Arl_cut2 Duration 40 Harv.xlsx,20024,94ec676951e7a3dd0355cc08318b3390c55f6fca184e4d7fb323ad97a63bb9e4,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut1 Duration 30 DKA40-51RR.xlsx,20154,4506d4045d74b6d982ad5f9e95c16d394cf00654a7bc19701592ad98d8a74586,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut1 Duration 30 HarvXtra-008 (RRL).xlsx,20066,deb753d744165854a6ca1071882fcdad6eaa1bd32ae91dad8905c9642dff0828,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut1 Duration 40 DKA40-51RR.xlsx,20154,35f4e2e121def1b64869e2764620e807d4de4264fd6d31b56534bc10f57c1ecd,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut1 Duration 40 HarvXtra-008 (RRL).xlsx,20152,2fdd58e6bd9f45674022e2a3316609047639e6ecbcf999801ed5ef1d25bc1b94,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut2 Duration 30 DKA40-51RR.xlsx,20166,b4cd506810c6aa10778f3dbf7fa63ca08b2d4292ea88c2d036627335281b26e8,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut2 Duration 30 HarvXtra-008 (RRL).xlsx,20131,219059b7363f3c579c119e9e305319a8963e29780b004aeb1cb50243898eeb94,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut2 Duration 40 DKA40-51RR.xlsx,20162,7e65ba651081840dbe9db3aead8f8b57d61a736425be1f0b29133a3bccd5a627,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut2 Duration 40 HarvXtra-008 (RRL).xlsx,20147,461d8236265386bfb64db8908dd67a38e67c4533377bfd594bf07cd47fbbbf90,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut3 Duration 30 DKA40-51RR.xlsx,20151,d643f50ec0dfa8d8fa20d8a55933334c39fea4b3c7ad799912b42863f59aa4f0,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut3 Duration 30 HarvXtra-008 (RRL).xlsx,20101,a70ed0a3cfbd8f05b4814951170cd9e691eed16bb0c6abdf3315e1d6e4a7057d,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut3 Duration 40 DKA40-51RR.xlsx,20167,074ebd00c39071a2d090dd5d84dbb368d63bd274ab8d34718730da9d3f5dc12a,alf-upload
+alfalfa-foliar/raw/upload-tool/16212_Arl_cut3 Duration 40 HarvXtra-008 (RRL).xlsx,20147,5ffa4300b7b97be9e8ea99c81a1a5f49f8951cb6fd7b73d823e770adb32c11c5,alf-upload
+alfalfa-foliar/raw/upload-tool/16213_Arl_cut1.xlsx,21840,f3bff41f1d8931fd339a4c2c5800d155bce052dda7adfcc0bd5f2b1c79534592,alf-upload
+alfalfa-foliar/raw/upload-tool/16213_Arl_cut2.xlsx,21904,eb332b25e4707584494a38f03f6b8f3f5dbe348cc67cd774c8328dc519964815,alf-upload
+alfalfa-foliar/raw/upload-tool/16213_Arl_cut3.xlsx,22136,89017c69281f4d52c14bc3e38935095a01da2698147a165e4aceea9c1f15196c,alf-upload
+alfalfa-foliar/raw/upload-tool/17218_ArlBayer_cut2.xlsx,18456,a6a2fe262d698505e0bfb16c34518348df836cf24a97dc35e4f153ee50746d8e,alf-upload
+alfalfa-foliar/raw/upload-tool/17218_ArlBayer_cut3.xlsx,18494,7d67ba7b32752f5131afb7e3b063daa9e08bef5ac37215e90b7f76dd235b98dc,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut1 Duration 30 Conventional.xlsx,18357,e1a487bcb8fdbc06281bb99c1d208903fadd1c6bd686ab35ed5bc75cc1ba3222,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut1 Duration 30 Low Lignin.xlsx,18349,5638d60e8b90bc54e8c6e27a50dbc41972220354f3532d1de8e3ba8c9e0d588c,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut1 Duration 40 Conventional.xlsx,18360,93282cb6f76391975ee084d8228e7bccfed808a17c913d06c895c1e9150a432b,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut1 Duration 40 Low Lignin.xlsx,18366,f458f9a14f651081e6dbd34281fa9be73238fa61c775bae03ff0652222ab2e5a,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut2 Duration 30 Conventional.xlsx,18384,7f70c8545f80f566d9e7a1ca35144dc9d570672281ba5bb8504c78682d6be811,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut2 Duration 30 Low Lignin.xlsx,18375,68476304133683b2a73b77d3081b620275c9ff49d2805d22d00affb2916c7a83,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut2 Duration 40 Conventional.xlsx,18376,01277edaf33bcc4260a421656e4a97317e0eca4b9e295ba61d2f2e4e0f4da10a,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut2 Duration 40 Low Lignin.xlsx,18365,0b090b8f266c663a8b41f7d3980cdb6b58d4400bd3573e4aa9b456f59b2e878a,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut3 Duration 30 Conventional.xlsx,18376,971e3de332595313b0c2c2b445ad0d63fc8cc36b9e74cfa13ec136c22e91bb73,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut3 Duration 30 Low Lignin.xlsx,18377,ef9e11d2e1204a150fe221a1bbc2a354cae59c40c7b884c3cdbb494fd1182029,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut3 Duration 40 Conventional.xlsx,18383,06042fd1e30d4bfb059a72ba7562c50b43ae3fc441cc9dd8ab12c7687f053398,alf-upload
+alfalfa-foliar/raw/upload-tool/17220_Arl_cut3 Duration 40 Low Lignin.xlsx,18376,1ee5fb493c7a58baae9b071066ee100c52d37f0e9b551f7aee2fac87810ef21a,alf-upload
+alfalfa-foliar/raw/upload-tool/17221_ArlDup_cut1.xlsx,18758,d70eb9788e13ac279c14e882416165d8ec01a6f193bb9124f775695d8e4b3d27,alf-upload
+alfalfa-foliar/raw/upload-tool/17221_ArlDup_cut2.xlsx,18846,e468c0251e1ba50d193fe2211ec46aad35224212ab09f6ed16ec35794a69c6cf,alf-upload
+alfalfa-foliar/raw/upload-tool/17221_ArlDup_cut3.xlsx,18833,9abefe171032005986e3a7286ef745215847981bca5c1ae866a2821845b4d338,alf-upload
+alfalfa-foliar/raw/upload-tool/18224_Arl_cut1.xlsx,19751,e1c182d069236850fe8b5b4e747bfcf1ed2a43af9a08dc90cd4f8e1998cafc4a,alf-upload
+alfalfa-foliar/raw/upload-tool/18224_Arl_cut2.xlsx,19863,07421365290907cb5fad614a3d800faac2c19aa605126b1a5f15a2b522795a4f,alf-upload
+alfalfa-foliar/raw/upload-tool/18224_Arl_cut3.xlsx,19854,e18112c0638fc2b1e8d564814c102e456bc1bdaea778db281a7d8714d1f0195e,alf-upload
+alfalfa-foliar/raw/upload-tool/19208_Arl_cut1 DKA40-21HVXRR (HarvXtra RR).xlsx,18819,ecbaeade67c1d0adab9c25dc6b84b2df914065fe021cdbee4befec197e4153d3,alf-upload
+alfalfa-foliar/raw/upload-tool/19208_Arl_cut1 DKA40-51RR.xlsx,18828,b9ce49c5e89a3ebeb03e29030bc484d8ebc232620a953721bde5ba30179d108b,alf-upload
+alfalfa-foliar/raw/upload-tool/19208_Arl_cut1 Hybriforce-3430 (Hi-Gest).xlsx,18805,c6fd441c7aa9f39dad4414b7f6e41f8a6c79536fac761a505a7c0618bbe62b25,alf-upload
+alfalfa-foliar/raw/upload-tool/19208_Arl_cut3 DKA40-21HVXRR (HarvXtra RR).xlsx,18829,3d7d21043804140ee8659199930e1acbc126d77e7099eca596dc8cd08e5a7476,alf-upload
+alfalfa-foliar/raw/upload-tool/19208_Arl_cut3 DKA40-51RR.xlsx,18831,6e5013837a802944bc2c5f2243f14f6e4a2b3787bb37b791bf1d02f12d43eb20,alf-upload
+alfalfa-foliar/raw/upload-tool/19208_Arl_cut3 Hybriforce-3430 (Hi-Gest).xlsx,18838,81f2626a72b997dd295a454ba1a1c9d8239b428eb0fa73be4dd5df3ad8a7b252,alf-upload
+alfalfa-foliar/raw/upload-tool/19208_Arl_cut4 DKA40-21HVXRR (HarvXtra RR).xlsx,18798,5af2a994e15666007b117836978a656d2462a65fca23a6bf6defceced7b79747,alf-upload
+alfalfa-foliar/raw/upload-tool/19208_Arl_cut4 DKA40-51RR.xlsx,18817,5967c6767099cefb7c183668518ee0b36b072b0705f6320a942109b9bbacf6b6,alf-upload
+alfalfa-foliar/raw/upload-tool/19208_Arl_cut4 Hybriforce-3430 (Hi-Gest).xlsx,18797,d5715476566918c227e8ed707bc96d8f414c361b44fcc32422661be16401c5c4,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut1 DKA40-21HVXRR (HarvXtra RR).xlsx,18944,179dcc191e92e6b7846a31cba8abd3fcd7213d8ca00fd63055a97779dab7f2da,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut1 DKA40-51RR.xlsx,18881,cbc2c83ea36bcd69294a163f86962af715179b1b3e204fd6c812eb9509b5e214,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut1 Hybriforce-3430 (Hi-Gest).xlsx,18835,a10980967bd0fd9abd848507139074473e370a2ecf4ceeb9c3798c4e1ae30edd,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut2 DKA40-21HVXRR (HarvXtra RR).xlsx,18799,b23a07e74f60882377a3dac29d3b34eeed07f7049051982257ede30e0895ede5,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut2 DKA40-51RR.xlsx,18843,3196b5b752fcc85e3be4fb624cc1b1d2b117ca4f2f4c3a702722c05fcb5545e4,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut2 Hybriforce-3430 (Hi-Gest).xlsx,18813,1fcc4bc260e9c68df5b12898def7e8d1eca1500208dc9ce6b4172fc6c2db6ef1,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut3 DKA40-21HVXRR (HarvXtra RR).xlsx,18819,96b5d52c0a4bdea780eb82c6c95e76add3b8564636a292f197eeca6b24ead75f,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut3 DKA40-51RR.xlsx,18823,30285119daff9f1779379ee09dfe5f3db830c3f7c5eca64a9088fb5e9bf37c6b,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut3 Hybriforce-3430 (Hi-Gest).xlsx,18822,2075fade725b2b7344002f92f4605e2a9a22c3a75a374de9aa38f16c412063dc,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut4 DKA40-21HVXRR (HarvXtra RR).xlsx,18778,be83d6eb3f503b763bb8ee757e55bbf8ba8234ee40656111805fa382680a686c,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut4 DKA40-51RR.xlsx,18806,359ef7b9fb5745114290c4846cc79f8a47850f28d22af4aaddfbe648c546a6ea,alf-upload
+alfalfa-foliar/raw/upload-tool/20260_Arl_cut4 Hybriforce-3430 (Hi-Gest).xlsx,18783,b03c6f4055e6befed01f1bcf16f9569ec2eeaaae20a50b0ff69054120b4a1e5d,alf-upload
+alfalfa-foliar/reference/alfalfa_250109_pipeline.csv,124114,c58c26caedb78fec580e7c7fd8c00fcad7e1b62ba4f1e9c68fb01fcb81a447b0,alf-pipeline-250109
+corn-foliar/raw/coordinator/2019-2022_trial-means_anovas.xlsx,2992747,a8846dd972cbf2d444eef03742227d87f01acee8bcb5ca2a7fd40f2807df1020,corn-anova-2019-2022
+corn-foliar/raw/coordinator/2019_IA-OBrien_anova-sas-with-plots.zip,2269,508d9b2746cec5c33a4555dea513f375367b70f4fdd32dc4fd53b867366f6eb8,corn-uft-2019-sas
+corn-foliar/raw/coordinator/2019_trial-means_checked.zip,384891,2719420f90c1330b7d25225d29017298e20791d18a422051c095558c1136f34b,corn-2019-checked
+corn-foliar/raw/coordinator/2022_uniform-trials_plots.xlsx,805909,332411df0db7db88c58bb4b03e9d92817dd542ccc0d3629a83337f6504ef3636,corn-uft-2022
+corn-foliar/raw/upload-tool/2019-2022/19_KY_Xyway1.xlsx,23913,7f1be3dba9cd8ea09c12966a2009bb0e5ee5927129d29a05ceb35bc9f8fb4054,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/19_WI_Foliar Rodeo.xlsx,39624,6e5afccfdcdf88371294867a91232a5c9f1d3bdbcfa7e096a606917cb6f83b71,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/19_WI_Foliar.xlsx,42148,237ef00132dc15a479f20c41bc2ff054b1eb8a9f85cf5402c50a6237b739349d,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2020_MI_Foliar003.xlsx,21542,e77424fa39249eea5d55829d72b7aa3495c554227828e5971fbea7fc7b2cb951,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2020_MI_Foliar09.xlsx,22013,d09ae9e74c8015e71d79d2b5c78e27dde03180621535fd1830752410f2d35516,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2020_MI_Foliar795.xlsx,22576,5a9be82d9eaddb99b6095e748cd896d0865f6c17ce31fdf919b25fc796583993,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2020_MI_Tarspot1.xlsx,42446,312e57ebd39c3edae0ab09c0ce4bd12d9ab426a75336021d3f06a3ea0bb25cc5,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2020_MI_tarpsot2.xlsx,22580,169ae1727babd61259b4be6ec4730b07be546afbffcc7dd7754a85c600a15825,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2021_MI_Foliar.xlsx,22775,e35e58366ec069f0251b064857481433aa506d29524bd323f7fb9cbb1b5221f7,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2021_MI_Foliar032.xlsx,23811,f28711038d02d97a6ec1080293ed1855a0553d0831c7551668c3699ea49abd74,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2021_MI_Foliar705.xlsx,22582,9c44537fb6077dc6f0841382d62e7e2357e66e0775bec7317add1ca6754257d8,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2021_MI_Foliar726.xlsx,22140,c1eae261b351c342fa859d5508dfd00a0d03c762b9c3b1cd7095741ca94e008e,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2021_MI_Foliar728.xlsx,22626,0b23e731a226d45c51ad692b4349a34b49d9f7aa1a0fd22758a706469d7f1ec9,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2022_MI_Foliar014.xlsx,22408,bf4eaa74207072a9dbc8234d2f87498ebeb3b751c6b12e4f998169d088dcaef3,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/2022_MI_Foliar027.xlsx,21742,76f5f3eb4dd938b76a89ba2ec4866e876b8130dc713c8afdbf7f710a34549be6,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/20_DE_Xyway1.xlsx,24842,9de4219d9b37e47b2cee18c450c80a75ec7ff6c271d3fc227b5185ca34064f06,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/20_IN_Xyway1.xlsx,15842,7ece679c2263c21d6aad146d4824efa4e74a1069a9c57c8cc84e332e6325e661,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/20_IN_Xyway2.xlsx,22260,6ec4aabc375859b1a528584b710d613c1ce26d783a096ec7dcc0ee6c81b3dc4c,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/20_KY_Xyway1.xlsx,22330,7df7be7d734f97e87441f6ac012e2f169826c3cd1e7300eb952e0755c011ab90,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/20_LA_Xyway1.xlsx,16535,b804c79b1d38888c60ced9b62391c6ecd00be1e9818dff9bd5d8d26c99c27b4d,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/20_WI_Foliar Rodeo.xlsx,38402,47277d80ae2efbab30da1832c0e6b2356cad2c5e87da5541b513121e74aed129,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/20_WI_Foliar.xlsx,38323,16604d603960644d9e3ed764d5ce892d73b327d42849ec0c1eec23f53733e56a,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_AR_Xyway1.xlsx,22396,31018ac9936a16027df29383ca760d9a279cad120a7019a96995eb63ef38b4a0,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_DE_Xyway1.xlsx,24078,f66a1599c2ae0e3b3a611cd96f9dfddb648d5e2a4a3e0977ecbe8119f694236f,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_IA_Xyway1.xlsx,16244,c3ef829432086ddd3ce464237645c30ddc0e6cfabc124a65458dab49e226fbfd,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_IA_Xyway2.xlsx,16050,de63555341e95871f2ae794d758a792b6f7f044ad10715f59eceb3663120174b,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_IN_Xyway1.xlsx,16103,516a2b7cb89d3015fb9d0192827bd1b1370a77246bf5b3aea979caf4adba45cd,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_IN_Xyway2.xlsx,22190,a5c4913c29f8072f2f0f9dfbcd2fb852b48fe7a01efb9de4cc092af7b3807139,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_IN_Xyway3.xlsx,22034,5f62c0e15aeae22ff185435921cff1c158afcfe01e1581b203024ec08f8df0d2,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_IN_Xyway4.xlsx,21608,a22f26b21cf09a5913ea4cfd08e36f948dc27a0a7503480b7c18361ccd49daa7,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_IN_Xyway5.xlsx,21932,200a4839c10e4b22817dd5842257f3ee2a4e1540f4120ab540d0a5bce81cf6ec,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_IN_Xyway6.xlsx,21908,5da5174f6395108f98f7d48a3aa5d4fa28a9566fca48ed0d458f3e918df07aea,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_KY_Foliar1.xlsx,22489,47bacf6aca9bf3c513e2fd0138330abf43c4d91e8428d85304057bca0654d4b4,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_KY_Xyway1.xlsx,22470,2d24a2ed356e7131ad04fd4a56c67236fe58190b55e295286411d66a8931fb7f,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_LA_Xyway1.xlsx,17165,0c57cde2b8ba44b3daf20a2d707329d930cfa125b7b30468ac7a2223cd7bbc23,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_LA_Xyway2.xlsx,17040,d637069cee71fce4a5d0e3c7ee6d3225b76c9184857a32620cf1b3c2b3e84579,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_LA_Xyway4.xlsx,22443,05bba8acc6c37d7aace7b6092aedb6b173b2f34513cb545e4a4542851754a2ab,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_WI_Foliar Rodeo.xlsx,36788,a3521098d5beef8745d18ea2700f9b176d8ecd8f58d4ae12f0dfd0e0dab2fff3,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_WI_Foliar.xlsx,40418,3d54e7eae0bc89f19fb19638c93051c1a9967cfa90445ef5469bfc491c024a33,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/21_WI_Xyway1.xlsx,38384,b4051dc0ee5de8863db6f4d9afde852a804fb5e0d81745d309d55068a08c8bb8,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/22_IA_Xyway1.xlsx,22480,f3ef01aa0d91443012627e32a3e3d304bd3111a0c76105e4061c473f20445709,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/22_LA_Xyway1.xlsx,23255,7bb09a3f8168230cab4a37b20620b89f01e488dd1d1c6d314d0b417f3844847b,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/22_WI_Foliar.xlsx,35638,f6afebe78777b4d587bf63bc2952cc277685e677cc6171b4e357c88f9461901e,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/22_WI_Xyway1.xlsx,36502,f2b690670c72547d9cb1e17003b530f2ae263bafea4f5a9a8c7a1394bf4f9200,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/22_WI_Xyway2.xlsx,34649,892b8fbce6cb0f67ad99dd5cb87020bdbe8a5b38b9dc2e4cabbcf3af08a46509,corn-upload-2019-2022
+corn-foliar/raw/upload-tool/2019-2022/dropped/21_LA_Xyway3.xlsx,16402,a6ac0a19c3b50cbf666848f824aa9e1ae30da21a43d77219a6496f313d250b8f,corn-upload-2019-2022-dropped
+corn-foliar/raw/upload-tool/2019-2022/dropped/22_IN_Xyway1.xlsx,15863,c33a99fa8ab0204e43abacd2391fdfd1649b22a065c0ebf288ba9459faa4e771,corn-upload-2019-2022-dropped
+corn-foliar/raw/upload-tool/2019-2022/dropped/22_IN_Xyway2.xlsx,15775,9cc39e6eea0750e69683133d8243453a83a5732658c2db0efe4120fb65e15a6a,corn-upload-2019-2022-dropped
+corn-foliar/raw/upload-tool/2019-2022/originals/19_WI_Foliar Rodeo.xlsx,25853,968d490ab695006fde6b9e7e15557d393b91e8280f3f6d966f432a3197838188,corn-upload-2019-2022-originals
+corn-foliar/raw/upload-tool/2019-2022/originals/19_WI_Foliar.xlsx,26782,aedf8e003d7dab386e09ecf612d05b73a9badf35a2f9517dfbcbdab3d55fafdb,corn-upload-2019-2022-originals
+corn-foliar/raw/upload-tool/2019-2022/originals/20_WI_Foliar Rodeo.xlsx,21221,1df723c9704e790bfffbda178960cfe1dfecd7989a6ec41a0cafca941cf8f4ba,corn-upload-2019-2022-originals
+corn-foliar/raw/upload-tool/2019-2022/originals/20_WI_Foliar.xlsx,24463,21e6c3e62e8ae058865371426b9e276971eb7089d36c5cf277e340e888e01624,corn-upload-2019-2022-originals
+corn-foliar/raw/upload-tool/2019-2022/originals/21_WI_Foliar Rodeo.xlsx,22636,4074fb375c5daef0d199ac53f159340b765d701e1dcef6c3bba1061fdabb3538,corn-upload-2019-2022-originals
+corn-foliar/raw/upload-tool/2019-2022/originals/21_WI_Foliar.xlsx,23676,25140554f84f80e97bcee263d25fc7051b36733d70a2de6037456cc0cf40bb8b,corn-upload-2019-2022-originals
+corn-foliar/raw/upload-tool/2019-2022/originals/21_WI_Xyway1.xlsx,31973,78ba37160bd9705b1847376765c66c2cbde61350f58f59d1917e0cdff960c9ce,corn-upload-2019-2022-originals
+corn-foliar/raw/upload-tool/2019-2022/originals/22_WI_Foliar.xlsx,21534,170a46c047bf364d41abb807062fa7dbd5d3a0cd1b5b834658c70a1e3880467e,corn-upload-2019-2022-originals
+corn-foliar/raw/upload-tool/2019-2022/originals/22_WI_Xyway1.xlsx,31642,70758bbcba6ac228c68a2b1cd1cfe57f73f44c18a7ec426e92946205355871b7,corn-upload-2019-2022-originals
+corn-foliar/raw/upload-tool/2019-2022/originals/22_WI_Xyway2.xlsx,21453,f2f4e454acd70898bfc59b4620a5e7afdfa128019e7f68ab2d0f43c803927c76,corn-upload-2019-2022-originals
+corn-foliar/raw/upload-tool/2023-2025/2023_AR.xlsx,15791,2091f5eff53423e9c5d9d1e1db63b0bc730679fc2eb2c48affc0fd174a19980f,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_DE.xlsx,15652,9c2f92cb79f52044f05dd7b120d74f4ab3979ed025197a68de0e1df879a89e1d,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_IA.xlsx,15524,77ac4fda721401e6c4a912cd6cc6844452bf9351c49cf22a494bf200c362dfa8,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_IN1.xlsx,15325,f750fdc03e3c7ad022a28513efc122f56bec3d57b4de6c5dc25570006c703546,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_IN2.xlsx,15185,ff85e46675eaa0b310ae50dd6d2d6409184223c5b0f2cd12f86a969e46342989,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_KS1.xlsx,15159,402e97651b810aa9e4d20bc3618fd20946c84aa6037cec0490dbe210b81e291f,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_KS2.xlsx,15081,923e424a39bed223d082c28ad311938d9b2bcb5895730ff3285b1a41a652ee21,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_KS3.xlsx,15255,fa1075bdfd26e708a29f74bc3d97d09e641e391ff10c7e41e9ebf19708a1ceac,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_KY.xlsx,15135,5b84beb5cf4748cc2da7f2c26f295b01918861734e11b5d6bc74fb6e88dd5f7c,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_MI.xlsx,16767,775f5aa86dfd983c0fe856002d2b030986e84e167366161d3ebc15eb0f1cdaa8,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_MO.xlsx,15865,2c177d861739845595f3bbd016ed88dace8c5c571f9615721388f1c05e5eba52,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_MS.xlsx,15678,7538d9c7937c0a406c091f67bc4fc52c4802271f34e3d87d8c18a6721be4a9f2,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_ND.xlsx,15388,75fbddf80484fe577e6138154fd9b95ab413adf84ee8a5179f068a6bd2c2a050,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_ON1.xlsx,15265,cf1a22f6527d23b7faee8edacb65ec68bdf5c42f5b53fbe50341be3cddaaaa05,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_ON2.xlsx,15327,4b352fd42b57a940ef54a077a0df7e191a7529b60ba8ec9ee85f327ffb7dde6e,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_PA.xlsx,15291,15ab538fd39801567373fcad215e778c54f7bce7e018dba40ff34526448a28c0,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_TN.xlsx,15273,54ece912884fb82c4946e0942074afb3b5ae957db2ff8d92d064290bf82b5606,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2023_WI.xlsx,15226,d241af9fcada36d3c212633f5f8a02701be4569f5b92871da4b52e08a7fd90bf,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025 IN Knox_mycotoxin.xlsx,14832,b2c50ffc2a3f57dfe8e80d9a91a28ea466a4c21bc913c84496b0f7fffd5425d1,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025 NC mycotoxin.xlsx,14802,15a1f65414ed9ce35c7a3ba77ec513c263e6ef8fcd8547606ae4a09dcb6e4111,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_AL additive.xlsx,15640,1a2316a2611dd46600b990eacfcec142f279bc257ca3c8a8e64f2dfc19f765fe,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_AL tank mix.xlsx,13721,4541743e6cc7389899b0b13849b3fdd4e0f1c67c33e1e448ef39927f77e369e0,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_AR additive.xlsx,15506,45c37f145d0fc264617cf2264fc0971fa6783bcbbdc665b3ce6fd68227995eed,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_AR mycotoxin.xlsx,14936,1c6b70d49cb9624794fbf39c5803aa0828418695023ec656b00cb5170c9491aa,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_AR tank mix.xlsx,16161,d57bb11363e8272c5d0c9491a71a4860cf007d0be74b219b4940fc9994a413c6,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_DE additive.xlsx,15870,45409a1b20f41d7f19deb66d65d98a35cf7c91a1515bf4d274e2bff6ab9b0e5d,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_DE mycotoxin.xlsx,15133,ee29e3fc755cdf0083b038df3de8e7a23fb5446a63b171716d7a0fe255390803,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_DE tank mix.xlsx,15773,29cc59d2d8e8cca10babaa624078d007f9ffe0ee9b222ae6ce86d295f86948b0,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_IA Boone1 tank mix.xlsx,15962,65ef0fecc9b2d6872d2e11a892a453ea8b1ad39c158cd70110a9338c2c67e37c,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_IA Boone2 tank mix.xlsx,16745,d38a53b76f24c69dcefe61e4e0c977ef19934df52bc3167f65629cf5aa84d21d,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_IA additive.xlsx,15338,b92e80c2c01a2961de597e0f44b53c01ef8a87b8c6e9e8de8e9894af2b09b367,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_IA mycotoxin.xlsx,14909,7775cc89b2cf2986582feb12b845fe1290f480caaa31661fffc06fa3361e5c28,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_IL mycotoxin.xlsx,15194,a9bb82129b9c2a3c132fa1e2c8edf748b53fa5c2ed7c4dadb0004d4432cbc646,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_IL tank mix.xlsx,16011,da44fec4ed761fd9059e7260c1d48d6d6b3be9b2c3b03066a85afe718841c2d7,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_IN additive.xlsx,15387,9a77ca212fdf23fd2630e95c5a25b49ee43da21e8e380ceb7989265493476623,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_IN mycotoxin.xlsx,14964,6d80e85d3785ca9d0a7c59a0ba8c61d30f4846cb87337a2d931a3877effa6c43,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_IN_Porter tank mix.xlsx,15342,cbfa87144bd584d77a952b0f003d80197ce834b817cfe6724e88e499e06880d3,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_IN_Tippecanoe tank mix.xlsx,15275,6f2e4fc02a4b2d1d7078a3fe26a6e757b841ee711b484667c7cdd7ac5490a8e8,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_KS mycotoxin.xlsx,14814,18873f6b57094908a36681c378226b1b956ccc52b74065f7a3c05fdfab8b422e,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_KS tank mix.xlsx,13988,20eab3ca224aebbd01dda66a6441774b3ab3969b2718daac0ae6277fd37c6026,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_KY additive.xlsx,15109,b139a955fa91af02216dc4bcf54c13b33e23df9a6592064cffa874f9f8bdd9d9,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_KY mycotoxin.xlsx,14481,219e72a4be9259c31379c6cc37bfc2f09cf1b44b59c58ab69be3655939e163a9,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_KY tank mix.xlsx,15267,67d4bfa597199f562113ac28ccf097744e1322667323d0965c65d494ea4d1c53,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_LA tank mix.xlsx,15097,86bc66f304e7a9a4494379371aacd5a8a2d62e4efe2d62c1f250a01d68fb178c,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_MI additive.xlsx,15487,a39d93412621256116faa3ddc1a098935104768cad9a36a88634ebc43b9b8ed9,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_MI tank mix.xlsx,15616,2d07d6bd52f8a2f8f3276df9ddd1582ea74f0b3f23dc36e1b30890adb2b04c85,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_MN tank mix.xlsx,15383,be74c99938a023de25b2a1ea76241169359f74208e2d9eb0a37797553952ee8d,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_MO additive.xlsx,15209,d4e0f0f8c88a00efd96f96131ad9b3b26b83589efa7f4b037973802cd5a79ce4,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_MO mycotoxin.xlsx,14781,1cea4f7d7551d2f59cc799cf5ed71de47503ad95f3ff09a13afe989179a9edcd,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_MO tank mix.xlsx,15580,040ab1dd005aa268cda24a1e1c5f19ce8f91ea805ee005a1f47aa2145deeea96,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_MOBoone tank mix.xlsx,15423,f5c167edac7a1f911456057eacd1be9e350ac5cf1f3127cb6e8ed2c0cd28eab2,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_MS additive.xlsx,15473,7f82504a609b92fb4ed27a4221efa58e84ca9637dca7824a6da5b5e2c3626909,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_MS tank mix.xlsx,15545,f78517981b74dab1647ed7dc1c738b25c758079602a46af7b8f585f47ae8f4e6,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_NC tank mix.xlsx,15285,9ced4fbf117c234083216f815be98b484e7a006c556e27cff961a71e031f4fad,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_NDCass1_tank mix.xlsx,14111,7ebafe51ed0eaac613551e7b6ff519dec4f44285072083b0dfd63c9db6d371fb,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_NDCass2 tank mix.xlsx,15258,dd8d46c85860485bd996415b64a61822585269f95b1bb7555d484adde444ea38,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_NE additive.xlsx,15698,8d12104c3c0e41e93b6dc2c02f80139f13f76face135ee346894c41f736c0bf6,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_NE mycotoxin.xlsx,15153,a8f76db508e091332778ba91926f0a06d09af33f36c3f92dd577ceab48b921ed,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_NE tank mix.xlsx,15836,ad0b6b3fbc743df6f1a875c79a103a945f322e53753d3e4adf94d56fa8a2dc63,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_TN mycotoxin.xlsx,14774,3536f83588894bbcd64dbde4c9331cbf44073718dd62830b8e5f9554c81f712c,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_TN tank mix.xlsx,15411,c5aea4ce0b3089abb275d42765635141ef5b75a68bceaf7ef016a199c7a2e40f,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_TX mycotoxin.xlsx,14830,76413a5f14f24da337aab03de3f4bc38a9ea492e365fa0905c5ed8e7d8b9b4bc,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_TX tank mix.xlsx,15250,01bcd233404487f9bc29761a6937dc516d5423c90674e0a12a316a8fcddd6900,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_VA mycotoxin.xlsx,14835,52d17824ce219c17e36b3bfba72b6aae8bc5bb20fee9a51a239ab91f43ec8b12,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_WI additive.xlsx,15323,203899c161c9464dd738f8b15b456c3dbedeb346aa151e88220efc39de2aa598,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/2025_WI mycotoxin.xlsx,14949,cbbe38fe26dd761aea2550860e91f86070f7d7e74df8051816effb4376d6ae00,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_AL_UFT.xlsx,80877,57659c70706cdb17dfe0b14aefacd14f849209c36043acf8383806859afa42b8,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_AR_UFT.xlsx,16585,c8023b6979fedbf591772389945b40e3996e813cbbfdd0bedb9966a0f06b5b29,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_DE_UFT.xlsx,15616,40213491c54379a13f75affc132aa4ccd2ccc3e7c66f8bf262a8940a34be998a,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_GA_UFT(1).xlsx,15840,79cd2b144811d5eb06ffe490eca996877adde01b9532f8d70e143501a94bae97,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_GA_UFT.xlsx,13220,aaaa7b6bf2660b3feed76705065ec160a3fe55d387f2542688590f81342a558e,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_IA_UFT.xlsx,70601,42a4536c0985f87bf68560798be99e6f734659962fddfaf08f11726c7b0e1d9f,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_IN ACRE_UFT.xlsx,15496,8f1d33d194e9711e8d296bd4b731404140b1f1b32ad886fe737548fcab09212b,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_IN PPAC_UFT.xlsx,15564,10a2d8d2419e2bafcfc9c8b9e3f0636f0f4e6bda603970f3d23a365d93650834,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_IN SWPAC_UFT.xlsx,15509,d570eba0e5303d883c21357ee42b8c1501b94a139e7c7e543f833565497bcc01,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_KY.xlsx,15294,b2198c34cd9fe0a6eab47ccc1b7d3104de3a18851b6afc8e9a47b5063188d772,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_MI_UFT.xlsx,70320,85281119831022820e96a9bad89abf09ed857dd82e57663741b3f54dc6a765b7,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_MO_UFT.xlsx,15864,656305b335483ea6b8419a3e13275855465986a439e61c4aa4e037f33f1eb65c,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_MS_UFT.xlsx,16068,32c30690466a797ecbb70a22b0d9b5a5c9b3379954ad22be7d52374c5e618523,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_NC_UFT.xlsx,15288,43f2e01df5b9f0380bee55176bf4584e068ada410a7670cffaa19a2ebb731c7c,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_NE_UFT.xlsx,16844,fbb475fb578b21cfd970549e1813ccbe0ace9cc000fa832408c68cbd1e0e6f4a,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_OK_UFT.xlsx,15712,cc3077a386298e07bb6cd5b09c7ce9e3d566549d5f2cb0856a8b3a13f7c4e50e,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_ON_UFT.xlsx,15271,08d039381fcbf6e5ee579af3a073c2120fc656f29b252daad714d8d25ee0adbb,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_SD_UFT.xlsx,15740,047e074b6e938e9b8a18fec995505e59e6c5c4361bba1229e848505140d5bf44,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_TN_UFT.xlsx,15530,69d6a2255db89b256b7d8a7e28f38767be525ace015a7828e63180ec6a274eea,corn-upload-2023-2025
+corn-foliar/raw/upload-tool/2023-2025/24_TX_UFT.xlsx,14976,7d1b702411d4d1282351f8fbaf84c4e0aef8e8948b45094d44f63a4e4cefbac3,corn-upload-2023-2025
+corn-foliar/reference/codebook.xlsx,1203340,8002d5eca061d7a42df8cf68e73b669aa427d982d812530f36eea10aeb06d94b,corn-codebook
+corn-foliar/reference/corn_2019-2022_nma-input_0224.csv,375291,aa49d293f96cbf44eac3dbe4ea2a035abe476b5717742f4119633e9042dfa213,corn-nma-2019-2022
+corn-foliar/reference/corn_2019-2022_old_corn_250410.parquet,61281,edf2676a22f36bf55a6b3076aad994ba003fd3341a06167ef547b0c43a4b975b,corn-old-2019-2022
+corn-foliar/reference/corn_2019-2024_fit-input.csv,674965,d8bd5c15a639f9de653dfd0c939d37f4d3cde738b7dec5013737b6d4542271ef,corn-fit-2019-2024
+corn-foliar/reference/old_corn_count_check.xlsx,182947,77b51493315386d6549ec481cfac564e9506c6f78ea0ef526f95b302e26492d8,corn-count-check
+corn-foliar/reference/treatment-master-list_2009-2016.xlsx,110577,4dbc4c6d46cbdbd5efb1a9b79ecaff3773702a8b2b20595dbb99a05a5cb4dc30,corn-treatment-list
+corn-foliar/reference/upload-tool-db/2019-2022/19_KY_Xyway1.parquet,18080,d08b91f94a837e71bbe5610b577c7adc82d2cf02b920dfe4b91cfa4f53713514,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/19_WI_Foliar Rodeo.parquet,18480,5876824e09398eba1ab8ce62921fedb3df623deb84b97f7cf5872eef43d77c8a,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/19_WI_Foliar.parquet,18449,12e472e9da59e46c9edf059e0243dba7ba042460edc625da4f59234cdca478c2,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2020_MI_Foliar003.parquet,17971,af2710b4de2affcc330d164bdaa8155b3f66eb60164fdfbc4666ce519f881b5a,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2020_MI_Foliar09.parquet,18007,a50229ff6452f337bf978c51359f9328918d2fc2bc31f2eb9bd3b3acd6f2bd72,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2020_MI_Foliar795.parquet,18143,7dd51f1c525fa83cf8203b2840608a14bb59a13f99cde661c74fbe83055c6d94,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2020_MI_Tarspot1.parquet,18059,d4664cac55edf0cd4a414903a1dba12b9dab05c83a2919ab2ab3181d3648958a,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2020_MI_tarpsot2.parquet,18176,23706a094ada9c69dec3f546e4db93c514bfa56c121fc5ad2acbbd09766466b8,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2021_MI_Foliar.parquet,18023,1fa90ac4dbe7c03f6c156579fd8a1db659cdc237674543587c99e99704299f4a,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2021_MI_Foliar032.parquet,18131,e56fd9a7d481501b67d30f83449a36af81ded52ca06b45f7258227861dab2708,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2021_MI_Foliar705.parquet,17997,fcedaea27358ce5d3b1fb08bd24cbbb2128b25d1f575606505148fc04543ae59,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2021_MI_Foliar726.parquet,17800,d409bbd0eec88528b557e45488ca82b3ff4a3b1d3f69ed7a7f48d652f0daa82d,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2021_MI_Foliar728.parquet,17955,b9fb77a5c0fcad2f1493d21a15acc92a1f550962a6e9d885e9506d8d24424d26,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2022_MI_Foliar014.parquet,18118,7c7c1513989c782f331e0774a80e4d5e9cab15b0faf622a73f03864afca7ec43,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/2022_MI_Foliar027.parquet,18073,b65503de469c50db8c80eaebd91e7d1dcf8bce4574646cd71f4e7945d38732d7,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/20_DE_Xyway1.parquet,18288,7e3e9a18626452e86fd2ea6c290d4177a6e19a14fe9b7ef4ec8f3240fdd58382,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/20_IN_Xyway1.parquet,17915,fd7349fb946ee654fb4546f02a01eea1bd3f7bef3bdf2e937fd69b88ea34f15e,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/20_IN_Xyway2.parquet,17925,4519bbe0a6898d8fed09ebce2092a80351800a1446eae32b3d5ad8069f145877,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/20_KY_Xyway1.parquet,17986,2071de92e2ceb7d8b4b5d9c65bdeef4aa60c2506421e22ae0887098c68a3a0d0,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/20_LA_Xyway1.parquet,18097,dcdf69821f965742e8b39e73dcaca7c01bb24a6dcc42e66983e58b778abd9959,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/20_WI_Foliar Rodeo.parquet,18111,324359c3c64348a250aa6753de1600d4b214c8727c9a0e4095eace667a9b3bbc,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/20_WI_Foliar.parquet,18465,1698d7ab0df90013c9fbd531295c5707a0cb4f907084de2d226d0dc60258619d,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_AR_Xyway1.parquet,18126,048df171b617d129561cb19c5a5c9ffcba7da28f213273cb13afcdd4b0913730,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_DE_Xyway1.parquet,18167,8974a953da9e3729c68bc3052e085af8c96eef4d640311d55a0b148abe40043d,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_IA_Xyway1.parquet,17923,6298aa8c8ea08a6bb42a605c2d91e6642c5e9b3f2120514af0a5b5285c28acbd,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_IA_Xyway2.parquet,17797,9eb7c911d74d80d074dd3b9f52f3f09c0e9eaeb914f8828631b8314e8f9c6b47,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_IN_Xyway1.parquet,17951,ab97b87f28d394f432d7ed5835d05654f8bef3d782aec955dfbb873653a0563c,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_IN_Xyway2.parquet,17748,e9205bb7b82c9bf99630cffca11f5a604a312f543da1c73e2338ac8850c00ddf,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_IN_Xyway3.parquet,17835,0e251fa30f987da33c2de63e9c4b9d42cf67beea5784a94cbefadc495d5c4388,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_IN_Xyway4.parquet,18004,f13a8396b122662fbb7f415582ebf31b6839274657fd9572e11b51b06db68715,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_IN_Xyway5.parquet,17797,58dd41a39704bbb1dbd931cd4e2cd12d4117f72de3a87be267d307152da92f56,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_IN_Xyway6.parquet,17778,73dd830f825adbf1ef62985e32090a95d80b831a412361589e9c832b1159b646,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_KY_Foliar1.parquet,18067,4c52bc7078db4ed9589341bfd5d39eb5f6d9405fe795a690e8eb86d15f9ef235,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_KY_Xyway1.parquet,18067,555923dc966dcebb9b84aa408e1a65534c30da47627308fbfef7b073321a82b9,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_LA_Xyway1.parquet,18153,fd271ee1fed9851649436033a6139b77c3142c029d78d3b58114c9f355295b87,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_LA_Xyway2.parquet,18138,f7a336196ec397f070d5b1d6020e7f40ecf6f6d352da5f560b5ef53322cc9ed1,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_LA_Xyway4.parquet,17790,cef8f92f079fcd7a09f2edc46d0af167bc5db779a09ef4e5d355e15f3cdc3165,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_WI_Foliar Rodeo.parquet,18533,1bc3a32838234b5491d0ea29779c07e26abe1d17ad123ed2b55b81d2cf53076c,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_WI_Foliar.parquet,18171,1ba774123ce00de2f9966b7d42a17a10a3bf5f7cfd101aa2cae37595b9f644f3,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/21_WI_Xyway1.parquet,18046,74f1e45acb20a171384f51a69615e880933fddd54ece618f6cffc4419bdd7f07,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/22_IA_Xyway1.parquet,17867,e7d02705da98caac50ea852ce0cc36741de3ff3b9f033d776ee6c063801f16cd,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/22_LA_Xyway1.parquet,18232,e780a8cac8d5adc86714c0e5aebaa0492baf2282e62d3b3bc57eb8306e3cf9ee,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/22_WI_Foliar.parquet,18213,ff73e6829e481b766896a5894b1d6ecbd6ac1f5dbe3b931ca6df7e326f14eda6,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/22_WI_Xyway1.parquet,18020,57eead1f810d535883c03bb7dcaa8ea48fe870dcc28a7bacf1c9e0a9c86b8aff,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2019-2022/22_WI_Xyway2.parquet,18071,66a53e97858ead5562bd5473bc99592325ad8254dda1a3c0a8a073eebc058cab,corn-upload-db-2019-2022
+corn-foliar/reference/upload-tool-db/2023-2025/2023_AR.parquet,19444,a48abdae3fe51cf5f9597946c969410d106a78ca80e45722bf7817ae0030f08f,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_DE.parquet,19377,43a78895ff52de417c4e97b0271048c5962edba995137ff28cef614b8f70aa0e,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_IA.parquet,19311,0b8ca450cfdaefb35657fbe3427d998d0662ab7f83981f6ff27816545054b0d6,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_IN1.parquet,19365,032e4818f852bf246b40884359de2897785ae0d96c3f99119932fee27f96f7ef,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_IN2.parquet,19316,d5d2323ade75bcaedd56fced3949ef6cb02ff7323dd4473f43cf0e7f0372c421,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_KS1.parquet,19345,0f475a954df91fad789bb2eeb6c611fed138a5624770b8ea118db592abdd87e9,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_KS2.parquet,16155,7b851065376103e37c058a06fd868442458d31f71ed1440d5c46bf3184414c6d,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_KS3.parquet,19340,4ea36d6e444b00ffcb19ef9aa9fa59f5112219d49aab523c2a9a91db47ca8b73,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_KY.parquet,19330,f97708972a0714e087d513bdbab0238beefc7286ccb7595331bf89a09db83fc7,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_MI.parquet,19451,6ab11981060b9b847ce1a741a38f1ea1a0337b90cee57ed567ee7bac51770b0f,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_MO.parquet,19332,43f9d556eebb1fd627a01fa80cc42038bd4a6af0db08dcf56ef1798c9bca494c,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_MS.parquet,19394,be530f1cddd60912bb141d075387bedc2d01fa80b8a1105fc8292c16fca7e32b,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_ND.parquet,16157,5ab362b8e8d0769b05344d65e2125bdc294f622c181355876ab04d68b794d976,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_ON1.parquet,19332,b4a32c2e6150709aaa932d7e37d37d946108ac751641457883794f7757078f1f,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_ON2.parquet,19330,493111daecb2ce5ad9a3af721a5169b4e66fbb3779a16144e06234c80e0873a4,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_PA.parquet,19322,e2afb14e4efe1570133b9595e7b99e1bba3d6f37404c469d7fe85381cd8c4896,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_TN.parquet,19345,e19ac6f31d80143ba5e7c2b09caa082a50aa813021a4bb2295b59197a3b580e1,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2023_WI.parquet,19388,d64e126db4f6c7cb61e510f3626dd67739627f5a1b3e2429cc015c0efad18db6,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025 IN Knox_mycotoxin.parquet,19164,cd88ca2e255f50f89079b2028eaa6fa819c72920ceedac7be78c93d40b7a6eaf,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025 NC mycotoxin.parquet,19366,2098e5a62936a076d7a2802e11af35601ec6193d7cb5114599e5e77233e3825d,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_AL additive.parquet,19404,9a475f41d66de379b8a8cf9dc76bfd9fd37a0b6f4442cac8accf7a803148c48f,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_AL tank mix.parquet,19068,d9346ef33280c7a2f3367419e1a207d93a7a5f4de2c05eabe11d14d626378edf,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_AR additive.parquet,19595,2703f0da4dabbbf05f541691ad93344cc520faa540f229cdcf43d029e3cb6602,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_AR mycotoxin.parquet,19240,e6e6e778d43e356e97e73ded29fe6ef0872dafa9c01fef2f06cf35d5fb658a83,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_AR tank mix.parquet,19361,fea706cc27657b3fec6ea39e5b7116264c26ea2c1481905baab3dafc04e0c253,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_DE additive.parquet,19499,a01dc0222ffa7dc5c2c54462f7592ed0f9d0a54e91ca5d3ca9280843f5dfc32a,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_DE mycotoxin.parquet,19181,38d1234885cb110b7f0235948e62d60014c03c719e24b05ce16bf326761aa97d,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_DE tank mix.parquet,19307,61a45bfcdcdc4d62345b93fded49671479f17e40c4588469ab4965a7ad8dc874,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_IA Boone1 tank mix.parquet,19376,35ee528c72b91909c0acfa193c47de1e1f22159c70d8931e8628a00e26b4f19a,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_IA Boone2 tank mix.parquet,19315,58d501da06d679f446f18c8283ae1ac58d7aa463ddc0b4806260828160851d50,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_IA additive.parquet,19483,a9ac5bad5773486ee912bc0cddde7687d6fc4ec28ba41fcd910c39e4dca2598a,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_IA mycotoxin.parquet,19174,99058d65423a0ac0588cd6996f1e6eb5b90e5a9e2caea9d0782f205979c5bb55,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_IL mycotoxin.parquet,19157,462d11854b14033a7141db07692d3eccf08a6ffabcc397c9534ecd6ab8378944,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_IL tank mix.parquet,19258,fcee465f19687ef31f3bc344c6bc38c1e605f9b613da931e45c04a371563adc7,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_IN additive.parquet,19500,69b3b17e067b86d3d8b1a1a5cfcfb6ca4c90a539738e5abce50abd7e47b79aee,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_IN mycotoxin.parquet,19173,25ae90042603fc90dfa6d5389b24c5d9ea9ad0e54d2e00ec0ce89fe3db1203eb,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_IN_Porter tank mix.parquet,19431,b0cf0cef520ed32c5825fa3508ee1ca6dc6edc007cbda7936b2b52e3e27d0b97,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_IN_Tippecanoe tank mix.parquet,19439,aaf913fa0f830a660932d9145ffe84bc1885ab7199cb33c5a708e4adfd4103a1,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_KS mycotoxin.parquet,19154,c45b81837e47452b77af4f6396770c5d5687b245c99b63c0d7032615a6706848,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_KS tank mix.parquet,19052,c3baeb3d55dfba4b2b061192d8c09bb711a4eac82a914db9794a6bd1487aaa0c,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_KY additive.parquet,19525,f8d9aded3f056e27342f15e7cd052b146333162a128f468f8eda62b440aa847d,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_KY mycotoxin.parquet,19132,c5698b6741a14a992003e006c8170e11b843728d91b0fc20bf1dab09d265e54e,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_KY tank mix.parquet,19279,032d37fcf39a104f0bf4c01ef66ad62bf227be75d481c66bd31eb019bc9900be,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_LA tank mix.parquet,19239,4bc846a34d6637a2607e926c85248f992c04492d8949d7b18fd7ebc5058afc89,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_MI additive.parquet,19523,b2feef7b73ce6d7a7cdfdec57086b11acaa4ad303027920fe082293acd359390,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_MI tank mix.parquet,19362,cdae35767a7cbb823bfbeac4a2ad0c4c66d37fd84007cc6e768eddc9269a17aa,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_MN tank mix.parquet,13185,c4d2563d4fbf4718788c0085f31ea0876f73c1d5ab962029acc77ae92aee1cda,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_MO additive.parquet,19486,52c8d8141cd58f6ef5e64e0accd0ff7e1f361adf0804fdabdbdbb4f223ed66a8,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_MO mycotoxin.parquet,19128,2b0647f5b507b74153dabc405367e41e68fa80fc4c8c61eed1730ad04eca67e8,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_MO tank mix.parquet,19280,4b1d3aa3aa912d9671d161af4ebec5f946e64c94993ae8bf7ca0a58b0c93ad76,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_MOBoone tank mix.parquet,19337,9122c28e5e2394f154a41ed57d43d81829c8fd1b3eedab1d6cb2576a17ff619d,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_MS additive.parquet,19456,e4c8d465bc28eee46e165eca6a73303bda0bff6da8758cd1149593463a946535,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_MS tank mix.parquet,19327,5c90017e26ad052ac2b99abc42bbed70d3a5c18375a8a5169a69c25edfb83071,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_NC tank mix.parquet,19471,5cb04832338fb74987009798cd38591616c80c96aecfd33ca2f3689002574a82,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_NDCass1_tank mix.parquet,16040,45dc8193ffa759ef3b4e3ed0267be4787f73948630483552092a570b3ad07825,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_NDCass2 tank mix.parquet,16040,a5a22c7138b45c04ea6c686cd98a85ce1383d0efce42da0241588bc0adbe0b83,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_NE additive.parquet,19485,3f1c5fbdb6975468331972c78280a976c7220a2ff0dbf0242faf79a0b7b1bc55,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_NE mycotoxin.parquet,19153,958f45ebdc196fc4d929a4f1bb815ab00b779a959fe6de25a6c9bb18f64ac843,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_NE tank mix.parquet,19277,d92788707ea4201bc2319e3f93f308f139c58fcb14167c2addfe50f53446881b,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_TN mycotoxin.parquet,19188,74f7f7e012d7807df9344a3ed9eab2f77df94a44d0565b1c774c63c983176a9e,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_TN tank mix.parquet,19287,8fe979f95944823d10e45e7186ad079ee3c366f642fd00473c755246f19a704b,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_TX mycotoxin.parquet,19182,8d2feb975570a0f42a2881193c6a96f1025d2773b822d0cf21fe73abda524b63,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_TX tank mix.parquet,13165,211a1d28346ce844e19b0750b77059865cec80168899b5567265879eddbb5d58,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_VA mycotoxin.parquet,19147,868ea5d4b1d1298d09d2406751ed88d79283dbe871ce2d252aac5ba9c77fb684,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_WI additive.parquet,19541,c27a541ef1a1184f5c1d20cac9fb8be65634311cef0fc5f647d7d05bf7c54f9d,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/2025_WI mycotoxin.parquet,19259,f31f8e8b171a23a05cc137d43e239eafbe473e71fc66078f76c51d4276dc176c,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_AL_UFT.parquet,19287,ea2e69a343741b46897b6e86efe28f4fc837143bbcd901743191506541ca210a,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_AR_UFT.parquet,19462,82687e1beb94f4a9100aabbe2975a9cfc6f982b3108fbf0b552f37aff3dd7ae8,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_DE_UFT.parquet,19386,24c210b778094d50552c20ba71118273122b3ecd4e8232092023d3b6ca15ec40,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_GA_UFT.parquet,19117,8978fda318c6304d67a5346abb3c2f112f3ac20acb072921d5870f0f02998e50,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_IA_UFT.parquet,19409,f439d8999217ad2adb30e8e78d00a22f9a9c10783b566e3ba99d1024d31fea8e,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_IN ACRE_UFT.parquet,19413,496b94dcbfbf6f76e753bd855150a0158579a3b255dfcbbf39416dcc68b45369,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_IN PPAC_UFT.parquet,19258,059fda8a50103cfd6b7ed9852fabfde9879d72be0e5605e5167496852b881b16,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_IN SWPAC_UFT.parquet,19381,86555f24a53a6938d1b5e5d98841b9d0c0a4b950831495da14eaae6e0b13b7e0,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_KY.parquet,19355,4a9f10cd2c38819e33092d40cf2cc819b2b3032d59953da1a4cc0e6023c215ff,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_MI_UFT.parquet,19402,edb0b4e115f2f0d58ca0d0be56e821fdb501ef66b45887ae6b934226f746e42c,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_MO_UFT.parquet,19383,cc6f529ac7698db73d2aeefb1d22f916bf0cf85bda370206247c4373b336021f,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_MS_UFT.parquet,19417,788e3f48074c1290c8b99abb2f3ac0acfdd1a62c6551dcdbb2e10818980d780e,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_NC_UFT.parquet,19530,19ead88394b135a4becfdc86fa15ca3121f3c7fbf923da40b4410b84bc9e4bf8,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_NE_UFT.parquet,19316,ac1c5b810b8b4be484d3f8112b6f93804d96ee9bbabcbc3534aeb346d119a094,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_OK_UFT.parquet,16163,fbdc0a79d9559fd8cbad3b1ebed673e07469a981ad6249bfc9ddb3c72303e213,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_ON_UFT.parquet,19394,9248cd3f47916e72f4517ca3a2a031cf3b621be76a3f6c66035c4677388a7fa4,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_SD_UFT.parquet,19406,688cf8fe255bb5a8c23025747f9051b5919fad447eeacf82f6bf1966bfb9ec71,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_TN_UFT.parquet,19373,5099c27bf89df441ae806423a56ef8fe135424daf731a07760257f64fef7fb1a,corn-upload-db-2023-2025
+corn-foliar/reference/upload-tool-db/2023-2025/24_TX_UFT.parquet,19328,5d9c77992ebd15484e7064cba6ccc141ebcb84a5f18473c20362e7cd4f2483cf,corn-upload-db-2023-2025
+corn-foliar/templates-legacy/2025_disease-ratings_IA.xlsx,122489,ea5718f5e1cdbafe989ee5b1bff7117f06ad0e4d87ab3e67feb005688cc3c254,corn-template-iowa-2025
+corn-foliar/templates-legacy/2025_mycotoxin-uft.xlsx,16406,f649219164c7e309003b39a665b165fa45879ed18e8c45b6dab55088cd0ffb64,corn-template-mycotoxin
+corn-foliar/templates-legacy/upload-tool_v1.xlsx,20303,5c8775f52937ef54bfb07b2f1564ab6bcc88914a085f276b342171b6650e783a,corn-template-v1
+corn-foliar/templates-legacy/upload-tool_v2.xlsx,13886,6db913982bc297738818962568f17048e133b757d725c5c66ebc258e5f7c57ad,corn-template-v2
+costs/raw/2023_treatment-costs_corn.xlsx,19034,65a1841493d2496d5d3444cc9ef3d284df215ce8c187c26fe4a5657e3d737826,cost-corn-2023
+costs/raw/2024-25_fungicide-costs_US_all.xlsx,118766,cf07e0d2ab39674744c55d14d0b77e5f945ac3d772e734c00c7b775340ef5b7f,cost-us-2024-25-all
+costs/raw/2024-25_fungicide-costs_US_corn.xlsx,15056,89b21edd111c827ac09ee2ee60bc3eaed97090a9e13d09914e20bfeefc50830e,cost-us-2024-25-corn
+costs/raw/2025_alfalfa-cost-survey_analysis-copy.xlsx,10718,ff5667fa7fb3ae0198501370cc4c3e27c89dc1a88bf1f858325df2a012bec5d5,cost-alf-2025-repo
+costs/raw/2025_alfalfa-cost-survey_app-copy.xlsx,10786,229367d8c97b2da5bb8900db7f419e08c5a47016fb2364f9a5903cb0de985429,cost-alf-2025-app
+costs/raw/soybean-price-points-per-program.xlsx,21188,3a7d7b5d4952f150eda213d3fa58f5fd7f3e3737b10af47be93bd77ff334d543,cost-soy-price-points
+costs/raw/soybean-program-costs.xlsx,22859,b2b6f3d4bab3354ddb1ed02248f38e4b6470883ff86121a3736294f724508409,cost-soy-programs
+soybean-white-mold/raw/environments/Environment_1.xlsx,9486,2c33d1d79b517a4979484747e93c85eab942cfda6111340580ec45bb4fa8b6d5,soy-environments
+soybean-white-mold/raw/environments/Environment_10.xlsx,13970,dcd9f8a693a6faeebfde7e90771455f05b2dc03f97e8d78cc130366ff8f1c992,soy-environments
+soybean-white-mold/raw/environments/Environment_11.xlsx,15393,d3089aa334296f4eb8dab9a9f49d6a95f82476371e41cd4bb5d9ec10333c049b,soy-environments
+soybean-white-mold/raw/environments/Environment_12.csv,14137,69e3512455618749ceba2e7ef37474a2c1d6196dcddff31607d9a7bf5ad5f760,soy-environment-12
+soybean-white-mold/raw/environments/Environment_13.xlsx,17275,fb2d27d3badcf04764dcb09894ffa1e2c26f151f6301f94568fcf907ff35d063,soy-environments
+soybean-white-mold/raw/environments/Environment_14.xlsx,12442,e7a6c1f94afb3d6f914b3e49ee06b121d063b20cb5d4f6b6abf093432d22e391,soy-environments
+soybean-white-mold/raw/environments/Environment_15.xlsx,12454,bff7529769b0c59a6c93397656410863011febe20010d4e9f00a26d6b34ef974,soy-environments
+soybean-white-mold/raw/environments/Environment_16.xlsx,11478,055878bbce84766fca13775052a261f19c9e841d09cd104a685472d3e99ef33d,soy-environments
+soybean-white-mold/raw/environments/Environment_17.xlsx,14152,75dfba307c58f3b6880c83defcedeafe75f19c107929c6a4af81d9aebdeb637a,soy-environments
+soybean-white-mold/raw/environments/Environment_18.xlsx,15714,f5a89dd1dec4c475af07e79d042582a6b39f01ab0404e441eb3ff790f026f0d2,soy-environments
+soybean-white-mold/raw/environments/Environment_19.xlsx,13336,547dd305e376c3484b4c89c5a0625930cdc7664d852805509275aad8c0ac203a,soy-environments
+soybean-white-mold/raw/environments/Environment_2.xlsx,13515,1dbbe90bfb66be3f7a71627258dc7cb0cd93467dd077cb87416452b8b9c4737a,soy-environments
+soybean-white-mold/raw/environments/Environment_20.xlsx,14244,f0fced643d982a97a2a59038241592bbde9ed07ceeccdfe6cd2924b8d854397c,soy-environments
+soybean-white-mold/raw/environments/Environment_21.xlsx,15129,7f0dadfecdfbb4da9c634f13057b93bdf5ae77cbfb64346507b967e1e4caf3b1,soy-environments
+soybean-white-mold/raw/environments/Environment_22.xlsx,15234,2aedcddbe0209a8cf02dc7c314d2503993bd948d4cdb9780a8eedb01b77c5768,soy-environments
+soybean-white-mold/raw/environments/Environment_23.xlsx,15499,a5c774d49731ea92a17bf64a080d38196d8246552939820e7adb6b0ea08d0b39,soy-environments
+soybean-white-mold/raw/environments/Environment_24.xlsx,14916,7708c67d58b61fff2d1040dc67239fed2fd77e39c055dbd2d6dd75866a0be8dd,soy-environments
+soybean-white-mold/raw/environments/Environment_25.xlsx,16262,2dc106407d2314b13c7a422c5d1b63dc6874ad5f6f2bee030ff475a5ed9ee741,soy-environments
+soybean-white-mold/raw/environments/Environment_26.xlsx,14200,c6cf2e04e7b1fafa4423de5a7b219e43d9174879cd2ed42d617f4fff216b225e,soy-environments
+soybean-white-mold/raw/environments/Environment_27.xlsx,16755,0f1f0a6928fcf1d7b8abdeca36bc69bcaf13d30d7ada392ed63036d0df086177,soy-environments
+soybean-white-mold/raw/environments/Environment_28.xlsx,8230,4fd8e1c1e3eb7f6f5d2faf2b9042396d79c54ec792f935cb1bb2c3db56fa480b,soy-environments
+soybean-white-mold/raw/environments/Environment_29.xlsx,17214,968cb9db5e659136c9c77426eb6c29fe4f49dee9dd7db44f38fdfb983233211a,soy-environments
+soybean-white-mold/raw/environments/Environment_3.xlsx,11933,211004ee64d2c3e75d1636a883bb153c271ef0abdfe8deed8332184bef7cb0d9,soy-environments
+soybean-white-mold/raw/environments/Environment_30.xlsx,8041,ae7824550a1bec3c6b9c03a3c3ecf9d91675b3ce51b0b1df7bd1ce9ea1df7364,soy-environments
+soybean-white-mold/raw/environments/Environment_31.xlsx,8951,8615232f650ae7f5f9abe7558ad79bcef6852da36115b946c422836d9aa2be30,soy-environments
+soybean-white-mold/raw/environments/Environment_32.xlsx,10003,0c7c145d7cb2e8e5fdfe230e61118492361196c308cf5ee75ddbf2ace36401ff,soy-environments
+soybean-white-mold/raw/environments/Environment_4.xlsx,8607,fda78f2c359b8b2d6ec965899e8fdfc04a641583b7c5bd695e6266e4bbb4700b,soy-environments
+soybean-white-mold/raw/environments/Environment_5.xlsx,8603,958e20b5d7b4f5089f8664f3e831c818efec8a80313a1108474f83d49bc01c6e,soy-environments
+soybean-white-mold/raw/environments/Environment_6.xlsx,8603,c3e66e3078c3c93b7da33da90fb6b93f5d6e440ae1044ef5b1d581ce9fc83347,soy-environments
+soybean-white-mold/raw/environments/Environment_7.xlsx,15996,e141d9516f67583eaba1bdcaf5a2e391cc437da815a7e9b1eed7db1a4c995010,soy-environments
+soybean-white-mold/raw/environments/Environment_8.xlsx,17083,1897507fb1ee8a3ad7ca5abf1304ffa7aac869dcfbbd7d3ed9c7bd98e8a078cc,soy-environments
+soybean-white-mold/raw/environments/Environment_9.xlsx,14216,fed3f931342093cef433347128b17fac1db8482f4fe4476483e54c86de5996fc,soy-environments
+soybean-white-mold/raw/master/master-analysis.xlsx,165184,6b61a3e8f0438d602b4bbbe2ba282de0d673065ab8966148390b4e216cdae1b5,soy-master-analysis
+soybean-white-mold/raw/master/wm-uft-master-data_2019-2023.csv,138790,f4ea0f6b49a1284d3989fd131ba4ee502cbac118ffabf05d1344cffdc79083f3,soy-master-csv
+soybean-white-mold/raw/master/wm-uft-master_2019-2023.xlsx,144349,37944e3acbf390bafa230e472f4a96e0aed07fbbafa0cd3888f04015832db27f,soy-master
+soybean-white-mold/raw/yearly/2019/2019_IL-IA_master-list.xlsx,24662,2961a633f5cb6d5795699d65792c1d51d934a4ac9209b5a8890b47db25983bfd,soy-uft-2019-list
+soybean-white-mold/raw/yearly/2019/2019_IL.xlsx,40883,223f1da8cf813450add803926f0e7ccad99f42e98766ce1523842ccb72ced339,soy-uft-2019-IL
+soybean-white-mold/raw/yearly/2020/2020_IA.xlsx,68639,b185d0cf2d2851e29a6618057ba4a4feff989a8a615fe234c98cd8a973234ba0,soy-uft-2020
+soybean-white-mold/raw/yearly/2020/2020_IN.xlsx,360461,34def1fe5f806b213f197d5d377b9d5a7ec1b5889278b94c06b17dec3ec92d34,soy-uft-2020
+soybean-white-mold/raw/yearly/2020/2020_MI.xlsx,23926,f5caa1645ce572e8f152d5738fc3dc3cf524413a7862f6ee9ea0883c88839692,soy-uft-2020
+soybean-white-mold/raw/yearly/2020/2020_WI.xlsx,123947,b6dd946a9856fe5797c2fa066f23a297467cfa4b21df059687c93722484fa49a,soy-uft-2020
+soybean-white-mold/raw/yearly/2021/2021_IA.xlsx,58306,3d7c643f7551a8339abcb858b15bcb233d0e5125763316d5c7e1f09ceff8fb1d,soy-uft-2021-IA
+soybean-white-mold/raw/yearly/2021/2021_IN.xlsx,251560,7be271ea1b05282983ac3d34ab973ce48e64975be8ad0ecf8962b64531bb9f58,soy-uft-2021-IN
+soybean-white-mold/raw/yearly/2021/2021_MI.xlsx,20959,ce2d4051b6f8c11390d977f25c8ee642de2a4c0b806e1ebeadf69ea87d76d1bd,soy-uft-2021-MI
+soybean-white-mold/raw/yearly/2021/2021_WI.xlsx,99278,eb8fbaf9abaf35662c15d98009e9eb2fcd77da81eb43e0850c18d78393f07751,soy-uft-2021-WI
+soybean-white-mold/raw/yearly/2021/2021_compiled.xlsx,297406,4ad76979116654367f9024e29e64f74385d7e9fff3cb6fa0b12e40b2245b76b1,soy-uft-2021-all
+soybean-white-mold/raw/yearly/2022/2022_IA.xlsx,1181405,93c7edf84f47495c3f56c8ee71de7cd09d9d51982dd7f4471aae6406a8ffaefd,soy-uft-2022
+soybean-white-mold/raw/yearly/2022/2022_IN.xlsx,335130,9fdf8d512a598c444a61c19fb0d826f42d5ad631f57ba9a06165c275488a5f66,soy-uft-2022
+soybean-white-mold/raw/yearly/2022/2022_MI.xlsx,32979,70ab925ab91fa575360473d44a5e500478ee7c5f8630758e39c9557b3f60af22,soy-uft-2022
+soybean-white-mold/raw/yearly/2022/2022_WI.xlsx,181602,bc8dbd22d4d76aec6b1867ba5498dbf7b79d3458b33ef4971634c72ea4cea2fb,soy-uft-2022
+soybean-white-mold/raw/yearly/2023/2023_IA.xlsx,1345043,33492847f909d167b1685a7d4feacc2552d0f7268d2ac0252d8293592bf2429e,soy-uft-2023
+soybean-white-mold/raw/yearly/2023/2023_IN.xlsx,332730,b607f94a01924a2e42170e8a5342ba6838f84e805fabd00074e275cdfab9fc4b,soy-uft-2023
+soybean-white-mold/raw/yearly/2023/2023_MI.xlsx,29375,36be1e30734c955092aa88ebc8a962339e99d07367d11213902a4dfd0190fe69,soy-uft-2023
+soybean-white-mold/raw/yearly/2023/2023_ND.xlsx,186474,14125771e32b59ec7210c9ebd409ed59af58d7a182cd8ee4094a0e85c852a402,soy-uft-2023
+soybean-white-mold/raw/yearly/2023/2023_WI.xlsx,140881,fb4a0783663e88989ad1f611b6b209665cd54a900b015c9d3824e9d5d43e6953,soy-uft-2023
+soybean-white-mold/raw/yearly/2024/2024_IA.xlsx,2974879,fbda36b2c36a984772dbd5409b23748d14dd22ab3fbcc997dbfc131fc26ec365,soy-uft-2024
+soybean-white-mold/raw/yearly/2024/2024_IN.xlsx,17485,038b331cbe5433d75e1dc54dec86f01a664899446d34a2b0164b345e16363476,soy-uft-2024
+soybean-white-mold/raw/yearly/2024/2024_MI.xlsx,22424,5b07e065735c7646ad2e7cf796a5171e2e98998db3de8ef9f5ffe1c3abe30f75,soy-uft-2024
+soybean-white-mold/raw/yearly/2024/2024_ND.xlsx,46962,bbb17bf23bffa951a745f95011945839592168fef909a2b9c3b372517a9bf9df,soy-uft-2024
+soybean-white-mold/raw/yearly/2024/2024_WI.xlsx,103950,c4babefdb75cab47afdeace3e7a35274c56e14be8881fc7c096150ad0c54b335,soy-uft-2024
+soybean-white-mold/reference/program_counts.csv,1830,ce852c75ea11e2e3ba5306a6d5f1db2fea34e8b298131c4f63746a4571b9ad25,soy-program-counts
+soybean-white-mold/reference/soybean_250401_clean.csv,162996,6cf57f21936dfd4c0e428393a276c08355447364a7c8f533c6be004b0808919c,soy-clean-250401
+soybean-white-mold/reference/soybean_250401_pipeline.xlsx,123059,c90ed9a76a9d4573af2f207ed3ecdd893a3112122fc96f03d15c986ab9352fd8,soy-pipeline-250401

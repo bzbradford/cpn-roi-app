@@ -1,0 +1,25 @@
+[project]
+name = "cpn-trial-data"
+version = "0.1.0"
+description = "CPN trial data: curation of fungicide trial data into the data template, and per-system exports."
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.12"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+extend-exclude = ["data", "exports"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF"]
+ignore = ["E501", "SIM108"]
+allowed-confusables = ["–", "−", "×"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["curation"]

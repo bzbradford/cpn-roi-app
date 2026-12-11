@@ -1,13 +1,14 @@
-"""Copy the legacy trial data out of `tmp/` into `data/`, as an inventory with checksums.
+"""Copy the legacy trial data into `data/`, as an inventory with checksums.
 
-Run once per new share (it is idempotent): `uv run python -m curation.collect`.
+Run from `trial-data/` once per new share (it is idempotent): `uv run python -m curation.collect`.
+The legacy material is read from `CPN_LEGACY_DIR` (default: the ROI repo's `tmp/`, next to this folder).
 
-Each rule below maps files in the legacy folders (globs relative to `tmp/`) to a folder under `data/`,
+Each rule below maps files in the legacy folders (globs relative to the legacy folder) to a folder under `data/`,
 optionally renaming them. Originals are copied byte for byte. The script writes:
 
 - `data/manifest.csv` (committed): every collected file with its size, SHA-256 and the rule that brought it in.
 - `data/sources.csv` (gitignored, backed up with the data): the legacy path each file came from. The legacy
-  folder and file names include people's names, which stay out of git (CLAUDE.md, "roles by default").
+  folder and file names include people's names, which stay out of git (README.md, "names").
 
 What each source is and what is missing is in `docs/data-inventory.md`.
 """
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import os
 import re
 import shutil
 import sys
@@ -23,8 +25,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-TMP = ROOT / "tmp"
+ROOT = Path(__file__).resolve().parent.parent  # trial-data/
+TMP = Path(os.environ.get("CPN_LEGACY_DIR", ROOT.parent / "tmp"))
 DATA = ROOT / "data"
 
 CORN = "meta-analysis-corn-fungicides"
@@ -67,39 +69,39 @@ RULES: list[Rule] = [
     Rule(
         "corn-upload-2023-2025",
         f"{CORN_NEW}/automation/rawdata/*.xlsx",
-        "corn/raw/upload-tool/2023-2025",
+        "corn-foliar/raw/upload-tool/2023-2025",
         expect=86,
     ),
     Rule(
         "corn-upload-2019-2022",
         f"{CORN_OLD}/automation/rawdata/*_*.xlsx",
-        "corn/raw/upload-tool/2019-2022",
+        "corn-foliar/raw/upload-tool/2019-2022",
         strip_names,
         expect=45,
     ),
     Rule(
         "corn-upload-2019-2022-dropped",
         f"{CORN_OLD}/automation/rawdata/dropped/*.xlsx",
-        "corn/raw/upload-tool/2019-2022/dropped",
+        "corn-foliar/raw/upload-tool/2019-2022/dropped",
         expect=3,
     ),
     Rule(
         "corn-upload-2019-2022-originals",
         f"{CORN_OLD}/automation/rawdata/xlsx(backup originals, do not edit)/*.xlsx",
-        "corn/raw/upload-tool/2019-2022/originals",
+        "corn-foliar/raw/upload-tool/2019-2022/originals",
         expect=10,
     ),
     Rule(
         "corn-uft-2022",
         f"{COORD}/230731/Copy of 2022 Uniform corn foliar fungicide trial_.xlsx",
-        "corn/raw/coordinator",
+        "corn-foliar/raw/coordinator",
         "2022_uniform-trials_plots.xlsx",
         expect=1,
     ),
     Rule(
         "corn-uft-2019-sas",
         f"{COORD}/230731/Primary ANOVA SAS Code Files.zip",
-        "corn/raw/coordinator",
+        "corn-foliar/raw/coordinator",
         "2019_IA-OBrien_anova-sas-with-plots.zip",
         expect=1,
     ),
@@ -107,14 +109,14 @@ RULES: list[Rule] = [
     Rule(
         "corn-anova-2019-2022",
         f"{COORD}/230707/META_Corn fungicide trials_ANOVAs_*.xlsx",
-        "corn/raw/coordinator",
+        "corn-foliar/raw/coordinator",
         "2019-2022_trial-means_anovas.xlsx",
         expect=1,
     ),
     Rule(
         "corn-2019-checked",
         f"{COORD}/230731/2019 Corrected Analysis.zip",
-        "corn/raw/coordinator",
+        "corn-foliar/raw/coordinator",
         "2019_trial-means_checked.zip",
         expect=1,
     ),
@@ -122,49 +124,49 @@ RULES: list[Rule] = [
     Rule(
         "corn-upload-db-2023-2025",
         f"{CORN_NEW}/automation/database/*.parquet",
-        "corn/reference/upload-tool-db/2023-2025",
+        "corn-foliar/reference/upload-tool-db/2023-2025",
         expect=85,
     ),
     Rule(
         "corn-upload-db-2019-2022",
         f"{CORN_OLD}/automation/database_backup/*.parquet",
-        "corn/reference/upload-tool-db/2019-2022",
+        "corn-foliar/reference/upload-tool-db/2019-2022",
         strip_names,
         expect=45,
     ),
     Rule(
         "corn-fit-2019-2024",
         f"{CORN_OLD}/NMA-oldcorn-v2-2025/datasets/processed/corn2023_pipeline1_newcorn.csv",
-        "corn/reference",
+        "corn-foliar/reference",
         "corn_2019-2024_fit-input.csv",
         expect=1,
     ),
     Rule(
         "corn-nma-2019-2022",
         f"{CORN_OLD}/NMA-results/NMA-final-results/0224/0224_revised_.csv",
-        "corn/reference",
+        "corn-foliar/reference",
         "corn_2019-2022_nma-input_0224.csv",
         expect=1,
     ),
     Rule(
         "corn-old-2019-2022",
         f"{CORN_OLD}/automation/old_corn_250410.parquet",
-        "corn/reference",
+        "corn-foliar/reference",
         "corn_2019-2022_old_corn_250410.parquet",
         expect=1,
     ),
-    Rule("corn-codebook", f"{CORN_OLD}/codebook.xlsx", "corn/reference", "codebook.xlsx", expect=1),
+    Rule("corn-codebook", f"{CORN_OLD}/codebook.xlsx", "corn-foliar/reference", "codebook.xlsx", expect=1),
     Rule(
         "corn-count-check",
         f"{CORN_OLD}/old_corn_count_check*.xlsx",
-        "corn/reference",
+        "corn-foliar/reference",
         "old_corn_count_check.xlsx",
         expect=1,
     ),
     Rule(
         "corn-treatment-list",
         f"{CORN_OLD}/Materials/references/data/Treatment Master List.xlsx",
-        "corn/reference",
+        "corn-foliar/reference",
         "treatment-master-list_2009-2016.xlsx",
         expect=1,
     ),
@@ -172,28 +174,28 @@ RULES: list[Rule] = [
     Rule(
         "corn-template-v1",
         f"{CORN_OLD}/automation/rawdata/Data input template.xlsx",
-        "corn/templates-legacy",
+        "corn-foliar/templates-legacy",
         "upload-tool_v1.xlsx",
         expect=1,
     ),
     Rule(
         "corn-template-v2",
         f"{CORN_NEW}/automation/Data input template v2.xlsx",
-        "corn/templates-legacy",
+        "corn-foliar/templates-legacy",
         "upload-tool_v2.xlsx",
         expect=1,
     ),
     Rule(
         "corn-template-mycotoxin",
         f"{CORN_NEW}/2025 corn mycotoxin UFT data input template_.xlsx",
-        "corn/templates-legacy",
+        "corn-foliar/templates-legacy",
         "2025_mycotoxin-uft.xlsx",
         expect=1,
     ),
     Rule(
         "corn-template-iowa-2025",
         "2025 Corn Disease Ratings - Iowa.xlsx",
-        "corn/templates-legacy",
+        "corn-foliar/templates-legacy",
         "2025_disease-ratings_IA.xlsx",
         expect=1,
     ),
@@ -201,117 +203,141 @@ RULES: list[Rule] = [
     Rule(
         "soy-uft-2019-IL",
         f"{WM}/2019 */Copy of 2019 Uniform White Mold Trial Monmouth*.xlsx",
-        "soybean/raw/yearly/2019",
+        "soybean-white-mold/raw/yearly/2019",
         "2019_IL.xlsx",
         expect=1,
     ),
     Rule(
         "soy-uft-2019-list",
         f"{WM}/2019 */Master List 2019 Uniform WM Trial.xlsx",
-        "soybean/raw/yearly/2019",
+        "soybean-white-mold/raw/yearly/2019",
         "2019_IL-IA_master-list.xlsx",
         expect=1,
     ),
-    Rule("soy-uft-2020", f"{WM}/2020 */Raw Data/*.xlsx", "soybean/raw/yearly/2020", uft_soy, expect=4),
+    Rule(
+        "soy-uft-2020",
+        f"{WM}/2020 */Raw Data/*.xlsx",
+        "soybean-white-mold/raw/yearly/2020",
+        uft_soy,
+        expect=4,
+    ),
     Rule(
         "soy-uft-2021-all",
         f"{WM}/2021 */2021 White Mold UFT.xlsx",
-        "soybean/raw/yearly/2021",
+        "soybean-white-mold/raw/yearly/2021",
         "2021_compiled.xlsx",
         expect=1,
     ),
     Rule(
         "soy-uft-2021-WI",
         f"{WM}/2021 */Raw Data/21262-*.xlsx",
-        "soybean/raw/yearly/2021",
+        "soybean-white-mold/raw/yearly/2021",
         "2021_WI.xlsx",
         expect=1,
     ),
     Rule(
         "soy-uft-2021-IA",
         f"{WM}/2021 */Raw Data/2021 Product evaluation WM trial*.xlsx",
-        "soybean/raw/yearly/2021",
+        "soybean-white-mold/raw/yearly/2021",
         "2021_IA.xlsx",
         expect=1,
     ),
     Rule(
         "soy-uft-2021-IN",
         f"{WM}/2021 */Raw Data/SOY21-02_UFTWHITEMOLD.PPAC.xlsx",
-        "soybean/raw/yearly/2021",
+        "soybean-white-mold/raw/yearly/2021",
         "2021_IN.xlsx",
         expect=1,
     ),
     Rule(
         "soy-uft-2021-MI",
         f"{WM}/2021 */Raw Data/2021 Uniform WM summary.xlsx",
-        "soybean/raw/yearly/2021",
+        "soybean-white-mold/raw/yearly/2021",
         "2021_MI.xlsx",
         expect=1,
     ),
-    Rule("soy-uft-2022", f"{WM}/2022 */Raw Data/*.xlsx", "soybean/raw/yearly/2022", uft_soy, expect=4),
-    Rule("soy-uft-2023", f"{WM}/2023 */Raw Data/*.xlsx", "soybean/raw/yearly/2023", uft_soy, expect=5),
-    Rule("soy-uft-2024", f"{WM}/2024 */Raw Data/*.xlsx", "soybean/raw/yearly/2024", uft_soy, expect=5),
+    Rule(
+        "soy-uft-2022",
+        f"{WM}/2022 */Raw Data/*.xlsx",
+        "soybean-white-mold/raw/yearly/2022",
+        uft_soy,
+        expect=4,
+    ),
+    Rule(
+        "soy-uft-2023",
+        f"{WM}/2023 */Raw Data/*.xlsx",
+        "soybean-white-mold/raw/yearly/2023",
+        uft_soy,
+        expect=5,
+    ),
+    Rule(
+        "soy-uft-2024",
+        f"{WM}/2024 */Raw Data/*.xlsx",
+        "soybean-white-mold/raw/yearly/2024",
+        uft_soy,
+        expect=5,
+    ),
     Rule(
         "soy-master",
         f"{WM}/Master File/WM UFT Master.xlsx",
-        "soybean/raw/master",
+        "soybean-white-mold/raw/master",
         "wm-uft-master_2019-2023.xlsx",
         expect=1,
     ),
     Rule(
         "soy-master-csv",
         f"{WM}/Master File/WM UFT Master Data.csv",
-        "soybean/raw/master",
+        "soybean-white-mold/raw/master",
         "wm-uft-master-data_2019-2023.csv",
         expect=1,
     ),
     Rule(
         "soy-master-analysis",
         f"{WM}/Master File/Master Analysis.xlsx",
-        "soybean/raw/master",
+        "soybean-white-mold/raw/master",
         "master-analysis.xlsx",
         expect=1,
     ),
     Rule(
         "soy-environments",
         f"{SOY}/manuscript/mechanistic/raw_data/Environment_*.xlsx",
-        "soybean/raw/environments",
+        "soybean-white-mold/raw/environments",
         expect=31,
     ),
     Rule(
         "soy-environment-12",
         f"{SOY}/manuscript/mechanistic/raw_data/orginal_csv/Environment_12.csv",
-        "soybean/raw/environments",
+        "soybean-white-mold/raw/environments",
         expect=1,
     ),
     # ── Soybean: legacy derived datasets ─────────────────────────────────────────────────────────
     Rule(
         "soy-pipeline-250401",
         f"{SOY}/from_pipeline/soybean_250401.xlsx",
-        "soybean/reference",
+        "soybean-white-mold/reference",
         "soybean_250401_pipeline.xlsx",
         expect=1,
     ),
     Rule(
         "soy-clean-250401",
         f"{SOY}/manuscript/meta-analysis/Dataset/soybean_250401_clean.csv",
-        "soybean/reference",
+        "soybean-white-mold/reference",
         "soybean_250401_clean.csv",
         expect=1,
     ),
     Rule(
         "soy-program-counts",
         f"{SOY}/from_pipeline/countings/program_counts.csv",
-        "soybean/reference",
+        "soybean-white-mold/reference",
         "program_counts.csv",
         expect=1,
     ),
     # ── Alfalfa ──────────────────────────────────────────────────────────────────────────────────
-    Rule("alf-upload", f"{ALF}/1_data/raw_data/*.xlsx", "alfalfa/raw/upload-tool", expect=105),
+    Rule("alf-upload", f"{ALF}/1_data/raw_data/*.xlsx", "alfalfa-foliar/raw/upload-tool", expect=105),
     Rule(
         "alf-pipeline-250109",
         f"{ALF}/1_data/from_pipeline/alfalfa_250109.csv",
-        "alfalfa/reference",
+        "alfalfa-foliar/reference",
         "alfalfa_250109_pipeline.csv",
         expect=1,
     ),
@@ -401,7 +427,7 @@ def plan() -> list[tuple[Rule, Path, Path]]:
 
 def main() -> None:
     if not TMP.is_dir():
-        sys.exit("collect: tmp/ (the legacy material) is not here")
+        sys.exit(f"collect: the legacy folder {TMP} is not here (set CPN_LEGACY_DIR)")
     manifest, sources = [], []
     copied = 0
     for r, src, dst in plan():

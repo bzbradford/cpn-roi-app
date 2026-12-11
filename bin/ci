@@ -9,6 +9,9 @@ uv run ruff check .
 uv run pytest -q
 bin/types --check
 
+echo "== trial-data"
+(cd trial-data && uv run ruff format --check . && uv run ruff check .)
+
 echo "== web"
 cd web
 pnpm install --frozen-lockfile --silent

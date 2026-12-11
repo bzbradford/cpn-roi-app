@@ -21,8 +21,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - `docs/legacy-audit.md`: what we found checking the legacy code and data (L# IDs, never renumbered), and what we did about each. Check it before porting anything.
 - `docs/deploy.md`: the Cloudflare deployment (Worker + static assets + API container), account setup and cost.
 - `docs/source-data.md`: the trial data and original analyses per crop, where each legacy parameter comes from, and what's missing for a reproducible pipeline.
-- `docs/data-inventory.md`: the trial data we hold in `data/` (raw, clean, reference), coverage per crop, and the data issues (DI#, never renumbered).
-- `docs/data-template.md`: the one-workbook-per-trial format every trial is brought to before analysis.
+- `trial-data/`: the trial-data curation project, self-contained (own `pyproject.toml`, README, docs) so it can move to its own repo later. Its `README.md` (workflow, export contract), `docs/data-inventory.md` (what we hold, data issues DI#) and `docs/data-template.md` (the one-workbook-per-trial format).
 - `tmp/`: gitignored reference material (legacy app, the original analysis repos, cost surveys, UI edit notes, the agent prototype) and the maintainer's private `tmp/TODO.md`. Read-only.
 
 ## Target architecture
@@ -66,8 +65,8 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - `tests/`: pytest; `fixtures/legacy/` holds the legacy app's outputs over input grids.
 - `web/`: the Svelte app (its own pnpm package). `src/lib/` pure TypeScript with Vitest tests: `api/client.ts` (openapi-fetch client and types; `api/schema.d.ts` is generated), `catalog.ts` (crop specs from the API), `inputs.ts` (input and cost rules, program selection, the ROI request), `compare.ts` (checked programs first, unchecked ones muted after them), `summary.ts` (the answer above the charts), `what-if.ts` (which input to vary), `csv.ts` (results download), `embed.ts` (iframe mode: no CPN header, height posted to the parent as `cpn-roi:resize`), `charts/` (ECharts setup, palette, pure option builders: `netBenefit.ts` ranking, `costBenefit.ts`, `whatIf.ts`), `format.ts`. Runes glue: `crop-state.svelte.ts` (one crop's choices), `roi-query.svelte.ts` (debounced, cancelling calls to the calculator and its sweep) and `what-if.svelte.ts` (the what-if view's choices). `src/components/` render state (component tests beside them, rendered through `src/test/render.ts`, which adds the app's providers); `src/app.css` Tailwind entry and design tokens. `openapi.json` and `src/test/fixtures/` (crop specs and ROI responses) are generated from the API by `bin/types`.
 - `bin/types`: regenerate the web app's API types and fixtures after any API change (`--check` in CI).
-- `curation/`: `collect.py` (legacy files from `tmp/` → `data/<crop>/raw/`, writing `data/manifest.csv`); adapters and the template validator to come. Run when data arrives, not part of the pipeline.
-- `data/`: gitignored trial data (`raw/`, `clean/`, `reference/` per crop; `costs/`); only `manifest.csv` and `README.md` are committed. Never put people's names in committed files derived from it.
+- `trial-data/`: separate project (run `uv` from inside it): `curation/` (collect, adapters, schema, validator, export), `data/` (gitignored trial data per crop system), `exports/<system>/` (the hand-off). Nothing in the ROI code imports from it.
+- `pipeline/data/`: the ROI pipeline's input, per-system exports copied from `trial-data/exports/` (gitignored). The pipeline reads only this.
 - `bin/ci`: every check, Python then web.
 
 ## Commands

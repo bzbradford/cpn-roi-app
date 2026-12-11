@@ -1,12 +1,13 @@
 # Data template (draft for review)
 
-The format every trial reaches before analysis: what collaborators fill in, what curation adapters write for legacy data, and what the pipeline reads. One workbook per trial; one design for all crops, with crop-specific lists of ratings and harvest measures. It replaces the legacy upload tool's template (D13). Status: **draft**, not yet generated or enforced.
+The format every trial reaches before analysis: what collaborators fill in, what curation adapters write for legacy data, and what the exports are built from. One workbook per trial; one design for all crops, with crop-specific lists of ratings and harvest measures. It replaces the legacy upload tool's template. Status: **draft**, not yet generated or enforced.
 
 ## Principles
 
 - **One trial per workbook.** A trial is one site-year experiment with one randomisation. Alfalfa cuts are harvests within a trial; corn hybrids or soybean varieties are a column on the plot, or separate trials when they were separate experiments.
 - **Say each thing once.** Trial details on the trial sheet, a treatment's products on the treatment sheet, each plot's design on the plot sheet; measurements refer to them by plot and treatment number.
-- **As recorded, not as analysed.** Products, rates and growth stages as applied; disease as rated (incidence, severity, index, per plant or leaf where it was rated that way). Program names, aggregation and derived indices belong to the pipeline.
+- **As recorded, not as analysed.** Products, rates and growth stages as applied; disease as rated (incidence, severity, index, per plant or leaf where it was rated that way). Program names, aggregation and derived indices belong to the analysis (the consumers of the exports).
+- **Wide for people, long for code.** Sheets are laid out the way data is entered (Excel, by collaborators). Clean files keep that layout; tidy long tables are generated from them by code: the export (`../README.md`).
 - **Missing is blank.** Never 0, never `NA` text, never `.`. A 0 is a measurement of zero.
 - **Units in the column, not in the cell.** Each measured column has a fixed unit; the validator rejects text in numeric columns.
 - **Nothing lost.** Curated files carry a `provenance` sheet and keep any unmapped source columns in `source_extras`.
@@ -64,21 +65,29 @@ A program like "Cobra V5 fb Endura R1 + NIS" is three rows: Cobra (application 1
 - soybean: `yield_bu_a` (at 13%), `moisture_pct`, `sclerotia_lb_a`
 - alfalfa: `dm_yield_t_a`, `rfq`, `rfv`, `days_since_last_harvest`
 
-### `ratings` (one row per plot × rating × subsample)
+### Rating sheets (wide, one sheet per rating protocol)
+
+People enter ratings the way they take them: one sheet per disease or measure, one row per plot (or plot × plant where subsamples are rated), one column per value taken, as in the 2025 Iowa ratings workbook. The clean file keeps this layout; the long form (one row per value) is produced by code (the data project's export), never typed.
+
+Every rating sheet starts with the same identifying columns, then the protocol's value columns:
 
 | Column | Notes |
 | --- | --- |
 | `plot` | |
-| `rating` | From the crop's rating list: e.g. corn `tar_spot_severity_pct`, `gls_severity_pct`, `nclb_severity_pct`, `southern_rust_severity_pct`, `total_foliar_severity_pct`, `don_ppm`; soybean `wm_incidence_pct`, `wm_severity_0_3`, `wm_index`; alfalfa `disease_severity_pct`, `defoliation_pct` |
-| `date`, `growth_stage` | When rated |
-| `harvest` | Alfalfa: the cut the rating belongs to |
-| `leaf` | Where rated: `ear`, `ear-1`, `E+2` …; blank for whole plot |
-| `subsample` | Plant or sub-plot number; blank for a plot-level value |
-| `value` | Numeric |
+| `date`, `growth_stage` | When rated; a second rating date is more rows, not more columns |
+| `harvest` | Alfalfa only: the cut the rating belongs to |
+| `subsample` | Plant or sub-plot number; blank when the row is a plot-level value |
+| *value columns* | Fixed by the protocol, each with its unit in the header row's note |
+| `notes` | |
 
-The rating list carries each rating's unit, range and method (e.g. white mold severity 0–3 scale, index = DS/3 × DI). Long format holds every protocol (5 plants × 5 leaves, or one plot mean) without new columns.
+Standard protocols (each a sheet the generator adds for the crop; a trial includes the ones it rated):
 
-**Entry sheets.** Long format is tedious to type. The template generator can add wide entry sheets for a protocol (like the 2025 Iowa ratings workbook: one sheet per disease, plants down, leaf positions across); curation melts them into `ratings`. Clean files hold `ratings` only.
+- corn foliar disease, one sheet per disease (`tar_spot`, `gls`, `nclb`, `southern_rust`, …): value columns per leaf position `ear-2` … `ear+2`, % severity; or a single `ear_leaf` / `whole_plot` column when only that was rated.
+- corn ear rots: `fusarium_pct`, `diplodia_pct`; mycotoxins: `don_ppm`, `fumonisin_ppm`, …
+- soybean white mold: `plants_rated` and the counts per severity class `class_0` … `class_3`, or, where only summaries were recorded, `incidence_pct`, `severity_0_3`, `index`. Incidence, severity and index are derived from the counts by code when the counts exist.
+- alfalfa: `disease`, `severity_pct`, `defoliation_pct` (one sheet per disease rated).
+
+The protocol list (`curation/schema/protocols.csv`) carries each column's unit, valid range and method, so a new protocol is a new row there, not a code change.
 
 ### `provenance` (curation only)
 
@@ -91,7 +100,7 @@ Source columns the template has no place for, keyed by plot, verbatim. Nothing i
 ## Reference lists (committed, in `curation/schema/`)
 
 - `products.csv`: product, type (fungicide, insecticide, adjuvant), active ingredients, FRAC groups, and known aliases from the legacy data (`Headline_AMP`, `TopguardEQ_Lucento`, `Aproach Prima/Induce` …).
-- `ratings.csv`, `harvest-measures.csv`: per crop, id, label, unit, valid range, method.
+- `protocols.csv`, `harvest-measures.csv`: per crop, the rating sheets and their value columns, harvest measures; unit, valid range, method.
 - `growth-stages.csv`: per crop.
 
 The blank templates (dropdowns, column notes, the readme) and the validator are generated from these and the sheet definitions, so they never disagree.
@@ -102,13 +111,16 @@ The blank templates (dropdowns, column notes, the readme) and the validator are 
 | --- | --- |
 | One sheet, trial details repeated on every row | `trial` sheet once |
 | One fungicide, rate and timing per row | `treatments`: any number of applications and tank-mix partners |
-| Primary / secondary disease severity columns | `ratings`: any number of diseases, dates and subsamples |
+| Primary / secondary disease severity columns | A sheet per disease rated: any number of dates, subsamples and leaf positions |
 | `NA` text for missing, 0 for "no insecticide" | Blank for missing; the check is a treatment, not a 0 rate |
 | No rating date or growth stage | Both required |
 | Free-text product names | Dropdown from the product list |
 
+## Decided
+
+- Wide entry sheets, kept in the clean files; long form only from code (2026-12-11).
+- Collaborators use Excel: the generator writes `.xlsx` with data validation and dropdowns (2026-12-11).
+
 ## Open points
 
-1. Per-disease wide entry sheets: generate them for each crop's standard protocol, or only on request?
-2. Corn trial means without plots (DI1): stored as a separate `treatment_means` sheet in the trial's workbook, or kept out of `clean/` altogether and patched in by the pipeline? Current plan: the latter.
-3. Do collaborators fill the template in Excel (sent by email) or Google Sheets? The generator should produce whatever they use; data validation works in both.
+1. Corn trial means without plots (DI1): kept out of the plot-level clean workbooks, curated into `data/corn-foliar/trial-means/`, and exported as a separate `trial_means` table. Its exact columns are to be settled with the export.

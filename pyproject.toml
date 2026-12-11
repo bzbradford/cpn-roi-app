@@ -27,7 +27,7 @@ packages = ["src/cpn_roi"]
 [tool.ruff]
 line-length = 110
 target-version = "py313"
-extend-exclude = ["tmp", "web", "node_modules"]
+extend-exclude = ["tmp", "web", "node_modules", "trial-data"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF"]
@@ -36,7 +36,7 @@ ignore = ["E501", "SIM108"]
 allowed-confusables = ["–", "−", "×", "θ", "σ", "Σ", "β", "Φ", "≤", "≥"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["cpn_roi", "curation", "pipeline"]
+known-first-party = ["cpn_roi", "pipeline"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
