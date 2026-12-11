@@ -25,3 +25,8 @@ playwright-report/
 .vscode/
 .idea/
 .wrangler/
+
+# Trial data (backed up outside git); only the inventory is committed
+data/*
+!data/manifest.csv
+!data/README.md

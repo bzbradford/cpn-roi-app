@@ -36,7 +36,7 @@ ignore = ["E501", "SIM108"]
 allowed-confusables = ["–", "−", "×", "θ", "σ", "Σ", "β", "Φ", "≤", "≥"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["cpn_roi", "pipeline"]
+known-first-party = ["cpn_roi", "curation", "pipeline"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
