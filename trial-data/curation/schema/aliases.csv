@@ -1,0 +1,108 @@
+legacy_name,treatment,note
+Absolute Maxx/Induce,Absolute Maxx + Induce,
+Acapela(Approach),Aproach,"Acapela is the Canadian picoxystrobin product, Aproach the US one; the name gives both. Check the trial's location"
+Aproach Prima/Induce,Aproach Prima + Induce,
+Aproach+Fontelis,Aproach + Fontelis,Tank mix or sequence: check the trial's timing
+APROACHPRIMA,Aproach Prima,
+AproachPrima,Aproach Prima,
+AproachTilt,Aproach + Tilt,
+Cadet + COC,Cadet + crop oil concentrate,
+Cobra + COC,Cobra + crop oil concentrate,
+Cobra + Endura,Cobra + Endura,
+Cobra + Oxidate 5.0,Cobra + Oxidate 5.0,
+Contans,Contans WG,
+DELARO,Delaro,
+DELARO COMPLETE,Delaro Complete,
+Delaro Complete/Induce,Delaro Complete + Induce,
+Delaro/Induce,Delaro + Induce,
+Delaro_DelaroComplete,Delaro fb Delaro Complete,'_' marks a sequence: confirmed by the two timings in the trial data
+DelaroComplete,Delaro Complete,
+Domark + Badge,Domark + Badge X2,
+Domark + Priaxor,Domark + Priaxor,
+Endura + Miravis Neo,Endura + Miravis Neo,
+Endura + OR-009EPA,Endura + OR-009EPA,
+Endura + OR-329H + OR-009EPA,Endura + OR-329H + OR-009EPA,
+Endura + Priaxor Xemium,Endura + Priaxor,
+Exp1,soybean experimental 1,
+Exp2,soybean experimental 2,
+F9654-1,Lucento,F9654-1 is the code name on Lucento's EPA label (279-3603)
+Fungicide,,Not a product: a header row read as data
+fungicide,,Not a product: a header row read as data
+Generic azoxystrobin,azoxystrobin (generic),
+Generic azoxystrobin + propiconazole,azoxystrobin & propiconazole (generic),
+HEADLINE AMP,Headline AMP,
+Headline Amp,Headline AMP,
+Headline AMP + Proline,Headline AMP + Proline,
+HEADLINEAMP,Headline AMP,
+HeadlineAMP,Headline AMP,
+HeadlineAmp,Headline AMP,
+HeadlineAMP1/2caramba,Headline AMP + Caramba,'1/2': half rate of Caramba? Check the rate column
+Headsup,Heads Up,
+Impact SIX + generic azoxystrobin + propiconazole,Impact SIX + azoxystrobin & propiconazole (generic),
+Lektivar/Omega,fluazinam (Omega 500F or Lektivar),
+LUCENTO,Lucento,
+Lucento + generic azoxystrobin,Lucento + azoxystrobin (generic),
+Lucento_Quadris,Lucento + Quadris,"One timing (VT/R1) in both trials: a tank mix, although '_' elsewhere marks a sequence"
+LUNCENTO,Lucento,
+MIRAVISNEO,Miravis Neo,
+MiravisNEO,Miravis Neo,
+MiravisNeo,Miravis Neo,
+Miravisneo,Miravis Neo,
+Monty's Liquid Carbon + generic azoxystrobin + propiconazole,Monty's Liquid Carbon + azoxystrobin & propiconazole (generic),
+Non-Treated,Nontreated,
+OR-079B + Contans,OR-079B + Contans WG,
+OR-079B + OR-329H,OR-079B + OR-329H,
+Phostrol + Topsin,Phostrol + Topsin M,
+Priaxor + generic propiconazole,Priaxor + propiconazole (generic),
+Priaxor FBVeltyma,Priaxor fb Veltyma,
+Priaxor_fb_Veltyma,Priaxor fb Veltyma,
+QST713 HICFU 150FS,QST 713 HICFU 150FS,
+QuiltExcel,Quilt Xcel,
+QuiltXce,Quilt Xcel,
+QUILTXCEL,Quilt Xcel,
+QuiltXcel,Quilt Xcel,
+QultXcel,Quilt Xcel,
+Revytech,Revytek,
+REVYTEK,Revytek,
+Stratego YLD + NIS,Stratego YLD + nonionic surfactant,
+StrategoYLD,Stratego YLD,
+StrategoYLD_HeadlineAMP,Stratego YLD fb Headline AMP,'_' marks a sequence: confirmed by the two timings in the trial data
+Syngenta Exp,Syngenta experimental,
+Topguard fb Adastrio,Topguard EQ fb Adastrio,
+Topguard_Adastrio,Topguard EQ fb Adastrio,'_' marks a sequence
+Topguard_VJR90,Topguard EQ fb VJR90,'_' marks a sequence: confirmed by the two timings in the trial data
+TopguardEQ,Topguard EQ,
+TopguardEQ_Lucento,Topguard EQ fb Lucento,'_' marks a sequence
+Topsin,Topsin M,
+Triavpro,Trivapro,
+TRIVAPRO,Trivapro,
+TrivaPro,Trivapro,
+Trivapro/Induce,Trivapro + Induce,
+TrivaproA&B,Trivapro,The old co-pack: Trivapro A (100-1471) + Trivapro B (= Quilt Xcel); the current Trivapro is a premix (100-1613)
+TrivaproA+B,Trivapro,The old co-pack: Trivapro A (100-1471) + Trivapro B (= Quilt Xcel); the current Trivapro is a premix (100-1613)
+TrivaproTrivapro,Trivapro fb Trivapro,
+USF0115/Induce,USF0115 + Induce,
+USF0728,Delaro,USF 0728 325 SC is the code name on Delaro's EPA label (264-1055); both verification passes found it
+USF0728 + NIS,Delaro + nonionic surfactant,USF 0728 325 SC is the code name on Delaro's EPA label (264-1055); both verification passes found it
+Veltmya,Veltyma,
+Veltryma,Veltyma,
+VELTYMA,Veltyma,
+Xyway LFR + Lucento,Xyway LFR fb Lucento,"in-furrow at planting, then foliar; the legacy name joins them with '+'"
+Xyway LFR+Lucento,Xyway LFR fb Lucento,"in-furrow at planting, then foliar; the legacy name joins them with '+'"
+Xyway3D,Xyway 3D,
+Xyway3D_Lucento,Xyway 3D fb Lucento,'_' marks a sequence: confirmed by the two timings in the trial data
+XywayLFR,Xyway LFR,
+XywayLFR+Tilt,Xyway LFR fb Tilt,"in-furrow at planting, then foliar; the legacy name joins them with '+'"
+XywayLFR+TopguardEQ,Xyway LFR fb Topguard EQ,"in-furrow at planting, then foliar; the legacy name joins them with '+'"
+XywayLFR2X2,Xyway LFR,'2X2': placed 2 inches beside and below the seed instead of in-furrow? Record as the application method
+XywayLFR_Adastrio,Xyway LFR fb Adastrio,"in-furrow at planting, then foliar; the legacy name joins them with '_'"
+XywayLFR_EthosXB,Xyway LFR + Ethos XB,Both in-furrow (timing IF) in both trials
+XywayLFR_Lucento,Xyway LFR fb Lucento,"in-furrow at planting, then foliar; the legacy name joins them with '_'"
+XywayLFR_MiravisNeo,Xyway LFR fb Miravis Neo,"in-furrow at planting, then foliar; the legacy name joins them with '_'"
+XywayLFR_Tilt,Xyway LFR fb Tilt,"in-furrow at planting, then foliar; the legacy name joins them with '_'"
+XywayLFR_TopguardEQ,Xyway LFR fb Topguard EQ,"in-furrow at planting, then foliar; the legacy name joins them with '_'"
+XywayLFR_Trivapro,Xyway LFR fb Trivapro,"in-furrow at planting, then foliar; the legacy name joins them with '_'"
+XywayLFR_Veltyma,Xyway LFR fb Veltyma,"in-furrow at planting, then foliar; the legacy name joins them with '_'"
+XywayLFR_VJR90,Xyway LFR fb VJR90,'_' marks a sequence: confirmed by the two timings in the trial data
+XywayLFR_XywayLFR,Xyway LFR fb Xyway LFR,Two Xyway LFR applications? Check the timing
+XywayLFRLucento,Xyway LFR fb Lucento,"in-furrow at planting, then foliar; the legacy name joins them with nothing"

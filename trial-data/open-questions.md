@@ -1,0 +1,79 @@
+# Open questions about the fungicide trial data
+
+We are rebuilding the Crop Protection Network's fungicide ROI calculator from the original trial data, and bringing that data into one consistent format so it can be reused (ROI models now, a trial database later). Going through the files turned up gaps and things we can't tell from the data alone. If you ran or coordinated any of these trials, or know where the files are, we'd be grateful for whatever you can answer, even partly.
+
+Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`), with `-Xy` for the Xyway trials. Each question has an ID for replies.
+
+## Corn: uniform foliar fungicide trials, 2019–2022
+
+**C1. Plot-level data for the 2019–2022 uniform and Xyway trials.** For about 110 of these trials we have only each trial's ANOVA summary (treatment and check means, MSE), not the plot data behind it. We'd like to start from plots for every trial. One trial (2019 IA O'Brien) came as a SAS program with its plot data typed in as `datalines`, so the others may exist in the same form. Do the plot data (spreadsheets or SAS files) still exist for these?
+
+- 2019: AL_1, AR_1, DE_1, IA_2–5, IL_2–5, IN_1–2, KY_1–2, LA_1, MI_1, MO_1, MS_1, ND_1, ON_1, SD_1, TN_1, VA_1
+- 2020: AR_1, DE_1, IA_1–3, IL_1, IN_1–2, KY_1, LA_1, MI_1, MO_1, MS_1, ND_1, NE_1, OH_1, ON_1, SD_1, TN_1
+- 2021 uniform: AL_1, AR_1, DE_1, IA_1, IN_1–2, KS_1, KY_1, LA_1, MI_1, MO_1–2, MS_1, ND_1, NE_1, ON_1–2, SD_1, TN_1
+- 2021 Xyway: AR_1, IA_1, IN_1, IN_2, KS_1, KY_1, LA_1, MI_1, MS_1, NE_1, SD_1, TN_1
+- 2022 uniform: AL_1, AR_1, IA_0–5, IN_1, KS_1, KY_1, LA_1, MI_1, MS_1, ND_1, NE_1, ON_1–2, TN_1, VA_1–2. *We have a compiled 2022 workbook with plot data for 21 trials named by county (`22-IA-Boone`, `22-IN-Tippacanoe`, …); if someone can confirm which county is which trial number, most of 2022 is covered.*
+- 2022 Xyway: AL_1, AR_1, IA_1, IA_2, IN_1, IN_2, KY_1, LA_1, MI_1, MS_1, NE_1, VA_1
+
+**C2. Ontario trials: rate units.** 19_ON_1 and 20_ON_1 record rates like 0.8 (Acapela) and "1.0 + .05" (Headline AMP + Caramba): litres per hectare? And was "Acapela(Approach)" in 20_ON_1 the Canadian Acapela at 10.9 (fl oz/A?)?
+
+**C3. 19_ON_1 "HeadlineAMP1/2caramba".** Headline AMP plus half a rate of Caramba, tank-mixed at VT–R1?
+
+**C4. 2022 Xyway trials, "XywayLFR2X2".** Timings are recorded as IF, 2x2 and 2x0. Was Xyway LFR placed in-furrow in some trials and 2×2 or 2×0 beside the row in others? Which trials used which?
+
+**C5. 19_IL_3: "Revysol" at 8 fl oz/A (VT).** Mefentrifluconazole alone was never sold under that name in the US: was this an experimental formulation, and what was in it? Also "Domark" in the same trial: Domark 230 ME, 210 ME or another formulation?
+
+**C6. Trivapro in 2019–2020.** 19_TN_1 has "TrivaproTrivapro" (13.7 + 13.7, V10 + R1): two applications? 20_ON_1 has "TrivaproA&B" at "13.6,10.3": the old two-part co-pack (Trivapro A + B), at those two rates?
+
+## Corn: contributed trials and the upload tool
+
+**C7. 2024 GA uniform trial.** There are two versions of the workbook. The one uploaded has 16 plots and 4 programs (check, Aproach Prima, Trivapro, Veltyma); the other has 48 plots and 8 programs (adding Absolute Maxx, Delaro, Delaro Complete and USF0115, each with Induce). Only half of the uploaded plots match the larger file. Which is correct, and what is USF0115?
+
+**C8. Three trials marked dropped: 21_LA_Xyway3, 22_IN_Xyway1, 22_IN_Xyway2.** Why were they excluded?
+
+**C9. Ten workbooks were edited after they were received.** We have both the original and the edited version of 19_WI_Foliar, 19_WI_Foliar Rodeo, 20_WI_Foliar, 20_WI_Foliar Rodeo, 21_WI_Foliar, 21_WI_Foliar Rodeo, 21_WI_Xyway1, 22_WI_Foliar, 22_WI_Xyway1 and 22_WI_Xyway2. Is there a record of what was changed and why? (We can diff them; the reasons are what we can't see.)
+
+**C10. VJR90** (2022_MI_Foliar014: alone at R1, after Topguard EQ, and after Xyway LFR 2×2). What is it?
+
+**C11. 2025 "additive" trials: Impact SIX and Monty's Liquid Carbon.** What is Impact SIX (maker, contents)? Which Monty's Liquid Carbon formulation was used, and at what rate?
+
+## Soybean: uniform white mold fungicide trials
+
+**S1. Original data for six environments.** We have plot data for these only in the standardized environment files, not the original trial workbooks: 2017 WI Hancock (two trials, 17247 and 17250), 2018 WI Hancock, 2019 IA Kanawha and Nashua (a 2019 master list has their yields but no disease ratings), 2019 MN Stewartville, 2024 OH Wooster. Do the original workbooks exist?
+
+**S2. Environments left out of the analysis.** Environment 2 (2017 WI Hancock, trial 17247) and environment 12 (2020 MI Entrican) were not in the published analysis. Why? (Low disease, a problem with the trial, or by accident?)
+
+**S3. 2024 Indiana.** There's a 2024 Indiana trial workbook but no standardized environment file for it, and it isn't in the analysis. Was it excluded, and why?
+
+**S4. Products we can't identify:**
+- Puroxi (also written "Puroxi (OxyBlast)"): 2019 IA Kanawha, IA Nashua, MN Stewartville, WI Hancock
+- Procidic: 2018 WI Hancock; 2019 IA, MN, WI
+- NanoStress: 2021 IA Inwood, IA Larchwood, MI Entrican, WI Hancock. Aqua-Yield's nanoliquid fertilizer?
+- Hydrogen, P3, Super Mn: 2018 WI Hancock
+- Exp1 (2019 IL Monmouth), Syngenta Exp (2019 IL Monmouth), Exp2 (2023 IA Nashua)
+- Syngenta codes A23751A (2021 IN, MI, WI), A24184A and A2458A (2024 WI Hancock)
+- OR-079B, OR-329H, OR-009EPA (2024 WI Hancock, alone and with Contans or Endura)
+
+**S5. Fluazinam: Omega 500F or Lektivar?** The standardized files record "Lektivar/Omega" for every trial 2019–2024. Which product was used where? (Same active ingredient; we'd like the record to be exact.)
+
+**S6. Code names that turned out to be registered products.** F9654-1 (2017 WI Hancock) is Lucento's code name and USF0728 (2017 WI Hancock) is Delaro's. Can you confirm these were those products (or their pre-registration formulations)?
+
+**S7. "Domark + Badge"** (2020 IA Larchwood and Nashua): which Badge formulation (Badge X2 or another)?
+
+## Alfalfa: foliar fungicide trials, 2011–2020 (Arlington and other WI sites)
+
+**A1. What a trial is.** The data comes as one file per site × year × cut (and variety). Were the cuts of a site-year one randomization (the same plots harvested repeatedly), and were varieties separate experiments or part of the same layout?
+
+**A2. Rate units.** Fontelis is recorded as 1.0, 1.5 and 16 (2013, 2015, 2016): pints and fl oz per acre? "Aproach+Fontelis" is "6+14" and "6+6". Serenade (2016) is 16, 32 and 48: fl oz or oz per acre? Is there a record of units per trial?
+
+**A3. Product versions.** Warrior (2012–2014, 2017) and Warrior II (2014, 2018) are both in the data, at 1.2–1.92: is each name right for its trial? (Warrior II is twice as concentrated, so the rate means something different.) Same for Serenade (2016) vs Serenade ASO (2017), and Kocide (2013: Kocide 3000 or 2000?).
+
+**A4. Products we can't identify:** BAS 70004F (2014), QRD001.109 (2016), "QST713 HICFU 150FS" (2017; a Bacillus subtilis QST 713 formulation?). And "Respect" (2011 Arlington and Monroe, insecticide at 4): Respect EC (zeta-cypermethrin)?
+
+## Costs
+
+**K1. 2025 alfalfa fungicide cost survey.** There are two different versions of this workbook in circulation. Which is current?
+
+---
+
+*Answers: reply with the question ID. We record them in `docs/data-inventory.md` (issues DI1–DI14) and `curation/schema/` (products).*

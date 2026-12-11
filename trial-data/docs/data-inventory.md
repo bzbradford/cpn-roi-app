@@ -43,6 +43,8 @@ Seven files in `costs/raw/`: the 2024–25 U.S. fungicide cost summaries (all pr
 
 ## Issues
 
+The ones only others can answer are put to them in `../open-questions.md`; record answers here.
+
 DI IDs are stable; add new ones at the end. Each says what is affected, and what would resolve it.
 
 - **DI1. Corn 2019–2022: most uniform-trial plot data is missing.** Of the 153 trials from 2019–22 in the legacy fit, 46 match a plot-level file by ID, and the 21 trials in the 2022 compiled workbook probably cover most of the 33 others from 2022 once their IDs are mapped. The rest is the 2019–2021 uniform trials and the 2021–22 Xyway coordinated trials (`-Xy`): roughly 80 trials. For those we have only the coordinator's ANOVA means (and the SAS code for one trial). *Ask:* the trial coordinator for the per-trial plot files or the SAS `datalines` behind the ANOVA workbook. *Meanwhile:* curate the trial means separately and export them as their own table (`trial_means`), flagged, so the analysis can patch them in where plot data is missing.
@@ -57,3 +59,5 @@ DI IDs are stable; add new ones at the end. Each says what is affected, and what
 - **DI10. Alfalfa: rates pooled and labels disagree** (from the ROI repo's `docs/source-data.md`): the upstream aggregation pooled application rates, and raw rates disagree with the app's labels (Fontelis "1.5" vs "16 fl oz/a"). Clean files keep the rate as recorded; reconcile against the protocols.
 - **DI11. Two different 2025 alfalfa cost surveys.** Find out which is current.
 - **DI12. The legacy upload tool encodes missing as the text `NA`** and uses 0 for "no insecticide" rates. Adapters turn `NA` into blank and must not read 0 as a measurement where it means "not applied".
+- **DI13. Soybean: two "experimental" products are registered products under their code names.** F9654-1 is Lucento and USF0728 is Delaro (the codes are on their EPA labels). The legacy analysis treated them as separate programs; the clean data records them as Lucento and Delaro (`curation/schema/aliases.csv`), and the analysis decides whether pre-registration trials pool with later ones.
+- **DI14. Soybean trials include products without a white mold claim on their label** (Cadet, Badge X2, Phostrol; Heads Up is labelled as a seed treatment only), and Xyway LFR may not touch soybean seed in-furrow. Recorded as applied; worth a note wherever results for them are shown.

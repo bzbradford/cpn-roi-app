@@ -37,6 +37,7 @@ A system is a crop and the pest problem its trials target; each has its own rati
 | --- | --- | --- |
 | `curation/` | yes | `collect.py` now; adapters, `schema/` (products, protocols, growth stages), template generator, validator and export to come |
 | `docs/data-template.md` | yes | The data template: the one-workbook-per-trial format (draft) |
+| `open-questions.md` | yes | Questions for trial coordinators and cooperators, to send around; answers go into the inventory and schema |
 | `docs/data-inventory.md` | yes | What we hold per system, coverage, and the data issues (DI#, never renumbered) |
 | `data/` | `manifest.csv`, `README.md` | `<system>/raw/`, `clean/`, `reference/` (legacy derived datasets, for parity checks only), `templates-legacy/`; `costs/` |
 | `exports/<system>/` | `export.json` | The tables consumers read |
