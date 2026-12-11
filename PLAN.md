@@ -10,6 +10,10 @@
 
 **Session 3 (2026-12-09).** `bin/dev` starts the API on the first free port from 8000 and points Vite's proxy at it. The what-if chart no longer highlights a line on hover (it flickered with the axis tooltip). Per-program behaviour pass for the refit: every program swept across every input; the counterintuitive ones are documented (L9 fourth pass: corn's three negative slopes reorder the ranking across severity; L25: alfalfa single-program signs; L26: no alfalfa program pays at the default yield and price). No app changes: they wait for the refit, which adds a per-program behaviour check (Phase 4).
 
+**Session 4 (2026-12-11): trial data.** The legacy trial data is collected into `trial-data/`, a self-contained curation project to be spun off later (D13): `curation/collect.py` copied 464 files (raw workbooks, legacy derived datasets, old templates, cost surveys) into `trial-data/data/` (gitignored; backed up by the maintainer; `manifest.csv` committed). `trial-data/docs/data-inventory.md` maps coverage and the issues (DI1–DI14; the big one: about 110 corn trials from 2019–22 exist only as ANOVA means). `trial-data/docs/data-template.md` drafts the one-workbook-per-trial Excel template (wide entry sheets; long form only from the export). `trial-data/curation/schema/` holds the product lists, checked against labels (52 of 82 verified) and aliases for every legacy spelling. `trial-data/open-questions.md` went to the trial teams via the maintainer; record answers in the inventory and schema.
+
+Next on trial data: the remaining reference lists (protocols, growth stages, harvest measures), then the Excel template generator and validator; adapters (corn and alfalfa upload tool first, then soybean environment files, then the corn 2022 compiled workbook); the export and `bin/import-trial-data`.
+
 Next: merge `ui-review`; the maintainer's review of the design (Q4); the production Worker and first deploy (Phase 2/3); the refit when the raw data arrive (Phase 4).
 
 ## Open questions
