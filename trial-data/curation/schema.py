@@ -166,8 +166,40 @@ TRIAL = Sheet(
             "Notes",
             description="Weather events, hail, lodging, anything that affects how to read the data",
         ),
+        Column(
+            "legacy_id",
+            "Legacy trial ID",
+            description="Filled in by curation: the trial's ID in earlier datasets",
+        ),
     ),
 )
+
+# Curation-only sheets: added by adapters, not part of the template people fill in.
+PROVENANCE = Sheet(
+    "Provenance",
+    description="One row per curation step: where the data came from and every change made to it.",
+    required=False,
+    columns=(
+        Column("date", "Date", "date", True),
+        Column("step", "Step", required=True, description="collected, adapted, corrected, validated"),
+        Column("source", "Source", description="Path under data/, as in data/manifest.csv"),
+        Column("sha256", "SHA-256"),
+        Column("tool", "Tool", description="Adapter or person (by role)"),
+        Column("description", "Description", required=True),
+    ),
+)
+SOURCE_EXTRAS = Sheet(
+    "Source extras",
+    description="Source values the template has no place for, verbatim.",
+    required=False,
+    columns=(
+        Column("source_row", "Source row", "integer"),
+        Column("plot", "Plot"),
+        Column("column", "Source column", required=True),
+        Column("value", "Value"),
+    ),
+)
+CURATION_SHEETS = (PROVENANCE, SOURCE_EXTRAS)
 
 TREATMENTS = Sheet(
     "Treatments",

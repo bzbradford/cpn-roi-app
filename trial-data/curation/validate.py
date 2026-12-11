@@ -19,7 +19,16 @@ from typing import Any
 
 from openpyxl import load_workbook
 
-from curation.schema import Column, Sheet, SystemSpec, aliases, products, system_spec, systems
+from curation.schema import (
+    CURATION_SHEETS,
+    Column,
+    Sheet,
+    SystemSpec,
+    aliases,
+    products,
+    system_spec,
+    systems,
+)
 
 MISSING_TOKENS = {"na", "n/a", ".", "-", "--", "nan", "null", "none", "missing"}
 TRIAL_ID = re.compile(r"^(\d{4})_([A-Z]{2})_[A-Za-z0-9-]+(_\d+)?$")
@@ -45,10 +54,34 @@ class Issue:
 Record = dict[str, Any]  # column id → parsed value; "_row" → spreadsheet row
 
 
+# In curated files (those with a Provenance sheet), a required value the legacy source never recorded
+# is a warning, except for the values that identify records.
+KEYS = {
+    "template_version",
+    "system",
+    "trial_id",
+    "year",
+    "state",
+    "plot",
+    "rep",
+    "trt",
+    "product",
+    "harvest",
+    "disease",
+}
+
+
 class Checker:
-    def __init__(self, spec: SystemSpec) -> None:
+    def __init__(self, spec: SystemSpec, curated: bool = False) -> None:
         self.spec = spec
+        self.curated = curated
         self.issues: list[Issue] = []
+
+    def missing(self, sheet: str, row: int | None, c: Column) -> None:
+        if self.curated and c.id not in KEYS:
+            self.warn(sheet, row, c.label, "required, but not in the source")
+        else:
+            self.err(sheet, row, c.label, "required")
 
     def err(self, sheet: str, row: int | None, col: str | None, msg: str) -> None:
         self.issues.append(Issue("error", sheet, row, col, msg))
@@ -141,7 +174,7 @@ class Checker:
                         sheet.name, r, c, values[index[c.id]] if index[c.id] < len(values) else None
                     )
                     if c.required and rec[c.id] is None:
-                        self.err(sheet.name, r, c.label, "required")
+                        self.missing(sheet.name, r, c)
             records.append(rec)
         return records
 
@@ -158,7 +191,7 @@ class Checker:
             r, v = by_label[c.label]
             rec[c.id] = self.parse(sheet.name, r, c, v)
             if c.required and rec[c.id] is None:
-                self.err(sheet.name, r, c.label, "required")
+                self.missing(sheet.name, r, c)
         return rec
 
     # ── cross-sheet checks ──
@@ -291,7 +324,8 @@ def validate(path: Path, system: str | None = None) -> list[Issue]:
     if system not in systems():
         return [Issue("error", "Trial", None, "Trial system", f"unknown or missing trial system {system!r}")]
     spec = system_spec(system)
-    ck = Checker(spec)
+    curated = "Provenance" in wb.sheetnames
+    ck = Checker(spec, curated)
     data: dict[str, list[Record]] = {}
     trial: Record = {}
     for sheet in spec.sheets:
@@ -302,7 +336,10 @@ def validate(path: Path, system: str | None = None) -> list[Issue]:
             trial = ck.read_trial(wb[sheet.name], sheet)
         else:
             data[sheet.name] = ck.read_table(wb[sheet.name], sheet)
-    allowed = {s.name for s in spec.sheets} | {"Readme", "Lists", "Provenance", "Source extras"}
+    allowed = {s.name for s in spec.sheets} | {s.name for s in CURATION_SHEETS} | {"Readme", "Lists"}
+    for sheet in CURATION_SHEETS:
+        if sheet.name in wb.sheetnames:
+            ck.read_table(wb[sheet.name], sheet)
     for name in wb.sheetnames:
         if name not in allowed:
             ck.warn(name, None, None, "sheet is not in the template")

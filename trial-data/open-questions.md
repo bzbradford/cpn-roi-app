@@ -37,6 +37,8 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **C11. 2025 "additive" trials: Impact SIX and Monty's Liquid Carbon.** What is Impact SIX (maker, contents)? Which Monty's Liquid Carbon formulation was used, and at what rate?
 
+**C12. Planting dates in the wrong year.** These trials give a planting date in another year than the trial: 21_IN_Xyway1 (Porter Co., planted 2023-05-27?), 2022_MI_Foliar014 (Ingham, 2021-05-24?), 2022_MI_Foliar027 (Van Buren, 2021-05-11?), 2023_TN (Gibson, 2024-04-17?). What are the right dates? (2023_KS2 gave its year as 2003; we've read that as 2023.)
+
 ## Soybean: uniform white mold fungicide trials
 
 **S1. Original data for six environments.** We have plot data for these only in the standardized environment files, not the original trial workbooks: 2017 WI Hancock (two trials, 17247 and 17250), 2018 WI Hancock, 2019 IA Kanawha and Nashua (a 2019 master list has their yields but no disease ratings), 2019 MN Stewartville, 2024 OH Wooster. Do the original workbooks exist?

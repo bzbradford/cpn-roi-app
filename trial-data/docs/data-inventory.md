@@ -44,6 +44,12 @@ Reference: the upstream pipeline's output (`alfalfa_250109_pipeline.csv`, 312 ro
 
 Seven files in `costs/raw/`: the 2024–25 U.S. fungicide cost summaries (all products; main corn products), the 2023 corn treatment costs used by the corn manuscript, the soybean program costs and price points, and two *different* copies of the 2025 alfalfa cost survey (the app's and the analysis repo's).
 
+## Curation status
+
+| System | Source | Clean trials | Not converted |
+| --- | --- | --- | --- |
+| corn-foliar | upload-tool workbooks 2019–2025 (`adapters/corn_upload.py`) | 129 of 131 | 2024 GA, both versions (DI2); the 10 pre-edit `originals/` (DI3) and 3 `dropped/` (DI4) wait on answers |
+
 ## Issues
 
 The ones only others can answer are put to them in `../open-questions.md`; record answers here.
@@ -51,7 +57,7 @@ The ones only others can answer are put to them in `../open-questions.md`; recor
 DI IDs are stable; add new ones at the end. Each says what is affected, and what would resolve it.
 
 - **DI1. Corn 2019–2022: most uniform-trial plot data is missing.** Of the 153 trials from 2019–22 in the legacy fit, 46 match a plot-level file by ID, and the 21 trials in the 2022 compiled workbook probably cover most of the 33 others from 2022 once their IDs are mapped. The rest is the 2019–2021 uniform trials and the 2021–22 Xyway coordinated trials (`-Xy`): roughly 80 trials. For those we have only the coordinator's ANOVA means (and the SAS code for one trial). *Ask:* the trial coordinator for the per-trial plot files or the SAS `datalines` behind the ANOVA workbook. *Meanwhile:* curate the trial means separately and export them as their own table (`trial_means`), flagged, so the analysis can patch them in where plot data is missing.
-- **DI2. Corn 2024 GA: only half the trial was uploaded.** `24_GA_UFT.xlsx` (the upload tool's file, 16 plots: check, Aproach Prima, Trivapro, Veltyma) is what the legacy fit used; `24_GA_UFT(1).xlsx` has all 8 programs (48 plots, adding Absolute Maxx, Delaro, Delaro Complete and USF0115, names with the adjuvant appended). Only 8 of the 16 uploaded plots match the full file on plot, product and yield. Find out which file is right, then use the full trial.
+- **DI2. Corn 2024 GA: only half the trial was uploaded.** `24_GA_UFT.xlsx` (the upload tool's file, 16 plots: check, Aproach Prima, Trivapro, Veltyma) is what the legacy fit used; `24_GA_UFT(1).xlsx` has all 8 programs (48 plots, adding Absolute Maxx, Delaro, Delaro Complete and USF0115, names with the adjuvant appended). Only 8 of the 16 uploaded plots match the full file on plot, product and yield, and the full file is a working copy: 12 of its plots (timing R1) have no product name, and 5 stray rows below the data repeat yields from other plots. Neither is converted until question C7 is answered.
 - **DI3. Corn 2019–22 contributed workbooks were edited after receipt.** For 10 trials, `originals/` holds the pre-edit copies; they differ from the edited ones. Diff each pair and record what changed (and why, if known) in the clean file's provenance.
 - **DI4. Corn: three trials were dropped** (`dropped/`: 21 LA Xyway3, 22 IN Xyway1–2), reason unrecorded. Find out why before excluding them again.
 - **DI5. Corn 2022: two trial-ID schemes.** The 2022 compiled workbook (`22-IA-Boone-1`) and the analysis (`22_IA_1`) name trials differently; the ANOVA workbook's site and county columns should give the mapping.
@@ -65,3 +71,5 @@ DI IDs are stable; add new ones at the end. Each says what is affected, and what
 - **DI13. Soybean: two "experimental" products are registered products under their code names.** F9654-1 is Lucento and USF0728 is Delaro (the codes are on their EPA labels). The legacy analysis treated them as separate programs; the clean data records them as Lucento and Delaro (`curation/schema/aliases.csv`), and the analysis decides whether pre-registration trials pool with later ones.
 - **DI14. Soybean trials include products without a white mold claim on their label** (Cadet, Badge X2, Phostrol; Heads Up is labelled as a seed treatment only), and Xyway LFR may not touch soybean seed in-furrow. Recorded as applied; worth a note wherever results for them are shown.
 - **DI15. Soybean: the legacy program definition ignores rate and application method.** A program was product + growth stage per application (`reference/draft_program_250321.xlsx`), so 23 of its 99 programs merge treatments at different rates (Endura 6 or 8 oz; Cobra 6 or 8 fl oz) or with different equipment (above-canopy, drop nozzles, 360 Undercover). The template records both (`Rate`, `Method`), and the analysis decides what to pool.
+- **DI16. Corn: the legacy upload tool pooled treatments the source keeps apart.** Its per-trial summaries merge Xyway LFR at different rates (5.9 and 11.8; 7.6 and 15.2 fl oz/A) and placements (in-furrow and 2x2), and Veltyma at 7 and 8 fl oz/A (19_WI_Foliar), in 15 trials. The clean files keep them apart; `curation/checks/corn_upload_parity.py` shows every other legacy summary reproduced (897 of 914).
+- **DI17. Corn: data-entry errors in the upload-tool workbooks.** 2023_KS2 recorded the year as 2003 (corrected to 2023: the file name and planting date agree). Planting dates in another year: 21_IN_Xyway1 (2023-05-27), 2022_MI_Foliar014 (2021-05-24), 2022_MI_Foliar027 (2021-05-11), 2023_TN (2024-04-17); kept as recorded, question C12. 2023_ND and 2025_DE mycotoxin record a severity of 0 with no disease name (kept in Source extras).
