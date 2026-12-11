@@ -1,0 +1,12 @@
+system,id,label,type,min,max,description
+corn-foliar,yield_bu_a,Yield (bu/A),number,0,400,grain yield at the trial's yield basis (trial sheet)
+corn-foliar,moisture_pct,Harvest moisture (%),number,0,60,
+corn-foliar,test_weight_lb_bu,Test weight (lb/bu),number,30,70,
+soybean-white-mold,yield_bu_a,Yield (bu/A),number,0,120,grain yield at the trial's yield basis (trial sheet)
+soybean-white-mold,moisture_pct,Harvest moisture (%),number,0,40,
+soybean-white-mold,test_weight_lb_bu,Test weight (lb/bu),number,40,70,
+soybean-white-mold,sclerotia_lb_a,Sclerotia in harvested seed (lb/A),number,0,500,
+alfalfa-foliar,dm_yield_t_a,Dry matter yield (T/A),number,0,5,per cut
+alfalfa-foliar,rfq,RFQ,number,0,400,relative forage quality
+alfalfa-foliar,rfv,RFV,number,0,400,relative feed value
+alfalfa-foliar,days_since_last_harvest,Days since last harvest,integer,0,120,

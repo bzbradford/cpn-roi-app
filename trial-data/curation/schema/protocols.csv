@@ -1,0 +1,6 @@
+system,sheet,description,subsample
+corn-foliar,Foliar disease,"foliar disease severity (% leaf area), one row per plot (or plant) × disease × rating date; rate the ear leaf and the leaves around it as the protocol says, or use 'Whole plot' for a single plot-level estimate",plant
+corn-foliar,Ear rot,"ear rot severity (% of ear), one row per plot (or ear)",ear
+corn-foliar,Mycotoxins,"grain mycotoxin concentrations, one row per plot (or sample)",sample
+soybean-white-mold,White mold,"white mold ratings, one row per plot × rating date: either the counts of plants in each severity class (0 = none, 1 = lateral branches only, 2 = main stem without affecting pod fill, 3 = main stem with poor pod fill or plant death) or, where only summaries were recorded, incidence, severity and index",section
+alfalfa-foliar,Foliar disease,"foliar disease severity and defoliation, one row per plot × cut × disease",sample

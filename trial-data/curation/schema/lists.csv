@@ -1,0 +1,92 @@
+list,value,description
+yes_no,Yes,
+yes_no,No,
+rate_unit,fl oz/A,
+rate_unit,oz/A,
+rate_unit,lb/A,
+rate_unit,pt/A,
+rate_unit,qt/A,
+rate_unit,gal/A,
+rate_unit,L/ha,
+rate_unit,% v/v,
+rate_unit,fl oz/cwt seed,
+rate_unit,g/cwt seed,
+method,ground,"broadcast foliar, ground sprayer"
+method,aerial,"broadcast foliar, aircraft or drone"
+method,chemigation,
+method,in-furrow,"at planting, in the seed furrow"
+method,2x2,"at planting, 2 in. beside and below the seed"
+method,2x0,"at planting, 2 in. beside the seed on the surface"
+method,banded,
+method,seed treatment,
+trial_type,uniform,a coordinated multi-state protocol (e.g. a uniform fungicide trial)
+trial_type,coordinated,a multi-site product program (e.g. the Xyway trials)
+trial_type,independent,a single cooperator's own protocol
+design,RCBD,randomized complete block
+design,split plot,
+design,CRD,completely randomized
+design,other,describe in notes
+residue,high,
+residue,low,
+tillage,no-till,
+tillage,reduced till,
+tillage,conventional till,
+state,AL,two-letter state or province code
+state,AR,two-letter state or province code
+state,AZ,two-letter state or province code
+state,CA,two-letter state or province code
+state,CO,two-letter state or province code
+state,DE,two-letter state or province code
+state,FL,two-letter state or province code
+state,GA,two-letter state or province code
+state,IA,two-letter state or province code
+state,ID,two-letter state or province code
+state,IL,two-letter state or province code
+state,IN,two-letter state or province code
+state,KS,two-letter state or province code
+state,KY,two-letter state or province code
+state,LA,two-letter state or province code
+state,MD,two-letter state or province code
+state,MI,two-letter state or province code
+state,MN,two-letter state or province code
+state,MO,two-letter state or province code
+state,MS,two-letter state or province code
+state,MT,two-letter state or province code
+state,NC,two-letter state or province code
+state,ND,two-letter state or province code
+state,NE,two-letter state or province code
+state,NJ,two-letter state or province code
+state,NY,two-letter state or province code
+state,OH,two-letter state or province code
+state,OK,two-letter state or province code
+state,PA,two-letter state or province code
+state,SC,two-letter state or province code
+state,SD,two-letter state or province code
+state,TN,two-letter state or province code
+state,TX,two-letter state or province code
+state,VA,two-letter state or province code
+state,WI,two-letter state or province code
+state,WV,two-letter state or province code
+state,WY,two-letter state or province code
+state,ON,two-letter state or province code
+state,QC,two-letter state or province code
+state,MB,two-letter state or province code
+corn_foliar_disease,tar spot,
+corn_foliar_disease,gray leaf spot,
+corn_foliar_disease,northern corn leaf blight,
+corn_foliar_disease,southern rust,
+corn_foliar_disease,common rust,
+corn_foliar_disease,northern corn leaf spot,
+corn_foliar_disease,eyespot,
+corn_foliar_disease,Physoderma brown spot,
+corn_foliar_disease,anthracnose leaf blight,
+corn_foliar_disease,bacterial leaf streak,
+corn_foliar_disease,Goss's wilt,
+corn_foliar_disease,total foliar,
+alfalfa_disease,common leaf spot,
+alfalfa_disease,Lepto leaf spot,
+alfalfa_disease,spring black stem,
+alfalfa_disease,summer black stem,
+alfalfa_disease,Stemphylium leaf spot,
+alfalfa_disease,anthracnose,
+alfalfa_disease,total foliar,

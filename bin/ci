@@ -10,7 +10,7 @@ uv run pytest -q
 bin/types --check
 
 echo "== trial-data"
-(cd trial-data && uv run ruff format --check . && uv run ruff check .)
+(cd trial-data && uv run ruff format --check . && uv run ruff check . && uv run pytest -q)
 
 echo "== web"
 cd web

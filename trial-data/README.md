@@ -35,7 +35,7 @@ A system is a crop and the pest problem its trials target; each has its own rati
 
 | Path | In git | Contents |
 | --- | --- | --- |
-| `curation/` | yes | `collect.py` now; adapters, `schema/` (products, protocols, growth stages), template generator, validator and export to come |
+| `curation/` | yes | `collect.py`; `schema.py` (the template's definition) with `schema/` (products, aliases, protocols, growth stages, lists); `template.py` (generator); `validate.py`; adapters and export to come |
 | `docs/data-template.md` | yes | The data template: the one-workbook-per-trial format (draft) |
 | `open-questions.md` | yes | Questions for trial coordinators and cooperators, to send around; answers go into the inventory and schema |
 | `docs/data-inventory.md` | yes | What we hold per system, coverage, and the data issues (DI#, never renumbered) |
@@ -64,6 +64,9 @@ Consumers record the export's date and checksums with whatever they derive from 
 ```bash
 uv sync                                  # environment (from this folder)
 uv run python -m curation.collect        # copy legacy files into data/ (CPN_LEGACY_DIR: the legacy folder, default ../tmp)
+uv run python -m curation.template       # blank Excel templates → templates/<system>.xlsx
+uv run python -m curation.validate FILE  # check a trial workbook against the template
+uv run pytest                            # tests
 uv run ruff format . && uv run ruff check --fix .
 ```
 
