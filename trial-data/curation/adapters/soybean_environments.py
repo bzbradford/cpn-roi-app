@@ -3,7 +3,8 @@
     uv run python -m curation.adapters.soybean_environments [--force]
 
 Sources: data/soybean-white-mold/raw/environments/Environment_*.xlsx (31, the original analyst's
-standardised plot data, 2017–2024) and Environment_12.csv (2020 MI Entrican, only as csv). One file is
+standardised plot data, 2017–2024) and Environment_12.csv (2020 MI Entrican, only as csv; its treatments
+rebuilt from the 2020 MI yearly workbook and the master file, adapters/soybean_mi_2020.py, DI25). One file is
 one environment (trial), one row per plot, up to three applications as product / rate / growth stage /
 type columns, white mold incidence, severity and index, sclerotia and yield.
 
@@ -34,6 +35,7 @@ from typing import Any
 
 from openpyxl import load_workbook
 
+from curation.adapters import soybean_mi_2020
 from curation.adapters.common import (
     DATA,
     CleanTrial,
@@ -57,11 +59,8 @@ SOURCES = [
     *sorted(SRC.glob("Environment_*.xlsx"), key=lambda p: int(p.stem.split("_")[1])),
     SRC / "Environment_12.csv",
 ]
-# Sources not converted, and why.
-SKIP = {
-    "Environment_12.csv": "2020 MI Entrican: no treatment columns (every application NA, one program ID for all "
-    "55 plots), so its plots can't be told apart (DI25)",
-}
+# Environment 12 has no treatment columns: rebuilt from its originals (DI25, adapters/soybean_mi_2020.py).
+REBUILT = "Environment_12.csv"
 OUT = DATA / "soybean-white-mold/clean"
 
 STAGES = {"planting": "planting", "at plant": "planting", "in-furrow": "planting"}
@@ -200,8 +199,8 @@ def apps_of(r: Row) -> tuple[tuple[Any, ...], ...]:
     return tuple(out)
 
 
-def convert(path: Path) -> CleanTrial:
-    rows = read(path)
+def convert(path: Path, rows: list[Row] | None = None) -> CleanTrial:
+    rows = read(path) if rows is None else rows
     first = rows[0]
     env = int(num(first.get("Environment")) or path.stem.split("_")[1])
     trial_no = first.get("Trial")
@@ -374,10 +373,16 @@ def convert(path: Path) -> CleanTrial:
 
 def main(argv: list[str]) -> int:
     force = "--force" in argv
-    for p in SOURCES:
-        if p.name in SKIP:
-            print(f"skip {p.name}: {SKIP[p.name]}")
-    trials = [convert(p) for p in SOURCES if p.name not in SKIP]
+    read_all = [(p, read(p)) for p in SOURCES]
+    trials = []
+    for p, rows in read_all:
+        if p.name == REBUILT:
+            rows, meta = soybean_mi_2020.rebuild(rows, [(q, r) for q, r in read_all if q.name != REBUILT])
+            ct = convert(p, rows)
+            soybean_mi_2020.finish(ct, rows, meta)
+        else:
+            ct = convert(p, rows)
+        trials.append(ct)
     for t in trials:  # a file without treatment columns reads as all-untreated: refuse it
         assert any(r["product"] != "Nontreated" for r in t.treatments), (
             f"{t.trial['legacy_id']}: no treated plots"

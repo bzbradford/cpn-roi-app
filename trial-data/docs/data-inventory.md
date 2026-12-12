@@ -52,7 +52,7 @@ Seven files in `costs/raw/`: the 2024–25 U.S. fungicide cost summaries (all pr
 | corn-foliar | 2022 uniform trials workbook, state sheets (`adapters/corn_uniform_2022.py`) | 21 of 21 | none (DI20) |
 | corn-foliar | coordinator's ANOVA workbook 2019–2022, trial means (`adapters/corn_trial_means.py`) | 87 trials without plot data (Trial means sheet) | the 20 with plot data, whose plots are the source (DI1) |
 | alfalfa-foliar | upload-tool workbooks 2011–2020 (`adapters/alfalfa_upload.py`) | 24 site-year trials from all 105 files | none |
-| soybean-white-mold | standardised environment files 2017–2024 (`adapters/soybean_environments.py`) | 31 of 32 environments | environment 12, which has no treatments (DI25); the yearly workbooks are not converted: they are the originals of most environments, kept for checking (DI6) |
+| soybean-white-mold | standardised environment files 2017–2024 (`adapters/soybean_environments.py`) | 32 of 32 environments (environment 12 rebuilt from its yearly workbook and the master file, DI25) | the yearly workbooks are not converted: they are the originals of most environments, kept for checking (DI6) |
 
 Parity with the legacy datasets (`curation/checks/`): corn upload-tool trials 897 of 914 legacy treatment summaries reproduced (the rest are legacy pooling, DI16); corn 2022 uniform trials all 21 match the compiled sheet plot for plot and all 210 legacy treatment means are reproduced (with legacy errors in 12 of them, DI21); corn trial means: all 760 legacy fit rows for the means-only trials reproduced, and the workbook's means agree with the plots wherever both exist except 22_IA_1's rep count (DI21); alfalfa 305 of 312 (DI18); soybean all 316 (280 directly, 36 after the legacy pipeline's timing relabels, DI19).
 

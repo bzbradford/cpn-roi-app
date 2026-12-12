@@ -45,3 +45,30 @@ def test_ampersand_and_dry_product() -> None:
 def test_methods() -> None:
     assert rows("Endura", "8", kind="360 Under Cover")[0]["method"] == "360 Undercover"
     assert rows("Heads Up", None, stage="Planting", kind="SeedTrt")[0]["method"] == "seed treatment"
+
+
+def test_program_codes_are_read_within_their_year() -> None:
+    from pathlib import Path
+
+    from curation.adapters.soybean_mi_2020 import definitions
+
+    def env(loc, year, rep, y, label):
+        return {"Location": loc, "Year": year, "Replication": rep, "Yield (bu/ac)": y, "Program 1": label}
+
+    environments = [
+        (
+            Path("e.xlsx"),
+            [
+                env("A", 2020, 1, 50.0, "Cobra V4/V5"),
+                env("B", 2020, 1, 60.0, "Cobra V4/V5"),
+                env("C", 2020, 1, 61.0, "Endura R3"),  # a stray match on a shared yield
+                env("A", 2021, 1, 70.0, "Cobra R1"),  # the same code meant something else in 2021
+            ],
+        )
+    ]
+    master = [
+        {"Location": loc, "Year": str(yr), "Rep": "1", "Ybu": str(y), "Treat": "4"}
+        for loc, yr, y in (("A", 2020, 50.0), ("B", 2020, 60.0), ("C", 2020, 61.0), ("A", 2021, 70.0))
+    ]
+    assert definitions(master, environments, 2020)[4]["Program 1"] == "Cobra V4/V5"
+    assert definitions(master, environments, 2021)[4]["Program 1"] == "Cobra R1"

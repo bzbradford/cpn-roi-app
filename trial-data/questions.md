@@ -79,6 +79,8 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **S9. 2022 Iowa (Marcus): 'Cobra not applied'.** *Open · DI19.* Twelve plots carry this note. Were they sprayed with the rest of their treatment (so they're effectively a different treatment), and should they be analysed as such?
 
+**S10. 2020 Michigan (Entrican): application dates.** *Open · DI25.* The 2020 workbook's Trial Info gives the application dates as V3 2023-06-19, V5 2023-06-30, R1 2023-07-20 and R3 (early R4) 2023-08-05. Were these the 2020 dates with the year mistyped, or copied from a 2023 sheet?
+
 ## Alfalfa: foliar fungicide trials, 2011–2020 (Arlington and other WI sites)
 
 **A1. What a trial is.** *Open · DI18.* The data comes as one file per site × year × cut (and variety). Were the cuts of a site-year one randomization (the same plots harvested repeatedly), and were varieties separate experiments or part of the same layout?

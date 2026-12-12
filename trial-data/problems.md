@@ -35,7 +35,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI22 | all | products we can't identify or pin down | product | open | C2, C3, C5, C6, C10, C11, S4, S5, S7, A3, A4 |
 | DI23 | corn | ANOVA workbook: trial IDs on the wrong rows | data | worked around | |
 | DI24 | corn | ANOVA workbook: entry problems | data | worked around | C18 |
-| DI25 | soybean | environment 12 has no treatments | data | open | S2 |
+| DI25 | soybean | environment 12 has no treatments | data | resolved | S10 |
 
 ## Corn
 
@@ -182,10 +182,10 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 
 ### DI25. Environment 12 (2020 MI Entrican) has no treatments
 
-- **Kind:** data · **Status:** open · **Questions:** S2
-- **Found:** `Environment_12.csv` has every application column empty and one program ID (92, "no applications") for all 55 plots, so its 11 treatments can't be told apart. The adapter first read every plot as untreated; the ROI pipeline's ingest found it (a trial with no treated plots).
-- **Done:** not converted (`SKIP` in `adapters/soybean_environments.py`), and the adapter now refuses a trial without treated plots.
-- **Settles it:** the 2020 MI yearly workbook (`raw/yearly/2020/2020_MI.xlsx`) has the same plots with their treatment numbers, class counts and yields, and the 2019–2023 master file names the 11 treatments (TrialTrt → program): convert from those.
+- **Kind:** data · **Status:** resolved (2026-12-11) · **Questions:** S10
+- **Found:** `Environment_12.csv` (and its original export) has every application column empty and one program ID (92, "no applications") for all 55 plots, so its 11 treatments can't be told apart. The adapter first read every plot as untreated; the ROI pipeline's ingest found it (a trial with no treated plots). Probably why the legacy analysis left it out (DI7).
+- **Done:** rebuilt from its originals (`adapters/soybean_mi_2020.py`): each plot matched one to one to the 2020 MI yearly workbook's Field Data (rep, incidence, index, yield) for its treatment number; the 2019–2023 master file names each treatment's program and cross-environment code; other environments' plots with that code give the applications (products, rates, stages, method). The white mold ratings are now the workbook's class counts (they reproduce the file's incidence and index exactly), with moisture added. Treatment 5 is excluded, as the cooperator's note in the workbook asks ("Messed up Treatment 5 and included both Endura and Priaxor at R1 app"). The adapter refuses any trial without treated plots.
+- **Still odd:** the workbook's application dates are in 2023 (V3 2023-06-19 … R3 2023-08-05): kept in the trial notes, not used (S10).
 
 ## Alfalfa
 
