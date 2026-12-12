@@ -2,29 +2,18 @@
 
 ## Handoff
 
-**2026-12-12, end of session 6: a search for missing trial data.** Everything is committed; `bin/ci` is green. This session only checked the legacy material for data we lacked; the plan from session 5 (first model fits, D14–D16) stands as below. Earlier sessions built the ROI core, the API, the web app (D11), the trial data (`trial-data/`, D13) and the first fits (`pipeline/build/<crop>/report.md`, findings in `pipeline/README.md`).
+**2026-12-12, session 7 (in progress, branch `d16-stats`): the statistical strategy (D16), run by an orchestrating session with sub-agents.** The maintainer asked for every D16 step, as far as it goes, on this branch (not merged; `main` untouched). Each step is committed when it lands; this Handoff is rewritten at the end.
 
-*Done this session.*
-- **The 2021–22 means-only corn trials** (C1) searched for in the upload-tool workbooks: one found. 21_MI_1-Xy is `2021_MI_Foliar728`, which the data and the legacy fit both held twice; now curated once, from the plots (DI35, C25). 42 means-only trials remain. The corn fit is 215 trials, 1656 rows (from 216 and 1660); coefficients barely move.
-- **Every data file in `tmp/`** checked against what was collected (`trial-data/docs/data-inventory.md`, "Checked, not collected"). Nothing with trial data was missing. The analyst's alfalfa trial list, now collected, names three trials and one cut with no data anywhere (DI36, A10).
-- **`trials.csv` in the exports** now has `source_files`: the raw files each trial was curated from (paths under `trial-data/data/`, as in its manifest).
+*Done so far.*
+- **Trial summaries** (Phase 4): `uv run --group summaries python -m pipeline.summaries` → `pipeline/build/summaries/book/` (Quarto book, a chapter per crop system: coverage, pressure, observed response by program and pressure class, data quality). Its soybean and alfalfa pressure classes are descriptive picks, not Q6's answer.
+- **D16 step 1, the meta-analytic model** (`pipeline/fit/meta.py`, checked against metafor `rma.mv`): each row's known sampling covariance (shared check per trial unit) plus REML heterogeneity; field SD = heterogeneity only. All three crops refit with it (D14 unweighted kept as an alternative). Field SDs: corn 0.034, soybean 0.056, alfalfa 0.048 (D14: 0.088, 0.139, 0.090). Corn: no program expected to pay at the 1% and 5% presets. `explore/corn_meta.py` had a unit-key bug; L30's numbers are corrected. Helpers shared across crops now in `yield_model.py`; BLAS capped to one thread (corn 1.5 min). Findings: L3, L26, L28, L30.
 
-*Next: the statistical strategy (D16), in order.*
-1. Add a meta-analytic model to the core: known sampling covariance plus estimated heterogeneity. `pipeline/fit/explore/corn_meta.py` is the dense prototype.
-2. Corn response by disease-pressure class or a monotone shape; moderators (disease, region, year, timing); the over-50% trials.
-3. A Bayesian hierarchical model to compare.
-4. Refit all three crops.
-5. A publish step: `fit.json` → `params/`, with schema changes for the b0–b1 covariance, field SD, observed ranges, pressure classes and alfalfa's extra fields. Then `bin/types` and the web inputs as classes.
-6. In parallel: the trial-summary report (Phase 4).
+*Running / next.*
+- Step 2 (sub-agent): moderated MSE weights (soybean's slope moves 0.94 → 1.23 between raw MSE and pooled CV), response shape by leave-trial-out CV (linear vs pressure-class step with monotone constraint), moderators, provisional pressure classes (Q6), observed ranges, fit.json for publishing.
+- Step 3 (sub-agent, in parallel): a NumPyro hierarchical model as a comparison, and whether the API's closed-form normal approximation is adequate.
+- Then: the publish step (`fit.json` → `params/`, schema, API, `bin/types`, web pressure classes).
 
-*Loose ends.*
-- The trial teams' answers (`trial-data/questions.md`; new this session: C25, A10).
-- Soybean's Cadet label-rate units in `curation/schema/` (fl oz in the list vs pt in the data).
-- Default costs for the two new corn Xyway programs: the sum of their parts' legacy defaults, recorded as derived.
-- Corn's fit takes about 5 minutes; cap the BLAS threads or use sparse matrices.
-- Move the helpers duplicated across `corn.py` and `soybean.py` (OLS, within/between slopes, singular checks) into the core.
-- Merge the soybean and alfalfa reports' `model.alternatives` into the core's payload.
-- Outside the fits: Q4 (UI review), Q5 (credits), the first deploy (Phase 2/3).
+*Loose ends* (from session 6, still open): the trial teams' answers (`trial-data/questions.md`); soybean Cadet label-rate units; default costs for the two new corn Xyway programs; outside the fits Q4, Q5, the first deploy. Resolved in session 7: corn's run time, the duplicated helpers, `model.alternatives` in the core.
 
 ## Open questions
 
@@ -117,14 +106,14 @@ Answers needed from the original analyst (the merged 2019–2025 corn dataset an
 - [ ] **Refit from the raw data (D12).** Trial data curated and exported (`trial-data/`, D13) and ingested (above).
   - [x] Shared fitting core (`pipeline/fit/`): the yield mixed model, θ, observed ranges, the behaviour checks and a report per crop (D14).
   - [~] Fits per crop (D14): `pipeline/fit/<crop>.py`, reports in `pipeline/build/<crop>/`. Soybean and alfalfa are usable; corn is not (L30).
-  - [ ] Meta-analytic model in the core (D16): known sampling covariance, heterogeneity estimated; refit all crops.
+  - [x] Meta-analytic model in the core (D16): known sampling covariance, heterogeneity estimated; refit all crops (`fit/meta.py`, metafor as the test oracle).
   - [ ] Response by disease-pressure class or monotone shape; moderators (disease, region, year, timing) (D16, L30).
   - [ ] Bayesian hierarchical model as a comparison (D16).
   - [ ] Publish step: `fit.json` → `params/<crop>.json` as a new version with provenance (export checksums), and the schema changes (b0–b1 covariance, field SD, observed ranges, pressure classes, alfalfa's θ_rfq and terms); then `bin/types`.
   - [ ] Pressure classes and ranges from the data (Q6, D16); flag inputs outside the observed ranges (L12).
   - [ ] **Per-program behaviour checks** before publishing (automated, in the pipeline's validation): sweep every program across every input's range, other inputs at their defaults and presets, and report (a) any term whose sign runs against the agronomic expectation or the other programs (benefit falling as disease rises, L9; L25), with its interval; (b) yield loss predicted anywhere in the observed ranges (L19); (c) rank changes across each input and what drives them (intercept vs slope); (d) programs that pay nowhere, or everywhere, in the ranges (L26); (e) each program's n, trials, years and observed input ranges, flagging thin ones (L20, L22). Review the report with the original analyst; a published version records the checks it passed.
   - [ ] Compare with the legacy parameters (parity report) and write up what changed and why.
-- [ ] **Trial summaries** (D16): a Quarto report generated by the pipeline from the cleaned data. A chapter per crop system and disease: coverage (years, states, trials, programs), disease pressure, yield response by program and pressure class, data quality (excluded rows and why).
+- [x] **Trial summaries** (D16; `pipeline.summaries`, `reports/trial-summaries/`): a Quarto report generated by the pipeline from the cleaned data. A chapter per crop system and disease: coverage (years, states, trials, programs), disease pressure, yield response by program and pressure class, data quality (excluded rows and why).
 - [ ] GitHub Actions: run, validate, commit parameter changes.
 
 ### Later

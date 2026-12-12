@@ -24,6 +24,8 @@ Corn and soybean: uncertainty in the mean response only (parameter SEs). Alfalfa
 
 *Second pass:* corn residual SDs from a refit are 0.047–0.111 (proportional yield benefit, per program). The soybean pooled fit's residual SD is 0.184, but its rows are program means per environment, heteroscedastic and clustered by environment, so it is not a field-level SD as it stands (L24).
 
+*Meta-analytic refit (2026-12-12, D16):* the field SD is now the heterogeneity only (trial and residual), with each row's sampling error modelled as known: corn 0.034, soybean 0.056, alfalfa 0.048 (D14 fits, which counted plot noise as field variation: 0.088, 0.139, 0.090). The program-level variance enters through each program's coefficient covariance, not the field SD.
+
 ### L4. The corn and soybean probability ignores the yield-benefit floor inconsistently (open)
 
 The app truncates draws at 0 (`pmax(0, rnorm(...))`) before comparing with the cost threshold: harmless when cost > 0, but it encodes "a fungicide never reduces yield", while the mean and interval use the untruncated values (and can be negative, see L9). Decide whether negative responses are possible and treat both the same way.
@@ -147,9 +149,13 @@ This may be the honest answer (fungicide on a single alfalfa cutting rarely pays
 
 *Refit (2026-12-11, D14; `pipeline/build/alfalfa/report.md`):* confirmed: at the defaults the expected net benefit is −$20 to −$28.50 per acre (chance to break even 2–8%), and still negative at the most favourable observed inputs; at 2 t/acre × $300/t all four programs pay (+$16 to +$49). Robust to every sensitivity fit. The UI should say so plainly.
 
+*Meta-analytic refit (2026-12-12, D16; `pipeline/build/alfalfa/report.md`):* with each row's sampling error known, the residual heterogeneity is 0.023 (from 0.081) and the field SD 0.048 (from 0.090). At the defaults the chance to break even is under 0.5%. At the best observed inputs with 2 t/acre × $300/t, Priaxor (+$28), Headline (+$10) and Quadris (+$1.8) pay and Aproach (−$6) does not; the D14 fit had all four paying. The suspect check plot (DI32) moves the intercept by only −0.004 now, because its inflated MSE takes its weight away.
+
 ### L28. Soybean: the within-trial slope is steeper than the between-trial slope (decided for now)
 
 Refit (2026-12-11): with a trial random intercept the yield benefit's slope on the disease index difference is 1.41 (95% 1.18–1.64), against the legacy 0.55–0.62. Adding each trial's mean disease difference as a term separates the two: within trials 1.49 (1.26–1.71), between trials 0.52 (−0.06 to 1.10); the legacy slope is essentially the between-trial one. Two Michigan trials (2022, 2023; untreated DIX 78–82) drive the steep slope: without trials above DIX 40 it is 0.99 (SE 0.09); per-trial slopes run from −0.6 to 2.56 (median 0.95). At the DIX 15 preset the refit's benefits are much lower than the legacy (Endura R3 3.8% vs 11.7%); at 60 they are similar.
+
+*Meta-analytic refit (2026-12-12, D16):* slope 0.94, shared by every program (program slope variance 0), intercept −0.030 (−0.060 to 0.001); residual heterogeneity 0 and field SD 0.056 (D14: 0.139). The within/between split is 1.02 vs 0.36. With every MSE replaced by the crop's pooled CV the slope is 1.23: the weights matter here (moderated MSEs are being tested). Cobra R1, Endura at Sporecaster and fluazinam R1 fb Miravis Neo R3 have intercept intervals below 0.
 
 Decided (maintainer, 2026-12-11, until the original analyst says otherwise): publish the mixed-model fit as it is and cap the custom disease range near DIX 40, where the slope rests on more than two trials (L7, L12, Q6).
 
@@ -159,12 +165,16 @@ Decided (maintainer, 2026-12-11, until the original analyst says otherwise): pub
 
 The legacy app names the program "Aproach fb Fontelis" (6 + 16 fl oz/a) and charges it two applications. Nothing in the data says "fb". Every raw cut file (2015–2016 Arlington, the upload tool's one-row-per-plot-per-cut format) records it as fungicide `Aproach+Fontelis` at rate `6+14`, in the same field as the single products, with one application date per cut, the same date as every other treatment's spray for that cut. The upload tool's own product list has `Aproach+Fontelis` as one entry, and the original analyst's dataset (`alfalfa_250109.csv`) keeps the name `Aproach+Fontelis`. So the trials most likely sprayed both products in one pass before each cut, and "fb" was introduced by the legacy app. If so, it is one application per cut, and the rate is 6 + 14, not 6 + 16. A9 asks the trial team to confirm. Not published by the refit (3 trials), so it matters only if it returns.
 
-### L30. Corn: plot noise read as field variation, and a step-shaped response (open, D16)
+### L30. Corn: plot noise read as field variation, and a step-shaped response (in progress, D16)
 
 The first corn refit (D14) gives an intercept of 0.028 that carries 90–98% of every program's benefit at the presets, four cheap programs that pay at any severity, and a chance to break even of 0.41–0.56 for every program at both presets. Two causes, from exploratory fits (`pipeline/fit/explore/corn_meta.py`: the published model's 1660 rows, programs pooled):
 
 - **The field SD is mostly sampling error.** At low disease, the spread of observed benefits (SD 0.057–0.061) equals what the trials' plot error alone produces (0.057–0.062). A meta-analytic model with each row's known sampling variance (and the covariance of rows compared with one check) puts the residual heterogeneity at 0 and the true field-to-field SD at 0.047–0.049, against the D14 fit's 0.088 (at 180 bu/A and $5: $44 against $79 per acre). The same applies to soybean and alfalfa.
 - **The benefit is a step, not a line.** Weighted mean benefit by untreated severity class: under 1%, 0.5% ± 1.1 (26 trials); 1–5%, 3.1% ± 0.6; 5–10%, 3.9%; 10–20%, 3.1%; 20–50%, 4.5%; over 50%, −0.2% ± 0.9 (18 trials; unweighted +4.1%: unresolved). So there is no benefit without disease (no visible "plant health" effect), and a roughly flat 3–4% with any. The linear model's intercept is that step smeared over the range. A line through the origin, a squared term, and saturating or log curves in untreated severity all fit worse than the D14 form, whose disease difference also captures the within-trial link between disease and yield, which the app can't use directly.
+
+*Correction (2026-12-12):* `explore/corn_meta.py` built its trial-unit key by concatenating strings, which gives a missing key wherever experiment or hybrid is missing (most corn rows), so those rows lost the shared-check covariance. The "field SD 0.047–0.049, no residual heterogeneity" above came from that. Fixed (it now uses the core's V0); the corrected weighted mean benefit by untreated severity class is: under 1%, 0.1% ± 0.9; 1–5%, 1.3 ± 0.6; 5–10%, 2.8 ± 0.8; 10–20%, 2.1 ± 0.9; 20–50%, 3.9 ± 0.7; over 50%, 1.4 ± 1.1. The step is smaller and more gradual than first read, and the linear disease-difference form still has the best AIC of the shapes that script compares.
+
+*Meta-analytic refit (2026-12-12, D16 step 1; `pipeline/fit/meta.py`, `pipeline/build/corn/report.md`):* β = 0.011 (0.004–0.018) + 0.135 × disease difference; trial SD 0.031, residual 0.014, field SD 0.034 (D14: 0.088); a row's median sampling SD is 0.045, so heterogeneity is about a fifth of a row's variance. At the 1% and 5% presets (180 bu/A × $5) no program is expected to pay; chances to break even 0.13–0.43 (D14: 0.41–0.56). Four programs (Delaro Complete, Proline, Xyway LFR, Xyway LFR fb Topguard EQ) pay nowhere over 0–50% severity.
 
 Corn is not published from the D14 fit. Next (D16): the meta-analytic model in the core, response by disease-pressure class (or monotone), moderators (disease, region, year, timing), a Bayesian hierarchical model to compare.
 
