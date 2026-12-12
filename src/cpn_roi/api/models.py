@@ -10,12 +10,13 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from ..params import CROPS, CropParams, NumberInput, PressureClass, load_params
+from ..params import CROPS, CropParams, DefaultCostBasis, NumberInput, PressureClass, load_params
 from ..roi import ProbabilityBasis
 from ..service import (
     DEFAULT_LEVEL,
     MAX_SWEEP_VALUES,
     Calculation,
+    ClassSummary,
     FlagKind,
     LeftOutReason,
     SeverityGivenAs,
@@ -64,9 +65,17 @@ class ProgramOut(Out):
     name: str
     rate: str = Field(description="Product rate per application the default cost assumes.")
     applications: int = Field(description="Sprayer passes, each charged the application cost.")
+    at_planting: bool = Field(
+        description="Part or all of the program is applied at planting (in furrow or on the seed), with no "
+        "sprayer pass: `applications` counts the sprayer passes only."
+    )
     default_cost: float | None = Field(
         description="Default product cost for the whole program, $/acre; null when none is published "
         "(give a cost, or the program is left out)."
+    )
+    default_cost_basis: DefaultCostBasis | None = Field(
+        description="legacy: the legacy calculator's default, from its cost surveys; derived: the sum of the "
+        "legacy defaults of the program's parts (see default_cost_source); null: no default cost."
     )
     default_cost_source: str | None
     trials: int = Field(description="Trials behind the program's estimate.")
@@ -91,6 +100,8 @@ class ProvenanceOut(Out):
     citation: str | None
     doi: str | None
     notes: list[str]
+    trials: int | None = Field(description="Trials in the published model's fit.")
+    rows: int | None = Field(description="Treated-vs-check comparisons in the published model's fit.")
     model: str | None = Field(description="The published model and its version.")
     data_export: str | None = Field(description="The trial-data export behind the fit (system and date).")
     pipeline_commit: str | None
@@ -99,7 +110,9 @@ class ProvenanceOut(Out):
 
 class PressureClassOut(Out):
     id: str
-    label: str
+    name: str = Field(description="Short name: 'Low'.")
+    range: str = Field(description="Its range on the severity scale: 'under 1%', '1–5%', '20 DIX or more'.")
+    label: str = Field(description="Name and range: 'Low (1–5%)'.")
     lower: float = Field(description="Lowest untreated severity in the class (included).")
     upper: float | None = Field(description="Upper bound (excluded); null for the last class.")
     representative_severity: float = Field(description="The severity the class's results are calculated at.")
@@ -130,10 +143,17 @@ class CropSpecOut(Out):
     model: str = Field(description="The response form in words.")
     provenance: ProvenanceOut
     severity_input: str = Field(description="The input a pressure class sets.")
+    severity_scale: str | None = Field(
+        description="What the severity input measures, in words: '% of ear-leaf area with disease'."
+    )
     pressure_classes: list[PressureClassOut] = Field(
         description="Disease-pressure classes: a request may give one instead of a value of the severity input."
     )
     default_pressure_class: str | None
+    thin_below: int = Field(description="A program with fewer trials than this is flagged thin.")
+    class_thin_below: int | None = Field(
+        description="A pressure class with fewer trials than this is flagged thin."
+    )
     inputs: dict[str, InputSpecOut] = Field(
         description="The severity input's presets are the pressure classes' representative severities."
     )
@@ -164,6 +184,8 @@ def provenance_out(p: CropParams) -> ProvenanceOut:
         citation=pv.citation,
         doi=pv.doi,
         notes=pv.notes,
+        trials=pv.trials,
+        rows=pv.rows,
         model=f"{pv.fit.model} ({pv.fit.model_version})" if pv.fit else None,
         data_export=f"{pv.data.system}, exported {pv.data.exported}" if pv.data else None,
         pipeline_commit=pv.fit.pipeline_commit if pv.fit else None,
@@ -195,8 +217,11 @@ def crop_spec(crop: str) -> CropSpecOut:
         model=p.form.expression,
         provenance=provenance_out(p),
         severity_input=p.severity_input,
+        severity_scale=p.severity_scale,
         pressure_classes=[class_out(c) for c in p.pressure_classes],
         default_pressure_class=p.default_pressure_class,
+        thin_below=p.thin_below,
+        class_thin_below=p.class_thin_below,
         inputs={name: spec_out(name, spec) for name, spec in p.inputs.items()},
         programs=[
             ProgramOut(
@@ -204,7 +229,9 @@ def crop_spec(crop: str) -> CropSpecOut:
                 name=x.name,
                 rate=x.rate,
                 applications=x.applications,
+                at_planting=x.at_planting,
                 default_cost=x.default_cost,
+                default_cost_basis=x.default_cost_basis,
                 default_cost_source=x.default_cost_source,
                 trials=x.data.trials,
                 years=x.data.years,
@@ -374,6 +401,40 @@ class SourceOut(Out):
     notes: list[str]
 
 
+class ClassSummaryOut(Out):
+    """Where programs would pay: the calculation at one pressure class's severity, everything else as
+    requested."""
+
+    pressure_class: str = Field(description="The class id.")
+    name: str
+    severity: float = Field(description="The class's representative severity, where this is calculated.")
+    programs: int = Field(description="Programs compared: the request's, less those left out.")
+    n_expected_to_pay: int = Field(description="Programs with a positive expected net benefit.")
+    expected_to_pay: list[int] = Field(description="Their program ids, highest expected net benefit first.")
+    best_program_id: int | None = Field(
+        description="The program with the highest expected net benefit (null: no program compared)."
+    )
+    best_program: str | None
+    best_net_benefit: float | None = Field(description="Its expected net benefit, $/acre.")
+    best_breakeven_probability: float | None = Field(description="Its chance to break even.")
+
+
+def class_summary_out(c: ClassSummary) -> ClassSummaryOut:
+    best = c.best
+    return ClassSummaryOut(
+        pressure_class=c.pressure_class.id,
+        name=c.pressure_class.name,
+        severity=c.severity,
+        programs=c.programs,
+        n_expected_to_pay=len(c.expected_to_pay),
+        expected_to_pay=c.expected_to_pay,
+        best_program_id=best.program_id if best else None,
+        best_program=best.program if best else None,
+        best_net_benefit=round(best.economics.net_benefit, 2) if best else None,
+        best_breakeven_probability=round(best.economics.breakeven_probability, 4) if best else None,
+    )
+
+
 class RoiResponse(Out):
     crop: str
     parameters_version: str
@@ -397,6 +458,11 @@ class RoiResponse(Out):
     )
     results: list[ProgramResultOut] = Field(description="Highest expected net benefit first.")
     left_out: list[LeftOutOut] = Field(description="Programs left out, with the reason.")
+    by_pressure_class: list[ClassSummaryOut] = Field(
+        description="Per pressure class, the same calculation at the class's representative severity with "
+        "every other input, cost and program as requested: how many programs would pay, which, and the best "
+        "one. Answers 'at what disease pressure would a program pay?' without a sweep."
+    )
     source: SourceOut
 
 
@@ -440,6 +506,7 @@ def roi_response(calc: Calculation) -> RoiResponse:
             for r in calc.results
         ],
         left_out=[LeftOutOut(**x.__dict__) for x in calc.left_out],
+        by_pressure_class=[class_summary_out(c) for c in calc.by_pressure_class],
         source=SourceOut(
             citation=p.provenance.citation,
             doi=p.provenance.doi,

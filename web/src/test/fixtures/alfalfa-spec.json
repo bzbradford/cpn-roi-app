@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "parameters_version": "2026-12-12-84ec1b8",
+  "parameters_version": "2026-12-12-15b487b",
   "yield_units": "dry ton/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
@@ -21,9 +21,11 @@
       "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
     ],
+    "trials": 13,
+    "rows": 258,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "alfalfa-foliar, exported 2026-12-12",
-    "pipeline_commit": "6d7a8cf01fc13617a545ae2e00d652f25a7f0169",
+    "pipeline_commit": "443a6013f587bfdb1f895cdcb77de448b85646a7-dirty",
     "checks": [
       {
         "name": "the Bayesian model is the published REML model",
@@ -63,39 +65,48 @@
     ]
   },
   "severity_input": "defoliation",
+  "severity_scale": "% defoliation",
   "pressure_classes": [
     {
       "id": "low",
-      "label": "Low (under 5% defoliation)",
+      "name": "Low",
+      "range": "under 5%",
+      "label": "Low (under 5%)",
       "lower": 0.0,
       "upper": 5.0,
       "representative_severity": 2.0,
       "trials": 25,
       "thin": false,
-      "description": "Untreated severity 0\u20135 %: 25 trials. Results at 2 %, the mean untreated severity of those trials (1.516 unrounded)."
+      "description": "Untreated severity under 5%: 25 trials. Results at 2%, the mean untreated severity of those trials (1.516 unrounded)."
     },
     {
       "id": "moderate",
+      "name": "Moderate",
+      "range": "5\u201315%",
       "label": "Moderate (5\u201315%)",
       "lower": 5.0,
       "upper": 15.0,
       "representative_severity": 7.0,
       "trials": 14,
       "thin": false,
-      "description": "Untreated severity 5\u201315 %: 14 trials. Results at 7 %, the mean untreated severity of those trials (7.462 unrounded)."
+      "description": "Untreated severity 5\u201315%: 14 trials. Results at 7%, the mean untreated severity of those trials (7.462 unrounded)."
     },
     {
       "id": "high",
+      "name": "High",
+      "range": "15% or more",
       "label": "High (15% or more)",
       "lower": 15.0,
       "upper": null,
       "representative_severity": 25.0,
       "trials": 4,
       "thin": true,
-      "description": "Untreated severity 15 % or more: 4 trials (thin: under 5). Results at 25 %, the mean untreated severity of those trials (25 unrounded)."
+      "description": "Untreated severity 15% or more: 4 trials (thin: under 5). Results at 25%, the mean untreated severity of those trials (25 unrounded)."
     }
   ],
   "default_pressure_class": "moderate",
+  "thin_below": 10,
+  "class_thin_below": 5,
   "inputs": {
     "yield": {
       "label": "Hay yield",
@@ -139,7 +150,7 @@
       "step": 1.0,
       "description": "Expected defoliation on the day of cutting in an untreated field.",
       "presets": {
-        "Low (under 5% defoliation)": 2.0,
+        "Low (under 5%)": 2.0,
         "Moderate (5\u201315%)": 7.0,
         "High (15% or more)": 25.0
       },
@@ -177,7 +188,9 @@
       "name": "Aproach",
       "rate": "6 fl oz/a",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 13.59,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Aproach, 6 fl oz/a)",
       "trials": 5,
       "years": 4,
@@ -207,7 +220,9 @@
       "name": "Headline",
       "rate": "6 fl oz/a",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 9.61,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Headline, 6 fl oz/a)",
       "trials": 11,
       "years": 6,
@@ -237,7 +252,9 @@
       "name": "Priaxor",
       "rate": "4 fl oz/a",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 17.81,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Priaxor, 4 fl oz/a)",
       "trials": 7,
       "years": 6,
@@ -267,7 +284,9 @@
       "name": "Quadris",
       "rate": "9 fl oz/a",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 14.77,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Quadris, 9 fl oz/a)",
       "trials": 6,
       "years": 4,

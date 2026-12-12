@@ -118,6 +118,7 @@ def test_thin_programs_are_flagged(edited) -> None:
 def test_a_program_without_a_default_cost_needs_one(edited) -> None:
     def no_cost(d: dict) -> None:
         d["programs"][0]["default_cost"] = None
+        d["programs"][0]["default_cost_basis"] = None
         d["programs"][0]["default_cost_source"] = None
 
     edited("corn", no_cost)
@@ -141,6 +142,32 @@ def test_cost_overrides_and_left_out_programs() -> None:
     ra = next(r for r in calc.results if r.program_id == a.id)
     assert ra.cost_source == "user"
     assert ra.total_cost == pytest.approx(5.0 + 10 * a.applications)
+
+
+def test_by_pressure_class_is_the_calculation_at_each_class() -> None:
+    params = load_params("corn")
+    ids = [p.id for p in params.programs if p.default_cost is not None][:5]
+    costs = {ids[0]: 1.0, ids[1]: None}
+    calc = calculate("corn", inputs={"yield": 220, "severity": 3.3}, costs=costs, programs=ids)
+    assert [c.pressure_class.id for c in calc.by_pressure_class] == [k.id for k in params.pressure_classes]
+    for c in calc.by_pressure_class:
+        at = calculate(
+            "corn", inputs={"yield": 220}, costs=costs, programs=ids, pressure_class=c.pressure_class.id
+        )
+        assert c.severity == c.pressure_class.representative_severity == at.inputs["severity"]
+        assert c.programs == len(at.results) == len(ids) - 1  # the one with a null cost left out
+        assert c.expected_to_pay == [r.program_id for r in at.results if r.economics.net_benefit > 0]
+        assert c.best == at.results[0]
+        assert at.by_pressure_class == calc.by_pressure_class  # the same wherever the severity is set
+
+
+def test_by_pressure_class_without_programs_and_in_sweeps() -> None:
+    unpriced = [p.id for p in load_params("soybean").programs if p.default_cost is None]
+    calc = calculate("soybean", programs=unpriced)
+    assert calc.by_pressure_class and all(
+        c.programs == 0 and c.best is None and c.expected_to_pay == [] for c in calc.by_pressure_class
+    )
+    assert all(c.by_pressure_class == [] for c in sweep("corn", "price", [4, 5]).calculations)
 
 
 def test_program_subset_keeps_each_once() -> None:
@@ -211,7 +238,7 @@ def test_sweep_repeats_calculate_with_one_input_varied() -> None:
     sw = sweep("soybean", "price", [12, 8, 12], inputs={"price": 1, "severity": 30})
     assert sw.values == [8, 12]  # sorted, duplicates dropped
     assert [c.inputs["price"] for c in sw.calculations] == [8, 12]
-    assert sw.calculations[1] == calculate("soybean", {"price": 12, "severity": 30})
+    assert sw.calculations[1] == calculate("soybean", {"price": 12, "severity": 30}, by_class=False)
 
 
 def test_sweep_keeps_a_class_unless_it_varies_severity() -> None:

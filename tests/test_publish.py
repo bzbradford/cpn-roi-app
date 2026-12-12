@@ -38,7 +38,7 @@ def test_class_severities_round_to_the_inputs_step() -> None:
     assert [c["representative_severity"] for c in publish.pressure_classes(classes(), 1, "DIX")] == [0, 3, 12]
     c = publish.pressure_classes(classes(), 0.1, "%")
     assert c[0]["thin"] and "thin" in c[0]["description"] and not c[1]["thin"]
-    assert "5 % or more" in c[2]["description"]
+    assert "5% or more" in c[2]["description"]
 
 
 def test_the_default_class_holds_the_legacy_default() -> None:
@@ -50,17 +50,38 @@ def test_the_default_class_holds_the_legacy_default() -> None:
 
 def test_costs_legacy_derived_and_missing() -> None:
     corn = import_legacy.load("corn")
-    price, src, rate, apps, _ = publish.cost("corn", "Trivapro (foliar)", corn)
-    assert (price, rate, apps) == (20.23, "13.7 fl oz", 1) and src.startswith("legacy default")
-    price, src, _, _, notes = publish.cost("corn", "Xyway LFR (at planting) fb Lucento (foliar)", corn)
-    assert price == pytest.approx(22.98 + 18.55) and src.startswith("derived") and notes
+    c = publish.cost("corn", "Trivapro (foliar)", corn)
+    assert (c.default, c.rate, c.applications, c.basis) == (20.23, "13.7 fl oz", 1, "legacy")
+    assert c.source.startswith("legacy default")
+    c = publish.cost("corn", "Xyway LFR (at planting) fb Lucento (foliar)", corn)
+    assert c.default == pytest.approx(22.98 + 18.55) and c.basis == "derived" and c.notes
     soy = import_legacy.load("soybean")
-    price, src, _, apps, _ = publish.cost("soybean", "fluazinam (Omega/Lektivar) @ R1 fb R3", soy)
-    assert price == pytest.approx(2 * 59.04) and "2 × Omega @ R3" in src and apps == 2
-    price, src, _, apps, _ = publish.cost("soybean", "Heads Up @ planting (seed treatment)", soy)
-    assert price is None and src is None and apps == 0  # missing is null, never 0
+    c = publish.cost("soybean", "fluazinam (Omega/Lektivar) @ R1 fb R3", soy)
+    assert c.default == pytest.approx(2 * 59.04) and "2 × Omega @ R3" in c.source and c.applications == 2
+    c = publish.cost("soybean", "Heads Up @ planting (seed treatment)", soy)
+    assert (c.default, c.basis, c.source, c.applications) == (None, None, None, 0)  # missing is null, never 0
     with pytest.raises(publish.PublishError, match="neither"):
         publish.cost("corn", "Something new (foliar)", corn)
+
+
+def test_at_planting_from_the_name() -> None:
+    assert publish.at_planting("Xyway LFR (at planting)", 0)
+    assert publish.at_planting("Heads Up @ planting (seed treatment) fb Domark @ R3", 1)
+    assert not publish.at_planting("Trivapro (foliar)", 1)
+    with pytest.raises(publish.PublishError, match="no sprayer pass"):
+        publish.at_planting("Trivapro (foliar)", 0)
+
+
+def test_class_names_and_ranges() -> None:
+    assert publish.class_name("None or trace (under 1%)") == "None or trace"
+    assert publish.class_name("Class 0") == "Class 0"
+    assert publish.class_range(0, 1, "%") == "under 1%"
+    assert publish.class_range(1, 5, "%") == "1–5%"
+    assert publish.class_range(20, None, "%") == "20% or more"
+    assert publish.class_range(5, 20, "DIX") == "5–20 DIX"
+    assert publish.class_range(20, None, "DIX") == "20 DIX or more"
+    c = publish.pressure_classes(classes(), 0.1, "%")[1]
+    assert (c["name"], c["range"], c["label"]) == ("Class 1", "1–5%", "Class 1 (1–5%)")
 
 
 def test_new_ids_follow_the_legacy_ones() -> None:

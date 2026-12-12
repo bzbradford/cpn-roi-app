@@ -98,9 +98,28 @@ def test_rejects_gaps_between_classes() -> None:
 def test_a_null_default_cost_is_allowed_a_negative_one_is_not() -> None:
     d = data("corn")
     d["programs"][0]["default_cost"] = None
+    with pytest.raises(ValidationError, match="default_cost_basis"):
+        parse_params(d)  # a basis without a cost
+    d["programs"][0]["default_cost_basis"] = None
     assert parse_params(d).programs[0].default_cost is None
     d["programs"][0]["default_cost"] = -1
     with pytest.raises(ValidationError):
+        parse_params(d)
+
+
+def test_a_program_without_a_sprayer_pass_is_applied_at_planting() -> None:
+    d = data("corn")
+    d["programs"][0]["applications"] = 0
+    with pytest.raises(ValidationError, match="at planting"):
+        parse_params(d)
+    d["programs"][0]["at_planting"] = True
+    assert parse_params(d).programs[0].applications == 0
+
+
+def test_class_thin_follows_the_class_threshold() -> None:
+    d = data("soybean")
+    d["pressure_classes"][0]["thin"] = not d["pressure_classes"][0]["thin"]
+    with pytest.raises(ValidationError, match="thin must mean"):
         parse_params(d)
 
 

@@ -38,6 +38,17 @@ export function totalCost(program: ProgramSpec, productCost: number, application
   return productCost + applicationCost * program.applications
 }
 
+/**
+ * How a program goes on, beside its rate, when it isn't one sprayer pass: "at planting, no sprayer pass",
+ * "at planting + 1 sprayer pass", "2 sprayer passes"; "" for a single pass
+ */
+export function passesNote(program: ProgramSpec): string {
+  const n = program.applications
+  const passes = n === 0 ? 'no sprayer pass' : `${n} sprayer pass${n === 1 ? '' : 'es'}`
+  if (program.at_planting) return n === 0 ? `at planting, ${passes}` : `at planting + ${passes}`
+  return n === 1 ? '' : passes
+}
+
 /** A cost the user typed: null (left out) when blank; an error when negative or not a number */
 export function parseCost(text: string): { value: number | null; error: string | null } {
   if (text.trim() === '') return { value: null, error: null }

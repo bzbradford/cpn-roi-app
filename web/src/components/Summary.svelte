@@ -28,10 +28,7 @@
   const s = $derived(summarize(result, checked))
   const caution = $derived(
     s
-      ? [
-          classCaution(result.pressure_class, spec.inputs[result.severity_input]?.unit ?? ''),
-          leadersCaution([s.best, s.likeliest], spec),
-        ]
+      ? [classCaution(result.pressure_class), leadersCaution([s.best, s.likeliest], spec)]
           .filter(Boolean)
           .join(' ') || null
       : null,

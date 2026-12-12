@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
   "name": "Soybean (white mold)",
-  "version": "2026-12-12-2f64f50",
+  "version": "2026-12-12-31882d8",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2017–2024",
@@ -32,6 +32,8 @@
       "rows": 370,
       "trials": 32
     },
+    "trials": 25,
+    "rows": 157,
     "fit": {
       "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
       "model_version": "pipeline.fit.bayes 1",
@@ -39,7 +41,7 @@
       "weights": "moderated sampling variances: each trial unit's MSE / check² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation)",
       "fitted": "2026-12-12",
       "published": "2026-12-12",
-      "pipeline_commit": "6d7a8cf01fc13617a545ae2e00d652f25a7f0169",
+      "pipeline_commit": "443a6013f587bfdb1f895cdcb77de448b85646a7-dirty",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -116,20 +118,25 @@
   "field_sd": 0.058915693177705376,
   "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0562; posterior median 0.0549, 95% interval 0.0166–0.0972.",
   "severity_input": "severity",
+  "severity_scale": "white mold disease index (DIX, 0–100)",
   "pressure_classes": [
     {
       "id": "none-or-trace",
-      "label": "None or trace (DIX under 5)",
+      "name": "None or trace",
+      "range": "under 5 DIX",
+      "label": "None or trace (under 5 DIX)",
       "lower": 0.0,
       "upper": 5.0,
       "representative_severity": 1,
       "trials": 12,
       "thin": false,
-      "description": "Untreated severity 0–5 DIX: 12 trials. Results at 1 DIX, the mean untreated severity of those trials (0.5555 unrounded)."
+      "description": "Untreated severity under 5 DIX: 12 trials. Results at 1 DIX, the mean untreated severity of those trials (0.5555 unrounded)."
     },
     {
       "id": "low",
-      "label": "Low (DIX 5–20)",
+      "name": "Low",
+      "range": "5–20 DIX",
+      "label": "Low (5–20 DIX)",
       "lower": 5.0,
       "upper": 20.0,
       "representative_severity": 12,
@@ -139,7 +146,9 @@
     },
     {
       "id": "moderate-or-high",
-      "label": "Moderate or high (DIX 20 or more)",
+      "name": "Moderate or high",
+      "range": "20 DIX or more",
+      "label": "Moderate or high (20 DIX or more)",
       "lower": 20.0,
       "upper": null,
       "representative_severity": 40,
@@ -150,6 +159,7 @@
   ],
   "default_pressure_class": "low",
   "thin_below": 10,
+  "class_thin_below": 5,
   "inputs": {
     "yield": {
       "label": "Yield",
@@ -194,7 +204,9 @@
       "name": "Cobra @ R1",
       "rate": "6 fl oz",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 2.03,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Cobra @ R1, 6 fl oz)",
       "theta": {
         "severity": 0.6657832631826744
@@ -249,7 +261,9 @@
       "name": "Cobra @ V4/V5",
       "rate": "8 fl oz",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 2.7,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Cobra @ V4/V5, 8 fl oz)",
       "theta": {
         "severity": 0.8372059990322025
@@ -305,7 +319,9 @@
       "name": "Delaro Complete @ R3",
       "rate": "8 fl oz",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 27.03,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Delaro Complete @ R3, 8 fl oz)",
       "theta": {
         "severity": 0.8527129434251696
@@ -359,7 +375,9 @@
       "name": "Endura @ R1 fb R3",
       "rate": "8 fl oz ea.",
       "applications": 2,
+      "at_planting": false,
       "default_cost": 82.64,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Endura @ R1 fb R3, 8 fl oz ea.)",
       "theta": {
         "severity": 0.6024625223890249
@@ -413,7 +431,9 @@
       "name": "Endura @ R3",
       "rate": "8 fl oz",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 41.32,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Endura @ R3, 8 fl oz)",
       "theta": {
         "severity": 0.6667189107077005
@@ -468,7 +488,9 @@
       "name": "Miravis Neo @ R3",
       "rate": "16 fl oz",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 27.92,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Miravis Neo @ R3, 16 fl oz)",
       "theta": {
         "severity": 0.9175719390452707
@@ -523,7 +545,9 @@
       "name": "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3",
       "rate": "16 fl oz ea.",
       "applications": 2,
+      "at_planting": false,
       "default_cost": 86.96,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Omega @ R1 fb Miravis Neo @ R3, 16 fl oz ea.)",
       "theta": {
         "severity": 0.7773176246938575
@@ -577,7 +601,9 @@
       "name": "fluazinam (Omega/Lektivar) @ R3",
       "rate": "16 fl oz",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 59.04,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Omega @ R3, 16 fl oz)",
       "theta": {
         "severity": 0.8820093212097893
@@ -631,7 +657,9 @@
       "name": "Cobra @ V4/V5 fb Domark @ R3",
       "rate": "8 + 5 fl oz",
       "applications": 2,
+      "at_planting": false,
       "default_cost": null,
+      "default_cost_basis": null,
       "default_cost_source": null,
       "theta": {
         "severity": 0.8804460016018032
@@ -687,7 +715,9 @@
       "name": "Endura @ R1",
       "rate": "8 oz",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 41.32,
+      "default_cost_basis": "derived",
       "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
       "theta": {
         "severity": 0.7616834907241138
@@ -744,7 +774,9 @@
       "name": "Endura @ R2",
       "rate": "8 oz",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 41.32,
+      "default_cost_basis": "derived",
       "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
       "theta": {
         "severity": 0.4543320520921826
@@ -800,7 +832,9 @@
       "name": "Endura @ Sporecaster",
       "rate": "8 oz",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 41.32,
+      "default_cost_basis": "derived",
       "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
       "theta": {
         "severity": 0.6653519726072106
@@ -856,7 +890,9 @@
       "name": "Heads Up @ planting (seed treatment)",
       "rate": "seed treatment",
       "applications": 0,
+      "at_planting": true,
       "default_cost": null,
+      "default_cost_basis": null,
       "default_cost_source": null,
       "theta": {
         "severity": 0.9629011944980739
@@ -912,7 +948,9 @@
       "name": "Heads Up @ planting (seed treatment) fb Domark @ R3",
       "rate": "seed treatment fb 5 fl oz",
       "applications": 1,
+      "at_planting": true,
       "default_cost": null,
+      "default_cost_basis": null,
       "default_cost_source": null,
       "theta": {
         "severity": 0.9193728496773858
@@ -968,7 +1006,9 @@
       "name": "fluazinam (Omega/Lektivar) @ R1 fb R3",
       "rate": "16 fl oz ea.",
       "applications": 2,
+      "at_planting": false,
       "default_cost": 118.08,
+      "default_cost_basis": "derived",
       "default_cost_source": "derived from legacy defaults: 2 × Omega @ R3 ($59.04, 16 fl oz)",
       "theta": {
         "severity": 0.749630537019923

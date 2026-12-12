@@ -484,7 +484,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5% defoliation), at 2; `moderate`: Moderate (5\u201315%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5%), at 2; `moderate`: Moderate (5\u201315%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`."
           },
           "costs": {
             "additionalProperties": {
@@ -549,7 +549,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5% defoliation), at 2; `moderate`: Moderate (5\u201315%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5%), at 2; `moderate`: Moderate (5\u201315%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`."
           },
           "costs": {
             "additionalProperties": {
@@ -656,6 +656,105 @@
           "detail"
         ],
         "title": "CheckOut"
+      },
+      "ClassSummaryOut": {
+        "properties": {
+          "pressure_class": {
+            "type": "string",
+            "title": "Pressure Class",
+            "description": "The class id."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "severity": {
+            "type": "number",
+            "title": "Severity",
+            "description": "The class's representative severity, where this is calculated."
+          },
+          "programs": {
+            "type": "integer",
+            "title": "Programs",
+            "description": "Programs compared: the request's, less those left out."
+          },
+          "n_expected_to_pay": {
+            "type": "integer",
+            "title": "N Expected To Pay",
+            "description": "Programs with a positive expected net benefit."
+          },
+          "expected_to_pay": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Expected To Pay",
+            "description": "Their program ids, highest expected net benefit first."
+          },
+          "best_program_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Program Id",
+            "description": "The program with the highest expected net benefit (null: no program compared)."
+          },
+          "best_program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Program"
+          },
+          "best_net_benefit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Net Benefit",
+            "description": "Its expected net benefit, $/acre."
+          },
+          "best_breakeven_probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Breakeven Probability",
+            "description": "Its chance to break even."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pressure_class",
+          "name",
+          "severity",
+          "programs",
+          "n_expected_to_pay",
+          "expected_to_pay",
+          "best_program_id",
+          "best_program",
+          "best_net_benefit",
+          "best_breakeven_probability"
+        ],
+        "title": "ClassSummaryOut",
+        "description": "Where programs would pay: the calculation at one pressure class's severity, everything else as\nrequested."
       },
       "CornInputs": {
         "properties": {
@@ -943,6 +1042,18 @@
             "title": "Severity Input",
             "description": "The input a pressure class sets."
           },
+          "severity_scale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity Scale",
+            "description": "What the severity input measures, in words: '% of ear-leaf area with disease'."
+          },
           "pressure_classes": {
             "items": {
               "$ref": "#/components/schemas/PressureClassOut"
@@ -961,6 +1072,23 @@
               }
             ],
             "title": "Default Pressure Class"
+          },
+          "thin_below": {
+            "type": "integer",
+            "title": "Thin Below",
+            "description": "A program with fewer trials than this is flagged thin."
+          },
+          "class_thin_below": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Thin Below",
+            "description": "A pressure class with fewer trials than this is flagged thin."
           },
           "inputs": {
             "additionalProperties": {
@@ -992,8 +1120,11 @@
           "model",
           "provenance",
           "severity_input",
+          "severity_scale",
           "pressure_classes",
           "default_pressure_class",
+          "thin_below",
+          "class_thin_below",
           "inputs",
           "programs"
         ],
@@ -1234,9 +1365,20 @@
             "type": "string",
             "title": "Id"
           },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Short name: 'Low'."
+          },
+          "range": {
+            "type": "string",
+            "title": "Range",
+            "description": "Its range on the severity scale: 'under 1%', '1\u20135%', '20 DIX or more'."
+          },
           "label": {
             "type": "string",
-            "title": "Label"
+            "title": "Label",
+            "description": "Name and range: 'Low (1\u20135%)'."
           },
           "lower": {
             "type": "number",
@@ -1278,6 +1420,8 @@
         "type": "object",
         "required": [
           "id",
+          "name",
+          "range",
           "label",
           "lower",
           "upper",
@@ -1308,6 +1452,11 @@
             "title": "Applications",
             "description": "Sprayer passes, each charged the application cost."
           },
+          "at_planting": {
+            "type": "boolean",
+            "title": "At Planting",
+            "description": "Part or all of the program is applied at planting (in furrow or on the seed), with no sprayer pass: `applications` counts the sprayer passes only."
+          },
           "default_cost": {
             "anyOf": [
               {
@@ -1319,6 +1468,22 @@
             ],
             "title": "Default Cost",
             "description": "Default product cost for the whole program, $/acre; null when none is published (give a cost, or the program is left out)."
+          },
+          "default_cost_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "legacy",
+                  "derived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Cost Basis",
+            "description": "legacy: the legacy calculator's default, from its cost surveys; derived: the sum of the legacy defaults of the program's parts (see default_cost_source); null: no default cost."
           },
           "default_cost_source": {
             "anyOf": [
@@ -1368,7 +1533,9 @@
           "name",
           "rate",
           "applications",
+          "at_planting",
           "default_cost",
+          "default_cost_basis",
           "default_cost_source",
           "trials",
           "years",
@@ -1555,6 +1722,30 @@
             "type": "array",
             "title": "Notes"
           },
+          "trials": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trials",
+            "description": "Trials in the published model's fit."
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows",
+            "description": "Treated-vs-check comparisons in the published model's fit."
+          },
           "model": {
             "anyOf": [
               {
@@ -1608,6 +1799,8 @@
           "citation",
           "doi",
           "notes",
+          "trials",
+          "rows",
           "model",
           "data_export",
           "pipeline_commit",
@@ -1715,6 +1908,14 @@
             "title": "Left Out",
             "description": "Programs left out, with the reason."
           },
+          "by_pressure_class": {
+            "items": {
+              "$ref": "#/components/schemas/ClassSummaryOut"
+            },
+            "type": "array",
+            "title": "By Pressure Class",
+            "description": "Per pressure class, the same calculation at the class's representative severity with every other input, cost and program as requested: how many programs would pay, which, and the best one. Answers 'at what disease pressure would a program pay?' without a sweep."
+          },
           "source": {
             "$ref": "#/components/schemas/SourceOut"
           }
@@ -1736,6 +1937,7 @@
           "field_sd",
           "results",
           "left_out",
+          "by_pressure_class",
           "source"
         ],
         "title": "RoiResponse"
@@ -1870,7 +2072,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (DIX under 5), at 1; `low`: Low (DIX 5\u201320), at 12; `moderate-or-high`: Moderate or high (DIX 20 or more), at 40. Default: neither, which uses `low`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (under 5 DIX), at 1; `low`: Low (5\u201320 DIX), at 12; `moderate-or-high`: Moderate or high (20 DIX or more), at 40. Default: neither, which uses `low`."
           },
           "costs": {
             "additionalProperties": {
@@ -1935,7 +2137,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (DIX under 5), at 1; `low`: Low (DIX 5\u201320), at 12; `moderate-or-high`: Moderate or high (DIX 20 or more), at 40. Default: neither, which uses `low`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (under 5 DIX), at 1; `low`: Low (5\u201320 DIX), at 12; `moderate-or-high`: Moderate or high (20 DIX or more), at 40. Default: neither, which uses `low`."
           },
           "costs": {
             "additionalProperties": {

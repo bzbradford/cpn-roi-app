@@ -6,7 +6,6 @@ import type { ProgramResult, RoiResponse } from './api/client'
 import type { CropSpec } from './catalog'
 import {
   cautionSentence,
-  costBasis,
   costNote,
   flagLegend,
   flagMarks,
@@ -70,11 +69,8 @@ describe('left out and costs', () => {
     expect(leftOutLines([])).toEqual([])
   })
 
-  it('tells a published default cost from a derived one and from none', () => {
+  it('says where a default cost comes from, or that there is none', () => {
     const p = (name: string) => spec.programs.find((x) => x.name === name)!
-    expect(costBasis(p('Cobra @ R1'))).toBe('default')
-    expect(costBasis(p('Endura @ R1'))).toBe('derived')
-    expect(costBasis(p('Heads Up @ planting (seed treatment)'))).toBe('none')
     expect(costNote(p('Heads Up @ planting (seed treatment)'))).toMatch(/^No default cost is published/)
     expect(costNote(p('Endura @ R1'))).toMatch(/^Default cost: derived from legacy defaults.*Endura @ R3\.$/)
   })

@@ -7,7 +7,9 @@ defoliation in percent, soybean's DIX on its 0–100 scale); the form's terms ca
 Disease pressure is given either as a value of the crop's severity input or as a pressure class, which
 stands for its representative severity; the result says which was given and the severity used. Each
 program's result is flagged when an input lies outside that program's trials (L12) or its data are thin
-(D14); a program with no default cost and no cost given is left out, with the reason.
+(D14); a program with no default cost and no cost given is left out, with the reason. Each calculation
+also says, per pressure class, which of its programs would pay at that class's severity with the other
+inputs as given (`by_pressure_class`): where programs pay, without a second call.
 """
 
 from __future__ import annotations
@@ -72,6 +74,18 @@ class LeftOut:
 
 
 @dataclass(frozen=True)
+class ClassSummary:
+    """Where programs would pay: the same calculation at one pressure class's representative severity,
+    every other input and cost as requested, over the request's programs (those with a cost)."""
+
+    pressure_class: PressureClass
+    severity: float
+    programs: int  # programs compared (the request's, less those left out)
+    expected_to_pay: list[int]  # program ids with a positive expected net benefit, best first
+    best: ProgramResult | None  # highest expected net benefit; None when no program has a cost
+
+
+@dataclass(frozen=True)
 class Calculation:
     crop: str
     parameters_version: str
@@ -85,6 +99,7 @@ class Calculation:
     severity_input: str = "severity"
     severity_given_as: SeverityGivenAs = "value"
     pressure_class: PressureClass | None = None  # the class given (or the default one), else None
+    by_pressure_class: list[ClassSummary] = field(default_factory=list)
 
 
 def check_input(name: str, value: float, spec: NumberInput) -> str | None:
@@ -108,6 +123,7 @@ def calculate(
     programs: Sequence[int] | None = None,
     level: float = DEFAULT_LEVEL,
     pressure_class: str | None = None,
+    by_class: bool = True,
 ) -> Calculation:
     """Rank a crop's programs by expected net benefit.
 
@@ -117,6 +133,8 @@ def calculate(
     costs: product cost overrides by program id; None leaves that program out. A program without a default
       cost needs one here, or it is left out.
     programs: only these program ids (default: all).
+    by_class: also summarise, per pressure class, which programs would pay at its representative severity
+      and the other inputs as given (`by_pressure_class`; the sweep leaves it out).
     """
     if crop not in CROPS:
         raise InputError({"crop": f"unknown crop; expected one of {', '.join(CROPS)}"})
@@ -175,13 +193,44 @@ def calculate(
     if problems:
         raise InputError(problems)
 
+    chosen = [by_id[pid] for pid in selected]
+    results, left_out = _results(params, chosen, costs, values, level)
+    summaries = (
+        [_class_summary(params, k, chosen, costs, values, level) for k in params.pressure_classes]
+        if by_class
+        else []
+    )
+    return Calculation(
+        crop=crop,
+        parameters_version=params.version,
+        inputs=values,
+        defaults_applied=defaults,
+        level=level,
+        probability_basis="mean_response" if params.field_sd is None else "field",
+        results=results,
+        left_out=left_out,
+        field_sd=params.field_sd,
+        severity_input=sev,
+        severity_given_as=given_as,
+        pressure_class=klass,
+        by_pressure_class=summaries,
+    )
+
+
+def _results(
+    params: CropParams,
+    programs: Sequence[Program],
+    costs: Mapping[int, float | None],
+    values: Mapping[str, float],
+    level: float,
+) -> tuple[list[ProgramResult], list[LeftOut]]:
+    """Each program's result at these values, highest expected net benefit first, and those left out."""
     appl = values["application_cost"]
     results: list[ProgramResult] = []
     left_out: list[LeftOut] = []
-    for pid in selected:
-        p = by_id[pid]
-        user = pid in costs
-        product = costs[pid] if user else p.default_cost
+    for p in programs:
+        user = p.id in costs
+        product = costs[p.id] if user else p.default_cost
         if product is None:
             left_out.append(_left_out(p, user))
             continue
@@ -210,21 +259,26 @@ def calculate(
                 flags=flags(params, p, values),
             )
         )
-
     results.sort(key=lambda r: r.economics.net_benefit, reverse=True)
-    return Calculation(
-        crop=crop,
-        parameters_version=params.version,
-        inputs=values,
-        defaults_applied=defaults,
-        level=level,
-        probability_basis="mean_response" if params.field_sd is None else "field",
-        results=results,
-        left_out=left_out,
-        field_sd=params.field_sd,
-        severity_input=sev,
-        severity_given_as=given_as,
+    return results, left_out
+
+
+def _class_summary(
+    params: CropParams,
+    klass: PressureClass,
+    programs: Sequence[Program],
+    costs: Mapping[int, float | None],
+    values: Mapping[str, float],
+    level: float,
+) -> ClassSummary:
+    at = {**values, params.severity_input: klass.representative_severity}
+    results, _ = _results(params, programs, costs, at, level)
+    return ClassSummary(
         pressure_class=klass,
+        severity=klass.representative_severity,
+        programs=len(results),
+        expected_to_pay=[r.program_id for r in results if r.economics.net_benefit > 0],
+        best=results[0] if results else None,
     )
 
 
@@ -333,5 +387,7 @@ def sweep(
         raise InputError(problems)
     base = dict(inputs or {})
     klass = None if vary == params.severity_input else pressure_class
-    calcs = [calculate(crop, {**base, vary: v}, costs, programs, level, klass) for v in chosen]
+    calcs = [
+        calculate(crop, {**base, vary: v}, costs, programs, level, klass, by_class=False) for v in chosen
+    ]
     return Sweep(vary=vary, values=chosen, calculations=calcs)

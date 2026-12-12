@@ -11,6 +11,7 @@ import {
   presetLabel,
   presetName,
   buildRoiRequest,
+  passesNote,
   totalCost,
 } from './inputs'
 
@@ -31,7 +32,9 @@ const program = (over: Partial<ProgramSpec> = {}): ProgramSpec => ({
   name: 'A',
   rate: '1 fl oz',
   applications: 1,
+  at_planting: false,
   default_cost: 20.23,
+  default_cost_basis: 'legacy',
   default_cost_source: 'legacy default',
   trials: 20,
   years: 3,
@@ -57,14 +60,19 @@ const spec: CropSpec = {
     citation: null,
     doi: null,
     notes: [],
+    trials: null,
+    rows: null,
     model: null,
     data_export: null,
     pipeline_commit: null,
     checks: [],
   },
   severity_input: 'severity',
+  severity_scale: null,
   pressure_classes: [],
   default_pressure_class: null,
+  thin_below: 10,
+  class_thin_below: null,
   inputs: {
     yield: input(),
     price: input({ label: 'Price', default: 5 }),
@@ -119,7 +127,15 @@ describe('inputError', () => {
 describe('costs', () => {
   it('adds the application cost once per sprayer pass', () => {
     expect(totalCost(program({ applications: 2 }), 40, 10)).toBe(60)
-    expect(totalCost(program({ applications: 0 }), 22.98, 10)).toBe(22.98)
+    expect(totalCost(program({ applications: 0, at_planting: true }), 22.98, 10)).toBe(22.98)
+  })
+
+  it('says how a program goes on when it isn’t one sprayer pass', () => {
+    expect(passesNote(program())).toBe('')
+    expect(passesNote(program({ applications: 2 }))).toBe('2 sprayer passes')
+    expect(passesNote(program({ applications: 0, at_planting: true }))).toBe('at planting, no sprayer pass')
+    expect(passesNote(program({ at_planting: true }))).toBe('at planting + 1 sprayer pass')
+    expect(passesNote(program({ applications: 2, at_planting: true }))).toBe('at planting + 2 sprayer passes')
   })
 
   it('treats a blank cost as leaving the program out', () => {

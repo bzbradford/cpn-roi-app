@@ -3,9 +3,9 @@
 
   import { APPLICATION_COST } from '@/lib/catalog'
   import type { CropState } from '@/lib/crop-state.svelte'
-  import { costBasis, costNote } from '@/lib/flags'
+  import { costNote } from '@/lib/flags'
   import { formatDollars } from '@/lib/format'
-  import { parseCost, totalCost } from '@/lib/inputs'
+  import { parseCost, passesNote, totalCost } from '@/lib/inputs'
 
   import InfoTip from './InfoTip.svelte'
   import NumberField from './NumberField.svelte'
@@ -130,7 +130,8 @@
           {@const id = `${ids}-cost-${program.id}`}
           {@const on = !!crop.selected[program.id]}
           {@const errorId = `${id}-error`}
-          {@const basis = costBasis(program)}
+          {@const basis = program.default_cost_basis}
+          {@const passes = passesNote(program)}
           <tr class={['border-b border-line/60', !on && 'text-ink-muted']}>
             <td class="py-1.5 pr-2 align-middle">
               <input
@@ -143,14 +144,12 @@
             <th scope="row" class="py-1.5 pr-2 text-left align-middle font-normal">
               <label for={id} class="block leading-tight">{program.name}</label>
               <span class="text-xs text-ink-muted">
-                {program.rate}{program.applications === 1
-                  ? ''
-                  : ` · ${program.applications} applications`}{basis === 'derived' ? ' · derived cost' : ''}
+                {program.rate}{passes ? ` · ${passes}` : ''}{basis === 'derived' ? ' · derived cost' : ''}
               </span>
-              {#if basis !== 'default' || program.notes?.length}
+              {#if basis !== 'legacy' || program.notes?.length}
                 <InfoTip label={`${program.name}’s cost`} text={costNote(program)} />
               {/if}
-              {#if basis === 'none'}
+              {#if basis === null}
                 <span id={`${id}-none`} class="block text-xs font-semibold text-brand-700">
                   No default cost: enter yours
                 </span>
@@ -169,7 +168,7 @@
                 aria-invalid={!!crop.costErrors[program.id]}
                 aria-describedby={[
                   crop.costErrors[program.id] ? errorId : '',
-                  basis === 'none' ? `${id}-none` : '',
+                  basis === null ? `${id}-none` : '',
                 ]
                   .filter(Boolean)
                   .join(' ') || undefined}

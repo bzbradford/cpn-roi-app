@@ -1,6 +1,6 @@
 {
   "crop": "corn",
-  "parameters_version": "2026-12-12-e12c130",
+  "parameters_version": "2026-12-12-f4d2d2c",
   "vary": "severity",
   "values": [
     0.0,
@@ -39,43 +39,51 @@
   "pressure_classes": [
     {
       "id": "none-or-trace",
+      "name": "None or trace",
+      "range": "under 1%",
       "label": "None or trace (under 1%)",
       "lower": 0.0,
       "upper": 1.0,
       "representative_severity": 0.4,
       "trials": 25,
       "thin": false,
-      "description": "Untreated severity 0\u20131 %: 25 trials. Results at 0.4 %, the mean untreated severity of those trials (0.4101 unrounded)."
+      "description": "Untreated severity under 1%: 25 trials. Results at 0.4%, the mean untreated severity of those trials (0.4101 unrounded)."
     },
     {
       "id": "low",
+      "name": "Low",
+      "range": "1\u20135%",
       "label": "Low (1\u20135%)",
       "lower": 1.0,
       "upper": 5.0,
       "representative_severity": 2.7,
       "trials": 62,
       "thin": false,
-      "description": "Untreated severity 1\u20135 %: 62 trials. Results at 2.7 %, the mean untreated severity of those trials (2.694 unrounded)."
+      "description": "Untreated severity 1\u20135%: 62 trials. Results at 2.7%, the mean untreated severity of those trials (2.694 unrounded)."
     },
     {
       "id": "moderate",
+      "name": "Moderate",
+      "range": "5\u201320%",
       "label": "Moderate (5\u201320%)",
       "lower": 5.0,
       "upper": 20.0,
       "representative_severity": 10.7,
       "trials": 69,
       "thin": false,
-      "description": "Untreated severity 5\u201320 %: 69 trials. Results at 10.7 %, the mean untreated severity of those trials (10.72 unrounded)."
+      "description": "Untreated severity 5\u201320%: 69 trials. Results at 10.7%, the mean untreated severity of those trials (10.72 unrounded)."
     },
     {
       "id": "high",
+      "name": "High",
+      "range": "20% or more",
       "label": "High (20% or more)",
       "lower": 20.0,
       "upper": null,
       "representative_severity": 41.5,
       "trials": 59,
       "thin": false,
-      "description": "Untreated severity 20 % or more: 59 trials. Results at 41.5 %, the mean untreated severity of those trials (41.5 unrounded)."
+      "description": "Untreated severity 20% or more: 59 trials. Results at 41.5%, the mean untreated severity of those trials (41.5 unrounded)."
     }
   ],
   "yield_units": "bu/acre",

@@ -88,9 +88,10 @@
       <div>
         <dt class="font-semibold">Caveats on a program</dt>
         <dd>
-          <em>Few trials</em> (fewer than 10 at present): the estimate rests on little data, so it is less
-          certain and leans more on the other programs. <em>Outside trials</em>: one of your inputs, such as
-          yield, lies outside the range of that program’s trials, so the estimate extrapolates. In
+          <em>Few trials</em> (fewer than each crop’s threshold, listed below): the estimate rests on little
+          data, so it is less certain and leans more on the other programs. <em>Outside trials</em>: one of
+          your inputs, such as yield, lies outside the range of that program’s trials, so the estimate
+          extrapolates. In
           <em>What if…</em>, a program’s line is dashed where it leaves its trials’ range, and shading marks
           values no trial covered.
         </dd>
@@ -179,18 +180,30 @@
                   <dt class="inline font-semibold">Trial years:</dt>
                   <dd class="inline">{c.years}</dd>
                 </div>{/if}
+              {#if c.trials !== null}<div>
+                  <dt class="inline font-semibold">Trials:</dt>
+                  <dd class="inline">
+                    {c.trials}{c.comparisons !== null
+                      ? `, with ${c.comparisons} treated-vs-untreated comparisons`
+                      : ''}
+                  </dd>
+                </div>{/if}
               <div>
                 <dt class="inline font-semibold">Programs:</dt>
                 <dd class="inline">
-                  {c.programs}, each from {c.trials[0]} to {c.trials[1]} trials{c.thin
-                    ? `; ${c.thin} with few trials`
+                  {c.programs}, each from {c.programTrials[0]} to {c.programTrials[1]} trials{c.thin
+                    ? `; ${c.thin} with few trials (under ${c.thinBelow})`
                     : ''}
                 </dd>
               </div>
               {#if c.scale}
                 <div>
                   <dt class="inline font-semibold">Pressure classes</dt>
-                  <dd class="inline">({c.scale}): {c.classes}</dd>
+                  <dd class="inline">
+                    ({c.scale}): {c.classes}{c.classThinBelow !== null
+                      ? `; a class with under ${c.classThinBelow} trials is marked as few`
+                      : ''}
+                  </dd>
                 </div>
               {/if}
               {#if c.fieldSd}

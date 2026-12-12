@@ -73,6 +73,12 @@ class Provenance(Strict):
     doi: str | None = None
     notes: list[str] = Field(default_factory=list, description="Caveats, with audit IDs (L#, DI#).")
     data: DataSource | None = None
+    trials: int | None = Field(
+        None, ge=0, description="Trials in the published model's fit (every program in it, published or not)."
+    )
+    rows: int | None = Field(
+        None, ge=0, description="Treated-vs-check comparisons in the published model's fit."
+    )
     fit: FitProvenance | None = None
 
 
@@ -103,7 +109,9 @@ class PressureClass(Strict):
     """A named disease-pressure class: a grower picks it instead of a severity (D16, Q6)."""
 
     id: str
-    label: str
+    name: str = Field(description="The class's short name: 'Low'.")
+    range: str = Field(description="Its range on the severity scale: 'under 1%', '1–5%', '20 DIX or more'.")
+    label: str = Field(description="Name and range: 'Low (1–5%)'.")
     lower: float = Field(description="Lowest untreated severity in the class (included).")
     upper: float | None = Field(description="Upper bound (excluded); null for the last class.")
     representative_severity: float = Field(
@@ -186,13 +194,26 @@ class DataSummary(Strict):
     thin: bool = Field(description="Fewer trials than the crop's threshold (D14: 10): an uncertain estimate.")
 
 
+DefaultCostBasis = Literal["legacy", "derived"]
+
+
 class Program(Strict):
     id: int
     name: str
     rate: str = Field(description="Product rate per application the default cost assumes.")
     applications: int = Field(ge=0, description="Sprayer passes charged the per-application cost.")
+    at_planting: bool = Field(
+        False,
+        description="Part or all of the program is applied at planting (in furrow or on the seed), with no "
+        "sprayer pass: `applications` counts the sprayer passes only.",
+    )
     default_cost: float | None = Field(
         ge=0, description="Product cost, $/acre, for the whole program; null when there is no default."
+    )
+    default_cost_basis: DefaultCostBasis | None = Field(
+        None,
+        description="legacy: the legacy app's default (its cost surveys); derived: summed from legacy defaults "
+        "of the program's parts; null: no default cost.",
     )
     default_cost_source: str | None = Field(None, description="Where the default cost comes from.")
     theta: dict[str, float] = Field(
@@ -224,9 +245,15 @@ class CropParams(Strict):
     )
     field_sd_basis: str = Field(description="What the field SD includes, and how it was estimated.")
     severity_input: str = Field(description="The input the pressure classes set.")
+    severity_scale: str | None = Field(
+        None, description="What the severity input measures, in words: '% of ear-leaf area with disease'."
+    )
     pressure_classes: list[PressureClass] = Field(default_factory=list)
     default_pressure_class: str | None = None
-    thin_below: int = Field(10, description="A program or class with fewer trials is flagged thin.")
+    thin_below: int = Field(10, description="A program with fewer trials is flagged thin (D14).")
+    class_thin_below: int | None = Field(
+        None, description="A pressure class with fewer trials is flagged thin; null when not recorded."
+    )
     inputs: dict[str, NumberInput]
     programs: list[Program]
 
@@ -286,6 +313,10 @@ def _problems(p: CropParams) -> list[str]:
                 out.append(f"{where}: no theta {t.control.theta!r} for term {t.name}")
         if any(v <= 0 for v in x.theta.values()):
             out.append(f"{where}: theta must be positive")
+        if (x.default_cost is None) != (x.default_cost_basis is None):
+            out.append(f"{where}: default_cost_basis must be null exactly when default_cost is")
+        if x.applications == 0 and not x.at_planting:
+            out.append(f"{where}: no sprayer pass, so it must be applied at planting")
         if not set(x.observed_ranges) <= set(p.inputs):
             out.append(f"{where}: observed range for an unknown input")
     cls = p.pressure_classes
@@ -297,6 +328,8 @@ def _problems(p: CropParams) -> list[str]:
             if a.upper is None or a.upper != b.lower:
                 out.append(f"pressure classes {a.id} and {b.id} are not contiguous")
         for c in cls:
+            if p.class_thin_below is not None and c.thin != (c.trials < p.class_thin_below):
+                out.append(f"pressure class {c.id}: thin must mean under {p.class_thin_below} trials")
             if not spec.min <= c.representative_severity <= spec.max:
                 out.append(f"pressure class {c.id}: representative severity outside the input's range")
             if c.representative_severity < c.lower or (

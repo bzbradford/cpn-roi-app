@@ -77,8 +77,7 @@ export function describeInputs(result: RoiResponse, spec: CropSpec): string {
     .map(([name, value]) => {
       const input = spec.inputs[name]
       if (!input) return `${name} ${value}`
-      if (name === result.severity_input && result.pressure_class)
-        return describeClass(result.pressure_class, input.unit)
+      if (name === result.severity_input && result.pressure_class) return describeClass(result.pressure_class)
       // yield and price read on their own; the rest need their name
       if (name === 'yield' || name === 'price') return formatWithUnit(value, input.unit)
       return `${input.label.toLowerCase()} ${formatWithUnit(value, input.unit)}`

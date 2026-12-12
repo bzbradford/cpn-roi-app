@@ -1,6 +1,6 @@
 {
   "crop": "soybean",
-  "parameters_version": "2026-12-12-2f64f50",
+  "parameters_version": "2026-12-12-31882d8",
   "inputs": {
     "yield": 40.0,
     "price": 12.0,
@@ -17,7 +17,9 @@
   "severity_given_as": "default",
   "pressure_class": {
     "id": "low",
-    "label": "Low (DIX 5\u201320)",
+    "name": "Low",
+    "range": "5\u201320 DIX",
+    "label": "Low (5\u201320 DIX)",
     "lower": 5.0,
     "upper": 20.0,
     "representative_severity": 12.0,
@@ -373,6 +375,52 @@
       "program": "Heads Up @ planting (seed treatment) fb Domark @ R3",
       "reason": "no_default_cost",
       "message": "No default product cost is published for it: give its cost to include it."
+    }
+  ],
+  "by_pressure_class": [
+    {
+      "pressure_class": "none-or-trace",
+      "name": "None or trace",
+      "severity": 1.0,
+      "programs": 12,
+      "n_expected_to_pay": 0,
+      "expected_to_pay": [],
+      "best_program_id": 1,
+      "best_program": "Cobra @ R1",
+      "best_net_benefit": -10.72,
+      "best_breakeven_probability": 0.3523
+    },
+    {
+      "pressure_class": "low",
+      "name": "Low",
+      "severity": 12.0,
+      "programs": 12,
+      "n_expected_to_pay": 1,
+      "expected_to_pay": [
+        1
+      ],
+      "best_program_id": 1,
+      "best_program": "Cobra @ R1",
+      "best_net_benefit": 3.7,
+      "best_breakeven_probability": 0.5518
+    },
+    {
+      "pressure_class": "moderate-or-high",
+      "name": "Moderate or high",
+      "severity": 40.0,
+      "programs": 12,
+      "n_expected_to_pay": 5,
+      "expected_to_pay": [
+        11,
+        1,
+        2,
+        5,
+        12
+      ],
+      "best_program_id": 11,
+      "best_program": "Endura @ R2",
+      "best_net_benefit": 46.06,
+      "best_breakeven_probability": 0.9264
     }
   ],
   "source": {

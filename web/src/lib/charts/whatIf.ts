@@ -1,5 +1,4 @@
 import type { SweepResponse, SweepSeries } from '../api/client'
-import { className } from '../pressure'
 import { formatDollars, formatProbability, formatTickDollars, formatWithUnit } from '../format'
 import type { EChartsCoreOption } from './echarts'
 import { escapeHtml, niceRange } from './netBenefit'
@@ -91,7 +90,7 @@ export function classMarks(sweep: SweepResponse, severityInput: string): AxisMar
   const hi = sweep.values.at(-1) ?? 0
   return sweep.pressure_classes
     .filter((c) => c.representative_severity >= lo && c.representative_severity <= hi)
-    .map((c) => ({ name: className(c), value: c.representative_severity }))
+    .map((c) => ({ name: c.name, value: c.representative_severity }))
 }
 
 /** Whether a value lies inside a series' observed range (true when no range is known) */

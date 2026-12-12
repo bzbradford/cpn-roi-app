@@ -17,17 +17,20 @@ What is published (the orchestrated decision of session 7, PLAN.md D16):
   have converged (`CONVERGENCE`): otherwise publishing fails (`--allow-disagreement` overrides the
   agreement check only, and records it);
 - θ (disease control) from the fit; the pressure classes (Q6, provisional) with their representative
-  severities rounded to the input's step; each program's observed input ranges (L12) and data summary
-  (thin under 10 trials, D14);
+  severities rounded to the input's step, a short name and a range worded from the bounds, thin under the
+  fit's class threshold (`class_thin_below`); the severity input's scale in words (`SEVERITY_SCALE`); each
+  program's observed input ranges (L12) and data summary (thin under 10 trials, D14, `thin_below`);
 - programs meeting D14's minimum data (fit.json `data.publish`); their ids are the legacy app's where the
   program matches one (`LEGACY` maps), new ids after the legacy ones otherwise (`NEW`); default costs are
   the legacy defaults where the program matches, derived from the legacy defaults of its parts where that
   is defensible (`NEW`, recorded in `default_cost_source`), and null otherwise (missing is null, never 0:
-  the user gives the cost);
+  the user gives the cost), with `default_cost_basis` legacy, derived or null; `applications` counts
+  sprayer passes, and `at_planting` marks a program with a part applied at planting (no pass);
 - inputs: the legacy app's (labels, units, ranges), the severity input's default the default class's
   representative severity (the class holding the legacy default), corn's severity step 0.1 (its classes
   sit at 0.4 and 2.7%), soybean's DIX capped at 40 (D15, L28);
-- provenance: the trial-data export's checksums, data years, the model, its weights and versions, the
+- provenance: the trial-data export's checksums, data years, the trials and comparisons in the published
+  model's fit, the model, its weights and versions, the
   pipeline's git commit, the seed, the sampler's diagnostics and the checks run (the behaviour checks from
   fit.json, and whether each program pays nowhere or everywhere over the severity range at the defaults);
   citations as the legacy app's; notes with audit IDs.
@@ -225,6 +228,11 @@ NOTES = {
 }
 
 SEVERITY_INPUT = {"corn": "severity", "soybean": "severity", "alfalfa": "defoliation"}
+SEVERITY_SCALE = {  # what the severity input measures, in words (for the UI and the chat agent)
+    "corn": "% of ear-leaf area with disease",
+    "soybean": "white mold disease index (DIX, 0–100)",
+    "alfalfa": "% defoliation",
+}
 
 
 class PublishError(RuntimeError):
@@ -277,21 +285,41 @@ def default_class(classes: list[dict], legacy_default: float) -> dict:
     raise PublishError(f"no class holds the legacy default severity {legacy_default}")
 
 
+def with_unit(value: float | str, unit: str) -> str:
+    """A value on the severity scale: '5%', '5 DIX'."""
+    v = f"{value:g}" if isinstance(value, float | int) else value
+    return f"{v}%" if unit == "%" else f"{v} {unit}"
+
+
+def class_range(lower: float, upper: float | None, unit: str) -> str:
+    """A class's range: 'under 1%', '1–5%', '20% or more'; 'under 5 DIX', '5–20 DIX'."""
+    if upper is None:
+        return f"{with_unit(lower, unit)} or more"
+    if lower == 0:
+        return f"under {with_unit(upper, unit)}"
+    return with_unit(f"{lower:g}–{upper:g}", unit)
+
+
+def class_name(label: str) -> str:
+    """The fit's class label without its range: 'Low (1–5%)' → 'Low' (the range is rebuilt from the
+    bounds, `class_range`, so every crop words it the same way)."""
+    return label.split(" (", 1)[0].strip()
+
+
 def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
     pc = fj["pressure_classes"]
     out = []
     digits = max(0, -int(np.floor(np.log10(step)))) if step < 1 else 0
     for c in pc["classes"]:
         rep = round(round(c["representative_severity"] / step) * step, digits)
-        rng = (
-            f"{c['lower']:g}–{c['upper']:g} {unit}"
-            if c["upper"] is not None
-            else f"{c['lower']:g} {unit} or more"
-        )
+        rng = class_range(c["lower"], c["upper"], unit)
+        name = class_name(c["label"])
         out.append(
             {
                 "id": c["id"],
-                "label": c["label"],
+                "name": name,
+                "range": rng,
+                "label": f"{name} ({rng})",
                 "lower": c["lower"],
                 "upper": c["upper"],
                 "representative_severity": rep,
@@ -299,20 +327,32 @@ def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
                 "thin": bool(c["thin"]),
                 "description": f"Untreated severity {rng}: {int(c['trials'])} trials"
                 + (f" (thin: under {pc['thin_below']})" if c["thin"] else "")
-                + f". Results at {rep:g} {unit}, the mean untreated severity of those trials "
+                + f". Results at {with_unit(rep, unit)}, the mean untreated severity of those trials "
                 f"({c['representative_severity']:.4g} unrounded).",
             }
         )
     return out
 
 
-def cost(crop: str, name: str, legacy: dict) -> tuple[float | None, str | None, str, int, list[str]]:
-    """(default cost, its source, rate, applications, notes) for a published program."""
+@dataclass(frozen=True)
+class Cost:
+    """A published program's default cost (null: none), its basis and source, rate, passes and notes."""
+
+    default: float | None
+    basis: str | None  # "legacy", "derived" or None (no default)
+    source: str | None
+    rate: str
+    applications: int
+    notes: list[str]
+
+
+def cost(crop: str, name: str, legacy: dict) -> Cost:
+    """The default cost and what goes with it for a published program."""
     lp = {p["name"]: p for p in legacy["programs"]}
     if name in LEGACY[crop]:
         p = lp[LEGACY[crop][name]]
         src = f"legacy default ({p['name']}, {p['rate']})"
-        return p["default_cost"], src, p["rate"], p["applications"], []
+        return Cost(p["default_cost"], "legacy", src, p["rate"], p["applications"], [])
     new = NEW[crop].get(name)
     if new is None:
         raise PublishError(
@@ -320,14 +360,23 @@ def cost(crop: str, name: str, legacy: dict) -> tuple[float | None, str | None, 
         )
     notes = [new.note] if new.note else []
     if new.cost_parts is None:
-        return None, None, new.rate, new.applications, notes
+        return Cost(None, None, None, new.rate, new.applications, notes)
     parts = [(lp[n], k) for n, k in new.cost_parts]
     total = round(sum(p["default_cost"] * k for p, k in parts), 2)
     src = "derived from legacy defaults: " + " + ".join(
         f"{'' if k == 1 else f'{k:g} × '}{p['name']} (${p['default_cost']:.2f}, {p['rate']})"
         for p, k in parts
     )
-    return total, src, new.rate, new.applications, notes
+    return Cost(total, "derived", src, new.rate, new.applications, notes)
+
+
+def at_planting(name: str, applications: int) -> bool:
+    """Whether part of a program goes on at planting (in furrow or a seed treatment): its name says so
+    ('Xyway LFR (at planting)', 'Heads Up @ planting'). A program with no sprayer pass must be."""
+    planting = "planting" in name.lower()
+    if applications == 0 and not planting:
+        raise PublishError(f"{name}: no sprayer pass, but its name doesn't say it is applied at planting")
+    return planting
 
 
 def observed_ranges(crop: str, p: dict) -> dict:
@@ -457,7 +506,10 @@ def pays_check(params: CropParams) -> dict:
 # ── publishing ──
 
 
-def build(crop: str, fj: dict, summary: dict, checks: list[dict], sampler: dict, legacy: dict) -> dict:
+def build(
+    crop: str, fj: dict, summary: dict, checks: list[dict], sampler: dict, legacy: dict, fitted: dict
+) -> dict:
+    """The parameter file's content. `fitted`: the published model's fit, {"trials", "rows"}."""
     form = fj["model"]["form"]
     if form["terms"] != [t["name"] for t in TERMS[form["name"]]]:
         raise PublishError(
@@ -476,7 +528,7 @@ def build(crop: str, fj: dict, summary: dict, checks: list[dict], sampler: dict,
     programs = []
     published = [p for p in fj["programs"] if (p.get("data") or {}).get("publish")]
     for p in published:
-        price, src, rate, apps, notes = cost(crop, p["name"], legacy)
+        c = cost(crop, p["name"], legacy)
         pid = (
             next(x["id"] for x in legacy["programs"] if x["name"] == LEGACY[crop][p["name"]])
             if p["name"] in LEGACY[crop]
@@ -487,17 +539,19 @@ def build(crop: str, fj: dict, summary: dict, checks: list[dict], sampler: dict,
             {
                 "id": pid,
                 "name": p["name"],
-                "rate": rate,
-                "applications": apps,
-                "default_cost": price,
-                "default_cost_source": src,
+                "rate": c.rate,
+                "applications": c.applications,
+                "at_planting": at_planting(p["name"], c.applications),
+                "default_cost": c.default,
+                "default_cost_basis": c.basis,
+                "default_cost_source": c.source,
                 "theta": theta(crop, p),
                 "coefficients": dict(zip(summary["terms"], (float(v) for v in s["mean"]), strict=True)),
                 "covariance": [[float(v) for v in row] for row in s["covariance"]],
                 "observed_ranges": observed_ranges(crop, p),
                 "data": data_summary(p),
                 "treatments": p["members"],
-                "notes": notes,
+                "notes": c.notes,
             }
         )
     programs.sort(key=lambda x: x["id"])
@@ -525,6 +579,8 @@ def build(crop: str, fj: dict, summary: dict, checks: list[dict], sampler: dict,
                 "rows": int(src["rows"]),
                 "trials": int(src["trials"]),
             },
+            "trials": int(fitted["trials"]),
+            "rows": int(fitted["rows"]),
             "fit": {
                 "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
                 "model_version": _bayes().VERSION,
@@ -553,9 +609,11 @@ def build(crop: str, fj: dict, summary: dict, checks: list[dict], sampler: dict,
         f"{fj['model']['field_sd']:.4f}; posterior median {summary['field_sd_median']:.4f}, 95% interval "
         f"{summary['field_sd_q'][0]:.4f}–{summary['field_sd_q'][1]:.4f}.",
         "severity_input": sev,
+        "severity_scale": SEVERITY_SCALE[crop],
         "pressure_classes": classes,
         "default_pressure_class": default,
         "thin_below": THIN_BELOW,
+        "class_thin_below": int(fj["pressure_classes"]["thin_below"]),
         "inputs": ins,
         "programs": programs,
     }
@@ -642,7 +700,8 @@ def publish(crop: str, allow_disagreement: bool = False, out_dir: Path = PARAMS_
         "min_ess": round(summary["min_ess"]),
         "divergences": summary["divergences"],
     }
-    data = build(crop, fj, summary, checks, sampler, legacy)
+    fitted = {"trials": len(set(crop_model.prob.groups["trial"])), "rows": len(crop_model.prob.y)}
+    data = build(crop, fj, summary, checks, sampler, legacy, fitted)
     params = parse_params(versioned(data))  # validate (pays_check needs the parsed form)
     data["provenance"]["fit"]["checks"].append(pays_check(params))
     data = versioned(data)

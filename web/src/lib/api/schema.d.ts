@@ -227,7 +227,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5% defoliation), at 2; `moderate`: Moderate (5–15%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5%), at 2; `moderate`: Moderate (5–15%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("low" | "moderate" | "high") | null;
             /**
@@ -254,7 +254,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5% defoliation), at 2; `moderate`: Moderate (5–15%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5%), at 2; `moderate`: Moderate (5–15%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("low" | "moderate" | "high") | null;
             /**
@@ -285,6 +285,57 @@ export interface components {
              * @enum {string}
              */
             result: "passed" | "flagged" | "failed" | "info";
+        };
+        /**
+         * ClassSummaryOut
+         * @description Where programs would pay: the calculation at one pressure class's severity, everything else as
+         *     requested.
+         */
+        ClassSummaryOut: {
+            /**
+             * Best Breakeven Probability
+             * @description Its chance to break even.
+             */
+            best_breakeven_probability: number | null;
+            /**
+             * Best Net Benefit
+             * @description Its expected net benefit, $/acre.
+             */
+            best_net_benefit: number | null;
+            /** Best Program */
+            best_program: string | null;
+            /**
+             * Best Program Id
+             * @description The program with the highest expected net benefit (null: no program compared).
+             */
+            best_program_id: number | null;
+            /**
+             * Expected To Pay
+             * @description Their program ids, highest expected net benefit first.
+             */
+            expected_to_pay: number[];
+            /**
+             * N Expected To Pay
+             * @description Programs with a positive expected net benefit.
+             */
+            n_expected_to_pay: number;
+            /** Name */
+            name: string;
+            /**
+             * Pressure Class
+             * @description The class id.
+             */
+            pressure_class: string;
+            /**
+             * Programs
+             * @description Programs compared: the request's, less those left out.
+             */
+            programs: number;
+            /**
+             * Severity
+             * @description The class's representative severity, where this is calculated.
+             */
+            severity: number;
         };
         /**
          * CornInputs
@@ -379,6 +430,11 @@ export interface components {
         };
         /** CropSpecOut */
         CropSpecOut: {
+            /**
+             * Class Thin Below
+             * @description A pressure class with fewer trials than this is flagged thin.
+             */
+            class_thin_below: number | null;
             /** Crop */
             crop: string;
             /** Default Pressure Class */
@@ -426,6 +482,16 @@ export interface components {
              * @description The input a pressure class sets.
              */
             severity_input: string;
+            /**
+             * Severity Scale
+             * @description What the severity input measures, in words: '% of ear-leaf area with disease'.
+             */
+            severity_scale: string | null;
+            /**
+             * Thin Below
+             * @description A program with fewer trials than this is flagged thin.
+             */
+            thin_below: number;
             /** Yield Units */
             yield_units: string;
         };
@@ -523,13 +589,26 @@ export interface components {
             description: string;
             /** Id */
             id: string;
-            /** Label */
+            /**
+             * Label
+             * @description Name and range: 'Low (1–5%)'.
+             */
             label: string;
             /**
              * Lower
              * @description Lowest untreated severity in the class (included).
              */
             lower: number;
+            /**
+             * Name
+             * @description Short name: 'Low'.
+             */
+            name: string;
+            /**
+             * Range
+             * @description Its range on the severity scale: 'under 1%', '1–5%', '20 DIX or more'.
+             */
+            range: string;
             /**
              * Representative Severity
              * @description The severity the class's results are calculated at.
@@ -556,10 +635,20 @@ export interface components {
              */
             applications: number;
             /**
+             * At Planting
+             * @description Part or all of the program is applied at planting (in furrow or on the seed), with no sprayer pass: `applications` counts the sprayer passes only.
+             */
+            at_planting: boolean;
+            /**
              * Default Cost
              * @description Default product cost for the whole program, $/acre; null when none is published (give a cost, or the program is left out).
              */
             default_cost: number | null;
+            /**
+             * Default Cost Basis
+             * @description legacy: the legacy calculator's default, from its cost surveys; derived: the sum of the legacy defaults of the program's parts (see default_cost_source); null: no default cost.
+             */
+            default_cost_basis: ("legacy" | "derived") | null;
             /** Default Cost Source */
             default_cost_source: string | null;
             /** Id */
@@ -696,11 +785,26 @@ export interface components {
             notes: string[];
             /** Pipeline Commit */
             pipeline_commit: string | null;
+            /**
+             * Rows
+             * @description Treated-vs-check comparisons in the published model's fit.
+             */
+            rows: number | null;
             /** Source */
             source: string;
+            /**
+             * Trials
+             * @description Trials in the published model's fit.
+             */
+            trials: number | null;
         };
         /** RoiResponse */
         RoiResponse: {
+            /**
+             * By Pressure Class
+             * @description Per pressure class, the same calculation at the class's representative severity with every other input, cost and program as requested: how many programs would pay, which, and the best one. Answers 'at what disease pressure would a program pay?' without a sweep.
+             */
+            by_pressure_class: components["schemas"]["ClassSummaryOut"][];
             /** Crop */
             crop: string;
             /** Defaults Applied */
@@ -813,7 +917,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (DIX under 5), at 1; `low`: Low (DIX 5–20), at 12; `moderate-or-high`: Moderate or high (DIX 20 or more), at 40. Default: neither, which uses `low`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (under 5 DIX), at 1; `low`: Low (5–20 DIX), at 12; `moderate-or-high`: Moderate or high (20 DIX or more), at 40. Default: neither, which uses `low`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate-or-high") | null;
             /**
@@ -840,7 +944,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (DIX under 5), at 1; `low`: Low (DIX 5–20), at 12; `moderate-or-high`: Moderate or high (DIX 20 or more), at 40. Default: neither, which uses `low`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (under 5 DIX), at 1; `low`: Low (5–20 DIX), at 12; `moderate-or-high`: Moderate or high (20 DIX or more), at 40. Default: neither, which uses `low`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate-or-high") | null;
             /**

@@ -2,7 +2,7 @@
   import { RadioGroup } from 'bits-ui'
 
   import type { CropState } from '@/lib/crop-state.svelte'
-  import { CUSTOM, classDetail, className, classRange, severityInput } from '@/lib/pressure'
+  import { CUSTOM, classDetail, scaleLine, severityInput } from '@/lib/pressure'
 
   import InfoTip from './InfoTip.svelte'
   import NumberField from './NumberField.svelte'
@@ -40,7 +40,7 @@
         <InfoTip text={about} label="disease pressure" />
       </div>
       <p id={`${id}-scale`} class="text-sm text-ink-muted">
-        {input.label} ({input.unit}) in an untreated field
+        {scaleLine(spec, input)}
       </p>
     </div>
     <RadioGroup.Root
@@ -55,8 +55,8 @@
           {@render dot()}
           <span class="min-w-0 flex-1">
             <span class="flex flex-wrap items-baseline justify-between gap-x-2">
-              <span class="font-semibold">{className(c)}</span>
-              <span class="text-sm tabular-nums">{classRange(c, input.unit)}</span>
+              <span class="font-semibold">{c.name}</span>
+              <span class="text-sm tabular-nums">{c.range}</span>
             </span>
             <span class="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
               {classDetail(c, input.unit)}

@@ -33,6 +33,30 @@ def test_get_crop(client: TestClient) -> None:
     assert body["provenance"]["checks"] and body["provenance"]["data_export"]
     first = body["programs"][0]
     assert {"trials", "thin", "observed_ranges", "default_cost_source"} <= set(first)
+    assert body["severity_scale"] == "% defoliation"
+    assert body["thin_below"] == 10 and body["class_thin_below"] == 5
+    assert body["provenance"]["trials"] > 0 and body["provenance"]["rows"] > body["provenance"]["trials"]
+
+
+def test_programs_say_their_cost_basis_and_planting(client: TestClient) -> None:
+    programs = {p["name"]: p for p in client.get("/v1/crops/soybean").json()["programs"]}
+    assert programs["Cobra @ R1"]["default_cost_basis"] == "legacy"
+    assert programs["Endura @ R1"]["default_cost_basis"] == "derived"
+    seed = programs["Heads Up @ planting (seed treatment)"]
+    assert seed["default_cost"] is None and seed["default_cost_basis"] is None
+    assert seed["at_planting"] and seed["applications"] == 0
+    assert not programs["Cobra @ R1"]["at_planting"]
+
+
+def test_pressure_classes_have_a_name_and_range(client: TestClient) -> None:
+    classes = client.get("/v1/crops/corn").json()["pressure_classes"]
+    assert [(c["name"], c["range"]) for c in classes] == [
+        ("None or trace", "under 1%"),
+        ("Low", "1–5%"),
+        ("Moderate", "5–20%"),
+        ("High", "20% or more"),
+    ]
+    assert all(c["label"] == f"{c['name']} ({c['range']})" for c in classes)
 
 
 def test_the_severity_presets_are_the_pressure_classes(client: TestClient) -> None:
@@ -71,6 +95,15 @@ def test_roi_with_defaults(client: TestClient) -> None:
     first = body["results"][0]
     assert first["net_benefit"] == pytest.approx(first["breakeven_cost"] - first["total_cost"], abs=0.011)
     assert first["net_benefit_low"] <= first["net_benefit"] <= first["net_benefit_high"]
+    by_class = {c["pressure_class"]: c for c in body["by_pressure_class"]}
+    assert list(by_class) == [c.id for c in load_params("corn").pressure_classes]
+    here = by_class[body["pressure_class"]["id"]]  # the class the results are at agrees with them
+    assert here["severity"] == body["inputs"]["severity"]
+    assert here["programs"] == len(body["results"])
+    assert here["best_program_id"] == first["program_id"] and here["best_net_benefit"] == first["net_benefit"]
+    assert here["best_breakeven_probability"] == first["breakeven_probability"]
+    paying = [r["program_id"] for r in body["results"] if r["net_benefit"] > 0]
+    assert here["expected_to_pay"] == paying and here["n_expected_to_pay"] == len(paying)
 
 
 def test_roi_with_a_pressure_class(client: TestClient) -> None:
@@ -195,8 +228,9 @@ def test_mcp_tools(client: TestClient) -> None:
         {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "0"}},
     )
     v = init["protocolVersion"]
-    names = [t["name"] for t in mcp(client, "tools/list", version=v)["tools"]]
-    assert names == ["list_crops", "get_crop", "calculate_roi", "sweep_roi"]
+    tools = mcp(client, "tools/list", version=v)["tools"]
+    assert [t["name"] for t in tools] == ["list_crops", "get_crop", "calculate_roi", "sweep_roi"]
+    assert "by_pressure_class" in tools[2]["description"]
 
     result = mcp(
         client,

@@ -8,10 +8,9 @@
   import { arrange, uncheckedIds } from '@/lib/compare'
   import { csvFileName, resultsCsv } from '@/lib/csv'
   import { flagLegend, leftOutLines } from '@/lib/flags'
-  import { classSweepRequest, otherClassesNote, payingByClass, severityInput } from '@/lib/pressure'
-  import { SweepQuery, type RoiQuery } from '@/lib/roi-query.svelte'
+  import { otherClassesNote, payingByClass } from '@/lib/pressure'
+  import type { RoiQuery } from '@/lib/roi-query.svelte'
   import { WhatIfState } from '@/lib/what-if.svelte'
-  import type { CropId } from '@/lib/catalog'
 
   import Chart from './Chart.svelte'
   import InfoTip from './InfoTip.svelte'
@@ -33,19 +32,12 @@
   const arranged = $derived(result ? arrange(result.results, crop.selected) : null)
   const legend = $derived(result ? flagLegend(result.results) : [])
 
-  // Results at each pressure class's severity, for the answer when nothing pays at the user's pressure
-  // svelte-ignore state_referenced_locally
-  const byClass = new SweepQuery(spec.crop as CropId)
-  $effect(() => {
-    byClass.update(classSweepRequest(crop.request, spec))
-  })
-  $effect(() => () => byClass.dispose())
+  // Where programs would pay at other disease pressure (the response's per-class summary), for the answer
+  // when nothing pays at the user's pressure
   const classNote = $derived.by(() => {
-    const sweep = byClass.result
-    const input = severityInput(spec)
-    if (!sweep || !input) return null
-    const counts = payingByClass(sweep, spec.pressure_classes, uncheckedIds(spec.programs, crop.selected))
-    return otherClassesNote(counts, crop.pressureClass, input.unit)
+    if (!result) return null
+    const counts = payingByClass(result, spec.pressure_classes, uncheckedIds(spec.programs, crop.selected))
+    return otherClassesNote(counts, result.pressure_class?.id ?? null)
   })
 
   const defaults = $derived(

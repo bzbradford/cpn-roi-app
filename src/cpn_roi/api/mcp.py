@@ -50,9 +50,10 @@ def list_crops() -> list[models.CropSummary]:
 
 @mcp_server.tool()
 def get_crop(crop: Crop) -> models.CropSpecOut:
-    """A crop's inputs (units, ranges, defaults, presets), disease-pressure classes, fungicide programs
-    (ids, rates, applications, default costs or null, trials, observed input ranges) and data sources. Use it
-    to find program ids, classes and sensible inputs before calculate_roi."""
+    """A crop's inputs (units, ranges, defaults, presets), the severity scale in words, disease-pressure
+    classes, fungicide programs (ids, rates, sprayer passes and whether applied at planting, default costs
+    or null with their basis, trials, observed input ranges), the thin-data thresholds and data sources. Use
+    it to find program ids, classes and sensible inputs before calculate_roi."""
     return models.crop_spec(crop)
 
 
@@ -64,6 +65,12 @@ cost, the chance to break even (breakeven_probability) and flags. The chance to 
 the program pays for itself in a field like the user's: it includes the uncertainty in the program's
 estimated response and field-to-field variation in the true benefit, from the posterior of a hierarchical
 model of the trials; not the trials' plot noise, nor uncertainty in the user's inputs.
+
+Also returns by_pressure_class: for each disease-pressure class, the same calculation at that class's
+representative severity with the other inputs, costs and programs as given: how many programs would pay
+(n_expected_to_pay of programs), their ids, and the best program with its expected net benefit and chance
+to break even. Use it when no program pays at the user's pressure ("would any pay at higher pressure?")
+instead of calling sweep_roi.
 
 inputs: by name, any left out take their defaults (listed in defaults_applied). Severity and defoliation
 are percentages (5 = 5%); soybean severity is the white mold disease index (DIX, 0–100). Inputs per crop:

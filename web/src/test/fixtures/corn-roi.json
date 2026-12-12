@@ -1,6 +1,6 @@
 {
   "crop": "corn",
-  "parameters_version": "2026-12-12-e12c130",
+  "parameters_version": "2026-12-12-f4d2d2c",
   "inputs": {
     "yield": 180.0,
     "price": 5.0,
@@ -17,13 +17,15 @@
   "severity_given_as": "default",
   "pressure_class": {
     "id": "low",
+    "name": "Low",
+    "range": "1\u20135%",
     "label": "Low (1\u20135%)",
     "lower": 1.0,
     "upper": 5.0,
     "representative_severity": 2.7,
     "trials": 62,
     "thin": false,
-    "description": "Untreated severity 1\u20135 %: 62 trials. Results at 2.7 %, the mean untreated severity of those trials (2.694 unrounded)."
+    "description": "Untreated severity 1\u20135%: 62 trials. Results at 2.7%, the mean untreated severity of those trials (2.694 unrounded)."
   },
   "yield_units": "bu/acre",
   "level": 0.95,
@@ -449,6 +451,68 @@
     }
   ],
   "left_out": [],
+  "by_pressure_class": [
+    {
+      "pressure_class": "none-or-trace",
+      "name": "None or trace",
+      "severity": 0.4,
+      "programs": 19,
+      "n_expected_to_pay": 0,
+      "expected_to_pay": [],
+      "best_program_id": 14,
+      "best_program": "Tilt (foliar)",
+      "best_net_benefit": -6.73,
+      "best_breakeven_probability": 0.4139
+    },
+    {
+      "pressure_class": "low",
+      "name": "Low",
+      "severity": 2.7,
+      "programs": 19,
+      "n_expected_to_pay": 0,
+      "expected_to_pay": [],
+      "best_program_id": 14,
+      "best_program": "Tilt (foliar)",
+      "best_net_benefit": -6.26,
+      "best_breakeven_probability": 0.4199
+    },
+    {
+      "pressure_class": "moderate",
+      "name": "Moderate",
+      "severity": 10.7,
+      "programs": 19,
+      "n_expected_to_pay": 0,
+      "expected_to_pay": [],
+      "best_program_id": 11,
+      "best_program": "Quadris (foliar)",
+      "best_net_benefit": -4.17,
+      "best_breakeven_probability": 0.4464
+    },
+    {
+      "pressure_class": "high",
+      "name": "High",
+      "severity": 41.5,
+      "programs": 19,
+      "n_expected_to_pay": 11,
+      "expected_to_pay": [
+        17,
+        12,
+        13,
+        1,
+        15,
+        11,
+        8,
+        16,
+        14,
+        5,
+        3
+      ],
+      "best_program_id": 17,
+      "best_program": "Veltyma (foliar)",
+      "best_net_benefit": 13.32,
+      "best_breakeven_probability": 0.667
+    }
+  ],
   "source": {
     "citation": "Crop Protection Network. 2024. Corn Fungicide Return on Investment Calculator. Corn Disease Working Group.",
     "doi": "10.31274/cpn-20240724-0",

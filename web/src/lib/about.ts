@@ -1,20 +1,25 @@
 /** The facts the About page shows per crop, from its spec (GET /v1/crops/{crop}). */
 import type { CropSpec } from './catalog'
 import { formatPercent } from './format'
-import { classRange, className, severityInput } from './pressure'
 
 export interface CropFacts {
   name: string
   years: string | null
+  /** Trials and treated-vs-check comparisons in the fit; null when not published */
+  trials: number | null
+  comparisons: number | null
   programs: number
-  /** Programs with few trials */
+  /** Programs with few trials, and the threshold: fewer than `thinBelow` */
   thin: number
+  thinBelow: number
   /** The fewest and most trials behind one program */
-  trials: [number, number]
+  programTrials: [number, number]
   /** "None or trace: under 1% · Low: 1–5% · …" */
   classes: string
-  /** The scale the classes are on: "disease severity, %" */
+  /** The scale the classes are on: "% of ear-leaf area with disease" */
   scale: string | null
+  /** A class with fewer trials than this is marked as having few trials */
+  classThinBelow: number | null
   /** A new field's spread around a program's mean benefit, as a share of yield: "3.4%" */
   fieldSd: string | null
   model: string
@@ -23,17 +28,19 @@ export interface CropFacts {
 
 export function cropFacts(spec: CropSpec): CropFacts {
   const counts = spec.programs.map((p) => p.trials)
-  const input = severityInput(spec)
+  const classes = spec.pressure_classes
   return {
     name: spec.name,
     years: spec.provenance.data_years,
+    trials: spec.provenance.trials,
+    comparisons: spec.provenance.rows,
     programs: spec.programs.length,
     thin: spec.programs.filter((p) => p.thin).length,
-    trials: [Math.min(...counts), Math.max(...counts)],
-    classes: input
-      ? spec.pressure_classes.map((c) => `${className(c)}: ${classRange(c, input.unit)}`).join(' · ')
-      : '',
-    scale: input ? `${input.label.toLowerCase()}, ${input.unit}` : null,
+    thinBelow: spec.thin_below,
+    programTrials: [Math.min(...counts), Math.max(...counts)],
+    classes: classes.map((c) => `${c.name}: ${c.range}`).join(' · '),
+    scale: classes.length ? spec.severity_scale : null,
+    classThinBelow: spec.class_thin_below,
     fieldSd: spec.field_sd === null ? null : formatPercentFine(spec.field_sd),
     model: spec.model,
     version: spec.parameters_version,

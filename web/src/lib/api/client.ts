@@ -20,6 +20,7 @@ export type SweepSeries = Schemas['SweepSeriesOut']
 export type PressureClass = Schemas['PressureClassOut']
 export type ResultFlag = Schemas['FlagOut']
 export type LeftOut = Schemas['LeftOutOut']
+export type ClassSummary = Schemas['ClassSummaryOut']
 
 /**
  * What the calculator takes for every crop: inputs by name, cost overrides by program id, a program subset,

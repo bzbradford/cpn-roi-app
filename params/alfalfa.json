@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "version": "2026-12-12-84ec1b8",
+  "version": "2026-12-12-15b487b",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2013–2020",
@@ -33,6 +33,8 @@
       "rows": 367,
       "trials": 24
     },
+    "trials": 13,
+    "rows": 258,
     "fit": {
       "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
       "model_version": "pipeline.fit.bayes 1",
@@ -40,7 +42,7 @@
       "weights": "moderated sampling variances: each trial unit's MSE / check² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation)",
       "fitted": "2026-12-12",
       "published": "2026-12-12",
-      "pipeline_commit": "6d7a8cf01fc13617a545ae2e00d652f25a7f0169",
+      "pipeline_commit": "443a6013f587bfdb1f895cdcb77de448b85646a7-dirty",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -129,40 +131,48 @@
   "field_sd": 0.05049904297733069,
   "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0448; posterior median 0.0457, 95% interval 0.0203–0.0860.",
   "severity_input": "defoliation",
+  "severity_scale": "% defoliation",
   "pressure_classes": [
     {
       "id": "low",
-      "label": "Low (under 5% defoliation)",
+      "name": "Low",
+      "range": "under 5%",
+      "label": "Low (under 5%)",
       "lower": 0.0,
       "upper": 5.0,
       "representative_severity": 2,
       "trials": 25,
       "thin": false,
-      "description": "Untreated severity 0–5 %: 25 trials. Results at 2 %, the mean untreated severity of those trials (1.516 unrounded)."
+      "description": "Untreated severity under 5%: 25 trials. Results at 2%, the mean untreated severity of those trials (1.516 unrounded)."
     },
     {
       "id": "moderate",
+      "name": "Moderate",
+      "range": "5–15%",
       "label": "Moderate (5–15%)",
       "lower": 5.0,
       "upper": 15.0,
       "representative_severity": 7,
       "trials": 14,
       "thin": false,
-      "description": "Untreated severity 5–15 %: 14 trials. Results at 7 %, the mean untreated severity of those trials (7.462 unrounded)."
+      "description": "Untreated severity 5–15%: 14 trials. Results at 7%, the mean untreated severity of those trials (7.462 unrounded)."
     },
     {
       "id": "high",
+      "name": "High",
+      "range": "15% or more",
       "label": "High (15% or more)",
       "lower": 15.0,
       "upper": null,
       "representative_severity": 25,
       "trials": 4,
       "thin": true,
-      "description": "Untreated severity 15 % or more: 4 trials (thin: under 5). Results at 25 %, the mean untreated severity of those trials (25 unrounded)."
+      "description": "Untreated severity 15% or more: 4 trials (thin: under 5). Results at 25%, the mean untreated severity of those trials (25 unrounded)."
     }
   ],
   "default_pressure_class": "moderate",
   "thin_below": 10,
+  "class_thin_below": 5,
   "inputs": {
     "yield": {
       "label": "Hay yield",
@@ -229,7 +239,9 @@
       "name": "Aproach",
       "rate": "6 fl oz/a",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 13.59,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Aproach, 6 fl oz/a)",
       "theta": {
         "defoliation": 0.6819576175181193,
@@ -318,7 +330,9 @@
       "name": "Headline",
       "rate": "6 fl oz/a",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 9.61,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Headline, 6 fl oz/a)",
       "theta": {
         "defoliation": 0.6883137042923024,
@@ -406,7 +420,9 @@
       "name": "Priaxor",
       "rate": "4 fl oz/a",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 17.81,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Priaxor, 4 fl oz/a)",
       "theta": {
         "defoliation": 0.6214628540384749,
@@ -493,7 +509,9 @@
       "name": "Quadris",
       "rate": "9 fl oz/a",
       "applications": 1,
+      "at_planting": false,
       "default_cost": 14.77,
+      "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Quadris, 9 fl oz/a)",
       "theta": {
         "defoliation": 0.7544648681431985,

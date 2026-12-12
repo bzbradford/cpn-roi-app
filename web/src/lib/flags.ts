@@ -103,14 +103,6 @@ export function leftOutLines(items: LeftOut[]): { reason: string; programs: stri
   })
 }
 
-export type CostBasis = 'default' | 'derived' | 'none'
-
-/** Where a program's default cost comes from: a published default, derived from other defaults, or none */
-export function costBasis(p: ProgramSpec): CostBasis {
-  if (p.default_cost === null) return 'none'
-  return p.default_cost_source?.toLowerCase().startsWith('derived') ? 'derived' : 'default'
-}
-
 /** The note for a program's cost: its source and the program's notes */
 export function costNote(p: ProgramSpec): string {
   const source =

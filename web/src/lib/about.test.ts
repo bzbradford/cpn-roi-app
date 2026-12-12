@@ -10,13 +10,17 @@ it('sums up each crop’s data for the About page', () => {
   expect(c).toMatchObject({
     name: 'Corn',
     years: '2019–2025',
+    trials: 215,
+    comparisons: 1656,
     programs: 19,
     thin: 1,
-    scale: 'disease severity, %',
+    thinBelow: 10,
+    classThinBelow: 5,
+    scale: '% of ear-leaf area with disease',
     fieldSd: '3.4%',
     version: (corn as CropSpec).parameters_version,
   })
-  expect(c.trials[0]).toBeLessThan(c.trials[1])
+  expect(c.programTrials[0]).toBeLessThan(c.programTrials[1])
   expect(c.classes).toBe('None or trace: under 1% · Low: 1–5% · Moderate: 5–20% · High: 20% or more')
-  expect(cropFacts(soybean as CropSpec).scale).toBe('white mold severity, DIX')
+  expect(cropFacts(soybean as CropSpec).scale).toBe('white mold disease index (DIX, 0–100)')
 })

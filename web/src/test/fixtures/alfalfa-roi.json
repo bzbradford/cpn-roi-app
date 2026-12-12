@@ -1,6 +1,6 @@
 {
   "crop": "alfalfa",
-  "parameters_version": "2026-12-12-84ec1b8",
+  "parameters_version": "2026-12-12-15b487b",
   "inputs": {
     "yield": 1.0,
     "price": 150.0,
@@ -21,13 +21,15 @@
   "severity_given_as": "default",
   "pressure_class": {
     "id": "moderate",
+    "name": "Moderate",
+    "range": "5\u201315%",
     "label": "Moderate (5\u201315%)",
     "lower": 5.0,
     "upper": 15.0,
     "representative_severity": 7.0,
     "trials": 14,
     "thin": false,
-    "description": "Untreated severity 5\u201315 %: 14 trials. Results at 7 %, the mean untreated severity of those trials (7.462 unrounded)."
+    "description": "Untreated severity 5\u201315%: 14 trials. Results at 7%, the mean untreated severity of those trials (7.462 unrounded)."
   },
   "yield_units": "dry ton/acre",
   "level": 0.95,
@@ -148,6 +150,44 @@
     }
   ],
   "left_out": [],
+  "by_pressure_class": [
+    {
+      "pressure_class": "low",
+      "name": "Low",
+      "severity": 2.0,
+      "programs": 4,
+      "n_expected_to_pay": 0,
+      "expected_to_pay": [],
+      "best_program_id": 4,
+      "best_program": "Headline",
+      "best_net_benefit": -21.93,
+      "best_breakeven_probability": 0.0056
+    },
+    {
+      "pressure_class": "moderate",
+      "name": "Moderate",
+      "severity": 7.0,
+      "programs": 4,
+      "n_expected_to_pay": 0,
+      "expected_to_pay": [],
+      "best_program_id": 4,
+      "best_program": "Headline",
+      "best_net_benefit": -21.04,
+      "best_breakeven_probability": 0.0074
+    },
+    {
+      "pressure_class": "high",
+      "name": "High",
+      "severity": 25.0,
+      "programs": 4,
+      "n_expected_to_pay": 0,
+      "expected_to_pay": [],
+      "best_program_id": 4,
+      "best_program": "Headline",
+      "best_net_benefit": -17.87,
+      "best_breakeven_probability": 0.0198
+    }
+  ],
   "source": {
     "citation": "Crop Protection Network. 2025. Alfalfa Fungicide Return on Investment Calculator. Alfalfa Pest Management Working Group.",
     "doi": "10.31274/cpn-20250804-0",
