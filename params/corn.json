@@ -40,7 +40,7 @@
       "weights": "moderated sampling variances: each trial unit's MSE / check² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation)",
       "fitted": "2026-12-12",
       "published": "2026-12-12",
-      "pipeline_commit": "e7c1dd61b349cb4638682b99ae3e68773f9acf5d-dirty",
+      "pipeline_commit": "6d7a8cf01fc13617a545ae2e00d652f25a7f0169",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
