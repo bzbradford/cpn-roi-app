@@ -6,13 +6,12 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 ## Corn: uniform foliar fungicide trials, 2019–2022
 
-**C1. Plot-level data for the 2019–2022 uniform and Xyway trials.** For about 110 of these trials we have only each trial's ANOVA summary (treatment and check means, MSE), not the plot data behind it. We'd like to start from plots for every trial. One trial (2019 IA O'Brien) came as a SAS program with its plot data typed in as `datalines`, so the others may exist in the same form. Do the plot data (spreadsheets or SAS files) still exist for these?
+**C1. Plot-level data for the 2019–2022 uniform and Xyway trials.** For about 90 of these trials we have only each trial's ANOVA summary (treatment and check means, MSE), not the plot data behind it. We'd like to start from plots for every trial. One trial (2019 IA O'Brien) came as a SAS program with its plot data typed in as `datalines`, so the others may exist in the same form. Do the plot data (spreadsheets or SAS files) still exist for these?
 
 - 2019: AL_1, AR_1, DE_1, IA_2–5, IL_2–5, IN_1–2, KY_1–2, LA_1, MI_1, MO_1, MS_1, ND_1, ON_1, SD_1, TN_1, VA_1
 - 2020: AR_1, DE_1, IA_1–3, IL_1, IN_1–2, KY_1, LA_1, MI_1, MO_1, MS_1, ND_1, NE_1, OH_1, ON_1, SD_1, TN_1
 - 2021 uniform: AL_1, AR_1, DE_1, IA_1, IN_1–2, KS_1, KY_1, LA_1, MI_1, MO_1–2, MS_1, ND_1, NE_1, ON_1–2, SD_1, TN_1
 - 2021 Xyway: AR_1, IA_1, IN_1, IN_2, KS_1, KY_1, LA_1, MI_1, MS_1, NE_1, SD_1, TN_1
-- 2022 uniform: AL_1, AR_1, IA_0–5, IN_1, KS_1, KY_1, LA_1, MI_1, MS_1, ND_1, NE_1, ON_1–2, TN_1, VA_1–2. *We have a compiled 2022 workbook with plot data for 21 trials named by county (`22-IA-Boone`, `22-IN-Tippacanoe`, …); if someone can confirm which county is which trial number, most of 2022 is covered.*
 - 2022 Xyway: AL_1, AR_1, IA_1, IA_2, IN_1, IN_2, KY_1, LA_1, MI_1, MS_1, NE_1, VA_1
 
 **C2. Ontario trials: rate units.** 19_ON_1 and 20_ON_1 record rates like 0.8 (Acapela) and "1.0 + .05" (Headline AMP + Caramba): litres per hectare? And was "Acapela(Approach)" in 20_ON_1 the Canadian Acapela at 10.9 (fl oz/A?)?
@@ -24,6 +23,16 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 **C5. 19_IL_3: "Revysol" at 8 fl oz/A (VT).** Mefentrifluconazole alone was never sold under that name in the US: was this an experimental formulation, and what was in it? Also "Domark" in the same trial: Domark 230 ME, 210 ME or another formulation?
 
 **C6. Trivapro in 2019–2020.** 19_TN_1 has "TrivaproTrivapro" (13.7 + 13.7, V10 + R1): two applications? 20_ON_1 has "TrivaproA&B" at "13.6,10.3": the old two-part co-pack (Trivapro A + B), at those two rates?
+
+**C13. 2022 Virginia trials (22_VA_1 Nottoway, 22_VA_2 Suffolk): two experiments?** Both sheets list the V12 treatments and the VT treatments as separate sets, each with its own untreated check and plots numbered 101–606. Were they two separately randomized experiments side by side? Suffolk also numbers the VT set 1–6 again; we've read it as 7–12 (the protocol's codes).
+
+**C14. Plot numbers given to two plots.** 22_AL_1 (Baldwin): Lucento at V12 (trt 6) and at VT (trt 12) both have plots 104, 212, 311 and 403. 22_MS_1 (Washington): plot 403 is both Delaro Complete V12 (trt 5) and Tilt R1 (trt 14). What are the right plot numbers? (The yields differ, so these are different plots.)
+
+**C15. 22_VA_2 (Suffolk): "Phomopsis sp."** The only disease rated (2–50%). Which corn disease was this? We've kept the values aside rather than file them under a foliar disease.
+
+**C16. 2022 Ontario trials (22_ON_1, 22_ON_2): rates.** The rate column repeats the FRAC groups (3+11, 3+7+11). We've assumed the protocol rates (Headline AMP 10, Veltyma 7, Trivapro 13.7, Delaro Complete 8, Lucento 5 fl oz/A). Right?
+
+**C17. 22_MS_1 (Washington) and 22_KS_1 (Shawnee).** Mississippi's Tilt treatment 7 has no timing: V12, like treatments 2–6? Kansas has 12 yields below the plot data, without plots (231.7, 244.8, … 105.1): what are they?
 
 ## Corn: contributed trials and the upload tool
 

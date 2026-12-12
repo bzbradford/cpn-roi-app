@@ -68,6 +68,8 @@ uv run python -m curation.template       # blank Excel templates → templates/<
 uv run python -m curation.validate FILE  # check a trial workbook against the template
 uv run python -m curation.adapters.corn_upload   # corn upload-tool workbooks → data/corn-foliar/clean/ (--force to redo)
 uv run python -m curation.checks.corn_upload_parity  # clean corn vs the legacy tool's summaries
+uv run python -m curation.adapters.corn_uniform_2022  # corn 2022 uniform-trial workbook → data/corn-foliar/clean/
+uv run python -m curation.checks.corn_uniform_2022_parity  # vs its compiled sheet and the legacy fit input
 uv run python -m curation.adapters.alfalfa_upload # alfalfa upload-tool workbooks → data/alfalfa-foliar/clean/
 uv run python -m curation.checks.alfalfa_upload_parity
 uv run python -m curation.adapters.soybean_environments  # soybean environment files → data/soybean-white-mold/clean/

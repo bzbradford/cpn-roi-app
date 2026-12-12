@@ -86,6 +86,11 @@ DISEASES = {
     "grey leaf spot": "gray leaf spot",
     "nclb": "northern corn leaf blight",
     "nothern corn leaf blight": "northern corn leaf blight",
+    "nlb": "northern corn leaf blight",
+    "sclb": "southern corn leaf blight",
+    "sr": "southern rust",
+    "ts": "tar spot",
+    "curvularia": "curvularia leaf spot",
 }
 EAR_ROTS = {
     "fusarium ear rot": "fusarium_pct",
