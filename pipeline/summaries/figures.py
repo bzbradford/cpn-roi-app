@@ -93,6 +93,30 @@ def sqrt_axis(ax: plt.Axes, xmax: float) -> None:
     ax.set_xlim(0, top)
 
 
+def withalpha(color: str, alpha: float) -> tuple[float, float, float, float]:
+    r, g, b, _ = matplotlib.colors.to_rgba(color)
+    return (r, g, b, alpha)
+
+
+def box_stats(v: np.ndarray, fwd, back) -> dict[str, float]:
+    """Box-plot statistics of `v` computed on the scale `fwd` and returned on the original scale `back`:
+    quartiles, median, whiskers to the furthest value within 1.5 × IQR of the box, and the mean."""
+    t = fwd(v[~np.isnan(v)])
+    q1, med, q3 = np.percentile(t, [25, 50, 75])
+    iqr = q3 - q1
+    lo = t[t >= q1 - 1.5 * iqr].min()
+    hi = t[t <= q3 + 1.5 * iqr].max()
+    return {
+        "q1": float(back(q1)),
+        "med": float(back(med)),
+        "q3": float(back(q3)),
+        "whislo": float(back(lo)),
+        "whishi": float(back(hi)),
+        "mean": float(back(t.mean())),
+        "fliers": [],
+    }
+
+
 def strip(
     df: pd.DataFrame,
     cat: str,
@@ -109,8 +133,8 @@ def strip(
     dot: str = "comparison",
     sqrt: bool = False,
 ) -> str:
-    """One row per category: every value as a dot (jittered vertically), the median as a dark bar.
-    Values outside `clip` are drawn at its edge as open circles. Dashed lines at `cuts`. `sqrt`: the
+    """One row per category: a box plot (quartiles, median, whiskers, × at the mean) with every value
+    as a dot on top (jittered vertically). Values outside `clip` are drawn at its edge as open circles. Dashed lines at `cuts`. `sqrt`: the
     x axis on a square-root scale (`sqrt_axis`, for severities)."""
     df = df.dropna(subset=[value])
     if order is None:
@@ -118,21 +142,46 @@ def strip(
     order = [o for o in order if (df[cat] == o).any()]
     rng = np.random.default_rng(RNG_SEED)
     fig, ax = plt.subplots(figsize=(WIDTH, 0.8 + 0.32 * max(len(order), 3)))
+    # The box, whiskers and mean are computed on the axis's own scale (square root for severities) and
+    # back-transformed, so they describe the shape the reader sees; medians and quartiles are the same on
+    # either scale, the whiskers (1.5 × IQR) and the mean are not.
+    fwd, back = (np.sqrt, np.square) if sqrt else (lambda a: a, lambda a: a)
     outside = 0
     for i, c in enumerate(order):
         v = df.loc[df[cat] == c, value].to_numpy(float)
+        stats = box_stats(v, fwd, back)
+        ax.bxp(
+            [stats],
+            positions=[i],
+            orientation="horizontal",
+            widths=0.62,
+            showfliers=False,
+            showmeans=True,
+            meanline=False,
+            patch_artist=True,
+            boxprops={"facecolor": withalpha(LINE, 0.9), "edgecolor": MUTED, "linewidth": 0.9},
+            medianprops={"color": INK, "linewidth": 2.2, "solid_capstyle": "butt"},
+            whiskerprops={"color": MUTED, "linewidth": 0.9},
+            capprops={"color": MUTED, "linewidth": 0.9},
+            meanprops={"marker": "x", "markeredgecolor": INK, "markersize": 7, "markeredgewidth": 1.6},
+            zorder=2,
+        )
         y = i + rng.uniform(-0.25, 0.25, len(v))
         if clip:
             lo, hi = clip
             out = (v < lo) | (v > hi)
             outside += int(out.sum())
             ax.scatter(
-                np.clip(v[out], lo, hi), y[out], s=14, facecolors="none", edgecolors=BRAND, linewidths=0.8
+                np.clip(v[out], lo, hi),
+                y[out],
+                s=14,
+                facecolors="none",
+                edgecolors=BRAND,
+                linewidths=0.8,
+                zorder=3,
             )
             v, y = v[~out], y[~out]
-        ax.scatter(v, y, s=12, color=BRAND, alpha=0.45, linewidths=0)
-        med = df.loc[df[cat] == c, value].median()
-        ax.plot([med, med], [i - 0.38, i + 0.38], color=INK, linewidth=2.2, solid_capstyle="butt")
+        ax.scatter(v, y, s=12, color=BRAND, alpha=0.45, linewidths=0, zorder=3)
     labels = [f"{c}  ({plural(df.loc[df[cat] == c, count].nunique(), count_label)})" for c in order]
     ax.set_yticks(range(len(order)), labels)
     ax.set_ylim(len(order) - 0.5, -0.5)
@@ -146,7 +195,11 @@ def strip(
         sqrt_axis(ax, float(df[value].max()))
     ax.set_xlabel(xlabel)
     ax.tick_params(axis="y", length=0)
-    note = f"Dots: one per {dot}; dark bar: median."
+    mean = "mean on the square-root scale, squared back" if sqrt else "mean"
+    note = (
+        f"Dots: one per {dot}. Box: middle half, dark line: median, whiskers: to 1.5 × the box's width"
+        f"{' (on the square-root scale)' if sqrt else ''}; ×: {mean}."
+    )
     if outside:
         note += f" {outside} beyond the axis drawn at its edge as open circles."
     ax.set_title(note, loc="left", fontsize=8, color=MUTED)
