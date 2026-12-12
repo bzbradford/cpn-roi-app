@@ -55,7 +55,7 @@ A program like "Cobra V5 fb Endura R1 + NIS" is three rows: Cobra (application 1
 
 ### `plots` (one row per plot)
 
-`plot`, `rep`, `trt`, and `hybrid_variety` only when it varies by plot. Alfalfa adds `Cutting interval (days)` and `Alfalfa class` for trials where they are design factors. `excluded` and `exclusion_reason` mark plots the cooperator considers invalid (kept, not deleted).
+`plot`, `rep`, `trt`; `experiment` only when the trial is several experiments side by side, each with its own untreated check and randomization (e.g. one per timing); `hybrid_variety` only when it varies by plot. Alfalfa adds `Cutting interval (days)` and `Alfalfa class` for trials where they are design factors. `excluded` and `exclusion_reason` mark plots the cooperator considers invalid (kept, not deleted).
 
 ### `harvests` (one row per plot × harvest)
 

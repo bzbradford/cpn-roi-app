@@ -6,8 +6,8 @@
   "exported": "2026-12-11",
   "tables": {
     "harvests.csv": {
-      "rows": 1693,
-      "sha256": "9f9ef63926ebefae1a537bd1d17362052514b235ab2242c7afea8b4c2e65aa36"
+      "rows": 1638,
+      "sha256": "d9eb824086e614f551a457702ad5ea3c82c00f76a87f6a865e266a9c396f8692"
     },
     "ingredients.csv": {
       "rows": 90,
@@ -18,158 +18,154 @@
       "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
     },
     "plots.csv": {
-      "rows": 1693,
-      "sha256": "915f2961041707e2f66777e5d2f4bfd4f868d3d076b95d2c288d35e6fc38901c"
+      "rows": 1638,
+      "sha256": "4acf9c80e49de3c4c26efa6440a66a7eacb171da7369c11e40026b770c00708b"
     },
     "products.csv": {
       "rows": 82,
       "sha256": "3baeb648ba8d4b884e106658082f73d9674d958ea4227465f0a9502a31b380da"
     },
     "ratings.csv": {
-      "rows": 4219,
-      "sha256": "21ed906ddf7b4abd0fbb17dcebd573fa8d554b7a246fc2d4c40c0201fe85f212"
+      "rows": 4054,
+      "sha256": "f8f00efeeeac779975ac661f646b7f04132889b7c0308e7e31be89ea275d3993"
     },
     "treatments.csv": {
-      "rows": 558,
-      "sha256": "516a224c908505485650d8bcbf2472597a776bd12575aea02095f552e7cac7c8"
+      "rows": 557,
+      "sha256": "248f89c0b093b7c3566a7317e653a8f70f44a8b853b28a6d7d58c141f0025f01"
     },
     "trial_means.csv": {
       "rows": 0,
       "sha256": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b"
     },
     "trials.csv": {
-      "rows": 32,
-      "sha256": "d57b02ffbff88a54fea7757babfba8b3e40dd780e9f16f7c5f44e5670b9fa52d"
+      "rows": 31,
+      "sha256": "6d52d270249f07713546dcc9ca86b81d5e5ca1c5ae7d111d84a06e85141a695f"
     }
   },
   "sources": [
     {
       "file": "soybean-white-mold/clean/2017_WI_Hancock.xlsx",
-      "sha256": "c345e8c386e9af1a8c521f9414158381a44a84dcdb2effeed5f7c1057637727c"
+      "sha256": "598b208212e0c1ceedb58aafbf017afc5fff2fd8e76516816d9768e39e27cea7"
     },
     {
       "file": "soybean-white-mold/clean/2017_WI_Hancock_2.xlsx",
-      "sha256": "fd9c973c1eb7ace79f4ab95b19620040ecf939fabc7677b004628f769e0b7d66"
+      "sha256": "eab133d6d837215710f180e5aa445b90df5158185191c2b1c255a22a4e7313b9"
     },
     {
       "file": "soybean-white-mold/clean/2018_WI_Hancock.xlsx",
-      "sha256": "f55ae05c64e7dcf63eab1c74ef2f6c0330d206c4f39ebd231149efea66667c25"
+      "sha256": "dc7eeaa49f728332b76db3b1f07d4f7d77c19746801fa585a7e363021e9ef245"
     },
     {
       "file": "soybean-white-mold/clean/2019_IA_Kanawha.xlsx",
-      "sha256": "853365bf76888f944dab98e4ba4328c681d70d4a0f95107f9515f2c8a88c15d2"
+      "sha256": "481c97834b11c0db862c076437d2f54cea58d41070857dcb03afcefc75465614"
     },
     {
       "file": "soybean-white-mold/clean/2019_IA_Nashua.xlsx",
-      "sha256": "74cfc34ab20482249f4901d15deabdc5647bcc149fa9b4c0816b3a1e984e167d"
+      "sha256": "0b105bf7a90789e0ddc602955d256fd790f2b8671e5465f043a0db21774a10eb"
     },
     {
       "file": "soybean-white-mold/clean/2019_IL_Monmouth.xlsx",
-      "sha256": "4c24368edc57590242b942bdd4381a2803c9d21c7ef0194fb09b375226e0e946"
+      "sha256": "0f3e7d3b60b3d4d288af915a92443775dcd9ffffb02332d03a29cc6480b68687"
     },
     {
       "file": "soybean-white-mold/clean/2019_MN_Stewertville.xlsx",
-      "sha256": "f493e4ab8e6727b0d3f2c4846602bb246e18f97b058fd2cc014212b58d2b2008"
+      "sha256": "d69e0c39713a3246a7f50a70fb18f8d552c2802c77c5d75b2e3634f4f777054d"
     },
     {
       "file": "soybean-white-mold/clean/2019_WI_Hancock.xlsx",
-      "sha256": "a6c45d3568d14f03526f5a6d809fd41e96a1e395bf49b2d3d05c6547dbebbe46"
+      "sha256": "151133868a1e84ed9fd7686aa657dbbaa53af23de0525702bb03017a66fca818"
     },
     {
       "file": "soybean-white-mold/clean/2020_IA_Larchwood.xlsx",
-      "sha256": "c05eeeb9bd7c62442eb3786f925e56491b5cefe5c17573d984da90bc37e97bf9"
+      "sha256": "65efeb880881489e43d0a0db74f9d9578e810e13ab143ae00ae59f434ea31881"
     },
     {
       "file": "soybean-white-mold/clean/2020_IA_Nashua.xlsx",
-      "sha256": "c017cdce2bd874380b14e1381777416c3fe3afb7ef4799cf0de10f1cce614841"
+      "sha256": "69de366d49d1d3b565fbfae97c732cc66c46f478f1b9e40605fb8ac31b0540cf"
     },
     {
       "file": "soybean-white-mold/clean/2020_IN_Tippecanoe.xlsx",
-      "sha256": "4f61654bf0293ea5ea4b21cdaa99b0e61ab9f8b111343e396e8e09c5a5f64462"
-    },
-    {
-      "file": "soybean-white-mold/clean/2020_MI_Entrican.xlsx",
-      "sha256": "f7411899d3a9f903ea00f00a4e7760bf5aab6b035537c8e36b862dbde3f36662"
+      "sha256": "f0aa3ca08846cec7ff64b869d185cd7f77a423d55928dcbc777f27334c7b6e3a"
     },
     {
       "file": "soybean-white-mold/clean/2020_WI_Hancock.xlsx",
-      "sha256": "85f52a0d284d34f05926da3d7032a95f8d6023e2126542fc1a450905ed2f7fb4"
+      "sha256": "1b512e058a0ef07b7dc821abebf144e3062dcde4257f99f8353eb24e6e883b50"
     },
     {
       "file": "soybean-white-mold/clean/2021_IA_Inwood.xlsx",
-      "sha256": "6397b242403cc1e753572f9fc9f281a4b7f9bfa9cfa8e83703e885a9d3e0dcc5"
+      "sha256": "fb325c4b41acbc0bf15714e0836273a84874346ee68503bfa432788e4e9f4af1"
     },
     {
       "file": "soybean-white-mold/clean/2021_IA_Larchwood.xlsx",
-      "sha256": "c5be5d4d65477a71e562cb8fc86f7bbfa82e1d1ef1b1344ae4ba0319fd1087ca"
+      "sha256": "b1c2ff8cce6384c827c8d4a0d791f143fd97368a44c404675e4282a89aeeedd0"
     },
     {
       "file": "soybean-white-mold/clean/2021_IN_Porter.xlsx",
-      "sha256": "68660e06422ad4728ffc32342617bea01732de78bbd736c35c29399115722250"
+      "sha256": "22b3bf01833981789018443512fd72663293313d11024da74b0d98c3c092661c"
     },
     {
       "file": "soybean-white-mold/clean/2021_MI_Entrican.xlsx",
-      "sha256": "b810b71ecdeb52bef46b7565fb708deb4ac81a1bd931aa8fc0abe7ea5748f959"
+      "sha256": "c39b743c5e349c328ecc4f892ab988195466373e69187bea660acb78bef3b629"
     },
     {
       "file": "soybean-white-mold/clean/2021_WI_Hancock.xlsx",
-      "sha256": "f93f5a360bbfce6a567624520fde223ade1b674e0a5f8c9442dcca0c5b3a6f9e"
+      "sha256": "576d8b556ae6cc2432a556a6de83da93c32d82f69175753ea80d02b6cc5aaff1"
     },
     {
       "file": "soybean-white-mold/clean/2022_IA_Marcus.xlsx",
-      "sha256": "36fa33968e2a4289461cc7b1f6f50aff2cd55ba57b6f8423ea49ecafa1e2a9b7"
+      "sha256": "9d0ec97df5c992ee6d7cdf95e439d4fdc7f3067e125075d1d0bfb9fae59e4aa2"
     },
     {
       "file": "soybean-white-mold/clean/2022_IN_Wanatah.xlsx",
-      "sha256": "b5ae8dbf06bf33bf80a621c85b3b0eff349479ee9743b45562f70fe16d4e1dfd"
+      "sha256": "5c391cdcffec52a529503c7e5072d60f4d3d263d65b26945fbadff44454411ac"
     },
     {
       "file": "soybean-white-mold/clean/2022_MI_Entrican.xlsx",
-      "sha256": "c63a7ffcc357c227c0d7a968a323582be89f5c5b963a6ad06dce21a90c660753"
+      "sha256": "45cec4c0abd97d6a7ac93a643315d67c74bb2437acafa0e3a76db30b83ca7855"
     },
     {
       "file": "soybean-white-mold/clean/2022_WI_Hancock.xlsx",
-      "sha256": "e11974897fbda718c3e0aada7c492ac7a23922815d6e0c1267155a88d6bc4cac"
+      "sha256": "fe32b483353983d110c7a3e2b966c449d6952b21a23d8e9e2df34917dc61e426"
     },
     {
       "file": "soybean-white-mold/clean/2023_IA_Nashua.xlsx",
-      "sha256": "d9c0675ade4b859903b8a8ffa8b2ac9b9bbd131a5ec9681f2a35028c188bbbb8"
+      "sha256": "3fce38da7bdcf96d5a58ff0a40fba5a78c8e3ff1ebd7d5d8e37c467b503f562b"
     },
     {
       "file": "soybean-white-mold/clean/2023_IN_Wanatah.xlsx",
-      "sha256": "e124852a83d6b32b11bbfdddac0809311b82d68926fb76f2323aac720951c110"
+      "sha256": "0c5bbb22e732c3819334866e02ae69a88d226d0669a9f926378a2e297360d164"
     },
     {
       "file": "soybean-white-mold/clean/2023_MI_Entrican.xlsx",
-      "sha256": "760c91e611fcd4a223a1997df76b3fe4183e8569b86a95bba9b0a2e747362d03"
+      "sha256": "555b8d2041e95a1dd0f944f713691e2204e43ff07c9007f9f539919b301893d0"
     },
     {
       "file": "soybean-white-mold/clean/2023_ND_Oakes.xlsx",
-      "sha256": "33096c656daf2ed00e4e4fa438f77d0c624df31ed92a3c5b41f41cb7e671fa9b"
+      "sha256": "1f211cf586ccf0fd31c5a9c3fc37f95f37f1b3c0e7bd7a5fa083c6fcc79d50de"
     },
     {
       "file": "soybean-white-mold/clean/2023_WI_Hancock.xlsx",
-      "sha256": "691f205799d6bd118cbb3680f1f52f84771ce3b95e7852924f7e006f72e81288"
+      "sha256": "09029adf837f62fab7a5debf559b7c9a30962c0075080f055ad134b753995b92"
     },
     {
       "file": "soybean-white-mold/clean/2024_IA_Nashua.xlsx",
-      "sha256": "29089a6d2b773f50ed58fc73be78a86b5bd4b421a4b230d845708669b62bef08"
+      "sha256": "3eb0e193b7aa3c9a026106559ed5a3344d441d7bf53bc6544efe5999c9b9c27e"
     },
     {
       "file": "soybean-white-mold/clean/2024_MI_Entrican.xlsx",
-      "sha256": "9f10738a9639668996944c75720249efd596620131a885af6cdde1a28c5b487a"
+      "sha256": "f93a962b2dd13f8d3e94beb35c8dac5e47c39f2b076077350b368fb12c8c27ff"
     },
     {
       "file": "soybean-white-mold/clean/2024_ND_Oakes.xlsx",
-      "sha256": "c334c65be193150d196f36f66bc527a9734890130817a9da0f62b9b91d0eef0c"
+      "sha256": "ef8d4cbe4859a784aa5c27841f66220adff3734774853b3629d1a7af16f73e96"
     },
     {
       "file": "soybean-white-mold/clean/2024_OH_Wooster.xlsx",
-      "sha256": "106369e8e631ca5de1a871ac6d11cd4cf6e3e650e67e4b091f960c48fefa6456"
+      "sha256": "73d16fc30f5d437a02909d63660193f826bc58708e5f03d795abead9e68532ab"
     },
     {
       "file": "soybean-white-mold/clean/2024_WI_Hancock.xlsx",
-      "sha256": "576e27e54f5bd580fc08d2023e9eee0e7f2f452b0a489e44cbbf407d42e54459"
+      "sha256": "07f0029a9b1ed1e803aac2ad660d817e5f717ce7cdb9f28870e468b407c0185c"
     }
   ],
   "dictionary": {
@@ -568,6 +564,13 @@
         "type": "integer",
         "min": 1,
         "max": 999,
+        "table": "plots"
+      },
+      {
+        "id": "experiment",
+        "label": "Experiment",
+        "type": "text",
+        "description": "Only where the trial is several experiments side by side, each with its own untreated check and randomization (e.g. one per timing)",
         "table": "plots"
       },
       {

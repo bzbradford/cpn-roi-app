@@ -35,6 +35,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI22 | all | products we can't identify or pin down | product | open | C2, C3, C5, C6, C10, C11, S4, S5, S7, A3, A4 |
 | DI23 | corn | ANOVA workbook: trial IDs on the wrong rows | data | worked around | |
 | DI24 | corn | ANOVA workbook: entry problems | data | worked around | C18 |
+| DI25 | soybean | environment 12 has no treatments | data | open | S2 |
 
 ## Corn
 
@@ -139,7 +140,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 ### DI7. Two environments left out of the analysis
 
 - **Kind:** analysis · **Status:** open · **Questions:** S2
-- **Affects:** environment 2 (2017 WI Hancock, 17247) and environment 12 (2020 MI Entrican, which also exists only as csv): converted, but not in the legacy analysis dataset (30 of 32 environments).
+- **Affects:** environment 2 (2017 WI Hancock, 17247) and environment 12 (2020 MI Entrican, which also exists only as csv): not in the legacy analysis dataset (30 of 32 environments). For environment 12 the reason is probably DI25.
 
 ### DI8. 2024 IN never standardised
 
@@ -178,6 +179,13 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
   - 2022 IA Marcus: 12 plots noted 'Cobra not applied': the note kept on the plots; they did not get their treatment as labelled (S9).
   - Timings that aren't growth stages (Sporecaster, 'SC or R3', 'V2 + V4') kept in the application notes; rates with an unnamed adjuvant ('5 + 0.25%') give the product its rate and note the adjuvant.
 - **Found (analysis):** the legacy pipeline relabelled timings (V5 → V4/V5, AfterPlanting → After Planting, In-furrow → IF), so its programs merge treatments sprayed at V4 and at V5. All 316 legacy rows are reproduced from the clean data, 36 of them only after allowing for these relabels.
+
+### DI25. Environment 12 (2020 MI Entrican) has no treatments
+
+- **Kind:** data · **Status:** open · **Questions:** S2
+- **Found:** `Environment_12.csv` has every application column empty and one program ID (92, "no applications") for all 55 plots, so its 11 treatments can't be told apart. The adapter first read every plot as untreated; the ROI pipeline's ingest found it (a trial with no treated plots).
+- **Done:** not converted (`SKIP` in `adapters/soybean_environments.py`), and the adapter now refuses a trial without treated plots.
+- **Settles it:** the 2020 MI yearly workbook (`raw/yearly/2020/2020_MI.xlsx`) has the same plots with their treatment numbers, class counts and yields, and the 2019–2023 master file names the 11 treatments (TrialTrt → program): convert from those.
 
 ## Alfalfa
 

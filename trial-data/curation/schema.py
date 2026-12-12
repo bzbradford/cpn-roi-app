@@ -246,6 +246,12 @@ PLOTS = Sheet(
         Column("plot", "Plot", required=True),
         Column("rep", "Rep", "integer", True, min=1, max=20),
         Column("trt", "Trt", "integer", True, min=1, max=999),
+        Column(
+            "experiment",
+            "Experiment",
+            description="Only where the trial is several experiments side by side, each with its own "
+            "untreated check and randomization (e.g. one per timing)",
+        ),
         Column("hybrid_variety", "Hybrid or variety", description="Only if it varies by plot"),
         Column(
             "excluded", "Excluded", "list", list="yes_no", description="Yes for plots you consider invalid"

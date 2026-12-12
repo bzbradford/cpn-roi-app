@@ -57,6 +57,11 @@ SOURCES = [
     *sorted(SRC.glob("Environment_*.xlsx"), key=lambda p: int(p.stem.split("_")[1])),
     SRC / "Environment_12.csv",
 ]
+# Sources not converted, and why.
+SKIP = {
+    "Environment_12.csv": "2020 MI Entrican: no treatment columns (every application NA, one program ID for all "
+    "55 plots), so its plots can't be told apart (DI25)",
+}
 OUT = DATA / "soybean-white-mold/clean"
 
 STAGES = {"planting": "planting", "at plant": "planting", "in-furrow": "planting"}
@@ -369,7 +374,14 @@ def convert(path: Path) -> CleanTrial:
 
 def main(argv: list[str]) -> int:
     force = "--force" in argv
-    trials = [convert(p) for p in SOURCES]
+    for p in SOURCES:
+        if p.name in SKIP:
+            print(f"skip {p.name}: {SKIP[p.name]}")
+    trials = [convert(p) for p in SOURCES if p.name not in SKIP]
+    for t in trials:  # a file without treatment columns reads as all-untreated: refuse it
+        assert any(r["product"] != "Nontreated" for r in t.treatments), (
+            f"{t.trial['legacy_id']}: no treated plots"
+        )
     base = {
         id(t): f"{t.trial['year']}_{t.trial['state']}_{slug(t.trial.get('location') or 'unknown')}"
         for t in trials

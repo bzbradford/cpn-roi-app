@@ -333,7 +333,7 @@ def convert(
     if halves:
         ct.note(
             "the V12 and VT treatments are two experiments, each with its own untreated check (1 and 7) "
-            "and plots numbered 101–606: plot IDs prefixed V12- or VT-"
+            "and plots numbered 101–606: plot IDs prefixed V12- or VT-, and the Experiment column set"
         )
         notes.append(
             "Run as two experiments, one per timing (V12: treatments 1–6; VT: 7–12), each with its own "
@@ -347,6 +347,8 @@ def convert(
         seen[base] += 1
         r["_plot"] = pid
         plot: Row = {"plot": pid, "rep": int(r["rep"]), "trt": int(r["code"])}
+        if halves:
+            plot["experiment"] = "V12" if int(r["code"]) <= 6 else "VT"
         if r.get("_plot_note"):
             plot["notes"] = r["_plot_note"]
         ct.plots.append(plot)

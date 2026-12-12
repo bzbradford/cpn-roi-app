@@ -19,7 +19,7 @@
     },
     "plots.csv": {
       "rows": 784,
-      "sha256": "d7067ebacf446fc048221a4c342b8a2162cffb25094c9baab6502277ee7a2bab"
+      "sha256": "24e2f269a6c6dca849ce42ca94e4d31613f7d94c22f07ab383d28f1974c22b54"
     },
     "products.csv": {
       "rows": 82,
@@ -45,99 +45,99 @@
   "sources": [
     {
       "file": "alfalfa-foliar/clean/2011_WI_Arlington.xlsx",
-      "sha256": "e82206b07f43bfdde90ff49c0d79eab8cee6f39956a092edd21729f474d2abdc"
+      "sha256": "8a274bc5068f06604bb1748b2a374c748f3ed134bf7112a1e7b592982e0fdd40"
     },
     {
       "file": "alfalfa-foliar/clean/2011_WI_Monroe.xlsx",
-      "sha256": "4d63064e72248d39d1b1c8639f2c4b2dbdbaa2f83267fdf69aa930e907412086"
+      "sha256": "c60530ab0e16dd738f07a8dd9eb136dc438f1c4db663d9db0c7a8575ad614fa6"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Arlington.xlsx",
-      "sha256": "006cdb84ca4be1879a7004118f0294f7013582ff0f362d123289738a50ac87d4"
+      "sha256": "484bff6e5d4d767cbe546dd5fee2426da6ce67248ed02334e47f8e6dc52c1b44"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Arlington_2.xlsx",
-      "sha256": "0b3a82861b9fdcbe8005f431fe8458245ca6e5703c99b7949741112dbe17fd55"
+      "sha256": "df6df7754bcd6d4d936808b7f7a220c04c25f85a7f5d3c8dbbd3006ac2c81355"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Tomah.xlsx",
-      "sha256": "46865988000f36e5caa218e2afb8f0c1ae1384fb7b02e41953ed545669a13853"
+      "sha256": "0f9deff8c260dc3eceb0b6747efa1578c659fdf8fc5376dd85141aa51e2860fe"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Waupaca.xlsx",
-      "sha256": "25660905c142d8d9e45d8113fd668c8446b1581b14791b90ad337535e78d0f62"
+      "sha256": "90216e452168bba64c6e4934b31ec103408f2aed78aa4745ff4383f9819e2bee"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Arlington.xlsx",
-      "sha256": "ff177a5e47452095de2362a57fc3b7e1cefbb0d16af7b89fdf35c6b6743b39f6"
+      "sha256": "8f27df82dd99ce9c020a90ebb6f7038dd1f4191823f6c96b1fb323865b0d2b32"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Arlington_2.xlsx",
-      "sha256": "2dda8204ad7cc2ab3a595b211ab9a1ff1b61e2f0454c123bcd6baf195858aea6"
+      "sha256": "75ccde6cd3312906b4bac99654aaecb57406e675a8466d010b56a2d5e30fcc9d"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Monroe.xlsx",
-      "sha256": "fd2f89bc5e1751442d5698b0cc822cf8830c7e605349d1f23c40a1f5cd3b8f4d"
+      "sha256": "a9cb199aa8961d2ebf49f372b4b4e9ff8e46aa6f57861be4eec23bd234e0d0f1"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Waupaca.xlsx",
-      "sha256": "d8c20ca1452e0ea21f03e63c46cb0e4d6d26e6ccd3c49f4bb9bf1ab245b2c35a"
+      "sha256": "8ff45f61b62d65fb057cb3e4e5415baa6df13db124d0c05f672831bb56e6c4bb"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_Arlington.xlsx",
-      "sha256": "23a94fa1f1dec91b3ad6db91c462173ad9d73234b6c6cab43dbd52e0f8aa754e"
+      "sha256": "b79c16e7b1c258e67202e98d1b986eabc21e20c223209d7b614b5d264bdef696"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_Arlington_2.xlsx",
-      "sha256": "9b3b194d73ea9edc5e357d9c2cdc43857041a0adcd1af75b283247e4daf454f2"
+      "sha256": "c6b25ac42f2d373e69c325446393646f36f97e122615baea7f9e7f383495dab5"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_North-Waupaca.xlsx",
-      "sha256": "8730f62900c23c519845c1789d102987583e5347634e757dbd538eff3355244f"
+      "sha256": "7a4eefd9110250edb2f9ee92c425f5731848d1bb9e4a1fbc2e8a5621a03e61d7"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_South-Waupaca.xlsx",
-      "sha256": "1b79282f7df854f7e0c9ea8413e3c41b4b2c277e3b7bf78da356c75460be6827"
+      "sha256": "bece6191aa8975ffc28e1a27c208134dfc9cb06e97021bdc2ab87ab56ddb327d"
     },
     {
       "file": "alfalfa-foliar/clean/2015_WI_Arlington.xlsx",
-      "sha256": "3c44a83ccee551ccd8686dd3d16b6434bf48b4e05fca1bfca9bf437d69232036"
+      "sha256": "38b4495ccb00a320817d67322f6aa102eb18045cc2a8554760bb19e11addbf4c"
     },
     {
       "file": "alfalfa-foliar/clean/2015_WI_Arlington_2.xlsx",
-      "sha256": "2fb066ddfc91e3b94eea76dc14a49fda734127c8c329c3d54e862c0a4a7505a9"
+      "sha256": "0d2f27230540167f698e61e6b0491a473b6d17ec40a1f10a7d0e1628ac28f546"
     },
     {
       "file": "alfalfa-foliar/clean/2016_WI_Arlington.xlsx",
-      "sha256": "3aa462d19da20001916e913a9d7fb8ec134e278ed5a135fe6e470179cd977a99"
+      "sha256": "7ae362d2edef40ea996d305a1652f4f8e98ec010c5879e563e4fb73bd599a946"
     },
     {
       "file": "alfalfa-foliar/clean/2016_WI_Arlington_2.xlsx",
-      "sha256": "9c521ddf1a8f07e2b08fc88f413c71ef4dbee5a5a259e1ebf3356dc6c71e55e9"
+      "sha256": "00f1a34558a05ce808341f3654d1dbce2fae4acc4a718cc7ac82aecd1ba52eb1"
     },
     {
       "file": "alfalfa-foliar/clean/2017_WI_Arlington.xlsx",
-      "sha256": "877f89f24e634c208f4675142a50b7fa0d186d891979e10b7b08082fed684b6d"
+      "sha256": "b5b416d10927a19272f018849acac82b0e3988841e7050abe57194f7f04e808f"
     },
     {
       "file": "alfalfa-foliar/clean/2017_WI_Arlington_2.xlsx",
-      "sha256": "fca515aa0a3dc14383ab12c90cfa2c9a55da904a96711574bc6fb40270e839e3"
+      "sha256": "f76e8376f2f754fe2d65fa023a38798f7fc32037fd26924885a08ebacde40751"
     },
     {
       "file": "alfalfa-foliar/clean/2017_WI_Arlington_3.xlsx",
-      "sha256": "28dc1b0c31974fe696eb7b272522b3ccbbb98def57e3f3de807351148ec2c0a3"
+      "sha256": "2c28060b8c2e4a82830831a84f48feceab927d7739901405a0d5d9532893e20b"
     },
     {
       "file": "alfalfa-foliar/clean/2018_WI_Arlington.xlsx",
-      "sha256": "671471c5cba02c723c77ff69cb7644a51b4978b24eeaa35ce664caef145009f9"
+      "sha256": "f0c9cee624b0011c616e353dfc3b80d065e406192390421a4bce00e1de8e3d5a"
     },
     {
       "file": "alfalfa-foliar/clean/2019_WI_Arlington.xlsx",
-      "sha256": "4f1d95dd71db94a36c0587755c9ec4c265640b0132886892615c300a79c3296e"
+      "sha256": "6ca3e34a0a7f189b19fb764e841cc85ede6735d35e3a2d7b03a7146b6df17b91"
     },
     {
       "file": "alfalfa-foliar/clean/2020_WI_Arlington.xlsx",
-      "sha256": "b5e4070390942220124611aa3840d2a3f31ecadb0ae7f7e03c4b38aba99466f2"
+      "sha256": "ad85fef820370ac3ac334fb4dac2f76298c13d81edb3d54a366586f71374d871"
     }
   ],
   "dictionary": {
@@ -536,6 +536,13 @@
         "type": "integer",
         "min": 1,
         "max": 999,
+        "table": "plots"
+      },
+      {
+        "id": "experiment",
+        "label": "Experiment",
+        "type": "text",
+        "description": "Only where the trial is several experiments side by side, each with its own untreated check and randomization (e.g. one per timing)",
         "table": "plots"
       },
       {
