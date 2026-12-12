@@ -2,13 +2,31 @@
 `report.md` (for people: the maintainer, the original analyst).
 
 fit.json:
-- `crop`, `fitted` (date), `source` (the ingest's sha256 and the trial-data export's date and checksums);
-- `model`: response, fixed and random terms, the program covariance structure, groupings, n, REML
-  criterion, σ², group variances, `field_sd`, β with its covariance, G, convergence notes;
+- `crop`, `fitted` (date), `source` (the ingest's sha256 and the trial-data export's date and checksums),
+  `decisions`, `notes`;
+- `model`, the published yield model (D16: `pipeline.fit.meta` unless a crop says otherwise):
+  - `name`, `version`, `kind` (`meta` or `lmm`), `response`, `fixed` and `random` terms, the program
+    covariance structure (`program_covariance`), `groups`, `n`, `reml` (−2 log restricted likelihood
+    without the constant log|XᵀX|, as lme4; comparable across `kind`s on the same rows and fixed terms);
+  - `components`: per variance component (`program: <term>`, each grouping, `residual`) its variance, SD
+    and whether it is at the `boundary` (0); `boundary`: those, and program correlations at ±1, in words;
+  - `sigma2` (the residual heterogeneity σ_r² for `meta`; the residual variance for `lmm`), `group_var`;
+  - `field_sd` = √(Σ group variances + σ_r²), the SD of a new field's benefit around its program's line
+    for the chance to break even (D8), and `field_sd_basis` saying what it includes: for `meta` the
+    heterogeneity only, not the sampling error (D16);
+  - `sampling` (`meta` only): the trial unit whose rows share a check, the number of blocks, rows with an
+    imputed sampling variance, the typical sampling SD of a row's benefit (`sd_median`, `sd_rms`) and the
+    `heterogeneity_share` (field variance / (field variance + mean sampling variance));
+  - β (`beta`) with its covariance (`cov_beta`), G (`G`), `converged`, `notes`;
+  - `alternatives`: other fits of the same rows (e.g. D14's unweighted mixed model), each a `summary`
+    (`yield_model.summary`: β and SEs, program, group, residual, field and sampling SDs, REML, boundary)
+    with every program's coefficients and covariance;
+  - crop-specific fields (`model_extra`).
 - `theta`: μ, its SE and τ of the log-scale pooling, notes;
-- `programs`: per published program, its coefficients (β + u_p) and their covariance, θ and its SE
-  (pooled and raw), the data behind it and observed input ranges, `publish` and `thin` (D14), and the
-  ingest programs pooled into it;
+- `programs`: per published program, its `coefficients` (β + u_p, named by `fixed`) and their full
+  prediction-error `covariance` (rows and columns in `fixed` order: it carries the b0–b1 covariance),
+  `coefficient_se`, θ and its SE (pooled and raw), the data behind it and observed input ranges,
+  `publish` and `thin` (D14), and the ingest programs pooled into it (`members`);
 - `excluded`: rows left out, by reason;
 - `checks`: flagged signs, predicted losses, rank changes;
 - `sensitivity`, `parity`: free-form, per crop.
@@ -24,7 +42,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from pipeline.fit import yield_model
 from pipeline.fit.lmm import LmmFit
+from pipeline.fit.meta import MetaFit
 from pipeline.fit.theta import ThetaFit
 
 BUILD = Path(__file__).resolve().parents[1] / "build"
@@ -76,10 +96,11 @@ def payload(
     model_extra: dict | None = None,
     program_extra: dict[str, dict] | None = None,
     extra: dict | None = None,
+    alternatives: dict[str, LmmFit] | None = None,
 ) -> dict:
-    """`data` is `prepare.describe` output (index: published program). `model_extra`,
-    `program_extra` (per program) and `extra` add crop-specific fields to `model`, each program and the
-    top level (e.g. alternative fits, a second θ, the terms the app publishes)."""
+    """`data` is `prepare.describe` output (index: published program). `alternatives` are other fits of
+    the same rows, by name. `model_extra`, `program_extra` (per program) and `extra` add crop-specific
+    fields to `model`, each program and the top level (e.g. a second θ, the terms the app publishes)."""
     programs = []
     for p in fit.programs:
         th = theta.table.loc[p] if p in theta.table.index else None
@@ -88,6 +109,9 @@ def payload(
                 "name": p,
                 "coefficients": fit.coefficients.loc[p].to_dict(),
                 "covariance": fit.coefficient_cov[p].to_numpy(),
+                "coefficient_se": dict(
+                    zip(fit.fixed, np.sqrt(np.diag(fit.coefficient_cov[p].to_numpy())), strict=True)
+                ),
                 "theta": None if th is None else th["theta"],
                 "theta_se": None if th is None else th["se"],
                 "theta_raw": None if th is None else th["theta_raw"],
@@ -102,25 +126,11 @@ def payload(
             "crop": crop,
             "fitted": dt.date.today().isoformat(),
             "source": source(crop),
-            "decisions": "PLAN.md D14",
+            "decisions": "PLAN.md D14, D15, D16",
             "notes": notes or [],
-            "model": {
-                "response": response,
-                "fixed": fit.fixed,
-                "random": fit.random,
-                "program_covariance": cov,
-                "groups": list(fit.group_var),
-                "n": fit.n,
-                "reml": fit.reml,
-                "sigma2": fit.sigma2,
-                "group_var": fit.group_var,
-                "field_sd": fit.field_sd,
-                "beta": fit.beta.to_dict(),
-                "cov_beta": fit.cov_beta.to_numpy(),
-                "G": fit.program_cov.to_numpy(),
-                "converged": fit.converged,
-                "notes": fit.notes,
-                **(model_extra or {}),
+            "model": {**model_block(fit, response, cov), **(model_extra or {})}
+            | {
+                "alternatives": {k: yield_model.alternative(f, k) for k, f in (alternatives or {}).items()},
             },
             "theta": {"mu": theta.mu, "mu_se": theta.mu_se, "tau": theta.tau, "notes": theta.notes},
             "programs": programs,
@@ -131,6 +141,89 @@ def payload(
             **(extra or {}),
         }
     )
+
+
+def model_block(fit: LmmFit, response: str, cov: str) -> dict:
+    """fit.json's `model` for one fit (the module docstring), without `alternatives`."""
+    meta = isinstance(fit, MetaFit)
+    comps = fit.components if meta else _lmm_components(fit)
+    out = {
+        "name": fit.model if meta else "D14 linear mixed model (rows as data, REML)",
+        "version": fit.version if meta else "pipeline.fit.lmm",
+        "kind": yield_model.kind(fit),
+        "response": response,
+        "fixed": fit.fixed,
+        "random": fit.random,
+        "program_covariance": cov,
+        "groups": list(fit.group_var),
+        "n": fit.n,
+        "reml": fit.reml,
+        "components": comps,
+        "boundary": yield_model.boundary(fit),
+        "sigma2": fit.sigma2,
+        "group_var": fit.group_var,
+        "field_sd": fit.field_sd,
+        "field_sd_basis": (
+            "sqrt(group variances + residual heterogeneity): the sampling error of the trials' means "
+            "(V0) is left out (D16)"
+            if meta
+            else "sqrt(group variances + residual variance): includes the trials' sampling error (D14)"
+        ),
+        "beta": fit.beta.to_dict(),
+        "cov_beta": fit.cov_beta.to_numpy(),
+        "G": fit.program_cov.to_numpy(),
+        "converged": fit.converged,
+        "notes": fit.notes,
+    }
+    if meta:
+        out["sampling"] = {
+            "unit": "trial × experiment × hybrid/variety × cutting interval × class × cut (ingest.UNIT): "
+            "rows of a unit share its check's error",
+            "blocks": fit.sampling_blocks,
+            "imputed_rows": fit.sampling_imputed,
+            "sd_median": fit.sampling_sd,
+            "sd_rms": fit.sampling_sd_rms,
+            "heterogeneity_share": fit.heterogeneity_share,
+        }
+    return out
+
+
+def _lmm_components(fit: LmmFit) -> pd.DataFrame:
+    rows = [(f"program: {c}", fit.program_cov.loc[c, c]) for c in fit.random]
+    rows += [*fit.group_var.items(), ("residual", fit.sigma2)]
+    out = pd.DataFrame(rows, columns=["component", "variance"])
+    out["sd"] = np.sqrt(np.clip(out["variance"], 0, None))
+    out["boundary"] = out["sd"] < 1e-4 * np.sqrt(fit.sigma2)
+    return out
+
+
+def model_text(fit: LmmFit, d14: LmmFit | None = None) -> str:
+    """Markdown bullets on a meta-analytic fit's variance: the known sampling part, the estimated
+    components (boundary marked), the field SD for the chance to break even, and D14's beside it."""
+    if not isinstance(fit, MetaFit):
+        return f"- Field SD (groups + residual): **{fit.field_sd:.4f}**.\n"
+    c = fit.components.assign(
+        boundary=fit.components["boundary"].map({True: "at 0", False: ""}),
+    )
+    out = (
+        f"- **Known sampling covariance V₀** from each trial unit's error mean square and plot counts "
+        f"({fit.sampling_blocks} units; rows of a unit share the check's error): a row's sampling SD is "
+        f"{fit.sampling_sd:.4f} at the median (RMS {fit.sampling_sd_rms:.4f})"
+        + (f"; {fit.sampling_imputed} rows imputed from the pooled CV" if fit.sampling_imputed else "")
+        + ".\n- **Heterogeneity estimated on top** (REML; SDs in proportional yield benefit):\n\n"
+        + md_table(c[["component", "variance", "sd", "boundary"]])
+        + f"\n- **Field SD** = √(trial + residual heterogeneity) = **{fit.field_sd:.4f}**: a new field's true "
+        "benefit around its program's line, the plot noise left out (D16). The heterogeneity is "
+        f"{fit.heterogeneity_share:.0%} of a typical row's variance around the line; the rest is sampling error.\n"
+    )
+    if d14 is not None:
+        out += (
+            f"- **D14** (rows unweighted, the same rows and fixed terms): field SD {d14.field_sd:.4f} (trial SD "
+            f"{np.sqrt(d14.group_var.get('trial', np.nan)):.4f}, residual {np.sqrt(d14.sigma2):.4f}), sampling "
+            f"error included. REML criterion {d14.reml:.1f} against {fit.reml:.1f} here (comparable: the same "
+            f"response and fixed terms; lower is better, by {d14.reml - fit.reml:.1f}).\n"
+        )
+    return out
 
 
 def md_table(df: pd.DataFrame, digits: int = 4) -> str:

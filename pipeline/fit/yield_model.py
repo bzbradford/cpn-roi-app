@@ -1,0 +1,278 @@
+"""The yield-response fit every crop shares (D16), its summaries, and helpers for the legacy linear form.
+
+`fit` runs a crop's yield model on its rows from a design matrix the crop builds (so the response form is
+the crop's to choose): by default the meta-analytic model (`meta`: each row's known sampling covariance
+plus estimated heterogeneity, D16), or D14's mixed model on unweighted rows (`lmm`), or that with
+inverse-variance weights (`lmm_ivw`), kept as alternatives. `summary` is one row per fit for the reports'
+sensitivity tables and fit.json's `model.alternatives`.
+
+Corn and soybean keep the legacy linear form, benefit = b0 + b1 · disease_diff: `design_frame`,
+`make_design`, `beta_row`, `program_coefs`, OLS and per-trial slopes.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+import numpy as np
+import pandas as pd
+
+from pipeline.fit import checks, prepare
+from pipeline.fit.lmm import LmmFit, fit_lmm
+from pipeline.fit.meta import MetaFit, SamplingCov, fit_meta
+
+Z95 = checks.Z95
+Model = Literal["meta", "lmm", "lmm_ivw"]
+MODEL_NAMES = {
+    "meta": "meta-analytic (known sampling covariance, D16)",
+    "lmm": "D14 mixed model, rows unweighted",
+    "lmm_ivw": "D14 mixed model, inverse-variance weights",
+}
+
+
+def fit(
+    rows: pd.DataFrame,
+    design: pd.DataFrame,
+    random: list[str],
+    groups: dict[str, pd.Series | np.ndarray] | None = None,
+    cov: str = "diagonal",
+    model: Model = "meta",
+    sampling: SamplingCov | None = None,
+    response: str = "yield_benefit",
+    program: str = "published",
+) -> LmmFit:
+    """The yield model on `rows` (in the order of `design`'s rows). `sampling` overrides V₀ (meta only;
+    default `prepare.benefit_sampling_cov(rows)`)."""
+    if len(design) != len(rows):
+        raise ValueError("design and rows differ in length")
+    y, progs = rows[response].to_numpy(), rows[program].to_numpy()
+    if model == "meta":
+        v0 = sampling if sampling is not None else prepare.benefit_sampling_cov(rows)
+        return fit_meta(design, y, progs, random, v0, groups, cov=cov)
+    w = None
+    if model == "lmm_ivw":
+        inv = 1 / prepare.benefit_sampling_var(rows).to_numpy()
+        w = inv / inv.mean()
+    return fit_lmm(design, y, progs, random, groups, w, cov)
+
+
+def kind(f: LmmFit) -> str:
+    return "meta" if isinstance(f, MetaFit) else "lmm"
+
+
+def boundary(f: LmmFit, tol: float = 1e-4) -> list[str]:
+    """Why a fit's variance components are at the boundary (a variance ≈ 0 or a |correlation| ≈ 1)."""
+    if isinstance(f, MetaFit):
+        return list(f.boundary)
+    G = f.program_cov.to_numpy()
+    why = []
+    sd = np.sqrt(np.clip(np.diag(G), 0, None))
+    for name, s, b in zip(f.random, sd, np.abs(f.beta[f.random].to_numpy()), strict=True):
+        if s < tol * max(b, 1e-3):
+            why.append(f"program SD of {name} ≈ 0 ({s:.2e})")
+    for i in range(len(sd)):
+        for j in range(i):
+            if sd[i] > 0 and sd[j] > 0 and abs(G[i, j] / (sd[i] * sd[j])) > 1 - 1e-3:
+                why.append(f"program correlation at {G[i, j] / (sd[i] * sd[j]):+.4f}")
+    for g, v in f.group_var.items():
+        if v < 1e-10:
+            why.append(f"{g} variance ≈ 0")
+    return why
+
+
+def summary(f: LmmFit, name: str = "") -> dict:
+    """One row: the model, β and SEs, program SDs, group and residual SDs, field and sampling SDs, REML."""
+    se = np.sqrt(np.diag(f.cov_beta.to_numpy()))
+    sd = np.sqrt(np.clip(np.diag(f.program_cov.to_numpy()), 0, None))
+    out: dict = {"fit": name, "model": kind(f), "n": f.n, "programs": len(f.programs)}
+    for t, b, s in zip(f.fixed, f.beta.to_numpy(), se, strict=True):
+        out[t] = b
+        out[f"{t}_se"] = s
+    for t, s in zip(f.random, sd, strict=True):
+        out[f"program_sd_{t}"] = s
+    for g, v in f.group_var.items():
+        out[f"{g}_sd"] = np.sqrt(v)
+    out["resid_sd"] = np.sqrt(f.sigma2)
+    out["field_sd"] = f.field_sd
+    out["sampling_sd"] = f.sampling_sd if isinstance(f, MetaFit) else np.nan
+    out["reml"] = f.reml
+    out["boundary"] = "; ".join(boundary(f))
+    return out
+
+
+def alternative(f: LmmFit, name: str = "") -> dict:
+    """An alternative fit for fit.json: its summary and every program's coefficients and covariance."""
+    return {
+        **summary(f, name),
+        "programs": {
+            p: {
+                "coefficients": f.coefficients.loc[p].to_dict(),
+                "covariance": f.coefficient_cov[p].to_numpy(),
+            }
+            for p in f.programs
+        },
+    }
+
+
+# ── the legacy linear form (corn, soybean): benefit = b0 + b1 · disease_diff ──
+
+
+def design_frame(df: pd.DataFrame) -> pd.DataFrame:
+    return pd.DataFrame({"intercept": 1.0, "disease_diff": df["disease_diff"].to_numpy()}, index=df.index)
+
+
+def make_design(theta: pd.Series):
+    """`design(program, inputs)` for checks.sweep: the app's terms at untreated severity `severity` (0–100:
+    percent of leaf area, or DIX), b0 + b1 · (1 − θ) · severity / 100."""
+
+    def design(program: str, inputs: dict[str, float]) -> np.ndarray:
+        th = float(theta[program])
+        return np.array([1.0, (1.0 - th) * inputs["severity"] / 100.0])
+
+    return design
+
+
+def beta_row(name: str, f: LmmFit) -> dict:
+    """`summary` with the linear form's names (b0, b1, prog_sd_b0, prog_sd_b1, prog_corr)."""
+    se = np.sqrt(np.diag(f.cov_beta.to_numpy()))
+    G = f.program_cov.to_numpy()
+    sd = np.sqrt(np.clip(np.diag(G), 0, None))
+    two = G.shape == (2, 2)
+    return {
+        "model": name,
+        "kind": kind(f),
+        "n": f.n,
+        "programs": len(f.programs),
+        "b0": f.beta["intercept"],
+        "b0_se": se[0],
+        "b1": f.beta["disease_diff"],
+        "b1_se": se[1],
+        "prog_sd_b0": sd[0],
+        "prog_sd_b1": sd[1] if two else np.nan,
+        "prog_corr": G[0, 1] / (sd[0] * sd[1]) if two and sd.min() > 0 else np.nan,
+        "trial_sd": np.sqrt(f.group_var.get("trial", np.nan)),
+        "resid_sd": np.sqrt(f.sigma2),
+        "field_sd": f.field_sd,
+        "sampling_sd": f.sampling_sd if isinstance(f, MetaFit) else np.nan,
+        "reml": f.reml,
+    }
+
+
+def program_coefs(f: LmmFit) -> pd.DataFrame:
+    """Per program: b0, b1, their SEs and correlation (β + u_p, prediction-error covariance)."""
+    out = {}
+    for p in f.programs:
+        c = f.coefficient_cov[p].to_numpy()
+        b = f.coefficients.loc[p]
+        out[p] = {
+            "b0": b["intercept"],
+            "b0_se": np.sqrt(c[0, 0]),
+            "b1": b["disease_diff"],
+            "b1_se": np.sqrt(c[1, 1]),
+            "cov01": c[0, 1],
+            "corr": c[0, 1] / np.sqrt(c[0, 0] * c[1, 1]),
+        }
+    return pd.DataFrame(out).T
+
+
+def ols(X: np.ndarray | pd.DataFrame, y: np.ndarray | pd.Series) -> dict:
+    """Classical OLS: coefficients and their covariance, σ (df n − p), residual SD (ddof 1); with two or
+    more columns also b0, b1, their SEs and covariance (`cov01`), as the legacy linear fits report."""
+    names = list(X.columns) if isinstance(X, pd.DataFrame) else None
+    Xv, yv = np.asarray(X, float), np.asarray(y, float)
+    n, p = Xv.shape
+    if n <= p or np.linalg.matrix_rank(Xv) < p:
+        return {"n": n, "estimable": False}
+    XtX_inv = np.linalg.inv(Xv.T @ Xv)
+    b = XtX_inv @ Xv.T @ yv
+    r = yv - Xv @ b
+    s2 = r @ r / (n - p)
+    cov = s2 * XtX_inv
+    out = {
+        "n": n,
+        "estimable": True,
+        "coef": pd.Series(b, index=names),
+        "cov": pd.DataFrame(cov, index=names, columns=names),
+        "sigma": float(np.sqrt(s2)),
+        "resid_sd": float(np.sqrt(s2)),
+        "resid_sd_ddof1": float(r.std(ddof=1)),
+    }
+    if p >= 2:
+        out.update(
+            {
+                "b0": b[0],
+                "b1": b[1],
+                "b0_se": np.sqrt(cov[0, 0]),
+                "b1_se": np.sqrt(cov[1, 1]),
+                "cov01": cov[0, 1],
+            }
+        )
+    return out
+
+
+def per_program_ols(rows: pd.DataFrame, by: str = "published") -> pd.DataFrame:
+    """The legacy fit: OLS yield_benefit ~ disease_diff per program, classical SEs."""
+    out = {}
+    for p, g in rows.groupby(by):
+        if len(g) < 3 or g["disease_diff"].std() == 0:
+            continue
+        r = ols(design_frame(g).to_numpy(), g["yield_benefit"].to_numpy())
+        out[p] = {k: r[k] for k in ("n", "b0", "b0_se", "b1", "b1_se", "cov01", "resid_sd")}
+    return pd.DataFrame(out).T
+
+
+def within_trial_slopes(rows: pd.DataFrame, min_rows: int = 4, min_sd: float = 0.005) -> pd.Series:
+    """Per trial, the OLS slope of yield_benefit on disease_diff across its rows (a diagnostic)."""
+    out = {}
+    for t, g in rows.groupby("trial_id"):
+        if len(g) >= min_rows and g["disease_diff"].std() > min_sd:
+            out[t] = np.polyfit(g["disease_diff"], g["yield_benefit"], 1)[0]
+    return pd.Series(out, dtype=float)
+
+
+def ci(est: float, se: float, d: int = 3) -> str:
+    return f"{est:.{d}f} [{est - Z95 * se:.{d}f}, {est + Z95 * se:.{d}f}]"
+
+
+def fmt(x, d: int = 3) -> str:
+    return "—" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"{x:.{d}f}"
+
+
+def economics(
+    f: LmmFit,
+    design,
+    costs: dict[str, float],
+    revenue: float,
+    points: dict[str, dict[str, float]],
+) -> pd.DataFrame:
+    """Net benefit ($/acre) per program at each named input point, as `cpn_roi.roi.economics` computes it
+    (revenue · benefit − total cost), with the 95% interval of the mean and the chance to break even: with
+    the field SD (D8: coefficient uncertainty and a new field's deviation) and with coefficient uncertainty
+    only. `costs` are total costs (product + passes · application) by program; `design(program, inputs)`."""
+    from scipy.stats import norm
+
+    out = []
+    for p, cost in costs.items():
+        if p not in f.programs:
+            continue
+        for label, inputs in points.items():
+            m, se = f.predict(p, design(p, inputs))
+            mean, se = float(m[0]), float(se[0])
+            sd = float(np.sqrt(se**2 + f.field_sd**2))
+            out.append(
+                {
+                    "program": p,
+                    "point": label,
+                    **inputs,
+                    "total_cost": cost,
+                    "benefit": mean,
+                    "benefit_lo95": mean - Z95 * se,
+                    "benefit_hi95": mean + Z95 * se,
+                    "net": revenue * mean - cost,
+                    "net_lo95": revenue * (mean - Z95 * se) - cost,
+                    "net_hi95": revenue * (mean + Z95 * se) - cost,
+                    "p_breakeven_field": float(norm.sf(cost / revenue, mean, sd)),
+                    "p_breakeven_mean": float(norm.sf(cost / revenue, mean, se)),
+                }
+            )
+    return pd.DataFrame(out)

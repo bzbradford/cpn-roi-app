@@ -1,12 +1,13 @@
 """Exploratory (2026-12-11), not on the pipeline's path: corn's yield benefit in a meta-analytic model.
 
-    OMP_NUM_THREADS=8 uv run python -m pipeline.fit.explore.corn_meta   # a few minutes (dense n × n)
+    OPENBLAS_NUM_THREADS=8 uv run python -m pipeline.fit.explore.corn_meta   # a few minutes (dense n × n)
 
 Each row's benefit carries its trial's known sampling error (`prepare.benefit_sampling_var`), and rows
 compared with the same check share that check's error (off-diagonal covariance); the model estimates
 the true heterogeneity on top: a trial random intercept and a residual. Programs are pooled (one common
 response). Compares response shapes by ML AIC, and severity classes as categories. Findings: L30 in
-docs/legacy-audit.md. To be replaced by the core's meta-analytic model (PLAN D16).
+docs/legacy-audit.md. The core's meta-analytic model (`pipeline/fit/meta.py`, D16) replaces it for the fits;
+this script stays for the shape comparisons.
 """
 
 import numpy as np
@@ -14,21 +15,15 @@ import pandas as pd
 from scipy import optimize
 from scipy.linalg import cho_factor, cho_solve
 
-from pipeline.fit.prepare import benefit_sampling_var
+from pipeline.fit.prepare import benefit_sampling_cov
 
 d = pd.read_csv("pipeline/build/corn/fit_rows.csv")
 d = d[d["in_fit"]].reset_index(drop=True)  # the published model's rows
 n = len(d)
-v = benefit_sampling_var(d).to_numpy()
-unit = (
-    d.trial_id.astype(str) + "|" + d.experiment.astype(str) + "|" + d.hybrid_variety.astype(str)
-).to_numpy()
-vc = (d.yield_mse / (d.yield_check_n * d.yield_check**2) * (d.yield_treated / d.yield_check) ** 2).to_numpy()
-V0 = np.diag(v)
-same = unit[:, None] == unit[None, :]
-off = np.sqrt(np.outer(vc, vc)) * same
-np.fill_diagonal(off, 0)
-V0 += off  # shared check
+# V0 from the core (prepare.benefit_sampling_cov). The first version built the unit label by string
+# concatenation, which is NaN wherever experiment or hybrid is missing (most rows), so those rows lost their
+# shared-check covariance (found 2026-12-12; L30's first numbers came from that version).
+V0 = benefit_sampling_cov(d).dense()
 T = (d.trial_id.to_numpy()[:, None] == d.trial_id.to_numpy()[None, :]).astype(float)
 y = d.yield_benefit.to_numpy()
 S = d.severity_check.to_numpy() / 100

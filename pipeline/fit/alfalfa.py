@@ -20,9 +20,14 @@ pipeline/build/alfalfa/fit.json and report.md.
   cutting interval; the others enter with a nuisance indicator `interval_unlabelled`, so the intercept
   stays the labelled 30-day cutting's and the app's four terms keep their meaning (evaluate the nuisance at
   0). The sensitivity section codes them as 30-day instead.
-- **Model.** `pipeline.fit.lmm`: REML, the five columns as fixed effects, program random coefficients on
-  the intercept and the defoliation slope (diagonal G; the alternatives tried are in the report), a trial
-  random intercept. Every registered-fungicide program enters the fit; only those meeting D14 publish.
+- **Model** (D16). `pipeline.fit.meta`, the meta-analytic model: each row's known sampling covariance from
+  its unit's MSE and plot counts (rows of one unit, a trial × interval × class × variety × cut, share the
+  check's error), and by REML the five columns as fixed effects, program random coefficients on the
+  intercept and the defoliation slope (diagonal G; the alternatives tried are in the report), a trial
+  random intercept and residual heterogeneity. The cuts of one trial are the same plots, harvested again;
+  their sampling errors are taken as independent across cuts (the trial intercept, and a trial × cut
+  intercept in the sensitivity fits, carry what the cuts share). D14's mixed model on unweighted rows is
+  kept as an alternative. Every registered-fungicide program enters the fit; only those meeting D14 publish.
 - **θ.** Defoliation: `fit_theta` (Σ treated / Σ check, trial-clustered SE, log-scale pooling). RFQ: the
   same estimator on RFQ, because the app evaluates the RFQ term as (θ_rfq − 1) · RFQ, i.e. it needs treated
   RFQ as a proportion of untreated; the legacy normal fit (mean θ·x, SD τ·x) targets the same proportion.
@@ -41,8 +46,9 @@ import numpy as np
 import pandas as pd
 
 from pipeline import ingest
-from pipeline.fit import checks, prepare, report
-from pipeline.fit.lmm import LmmFit, fit_lmm
+from pipeline.fit import checks, prepare, report, yield_model
+from pipeline.fit.lmm import LmmFit
+from pipeline.fit.meta import MetaFit
 from pipeline.fit.prepare import Skip
 from pipeline.fit.theta import ThetaFit, fit_theta
 
@@ -189,36 +195,21 @@ def product_tables(data: Path = ingest.DATA) -> tuple[dict[str, str], pd.DataFra
 # ── fits ──
 
 
-def fit(m: pd.DataFrame, random=RANDOM, cov=COV, groups=True, weights=None, nuisance=True) -> LmmFit:
-    return fit_lmm(
-        design_matrix(m, nuisance),
-        m["yield_benefit"],
-        m["published"],
-        random=list(random),
-        groups={"trial": m["trial_id"]} if groups else None,
-        weights=weights,
-        cov=cov,
-    )
+def fit(
+    m: pd.DataFrame,
+    random=RANDOM,
+    cov=COV,
+    groups=True,
+    nuisance=True,
+    model: yield_model.Model = "meta",
+    extra=None,
+) -> LmmFit:
+    """The yield model on the model frame `m`; `groups`: the trial intercept (and `extra` groupings)."""
+    g = ({"trial": m["trial_id"]} if groups else {}) | (extra or {})
+    return yield_model.fit(m, design_matrix(m, nuisance), list(random), g or None, cov, model)
 
 
-def ols(x: pd.DataFrame, y: pd.Series) -> dict:
-    """Classical OLS as statsmodels reports it: coefficients, cov_params, σ, residual SD (ddof 1)."""
-    X, yv = x.to_numpy(float), y.to_numpy(float)
-    n, p = X.shape
-    if n <= p or np.linalg.matrix_rank(X) < p:
-        return {"n": n, "estimable": False}
-    beta, *_ = np.linalg.lstsq(X, yv, rcond=None)
-    r = yv - X @ beta
-    s2 = r @ r / (n - p)
-    cov = s2 * np.linalg.inv(X.T @ X)
-    return {
-        "n": n,
-        "estimable": True,
-        "coef": pd.Series(beta, index=x.columns),
-        "cov": pd.DataFrame(cov, index=x.columns, columns=x.columns),
-        "sigma": float(np.sqrt(s2)),
-        "resid_sd_ddof1": float(r.std(ddof=1)),
-    }
+ols = yield_model.ols
 
 
 def theta_for(df: pd.DataFrame, measure: str) -> ThetaFit:
@@ -303,20 +294,22 @@ def run() -> dict:
     econ = economics(lmm, dsg, published, legacy, app_inputs, defaults, best)
 
     # ── sensitivity ──
-    var = prepare.benefit_sampling_var(m)
-    ok = var.notna() & (var > 0)
-    w = (1 / var[ok]) / (1 / var[ok]).mean()
+    d14 = fit(m, model="lmm")
     sens = {
-        "inverse-variance weights": fit(m[ok], weights=w),
+        "D14: rows unweighted": d14,
+        "D14 with inverse-variance weights": fit(m, model="lmm_ivw"),
+        "sampling variance from the pooled CV": yield_model.fit(
+            m,
+            design_matrix(m),
+            RANDOM,
+            {"trial": m["trial_id"]},
+            COV,
+            sampling=prepare.benefit_sampling_cov(m, pooled=True),
+        ),
         "no trial intercept": fit(m, groups=False),
         "unlabelled interval as 30-day": fit(m, nuisance=False),
-        "trial and trial × cut intercepts": fit_lmm(
-            design_matrix(m),
-            m["yield_benefit"],
-            m["published"],
-            random=RANDOM,
-            groups={"trial": m["trial_id"], "cut": m["trial_id"] + "/" + m["harvest"].astype(str)},
-            cov=COV,
+        "trial and trial × cut intercepts": fit(
+            m, extra={"cut": m["trial_id"] + "/" + m["harvest"].astype(str)}
         ),
         "random RFQ slope too": fit(m, ["intercept", "defoliation", "rfq"]),
         "published programs only": fit(m[m["published"].isin(published)]),
@@ -325,13 +318,14 @@ def run() -> dict:
     fits = {"main": lmm, **sens}
     sens_beta = pd.DataFrame(
         [
-            {"fit": k, "n": f.n}
+            {"fit": k, "model": yield_model.kind(f), "n": f.n}
             | {t: f.beta[t] for t in TERMS}
             | {
-                "sigma": np.sqrt(f.sigma2),
+                "resid_sd": np.sqrt(f.sigma2),
                 "trial_sd": np.sqrt(f.group_var.get("trial", 0.0)),
                 "program_intercept_sd": np.sqrt(f.program_cov.loc["intercept", "intercept"]),
                 "field_sd": f.field_sd,
+                "reml": f.reml,
             }
             for k, f in fits.items()
         ]
@@ -376,11 +370,18 @@ def run() -> dict:
             "legacy_ols_on_our_rows": legacy_ours,
         },
         parity=par,
+        alternatives={
+            "D14: rows unweighted": d14,
+            "D14 with inverse-variance weights": sens["D14 with inverse-variance weights"],
+            "meta, sampling variance from the pooled CV": sens["sampling variance from the pooled CV"],
+            "meta, trial and trial × cut intercepts": sens["trial and trial × cut intercepts"],
+        },
         notes=[
             "Program: the fungicide applied before each cut; insecticides ignored (ingest, D14).",
             "interval_unlabelled is a nuisance fixed effect for trials that do not label their cutting"
             " interval; the published terms are the other four (evaluate it at 0).",
-            "field_sd = sqrt(sigma2 + trial variance): a new field's deviation from its program's line.",
+            "field_sd = sqrt(trial variance + residual heterogeneity): a new field's deviation from its"
+            " program's line, the trials' sampling error left out (D16).",
             "theta is defoliation θ; theta_rfq (top level) and rfq_theta (per program) are RFQ's.",
         ],
     )
@@ -397,6 +398,7 @@ def run() -> dict:
     fit_json["excluded_units"] = [[*k, v] for k, v in SUSPECT_UNITS.items()]
 
     sections = build_report(
+        d14,
         best,
         raw,
         m,
@@ -449,7 +451,7 @@ def structures(m: pd.DataFrame) -> pd.DataFrame:
         (["intercept", "duration_40", "defoliation", "rfq"], "unstructured"),
     ):
         f = fit(m, random, cov)
-        k = len(f.theta) + 1
+        k = len(f.theta) + (0 if isinstance(f, MetaFit) else 1)  # lmm profiles σ² out of θ
         G = f.program_cov.to_numpy()
         out.append(
             {
@@ -459,11 +461,9 @@ def structures(m: pd.DataFrame) -> pd.DataFrame:
                 "REML crit": f.reml,
                 "AIC": f.reml + 2 * k,
                 "program SDs": ", ".join(f"{c} {np.sqrt(G[i, i]):.2g}" for i, c in enumerate(random)),
-                "at zero": ", ".join(
-                    c for i, c in enumerate(random) if G[i, i] < 1e-8 * max(1e-12, f.sigma2)
-                ),
+                "at zero": "; ".join(yield_model.boundary(f)),
                 "trial SD": np.sqrt(f.group_var["trial"]),
-                "sigma": np.sqrt(f.sigma2),
+                "residual SD": np.sqrt(f.sigma2),
                 "converged": f.converged,
             }
         )
@@ -665,6 +665,7 @@ def _get(t: pd.DataFrame, p: str, c: str) -> float:
 
 
 def build_report(
+    d14,
     best,
     raw,
     m,
@@ -745,23 +746,23 @@ def build_report(
     s["Model"] = (
         "Response: treated / check − 1 per cut. Fixed: intercept (labelled 30-day cutting), duration_40,"
         " defoliation (check − treated, %), rfq (treated − check, RFQ points), interval_unlabelled (nuisance)."
-        " Program random coefficients and a trial random intercept, REML.\n\n"
+        " Program random coefficients, a trial random intercept and residual heterogeneity, each row with its"
+        " known sampling covariance (the meta-analytic model, D16), REML.\n\n"
         "Program-level structures tried (same fixed effects, so the REML criteria compare; AIC = criterion +"
         " 2 × variance parameters):\n\n"
         + report._md_table(tried)
         + "\nChosen: intercept + defoliation, diagonal (D14's random intercept and slope). The defoliation-slope"
         " variance is estimated at zero, so programs share the slope and the fit equals the random-intercept"
         " one; an unstructured 2×2 G or more random terms do not improve the criterion enough to count (AIC)."
-        " A random RFQ slope improves it slightly but brings back a negative RFQ slope for Aproach (L25) from"
-        " thin data; it is in the sensitivity section.\n\n"
+        " A random RFQ slope gets variance 0 as well (under D14's unweighted rows it improved the criterion"
+        " slightly and brought back a negative RFQ slope for Aproach, L25); it is in the sensitivity section.\n\n"
         "β (common coefficients):\n\n"
         + report._md_table(beta.reset_index(names="term"), 4)
         + "\nG (program covariance): "
         + ", ".join(f"Var({c}) = {G.loc[c, c]:.3g} (SD {np.sqrt(G.loc[c, c]):.3g})" for c in G.index)
-        + f". Trial variance {lmm.group_var['trial']:.4g} (SD {np.sqrt(lmm.group_var['trial']):.4f}); residual"
-        f" σ² {lmm.sigma2:.4g} (σ {np.sqrt(lmm.sigma2):.4f}). **field_sd = √(σ² + trial variance) ="
-        f" {lmm.field_sd:.4f}**: a new field's (trial's) proportional benefit around its program's expected"
-        f" benefit. n = {lmm.n}, REML criterion {lmm.reml:.3f}, converged: {lmm.converged}.\n"
+        + ".\n\n"
+        + report.model_text(lmm, d14)
+        + f"- n = {lmm.n}, REML criterion {lmm.reml:.3f}, converged: {lmm.converged}.\n"
     )
     ct = coef_table(lmm, lmm.programs)
     th = (
@@ -847,7 +848,12 @@ def build_report(
         + report._md_table(p["theta"], 4)
     )
     s["Parity"] = parity_txt
-    s["Open questions"] = OPEN_QUESTIONS
+    sb = sens_beta.set_index("fit")
+    s["Open questions"] = OPEN_QUESTIONS.format(
+        shift=sb.loc["suspect unit kept", "intercept"] - sb.loc["main", "intercept"],
+        field=sb.loc["main", "field_sd"],
+        field_kept=sb.loc["suspect unit kept", "field_sd"],
+    )
     return s
 
 
@@ -859,9 +865,11 @@ OPEN_QUESTIONS = """\
   (the sensitivity fit) or stay apart (the main fit)? This decides the app's 30-day intercept.
 - **The suspect check plot** (2016 Arlington cut 3, 30-day, DKA40-51RR, rep 2: 4.50 T/A among 0.5–0.9)
   makes its unit's 7 rows read −50% benefit. It is in the legacy dataset (check mean 1.638) but not in the
-  legacy fit, which had no defoliation for that unit; ours has, so it would enter: kept, it lowers every
-  intercept by ~0.035 and raises σ from 0.081 to 0.115 (sensitivity). To the trial team; the curation
-  should mark it excluded or correct it.
+  legacy fit, which had no defoliation for that unit; ours has, so it would enter. Kept, it moves the
+  intercept by {shift:+.3f} and the field SD from {field:.3f} to {field_kept:.3f} (sensitivity): the plot
+  inflates its unit's MSE, so the meta-analytic model gives the unit little weight (under D14's unweighted
+  rows it lowered every intercept by about 0.035 and raised σ from 0.081 to 0.115). To the trial
+  team; the curation should mark it excluded or correct it.
 - **"Aproach fb Fontelis"** in the app is a tank mix in the data (Aproach 6 + Fontelis 14 fl oz/A at each
   application, trt label "Aproach+Fontelis"), not a sequence: one application per cut, not two.
 - **Rates.** Aproach 6, 9 and 12 fl oz/A pooled (label 6–12); Fontelis recorded as 1 or 1.5 without a unit

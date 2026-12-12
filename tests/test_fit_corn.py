@@ -174,21 +174,34 @@ def test_legacy_names_cover_the_parameter_file():
 
 
 def test_fit_recovers_a_common_slope():
+    """Trials with plot error on the treated and check means: the meta-analytic fit (the default) and
+    D14's both find the slope; only the meta-analytic field SD leaves the plot error out."""
     rng = np.random.default_rng(1)
-    n_trials, progs = 40, ["A (foliar)", "B (foliar)", "C (foliar)"]
+    n_trials, progs = 60, ["A (foliar)", "B (foliar)", "C (foliar)"]
     recs = []
     for t in range(n_trials):
         sev = rng.uniform(0, 40)
         te = rng.normal(0, 0.02)
+        mse, n = (0.06 * 200) ** 2, 4
+        check = 200 + rng.normal(0, np.sqrt(mse / n))
         for p in progs:
             dd = sev * rng.uniform(0.3, 0.7) / 100
+            true = 0.02 + 0.3 * dd + te + rng.normal(0, 0.01)
+            treated = 200 * (1 + true) + rng.normal(0, np.sqrt(mse / n))
             recs.append(
-                {"trial_id": f"t{t}", "published": p, "disease_diff": dd,
-                 "yield_benefit": 0.02 + 0.3 * dd + te + rng.normal(0, 0.01)}
+                {"trial_id": f"t{t}", "published": p, "disease_diff": dd, "yield_treated": treated,
+                 "yield_check": check, "yield_mse": mse, "yield_treated_n": n, "yield_check_n": n,
+                 "yield_benefit": treated / check - 1}
             )  # fmt: skip
-    f = corn.fit(pd.DataFrame(recs), "diagonal")
-    assert f.beta["disease_diff"] == pytest.approx(0.3, abs=0.1)
-    assert f.beta["intercept"] == pytest.approx(0.02, abs=0.01)
+    rows = pd.DataFrame(recs)
+    f = corn.fit(rows, "diagonal")
+    d14 = corn.fit(rows, "diagonal", model="lmm")
+    for g in (f, d14):
+        assert g.beta["disease_diff"] == pytest.approx(0.3, abs=0.1)
+        assert g.beta["intercept"] == pytest.approx(0.02, abs=0.015)
+    # true field SD √(0.02² + 0.01²) ≈ 0.022; a row's sampling SD here ≈ 0.06 · √(2 / 4) ≈ 0.042
+    assert f.field_sd == pytest.approx(np.hypot(0.02, 0.01), abs=0.01)
+    assert d14.field_sd > f.field_sd + 0.01
 
 
 def test_smoke_on_build():
@@ -198,6 +211,12 @@ def test_smoke_on_build():
     out = json.loads(fj.read_text())
     assert out["crop"] == "corn"
     assert out["model"]["fixed"] == ["intercept", "disease_diff"]
+    m = out["model"]
+    assert m["kind"] == "meta" and "sampling" in m and m["field_sd"] < m["sampling"]["sd_rms"] * 2
+    assert {c["component"] for c in m["components"]} >= {"trial", "residual"}
+    assert any(k.startswith("D14") for k in m["alternatives"])
     for p in out["programs"]:
         assert p["data"]["trials"] >= 5 and p["data"]["years"] >= 2
         assert 0 < p["theta"] < 1.5
+        cov = np.array(p["covariance"])
+        assert cov.shape == (2, 2) and cov[0, 1] != 0 and np.linalg.eigvalsh(cov).min() > 0

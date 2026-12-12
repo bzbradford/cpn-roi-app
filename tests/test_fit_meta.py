@@ -1,0 +1,171 @@
+"""The meta-analytic mixed model (pipeline/fit/meta.py) against metafor's rma.mv on a synthetic data set
+with plot-level sampling error (`tests/fixtures/fit/meta_data.csv`, `metafor.json`), and against the dense
+textbook formulas; the sampling covariance V₀ (prepare.benefit_sampling_cov)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from pipeline.fit import prepare
+from pipeline.fit.meta import fit_meta
+
+FIX = Path(__file__).parent / "fixtures" / "fit"
+DATA = pd.read_csv(FIX / "meta_data.csv")
+METAFOR = json.loads((FIX / "metafor.json").read_text())
+V0 = prepare.benefit_sampling_cov(DATA)
+UNIT = DATA["trial_id"] + "|" + DATA["experiment"]
+
+# case → (fixed columns besides the intercept, program random terms, G, extra groupings, residual)
+CASES = {
+    "diagonal": (["x", "d40"], ["intercept", "x"], "diagonal", {}, True),
+    "unstructured": (["x"], ["intercept", "x"], "unstructured", {}, True),
+    "intercepts": (["x"], ["intercept"], "diagonal", {}, False),
+    "boundary": (["x"], ["intercept"], "diagonal", {"unit": UNIT}, True),
+}
+
+
+def fit(case: str):
+    cols, random, cov, extra, residual = CASES[case]
+    X = pd.DataFrame({"intercept": 1.0, **{c: DATA[c] for c in cols}})
+    groups = {"trial": DATA["trial_id"], **extra}
+    return fit_meta(X, DATA["y"], DATA["program"], random, V0, groups, cov=cov, residual=residual)
+
+
+def test_v0_matches_the_oracle_and_the_row_variances():
+    # metafor's V is built in R from the same formula; its sums pin the two together
+    assert V0.var.sum() == pytest.approx(METAFOR["V_check"]["diag_sum"], rel=1e-12)
+    assert V0.dense().sum() == pytest.approx(METAFOR["V_check"]["total_sum"], rel=1e-12)
+    np.testing.assert_allclose(V0.var, prepare.benefit_sampling_var(DATA).to_numpy(), rtol=1e-12)
+    assert len(V0.blocks) == UNIT.nunique() and not V0.imputed.any()
+
+
+@pytest.mark.parametrize("case", list(CASES))
+def test_matches_metafor(case):
+    f, r = fit(case), METAFOR[case]
+    assert f.converged
+    # metafor's REML log-likelihood keeps the constant ½ log|XᵀX|; ours (as lme4's) leaves it out. Never
+    # worse than the oracle's optimum (at a boundary ours can be a hair better)
+    ref = -2 * r["reml_ll"] + r["logdet_XtX"]
+    assert f.reml <= ref + 1e-7 and f.reml == pytest.approx(ref, abs=1e-5)
+    np.testing.assert_allclose(f.beta.to_numpy(), list(r["beta"].values()), rtol=1e-5, atol=1e-8)
+    np.testing.assert_allclose(f.cov_beta.to_numpy(), np.array(r["vb"]), rtol=1e-4, atol=1e-10)
+    s2 = r["sigma2"] if isinstance(r["sigma2"], dict) else {}
+    tau2 = np.atleast_1d(r["tau2"]) if r["tau2"] is not None else None
+    random = CASES[case][1]
+    if "program" in s2:  # a program random intercept as an rma.mv '~ 1 | program'
+        assert f.program_cov.loc["intercept", "intercept"] == pytest.approx(s2["program"], rel=1e-4)
+    else:  # struct GEN: tau2 per inner term, rho their correlation
+        G = f.program_cov.to_numpy()
+        np.testing.assert_allclose(np.diag(G), tau2, rtol=1e-4, atol=1e-9)
+        if CASES[case][2] == "unstructured":
+            rho = r["rho"]
+            assert G[0, 1] / np.sqrt(G[0, 0] * G[1, 1]) == pytest.approx(rho, abs=1e-4)
+        assert random == ["intercept", "x"]
+    assert f.group_var["trial"] == pytest.approx(s2["trial_id"], rel=1e-4)
+    if "unit" in s2:
+        assert f.group_var["unit"] == pytest.approx(s2["unit"], abs=1e-9)
+    assert f.sigma2 == pytest.approx(s2.get("id", 0.0), rel=1e-4, abs=1e-10)
+
+
+def test_boundary_is_reported():
+    f = fit("boundary")
+    c = f.components.set_index("component")
+    assert bool(c.loc["unit", "boundary"]) and not c.loc[["trial", "residual"], "boundary"].any()
+    assert f.boundary == ["unit variance at 0"]
+    assert fit("intercepts").sigma2 == 0.0 and "residual" not in set(fit("intercepts").components.component)
+
+
+def test_field_sd_leaves_out_the_sampling_error():
+    f = fit("diagonal")
+    assert f.field_sd == pytest.approx(np.sqrt(f.sigma2 + f.group_var["trial"]))
+    assert f.sampling_sd == pytest.approx(np.sqrt(np.median(V0.var)))
+    assert 0 < f.heterogeneity_share < 1
+
+
+def test_against_the_dense_textbook_formulas():
+    """GLS β, the REML criterion, BLUPs u = G Zᵀ V⁻¹ (y − Xβ) and the coefficients' prediction-error
+    covariance from Henderson's equations, all with V written out."""
+    f = fit("unstructured")
+    n = len(DATA)
+    X = np.column_stack([np.ones(n), DATA["x"]])
+    y = DATA["y"].to_numpy()
+    progs, trials = f.programs, sorted(DATA["trial_id"].unique())
+    Zp = np.zeros((n, 2 * len(progs)))
+    for i, (p, x) in enumerate(zip(DATA["program"], DATA["x"], strict=True)):
+        k = progs.index(p)
+        Zp[i, 2 * k], Zp[i, 2 * k + 1] = 1.0, x
+    Zt = (DATA["trial_id"].to_numpy()[:, None] == np.array(trials)[None, :]).astype(float)
+    G = f.program_cov.to_numpy()
+    Gfull = np.kron(np.eye(len(progs)), G)
+    R = V0.dense() + f.sigma2 * np.eye(n)
+    V = R + Zp @ Gfull @ Zp.T + f.group_var["trial"] * Zt @ Zt.T
+    Vi = np.linalg.inv(V)
+    XtViX = X.T @ Vi @ X
+    beta = np.linalg.solve(XtViX, X.T @ Vi @ y)
+    np.testing.assert_allclose(f.beta.to_numpy(), beta, rtol=1e-8)
+    np.testing.assert_allclose(f.cov_beta.to_numpy(), np.linalg.inv(XtViX), rtol=1e-6)
+    r = y - X @ beta
+    crit = np.linalg.slogdet(V)[1] + np.linalg.slogdet(XtViX)[1] + r @ Vi @ r + (n - 2) * np.log(2 * np.pi)
+    assert f.reml == pytest.approx(crit, abs=1e-6)
+    u = Gfull @ Zp.T @ Vi @ r
+    np.testing.assert_allclose(f.deviations.to_numpy().ravel(), u, atol=1e-9)
+    v = f.group_var["trial"] * Zt.T @ Vi @ r
+    np.testing.assert_allclose(f.group_effects["trial"].loc[trials].to_numpy(), v, atol=1e-9)
+    # Henderson: C = [[XᵀR⁻¹X, XᵀR⁻¹Z], [ZᵀR⁻¹X, ZᵀR⁻¹Z + D⁻¹]], PEV = C⁻¹
+    Z = np.hstack([Zp, Zt])
+    D = np.zeros((Z.shape[1], Z.shape[1]))
+    D[: Gfull.shape[0], : Gfull.shape[0]] = Gfull
+    D[Gfull.shape[0] :, Gfull.shape[0] :] = f.group_var["trial"] * np.eye(len(trials))
+    Ri = np.linalg.inv(R)
+    C = np.block([[X.T @ Ri @ X, X.T @ Ri @ Z], [Z.T @ Ri @ X, Z.T @ Ri @ Z + np.linalg.inv(D)]])
+    Cinv = np.linalg.inv(C)
+    for p in (progs[0], progs[5]):
+        k = progs.index(p)
+        L = np.zeros((2, 2 + Z.shape[1]))
+        L[:, :2] = np.eye(2)
+        L[0, 2 + 2 * k], L[1, 2 + 2 * k + 1] = 1.0, 1.0
+        np.testing.assert_allclose(f.coefficient_cov[p].to_numpy(), L @ Cinv @ L.T, rtol=1e-6)
+        np.testing.assert_allclose(f.coefficients.loc[p].to_numpy(), beta + u[2 * k : 2 * k + 2], atol=1e-9)
+
+
+def test_sampling_cov_shares_the_check_and_imputes():
+    d = pd.DataFrame(
+        {
+            "trial_id": ["a", "a", "a", "b"],
+            "experiment": [np.nan, np.nan, "2", np.nan],
+            "yield_treated": [110.0, 120.0, 100.0, 50.0],
+            "yield_check": [100.0, 100.0, 90.0, 40.0],
+            "yield_mse": [100.0, 100.0, 81.0, np.nan],
+            "yield_treated_n": [4, 4, 4, 4],
+            "yield_check_n": [4, 4, 4, 4],
+            "yield_df": [12.0, 12.0, 6.0, np.nan],
+        }
+    )
+    s = prepare.benefit_sampling_cov(d)
+    V = s.dense()
+    # the first two rows share a check (a NaN experiment is one unit), the third has its own
+    assert V[0, 1] == pytest.approx(100 / 4 * 110 * 120 / 100**4)
+    assert V[0, 2] == 0 and V[2, 3] == 0
+    assert V[0, 0] == pytest.approx(prepare.benefit_sampling_var(d.iloc[:1]).item())
+    # the last row has no MSE: the pooled CV² (df-weighted: (12·0.01 + 6·0.01) / 18) and flagged
+    assert list(s.imputed) == [False, False, False, True]
+    assert V[3, 3] == pytest.approx(0.01 * 40**2 / 40**2 * (1 / 4 + 50**2 / (40**2 * 4)))
+    assert s.notes
+    sub = s.subset(np.array([True, False, True, True]))
+    np.testing.assert_allclose(sub.dense(), V[np.ix_([0, 2, 3], [0, 2, 3])])
+    bad = d.assign(yield_check=[100.0, 101.0, 90.0, 40.0])
+    with pytest.raises(ValueError, match="different checks"):
+        prepare.benefit_sampling_cov(bad)
+
+
+def test_refuses_bad_input():
+    X = pd.DataFrame({"intercept": 1.0, "x": DATA["x"]})
+    with pytest.raises(ValueError):
+        fit_meta(X, DATA["y"], DATA["program"], ["slope"], V0)
+    with pytest.raises(ValueError):
+        fit_meta(X.iloc[:10], DATA["y"].iloc[:10], DATA["program"].iloc[:10], ["intercept"], V0)

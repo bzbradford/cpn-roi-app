@@ -30,8 +30,14 @@ Programs (PLAN D14): products × placement, label rates pooled.
   needs the disease difference. Means-only trials (2021–22, `data_level` = means) enter as they are; the
   ingest's pooled double checks stay.
 
-Model (D14): yield_benefit ~ 1 + disease_diff, program random intercept and slope (unstructured G; if the
-fit is singular, diagonal too, and both are reported), trial random intercept, rows unweighted. Severity
+Model (D16): yield_benefit ~ 1 + disease_diff (D14's linear form, for now) in the meta-analytic model
+(`pipeline.fit.meta`): each row's known sampling covariance from its trial unit's MSE and plot counts,
+rows compared with one check sharing its error; program random intercept and slope (unstructured G; if at
+the boundary, diagonal, and both are reported), trial random intercept and residual heterogeneity by
+REML. The means-only trials enter with the coordinator's MSE and plot counts (their error df is not
+known); a sensitivity fit leaves them out. D14's mixed model on unweighted rows is kept as an alternative
+(fit.json `model.alternatives`, the Sensitivity section). `fit` takes extra design columns, so the
+response's form can change without touching the core. Severity
 is percent of leaf area (0–100), so `disease_diff` is (check − treated) / 100 and the app's benefit is
 b0 + b1 · (1 − θ) · severity / 100 (cpn_roi.roi.severity_benefit takes severity as a proportion).
 """
@@ -46,8 +52,8 @@ import numpy as np
 import pandas as pd
 
 from pipeline import ingest
-from pipeline.fit import checks, prepare, report
-from pipeline.fit.lmm import LmmFit, fit_lmm
+from pipeline.fit import checks, prepare, report, yield_model
+from pipeline.fit.lmm import LmmFit
 from pipeline.fit.prepare import Skip
 from pipeline.fit.theta import ThetaFit, fit_theta, mean_of_ratios
 
@@ -259,136 +265,50 @@ def load_rows() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 # ── the model's design ──
 
 
-def design_frame(df: pd.DataFrame) -> pd.DataFrame:
-    return pd.DataFrame({"intercept": 1.0, "disease_diff": df["disease_diff"].to_numpy()}, index=df.index)
-
-
-def make_design(theta: pd.Series):
-    """`design(program, inputs)` for checks.sweep: the app's terms at untreated severity `severity` (%)."""
-
-    def design(program: str, inputs: dict[str, float]) -> np.ndarray:
-        th = float(theta[program])
-        return np.array([1.0, (1.0 - th) * inputs["severity"] / 100.0])
-
-    return design
+design_frame = yield_model.design_frame
+make_design = yield_model.make_design
+beta_row = yield_model.beta_row
+program_coefs = yield_model.program_coefs
+per_program_ols = yield_model.per_program_ols
+within_trial_slopes = yield_model.within_trial_slopes
+ols = yield_model.ols
+_ci = yield_model.ci
+_f = yield_model.fmt
 
 
 def fit(
     rows: pd.DataFrame,
     cov: str = "unstructured",
     trial: bool = True,
-    weights=None,
     extra: dict | None = None,
     groups: dict | None = None,
+    model: yield_model.Model = "meta",
+    sampling=None,
+    design: pd.DataFrame | None = None,
 ) -> LmmFit:
-    X = design_frame(rows)
+    """The yield model on `rows`: the linear form (`design_frame`) unless `design` is given, plus `extra`
+    columns; program random intercept and slope; a trial intercept and any other `groups`."""
+    X = design_frame(rows) if design is None else design
     if extra is not None:
         X = X.assign(**extra)
     g = {"trial": rows["trial_id"]} if trial else {}
     g.update(groups or {})
-    return fit_lmm(
-        X,
-        rows["yield_benefit"],
-        rows["published"],
-        random=["intercept", "disease_diff"],
-        groups=g or None,
-        weights=weights,
-        cov=cov,
-    )
+    return yield_model.fit(rows, X, ["intercept", "disease_diff"], g or None, cov, model, sampling)
 
 
-def beta_row(name: str, f: LmmFit) -> dict:
-    se = np.sqrt(np.diag(f.cov_beta.to_numpy()))
-    G = f.program_cov.to_numpy()
-    sd = np.sqrt(np.clip(np.diag(G), 0, None))
-    return {
-        "model": name,
-        "n": f.n,
-        "programs": len(f.programs),
-        "b0": f.beta["intercept"],
-        "b0_se": se[0],
-        "b1": f.beta["disease_diff"],
-        "b1_se": se[1],
-        "prog_sd_b0": sd[0],
-        "prog_sd_b1": sd[1],
-        "prog_corr": G[0, 1] / (sd[0] * sd[1]) if sd.min() > 0 else np.nan,
-        "trial_sd": np.sqrt(f.group_var.get("trial", np.nan)),
-        "resid_sd": np.sqrt(f.sigma2),
-        "field_sd": f.field_sd,
-    }
-
-
-def program_coefs(f: LmmFit) -> pd.DataFrame:
-    """Per program: b0, b1 and their SEs (β + u_p, prediction-error covariance)."""
-    out = {}
-    for p in f.programs:
-        c = f.coefficient_cov[p].to_numpy()
-        b = f.coefficients.loc[p]
-        out[p] = {
-            "b0": b["intercept"],
-            "b0_se": np.sqrt(c[0, 0]),
-            "b1": b["disease_diff"],
-            "b1_se": np.sqrt(c[1, 1]),
-            "corr": c[0, 1] / np.sqrt(c[0, 0] * c[1, 1]),
-        }
-    return pd.DataFrame(out).T
-
-
-def per_program_ols(rows: pd.DataFrame, by: str = "published") -> pd.DataFrame:
-    """The legacy fit: OLS yield_benefit ~ disease_diff per program, classical SEs."""
-    out = {}
-    for p, g in rows.groupby(by):
-        if len(g) < 3 or g["disease_diff"].std() == 0:
-            continue
-        r = ols(design_frame(g).to_numpy(), g["yield_benefit"].to_numpy())
-        out[p] = {k: r[k] for k in ("n", "b0", "b0_se", "b1", "b1_se", "cov01", "resid_sd")}
-    return pd.DataFrame(out).T
-
-
-def singular(f: LmmFit, tol: float = 1e-4) -> list[str]:
-    """Why a fit's program covariance is at the boundary (a variance ≈ 0 or |correlation| ≈ 1)."""
-    G = f.program_cov.to_numpy()
-    why = []
-    sd = np.sqrt(np.clip(np.diag(G), 0, None))
-    for name, s, b in zip(f.random, sd, np.abs(f.beta[f.random].to_numpy()), strict=True):
-        if s < tol * max(b, 1e-3):
-            why.append(f"program SD of {name} ≈ 0 ({s:.2e})")
-    if len(sd) == 2 and sd.min() > 0:
-        r = G[0, 1] / (sd[0] * sd[1])
-        if abs(r) > 1 - 1e-3:
-            why.append(f"program correlation at {r:+.4f}")
-    for g, v in f.group_var.items():
-        if v < 1e-10:
-            why.append(f"{g} variance ≈ 0")
-    return why
-
-
-def ols(X: np.ndarray, y: np.ndarray) -> dict:
-    X, y = np.asarray(X, float), np.asarray(y, float)
-    XtX_inv = np.linalg.inv(X.T @ X)
-    b = XtX_inv @ X.T @ y
-    r = y - X @ b
-    df = len(y) - X.shape[1]
-    s2 = r @ r / df
-    cov = s2 * XtX_inv
-    return {
-        "n": len(y),
-        "b0": b[0],
-        "b1": b[1],
-        "b0_se": np.sqrt(cov[0, 0]),
-        "b1_se": np.sqrt(cov[1, 1]),
-        "cov01": cov[0, 1],
-        "resid_sd": np.sqrt(s2),
-    }
-
-
-def within_trial_slopes(rows: pd.DataFrame, min_rows: int = 4, min_sd: float = 0.005) -> pd.Series:
-    """Per trial, the OLS slope of yield_benefit on disease_diff across its rows (a diagnostic)."""
-    out = {}
-    for t, g in rows.groupby("trial_id"):
-        if len(g) >= min_rows and g["disease_diff"].std() > min_sd:
-            out[t] = np.polyfit(g["disease_diff"], g["yield_benefit"], 1)[0]
-    return pd.Series(out, dtype=float)
+def choose(rows: pd.DataFrame, model: yield_model.Model = "meta", notes: list[str] | None = None):
+    """(chosen fit, its G, unstructured fit, diagonal fit): unstructured G unless it is at the boundary or
+    did not converge."""
+    un, diag = fit(rows, "unstructured", model=model), fit(rows, "diagonal", model=model)
+    why = [w for w in yield_model.boundary(un) if w.startswith("program")]
+    if why or not un.converged:
+        if notes is not None:
+            notes.append(
+                f"Unstructured program covariance at the boundary ({'; '.join(why) or 'did not converge'}): "
+                "published with a diagonal G (both reported)."
+            )
+        return diag, "diagonal", un, diag
+    return un, "unstructured", un, diag
 
 
 # ── timing ──
@@ -656,20 +576,11 @@ def run() -> Path:
     members = {p: sorted(g["program"].unique()) for p, g in kept.groupby("published")}
     params = json.loads(PARAMS.read_text())
 
-    # the yield model: unstructured first, diagonal when singular
-    fit_un = fit(rows, "unstructured")
-    why = singular(fit_un)
-    fit_diag = fit(rows, "diagonal")
-    if why or not fit_un.converged:
-        main, cov = fit_diag, "diagonal"
-        notes.append(
-            f"Unstructured program covariance singular ({'; '.join(why) or 'did not converge'}): "
-            "published with a diagonal G (both reported)."
-        )
-    else:
-        main, cov = fit_un, "unstructured"
-    if singular(main):
-        notes.append(f"Chosen fit still at a boundary: {'; '.join(singular(main))}.")
+    # the yield model (D16): unstructured first, diagonal at the boundary; D14's unweighted fit beside it
+    main, cov, fit_un, fit_diag = choose(rows, "meta", notes)
+    if yield_model.boundary(main):
+        notes.append(f"Chosen fit still at a boundary: {'; '.join(yield_model.boundary(main))}.")
+    d14, cov14, d14_un, d14_diag = choose(rows, "lmm")
 
     th = fit_theta(rows, program="published")
     mor = mean_of_ratios(rows, program="published")
@@ -744,6 +655,12 @@ def run() -> Path:
     rk50 = checks.ranks(sw50, min_change=2)
     econ = economics(main, theta, params)
     econ = econ.merge(legacy_economics(params), on=["program", "severity"], how="left")
+    e14 = economics(d14, theta, params)[["program", "severity", "net", "p_breakeven_field"]]
+    econ = econ.merge(
+        e14.rename(columns={"net": "net_d14", "p_breakeven_field": "p_breakeven_field_d14"}),
+        on=["program", "severity"],
+        how="left",
+    )
     pays = (
         econ.groupby("program")
         .agg(pays_at=("net", lambda s: int((s > 0).sum())), of=("net", "size"),
@@ -753,9 +670,8 @@ def run() -> Path:
     )  # fmt: skip
 
     # sensitivity
-    var = prepare.benefit_sampling_var(rows)
-    w = 1 / var
-    fit_ivw = fit(rows, cov, weights=(w / w.mean()).to_numpy())
+    fit_ivw = fit(rows, cov14, model="lmm_ivw")
+    fit_pooled = fit(rows, cov, sampling=prepare.benefit_sampling_cov(rows, pooled=True))
     plots = rows[rows["data_level"] == "plots"].reset_index(drop=True)
     fit_plots = fit(plots, cov)
     fit_notrial = fit(rows, cov, trial=False)
@@ -765,10 +681,12 @@ def run() -> Path:
     std = rows[~rows["trial_kind"].isin(["tank mix", "additive"])].reset_index(drop=True)
     fit_std = fit(std, cov)
     alt = {
-        f"main (D14, {cov} G)": main,
+        f"main (D16 meta-analytic, {cov} G)": main,
         "unstructured G": fit_un,
         "diagonal G": fit_diag,
-        "inverse-variance weights": fit_ivw,
+        f"D14: rows unweighted, {cov14} G": d14,
+        "D14 with inverse-variance weights": fit_ivw,
+        "sampling variance from the pooled CV": fit_pooled,
         "plots only (no means-only trials)": fit_plots,
         "no trial intercept": fit_notrial,
         "2019–2024 only": fit_early,
@@ -788,7 +706,8 @@ def run() -> Path:
     b1_wide = pd.DataFrame(
         {
             "main": program_coefs(main)["b1"],
-            "IVW": program_coefs(fit_ivw)["b1"],
+            "D14": program_coefs(d14)["b1"],
+            "D14 IVW": program_coefs(fit_ivw)["b1"],
             "plots only": program_coefs(fit_plots)["b1"],
             "2019–2024": program_coefs(fit_early)["b1"],
             "no trial int.": program_coefs(fit_notrial)["b1"],
@@ -798,7 +717,8 @@ def run() -> Path:
     b0_wide = pd.DataFrame(
         {
             "main": program_coefs(main)["b0"],
-            "IVW": program_coefs(fit_ivw)["b0"],
+            "D14": program_coefs(d14)["b0"],
+            "D14 IVW": program_coefs(fit_ivw)["b0"],
             "plots only": program_coefs(fit_plots)["b0"],
             "2019–2024": program_coefs(fit_early)["b0"],
             "no trial int.": program_coefs(fit_notrial)["b0"],
@@ -931,9 +851,12 @@ def run() -> Path:
     fj = report.payload(
         CROP, RESPONSE, main, cov, th, data, members, left.reset_index(), checks_out, sensitivity, parity,
         notes,
+        alternatives={
+            "meta, unstructured G": fit_un, "meta, diagonal G": fit_diag,
+            f"D14: rows unweighted, {cov14} G": d14, "D14 with inverse-variance weights": fit_ivw,
+            "meta, sampling variance from the pooled CV": fit_pooled, "meta, plots only": fit_plots,
+        },
         model_extra={
-            "alternatives": {"unstructured": beta_row("unstructured", fit_un),
-                             "diagonal": beta_row("diagonal", fit_diag)},
             "covariance_choice": cov,
             "within_between": mundlak,
             "timing": timing,
@@ -973,6 +896,54 @@ def l9_table(f: LmmFit, ols_tbl: pd.DataFrame, legacy: dict, theta: pd.Series) -
             r[f"b0 share {s}%"] = b["intercept"] / m[0]
         out.append(r)
     return pd.DataFrame(out)
+
+
+def _economics_text(econ: pd.DataFrame, pays: pd.DataFrame, main: LmmFit, d14: LmmFit) -> str:
+    pre = econ[econ["severity"].isin([1, 5])]
+    every = pays[pays["pays_at"] == pays["of"]]["program"].tolist()
+    none = pays[pays["pays_at"] == 0]["program"].tolist()
+    pays_pre = sorted(pre.loc[pre["net"] > 0, "program"].unique())
+    return (
+        f"At the presets (1% and 5%) {len(pays_pre)} of {pre['program'].nunique()} programs are expected to "
+        f"pay{': ' + ', '.join(pays_pre) if pays_pre else ''}. Over 0–50%, "
+        + (f"{', '.join(every)} pay everywhere; " if every else "none pays everywhere; ")
+        + (f"{', '.join(none)} pay nowhere" if none else "every program pays somewhere")
+        + " (legacy: Delaro, Lucento, Quilt Xcel and Xyway LFR paid nowhere; D14 had the cheap programs, "
+        "Quadris, Quilt Xcel, Tilt and Topguard EQ, paying everywhere on the intercept alone). The chance to "
+        f"break even at the presets is {pre['p_breakeven_field'].min():.2f}–{pre['p_breakeven_field'].max():.2f} "
+        f"with the meta-analytic field SD ({main.field_sd:.3f}, ≈ ${900 * main.field_sd:.0f}/A at the "
+        f"defaults), against {pre['p_breakeven_field_d14'].min():.2f}–{pre['p_breakeven_field_d14'].max():.2f} "
+        f"with D14's ({d14.field_sd:.3f}, ≈ ${900 * d14.field_sd:.0f}/A), which was mostly plot noise and pulled "
+        "every probability toward one half. At the presets the expected benefit is "
+        f"${(pre['net'] + pre['total_cost']).min():.0f}–{(pre['net'] + pre['total_cost']).max():.0f}/A, below "
+        "most programs' costs: most programs are not expected to pay there, with a real but minority chance "
+        "that they do.\n"
+    )
+
+
+def _sensitivity_text(sens: pd.DataFrame, main: LmmFit) -> str:
+    def b(name: str) -> str:
+        r = sens.loc[name]
+        return f"b0 {r['b0']:.3f}, b1 {r['b1']:.3f}, field SD {r['field_sd']:.3f}"
+
+    d14 = next(k for k in sens.index if k.startswith("D14: rows unweighted"))
+    return (
+        f"\n- **D14, rows unweighted** ({b(d14)}): the previous model; its residual and trial variances "
+        "include the trials' sampling error, so its field SD is not a field-to-field SD. Its REML criterion is "
+        f"{sens.loc[d14, 'reml'] - main.reml:.0f} above the meta-analytic fit's on the same rows and terms.\n"
+        f"- **D14 with inverse-variance weights** ({b('D14 with inverse-variance weights')}): weights "
+        "1 / `benefit_sampling_var` without the shared-check covariance; its variance components are on "
+        "the weighted scale (not comparable).\n"
+        f"- **Sampling variance from the pooled CV** ({b('sampling variance from the pooled CV')}): every "
+        "unit's MSE replaced by the crop's df-weighted pooled CV², so no trial is weighted up or down by a "
+        "lucky or unlucky MSE estimate.\n"
+        "- **Plots only** (without the means-only 2021–22 trials, whose MSE and plot counts come from the "
+        f"coordinator, df unknown): {b('plots only (no means-only trials)')}.\n"
+        f"- **No trial intercept** ({b('no trial intercept')}): nothing absorbs the trial differences (L24).\n"
+        f"- **2019–2024 only** ({b('2019–2024 only')}); without the 2025 tank-mix and additive trials "
+        f"({b('without the 2025 tank-mix and additive trials')}).\n"
+        "- **Severity subsets, the squared term, Mundlak:** above.\n\n"
+    )
 
 
 def _sections(v: dict) -> dict:
@@ -1043,24 +1014,39 @@ def _sections(v: dict) -> dict:
     G = main.program_cov
     se = np.sqrt(np.diag(main.cov_beta.to_numpy()))
     un, dg = v["fit_un"], v["fit_diag"]
+    d14 = v["d14"]
+    tp = sens.loc["+ trial × program intercept"]
     s["The model"] = (
         "yield_benefit = (treated − check) / check ~ 1 + disease_diff (= (check − treated severity) / 100), "
-        "program random intercept and slope, trial random intercept, REML, rows unweighted (D14).\n\n"
+        "program random intercept and slope, trial random intercept, residual heterogeneity, each row with "
+        "its known sampling covariance: the meta-analytic model (D16, `pipeline.fit.meta`; D14's linear "
+        "form for now).\n\n"
         + "".join(f"- {n}\n" for n in v["notes"])
         + f"- Covariance published: **{cov}** G. Unstructured: program SD of the intercept "
         f"{np.sqrt(un.program_cov.iloc[0, 0]):.4f}, of the slope {np.sqrt(un.program_cov.iloc[1, 1]):.4f}, "
         f"REML {un.reml:.2f}; diagonal: {np.sqrt(dg.program_cov.iloc[0, 0]):.4f}, "
-        f"{np.sqrt(dg.program_cov.iloc[1, 1]):.4f}, REML {dg.reml:.2f}. Either way the programs barely "
-        "differ: the data can't tell their intercepts or slopes apart beyond about ±0.005 and ±0.02.\n"
+        f"{np.sqrt(dg.program_cov.iloc[1, 1]):.4f}, REML {dg.reml:.2f}. Either way the programs differ "
+        f"little: program SDs of about {np.sqrt(G.iloc[0, 0]):.3f} in the intercept and "
+        f"{np.sqrt(G.iloc[1, 1]):.3f} in the slope.\n"
         f"- β: intercept {_ci(main.beta['intercept'], se[0])}, disease_diff "
         f"{_ci(main.beta['disease_diff'], se[1])}; corr {main.cov_beta.iloc[0, 1] / (se[0] * se[1]):+.2f}.\n"
-        f"- G (program): SD intercept {np.sqrt(G.iloc[0, 0]):.4f}, SD slope {np.sqrt(G.iloc[1, 1]):.4f}.\n"
-        f"- Trial variance {main.group_var['trial']:.5f} (SD {np.sqrt(main.group_var['trial']):.4f}); σ² "
-        f"{main.sigma2:.5f} (SD {np.sqrt(main.sigma2):.4f}); **field SD (trial + residual) "
-        f"{main.field_sd:.4f}** (legacy per-program residual SDs 0.047–0.111, L3). A trial × program random "
-        "intercept (repeated timings and rates of a program in one trial, L20) gets variance 0: the rows "
-        "of a program within a trial are no more alike than any two rows of that trial.\n"
-        f"- n {main.n}, {len(main.programs)} programs, {rows['trial_id'].nunique()} trials.\n"
+        + report.model_text(main, d14)
+        + "- The legacy per-program residual SDs were 0.047–0.111 (L3), plot noise included. A trial × "
+        "program random intercept (repeated timings and rates of a program in one trial, L20) gets SD "
+        f"{np.sqrt(v['fit_tp'].group_var.get('trial_program', 0.0)):.4f} and leaves the field SD at "
+        f"{tp['field_sd']:.4f}.\n"
+        f"- n {main.n}, {len(main.programs)} programs, {rows['trial_id'].nunique()} trials "
+        f"({int((rows['data_level'] == 'means').sum())} rows from means-only trials, entered with the "
+        "coordinator's MSE and plot counts; leaving them out is a sensitivity fit).\n\n"
+        f"**What changed from D14.** The intercept falls from {d14.beta['intercept']:.3f} to "
+        f"{main.beta['intercept']:.3f}, the slope moves from {d14.beta['disease_diff']:.3f} to "
+        f"{main.beta['disease_diff']:.3f}, and the field SD from {d14.field_sd:.3f} to {main.field_sd:.3f}. "
+        "Weighting each row by its known sampling error moves weight to the precise trials, which are "
+        "mostly low-disease, low-noise ones with small benefits; the shared-check covariance takes out the "
+        "part of a trial's common deviation that is its check's error, which D14 read as trial variance. "
+        "(The exploratory `explore/corn_meta.py` built its unit label by string concatenation, which gave "
+        "NaN for rows without an experiment label, so most rows lost their shared-check covariance; its "
+        "field SD of 0.047–0.049 and zero residual were too high and too low.)\n"
     )
     s["Per-program coefficients and θ"] = (
         "b0, b1: β + the program's predicted deviation, 95% intervals from their prediction-error covariance. "
@@ -1121,9 +1107,15 @@ def _sections(v: dict) -> dict:
     s["Within- and between-trial slopes, and the shape of the response"] = (
         "With the trial mean of disease_diff as an extra fixed term (as for soybean): within-trial slope "
         f"{_ci(m['within_slope'], m['within_se'])}, between-trial {_ci(m['between_slope'], m['between_se'])}, "
-        f"difference {_ci(m['difference'], m['difference_se'])}. Unlike soybean, corn shows no difference: "
-        "the trial intercept's assumption holds as far as a linear term can tell.\n\n"
-        "**Without the highest-severity trials** (check severity above the trials' 90th percentile, "
+        f"difference {_ci(m['difference'], m['difference_se'])}. "
+        + (
+            "Unlike soybean, corn shows no clear difference: the trial intercept's assumption holds as far "
+            "as a linear term can tell.\n\n"
+            if abs(m["difference"]) < Z95 * m["difference_se"]
+            else "The two differ: the trial intercept's assumption (trial effects unrelated to "
+            "disease_diff) fails, as for soybean.\n\n"
+        )
+        + "**Without the highest-severity trials** (check severity above the trials' 90th percentile, "
         f"{v['p90']:.1f}%): b1 {sens.loc[next(k for k in sens.index if 'p90' in k), 'b1']:.3f} (SE "
         f"{sens.loc[next(k for k in sens.index if 'p90' in k), 'b1_se']:.3f}); trials ≤ 50%: "
         f"{sens.loc['trials with check severity ≤ 50%', 'b1']:.3f}; trials ≤ 20%: "
@@ -1141,75 +1133,76 @@ def _sections(v: dict) -> dict:
         + "\nThe benefit climbs from under 1% in trials with almost no disease and 2% at 1–5% check severity "
         "to 4–6% from 5% on, and stays there while the disease difference keeps rising. "
         "A straight line through all of it has to pass above the low-severity trials: its intercept "
-        f"({main.beta['intercept']:.3f}) is about four times the mean benefit of the trials with check "
-        "severity under 1% (the mixed model on those trials alone: b0 "
+        f"({main.beta['intercept']:.3f}) against a mean benefit of {bins['mean_benefit'].iloc[0]:.3f} in the "
+        "trials with check severity under 1% (the model on those trials alone: b0 "
         f"{sens.loc['trials with check severity < 1% only', 'b0']:.3f}, SE "
         f"{sens.loc['trials with check severity < 1% only', 'b0_se']:.3f}). With a squared term "
         f"(fixed): intercept {_ci(q.loc['intercept', 'estimate'], q.loc['intercept', 'se'])}, disease_diff "
         f"{_ci(q.loc['disease_diff', 'estimate'], q.loc['disease_diff', 'se'])}, disease_diff² "
         f"{_ci(q.loc['disease_diff_sq', 'estimate'], q.loc['disease_diff_sq', 'se'])}. So the "
         "intercept-driven benefit of L9 is mostly a linear model fitted to a concave response, not a gain "
-        "without disease. What remains (≈ 1% at no disease) may be real (physiological effects, or disease "
+        f"without disease. What remains (≈ {100 * main.beta['intercept']:.0f}% at no disease) may be real "
+        "(physiological effects, or disease "
         "the severity didn't capture: the severity is total foliar where recorded, else the main disease) "
         "or the 2025 trials' noise. This is the main open question for the corn model (below).\n\n"
         "Trial means, effects and within-trial slopes:\n\n" + md(v["trial_tbl"])
     )
     lo, rk, l9, econ, pays = v["lo"], v["rk50"], v["l9"], v["econ"], v["pays"]
-    pv = econ[econ["severity"].isin([1, 5])].pivot(index="program", columns="severity",
-                                                     values=["net", "legacy_net", "p_breakeven_field"])  # fmt: skip
+    l9b1 = main.coefficients.loc[
+        ["Delaro (foliar)", "Quilt Xcel (foliar)", "Revytek (foliar)"], "disease_diff"
+    ]
+    pv = econ[econ["severity"].isin([1, 5])].pivot(
+        index="program", columns="severity",
+        values=["net", "legacy_net", "net_d14", "p_breakeven_field", "p_breakeven_field_d14"],
+    )  # fmt: skip
     pv.columns = [f"{a} {b}%" for a, b in pv.columns]
     s["Checks"] = (
         f"Sweep of untreated severity over 0–{v['grid']['severity'].max():g}% (the fit rows' maximum; the "
         f"app's default {v['defaults']['severity']:g}%, presets 1 and 5, custom range 0–50; no other input "
         "enters the yield benefit).\n\n"
-        "- **Signs:** every program's slope is positive, with an interval above 0, and none runs against "
-        f"the common fit ({len(v['flagged'])} flagged).\n"
-        f"- **Losses:** {'none predicted anywhere on the grid' if lo.empty else md(lo)}.\n"
+        + (
+            "- **Signs:** every program's slope is positive, with an interval above 0, and none runs against "
+            f"the common fit ({len(v['flagged'])} flagged).\n"
+            if v["flagged"].empty
+            else "- **Signs** against the common fit or the expected positive slope:\n\n" + md(v["flagged"])
+        )
+        + f"- **Losses:** {'none predicted anywhere on the grid' if lo.empty else md(lo)}.\n"
         "- **Ranks** (changes of 2 or more places between 0% and 50%; at 0% the ranks follow intercepts "
-        "between 0.021 and 0.034, so they mean little):\n\n"
+        f"between {main.coefficients['intercept'].min():.3f} and {main.coefficients['intercept'].max():.3f}, "
+        "so they mean little):\n\n"
         + md(rk)
         + "\n**L9 revisited.** Delaro, Quilt Xcel and Revytek had negative legacy slopes. On these rows their "
         "own OLS slopes are still near 0 (Delaro +0.02, Quilt Xcel −0.01, Revytek +0.02, each with SE ≈ 0.1), "
-        "but pooled they are 0.15 like the rest: their data can't tell their slope from the common one, so "
-        "the model gives them the common slope. Revytek's large legacy intercept (0.051) is now 0.033 (the "
-        "new 2019 plot data and the 2025 trials). The intercept still carries about 90% of every program's "
-        "benefit at 5% severity and 98% at 1% (legacy: 67–103%):\n\n"
+        f"but pooled they are {l9b1.min():.2f}–{l9b1.max():.2f} like the rest: their data can't tell their "
+        "slope from the common one, so the model gives them the common slope. Revytek's large legacy "
+        f"intercept (0.051) is now {main.coefficients.loc['Revytek (foliar)', 'intercept']:.3f}. The "
+        f"intercept still carries {l9['b0 share 5%'].min():.0%}–{l9['b0 share 5%'].max():.0%} of every "
+        f"program's benefit at 5% severity and {l9['b0 share 1%'].min():.0%}–{l9['b0 share 1%'].max():.0%} at "
+        "1% (legacy: 67–103%), but the benefit itself is small: an intercept of about "
+        f"{100 * main.beta['intercept']:.0f}%, not D14's 3%:\n\n"
         + md(l9)
         + "\n**Economics at the app's defaults** (180 bu/A, $5/bu, $10 per sprayer pass, the legacy default "
         "costs; roi.py: revenue · benefit − (cost + passes · application cost); breakeven probability with "
         f"the field SD {main.field_sd:.3f}, D8). Net $/A and the chance to break even at the presets:\n\n"
-        + md(pv.reset_index())
+        + md(pv.reset_index(), 3)
         + "\nOver the severities 0, 1, 5, 10, 20 and 50%:\n\n"
         + md(pays)
-        + "\nNo program pays nowhere (legacy: Delaro, Lucento, Quilt Xcel and Xyway LFR did). The cheap "
-        "programs (Quadris, Quilt Xcel, Tilt, Topguard EQ; $13–22/A with the pass) pay everywhere, on the "
-        "intercept alone, which is the L26 shape: 'pays even with no disease' is what the intercept says, "
-        "and the shape check above says not to trust it. The chance to break even sits at 0.42–0.56 for "
-        f"every program at the presets: the field SD ({main.field_sd:.3f}, ≈ ${900 * main.field_sd:.0f}/A at "
-        "the defaults) dwarfs any program's expected net, so the answer 'which programs pay' at 1–5% is a "
-        "coin toss for all of them.\n"
+        + "\n"
+        + _economics_text(econ, pays, main, d14)
     )
     s["Sensitivity"] = (
         "β, its SEs and the variance components under alternatives (prog_sd: program SD of intercept and "
-        "slope; field_sd = √(trial + residual variance)):\n\n"
+        "slope; field_sd = √(trial + residual heterogeneity) for the meta-analytic fits, √(trial + residual "
+        "variance) for D14's; sampling_sd: a row's median sampling SD):\n\n"
         + md(v["sens"])
-        + "\n- **Inverse-variance weights** (`benefit_sampling_var`: MSE / C² · (1/n_T + T²/(C² n_C)); the "
-        "means-only rows have the coordinator's MSE and plot counts, which is all the formula needs, so they "
-        "are weighted like any row; their missing df doesn't enter). The weights favour precise trials, "
-        "which are the low-disease, low-noise ones: b0 and b1 both fall (0.022, 0.118), and the variance "
-        "components are on the weighted scale (not comparable).\n"
-        "- **Plots only** (without the means-only 2021–22 trials): b1 0.136, the program slope SD goes to 0.\n"
-        "- **No trial intercept:** the slope falls to 0.10 and the program slopes spread (SD 0.06): the "
-        "legacy-like fit mixes trial differences into the slope (L24).\n"
-        "- **2019–2024 only:** b0 0.021 (vs 0.028), b1 0.136: the 2025 trials raise the intercept; without "
-        "the 2025 tank-mix and additive trials b0 is 0.024.\n"
-        "- **Severity subsets, the squared term, Mundlak:** above.\n\n"
-        "b1 per program across fits (the per-program OLS is the legacy method on these rows):\n\n"
+        + _sensitivity_text(sens, main)
+        + "b1 per program across fits (the per-program OLS is the legacy method on these rows):\n\n"
         + md(v["b1_wide"].reset_index(names="program"))
         + "\nb0 per program:\n\n"
         + md(v["b0_wide"].reset_index(names="program"))
     )
     leg = v["leg_file"]
+    pc = v["parity_df"].dropna(subset=["b1"])
     s["Parity"] = (
         "Against params/corn.json (legacy: per-program OLS on the legacy 2019–2025 rows, ≈1,560 rows). The "
         "steps separate data changes from model changes: `file19–24` is the legacy OLS reproduced on the "
@@ -1218,47 +1211,67 @@ def _sections(v: dict) -> dict:
         "the data change: the 2019–20 plot data replacing 44 means-only trials, pooled double checks, the "
         "2022 corrections DI21, new trials); `OLS D14` adds the D14 programs (placement, V10–R3, label "
         "rates); `LMM no trial` adds the pooling across programs; the last columns are the published fit "
-        "(+ trial intercept).\n\n" + md(v["parity_df"]) + "\n**What changed and why.**\n\n"
+        "(+ trial intercept and the known sampling covariance, D16).\n\n"
+        + md(v["parity_df"])
+        + "\n**What changed and why.**\n\n"
         "1. *Data.* Legacy → OLS on the new rows: the slopes move most for programs with 2019–20 data "
         "(Delaro −0.04 → +0.06, Miravis Neo 0.02 → 0.06, Revytek −0.04 → +0.01: the plot data and the "
         "experiments read apart, DI28–DI30) and Tilt (0.19 → −0.08: the 2022 MS Tilt rows and the ON rates); "
         "intercepts move by up to 0.01 (Revytek 0.051 → 0.045, Miravis Neo 0.044 → 0.038).\n"
         "2. *Grouping* (D14 programs): small: a few rows out by timing or rate (Delaro 78 → 73, Revytek "
         "71 → 67).\n"
-        "3. *Pooling across programs*: the slopes collapse toward a common value (0.04–0.18 without the "
-        "trial intercept, 0.139–0.160 with it); the negative slopes go (L9).\n"
-        "4. *Trial intercept*: steepens the common slope (0.10 → 0.15) and raises the intercepts slightly.\n\n"
-        "Standard errors (L1, L24): the pooled b1 SEs (≈0.027) are a third to a tenth of the legacy ones "
-        "(0.04–0.28), because the programs share a slope; b0 SEs shrink less. The b0–b1 correlation, which "
-        "the legacy file lacks (L1), is −0.14 to −0.31.\n\n"
+        f"3. *Pooling across programs* (no trial intercept): the slopes collapse toward a common value "
+        f"({pc['LMM no trial b1'].min():.2f}–{pc['LMM no trial b1'].max():.2f}); the negative slopes go (L9).\n"
+        "4. *Trial intercept* and *the known sampling covariance* (D16): the published fit, slopes "
+        f"{pc['b1'].min():.3f}–{pc['b1'].max():.3f}, intercepts {pc['b0'].min():.3f}–{pc['b0'].max():.3f}.\n\n"
+        f"Standard errors (L1, L24): the pooled b1 SEs ({v['se_cmp']['b1_se'].min():.3f}–"
+        f"{v['se_cmp']['b1_se'].max():.3f}) are a fraction of the legacy ones (0.04–0.28), because the programs "
+        "share a slope; b0 SEs shrink less. The b0–b1 correlation, which the legacy file lacks (L1), is "
+        f"{v['se_cmp']['corr(b0,b1)'].min():.2f} to {v['se_cmp']['corr(b0,b1)'].max():.2f}.\n\n"
         + md(v["se_cmp"])
         + "\nPredicted yield benefit (proportion), legacy vs refit:\n\n"
         + md(v["benefit_cmp"])
-        + "\nAt 1% and 5% the refit is within ±0.01 of the legacy for most programs (both are mostly "
-        "intercept); at 20% the refit is higher for the legacy flat-slope programs and lower for Quadris, "
+        + "\nAt 1% and 5% both are mostly intercept, and the refit's intercepts (about 1%) are below most "
+        "legacy ones; at 20% the refit is higher for the legacy flat-slope programs and lower for Quadris, "
         "Proline and Adastrio, whose steep legacy slopes rested on 33–53 rows of 2023–25 data.\n\n"
         "Legacy OLS reproduced on the 2019–2024 legacy fit input:\n\n"
         + (md(leg.reset_index(names="program")) if leg is not None else "_the legacy file is absent_\n")
     )
+    pre = econ[econ["severity"].isin([1, 5])]
     s["Open questions"] = (
         "For the maintainer:\n\n"
-        "1. **The intercept (Q6a, L9).** The linear model's 2.8% intercept is mostly the line fitted through "
-        "a concave response; trials with no disease show ≈ 0.7%. Options: (a) publish D14 as is and say "
-        "in the UI that most of the benefit at 1–5% is not tied to disease; (b) fit on trials with check "
-        "severity ≤ 20% (where the presets are: b0 0.019, b1 0.41, vs 0.028 and 0.148) and cap the custom range; (c) a concave "
-        "term (the squared term, or log severity), which needs a model type the app doesn't have. I'd do (b) "
-        "or (c) before publishing; the soybean fit raised the same question at high DIX.\n"
+        f"1. **The intercept (Q6a, L9).** The linear model's {100 * main.beta['intercept']:.1f}% intercept "
+        f"(D14: {100 * d14.beta['intercept']:.1f}%) is partly the line fitted through a concave response; "
+        f"trials with no disease show ≈ {100 * bins['mean_benefit'].iloc[0]:.1f}%. Options: (a) publish as is "
+        "and say in the UI that most of the benefit at 1–5% is not tied to disease; (b) fit on trials with "
+        "check severity ≤ 20% (where the presets are: b0 "
+        f"{sens.loc['trials with check severity ≤ 20%', 'b0']:.3f}, b1 "
+        f"{sens.loc['trials with check severity ≤ 20%', 'b1']:.3f}, vs {main.beta['intercept']:.3f} and "
+        f"{main.beta['disease_diff']:.3f}) and cap the custom range; (c) a response by disease-pressure "
+        "class or a monotone shape (D16, next).\n"
         "2. **The 2025 trials:** I kept the branded products applied alone in the tank-mix and additive "
         "trials, and the mycotoxin trials. Agree, or leave those trials out whole (sensitivity above)?\n"
-        "3. **Diagonal G** (the unstructured fit is singular: program intercept and slope correlated +1). Agree?\n"
+        f"3. **{cov.capitalize()} G**"
+        + (
+            " (the unstructured fit is at the boundary: program intercept and slope correlated ±1)"
+            if cov == "diagonal"
+            else ""
+        )
+        + ". Agree?\n"
         "4. **Timing:** pooled as D14 says; VT–R1 is about one yield point better than R2–R3. Keep pooled?\n"
         "5. **Rates written rounded** (Trivapro and Miravis Neo 14, Propulse 14) counted as on-label (3% "
         "tolerance). And the Ontario L/ha rates were checked against the US label (Proline 0.315 L/ha and "
         "Miravis Neo 1.75 L/ha out; C2 asks the units).\n"
-        "6. **Presets:** at 1% and 5% every program's chance to break even is 0.42–0.56; the choice of "
-        "program barely matters at those severities. Median check severity in the fit is "
+        "6. **Presets:** at 1% and 5% the chance to break even is "
+        f"{pre['p_breakeven_field'].min():.2f}–{pre['p_breakeven_field'].max():.2f} (D14: "
+        f"{pre['p_breakeven_field_d14'].min():.2f}–{pre['p_breakeven_field_d14'].max():.2f}). Median check "
+        "severity in the fit is "
         f"{rows['severity_check'].median():.1f}%.\n"
-        "7. **New programs without a legacy cost:** `Xyway LFR (at planting) fb Lucento (foliar)` and "
+        "7. **The weights.** The meta-analytic weights come from each trial's MSE (some on few error df; "
+        "the means-only trials' from the coordinator). With every MSE replaced by the pooled CV the slope is "
+        f"{sens.loc['sampling variance from the pooled CV', 'b1']:.3f} and the field SD "
+        f"{sens.loc['sampling variance from the pooled CV', 'field_sd']:.3f}. Keep the trials' own MSEs?\n"
+        "8. **New programs without a legacy cost:** `Xyway LFR (at planting) fb Lucento (foliar)` and "
         "`... fb Trivapro (foliar)` (thin) need default costs.\n\n"
         "For the original analyst:\n\n"
         "1. Was a non-linear response (yield benefit levelling off with severity) considered for corn, and "
