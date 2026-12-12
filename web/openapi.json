@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CPN Fungicide ROI API",
-    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold) and alfalfa: each fungicide program's expected yield\nbenefit, net benefit with a confidence interval, breakeven cost and breakeven probability, for your\nyield, prices, disease pressure and treatment costs.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold) and alfalfa: each fungicide program's expected yield\nbenefit, net benefit with a confidence interval, breakeven cost and the chance to break even, for your\nyield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -79,7 +79,7 @@
           "crops"
         ],
         "summary": "A crop's full parameter file",
-        "description": "The published model parameters (coefficients, covariances, provenance) behind the calculation.",
+        "description": "The published model parameters behind the calculation: the response form, each program's coefficients and their covariance, \u03b8, observed input ranges and data, the field SD, the pressure classes and the provenance (trial-data checksums, model, seed, checks).",
         "operationId": "get_parameters_v1_crops__crop__parameters_get",
         "parameters": [
           {
@@ -426,7 +426,7 @@
               }
             ],
             "title": "Defoliation",
-            "description": "Defoliation (%). Expected defoliation on the day of cutting in an untreated field. Default 5."
+            "description": "Defoliation (%). Expected defoliation on the day of cutting in an untreated field. Default 7."
           },
           "cutting_interval": {
             "anyOf": [
@@ -469,6 +469,23 @@
           "inputs": {
             "$ref": "#/components/schemas/AlfalfaInputs"
           },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressure Class",
+            "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5% defoliation), at 2; `moderate`: Moderate (5\u201315%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`."
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -482,7 +499,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
           },
           "programs": {
             "anyOf": [
@@ -517,6 +534,23 @@
           "inputs": {
             "$ref": "#/components/schemas/AlfalfaInputs"
           },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressure Class",
+            "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5% defoliation), at 2; `moderate`: Moderate (5\u201315%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`."
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -530,7 +564,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
           },
           "programs": {
             "anyOf": [
@@ -566,7 +600,7 @@
               "application_cost"
             ],
             "title": "Vary",
-            "description": "The input to vary; its value in `inputs`, if any, is replaced by each of `values`."
+            "description": "The input to vary; its value in `inputs`, if any, is replaced by each of `values` (so is `pressure_class` when the severity input is varied)."
           },
           "values": {
             "anyOf": [
@@ -592,6 +626,36 @@
           "vary"
         ],
         "title": "AlfalfaSweepRequest"
+      },
+      "CheckOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "flagged",
+              "failed",
+              "info"
+            ],
+            "title": "Result"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "result",
+          "detail"
+        ],
+        "title": "CheckOut"
       },
       "CornInputs": {
         "properties": {
@@ -635,7 +699,7 @@
               }
             ],
             "title": "Severity",
-            "description": "Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 1."
+            "description": "Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 2.7."
           },
           "application_cost": {
             "anyOf": [
@@ -662,6 +726,24 @@
           "inputs": {
             "$ref": "#/components/schemas/CornInputs"
           },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none-or-trace",
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressure Class",
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (%). `none-or-trace`: None or trace (under 1%), at 0.4; `low`: Low (1\u20135%), at 2.7; `moderate`: Moderate (5\u201320%), at 10.7; `high`: High (20% or more), at 41.5. Default: neither, which uses `low`."
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -675,7 +757,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
           },
           "programs": {
             "anyOf": [
@@ -710,6 +792,24 @@
           "inputs": {
             "$ref": "#/components/schemas/CornInputs"
           },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none-or-trace",
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressure Class",
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (%). `none-or-trace`: None or trace (under 1%), at 0.4; `low`: Low (1\u20135%), at 2.7; `moderate`: Moderate (5\u201320%), at 10.7; `high`: High (20% or more), at 41.5. Default: neither, which uses `low`."
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -723,7 +823,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
           },
           "programs": {
             "anyOf": [
@@ -757,7 +857,7 @@
               "application_cost"
             ],
             "title": "Vary",
-            "description": "The input to vary; its value in `inputs`, if any, is replaced by each of `values`."
+            "description": "The input to vary; its value in `inputs`, if any, is replaced by each of `values` (so is `pressure_class` when the severity input is varied)."
           },
           "values": {
             "anyOf": [
@@ -810,15 +910,65 @@
             ],
             "title": "Probability Basis"
           },
+          "probability_note": {
+            "type": "string",
+            "title": "Probability Note"
+          },
+          "field_sd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Sd",
+            "description": "SD of a new field's true proportional yield benefit around its program's mean."
+          },
+          "field_sd_basis": {
+            "type": "string",
+            "title": "Field Sd Basis"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "The response form in words."
+          },
           "provenance": {
             "$ref": "#/components/schemas/ProvenanceOut"
+          },
+          "severity_input": {
+            "type": "string",
+            "title": "Severity Input",
+            "description": "The input a pressure class sets."
+          },
+          "pressure_classes": {
+            "items": {
+              "$ref": "#/components/schemas/PressureClassOut"
+            },
+            "type": "array",
+            "title": "Pressure Classes",
+            "description": "Disease-pressure classes: a request may give one instead of a value of the severity input."
+          },
+          "default_pressure_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Pressure Class"
           },
           "inputs": {
             "additionalProperties": {
               "$ref": "#/components/schemas/InputSpecOut"
             },
             "type": "object",
-            "title": "Inputs"
+            "title": "Inputs",
+            "description": "The severity input's presets are the pressure classes' representative severities."
           },
           "programs": {
             "items": {
@@ -836,7 +986,14 @@
           "parameters_version",
           "yield_units",
           "probability_basis",
+          "probability_note",
+          "field_sd",
+          "field_sd_basis",
+          "model",
           "provenance",
+          "severity_input",
+          "pressure_classes",
+          "default_pressure_class",
           "inputs",
           "programs"
         ],
@@ -878,6 +1035,74 @@
           "inputs"
         ],
         "title": "CropSummary"
+      },
+      "FlagOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "outside_observed_range",
+              "thin_data"
+            ],
+            "title": "Kind",
+            "description": "outside_observed_range: an input lies outside this program's trials (the estimate extrapolates); thin_data: few trials behind the program."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "input": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "observed_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Min"
+          },
+          "observed_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Max"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "message"
+        ],
+        "title": "FlagOut"
       },
       "HTTPValidationError": {
         "properties": {
@@ -950,6 +1175,119 @@
         ],
         "title": "InputSpecOut"
       },
+      "LeftOutOut": {
+        "properties": {
+          "program_id": {
+            "type": "integer",
+            "title": "Program Id"
+          },
+          "program": {
+            "type": "string",
+            "title": "Program"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "cost_null",
+              "no_default_cost"
+            ],
+            "title": "Reason",
+            "description": "cost_null: the request set its cost to null; no_default_cost: no default cost is published and the request gave none."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program_id",
+          "program",
+          "reason",
+          "message"
+        ],
+        "title": "LeftOutOut"
+      },
+      "ObservedRangeOut": {
+        "properties": {
+          "min": {
+            "type": "number",
+            "title": "Min"
+          },
+          "max": {
+            "type": "number",
+            "title": "Max"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min",
+          "max"
+        ],
+        "title": "ObservedRangeOut"
+      },
+      "PressureClassOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "lower": {
+            "type": "number",
+            "title": "Lower",
+            "description": "Lowest untreated severity in the class (included)."
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper",
+            "description": "Upper bound (excluded); null for the last class."
+          },
+          "representative_severity": {
+            "type": "number",
+            "title": "Representative Severity",
+            "description": "The severity the class's results are calculated at."
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials"
+          },
+          "thin": {
+            "type": "boolean",
+            "title": "Thin",
+            "description": "Few trials in the class."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "lower",
+          "upper",
+          "representative_severity",
+          "trials",
+          "thin",
+          "description"
+        ],
+        "title": "PressureClassOut"
+      },
       "ProgramOut": {
         "properties": {
           "id": {
@@ -963,7 +1301,7 @@
           "rate": {
             "type": "string",
             "title": "Rate",
-            "description": "Product rate per application."
+            "description": "Product rate per application the default cost assumes."
           },
           "applications": {
             "type": "integer",
@@ -971,9 +1309,49 @@
             "description": "Sprayer passes, each charged the application cost."
           },
           "default_cost": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Default Cost",
-            "description": "Default product cost for the whole program, $/acre."
+            "description": "Default product cost for the whole program, $/acre; null when none is published (give a cost, or the program is left out)."
+          },
+          "default_cost_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Cost Source"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "Trials behind the program's estimate."
+          },
+          "years": {
+            "type": "integer",
+            "title": "Years"
+          },
+          "thin": {
+            "type": "boolean",
+            "title": "Thin",
+            "description": "Fewer trials than the crop's threshold: an uncertain estimate."
+          },
+          "observed_ranges": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ObservedRangeOut"
+            },
+            "type": "object",
+            "title": "Observed Ranges",
+            "description": "Each input's range in this program's trials; results outside it are flagged."
           },
           "notes": {
             "items": {
@@ -990,7 +1368,12 @@
           "name",
           "rate",
           "applications",
-          "default_cost"
+          "default_cost",
+          "default_cost_source",
+          "trials",
+          "years",
+          "thin",
+          "observed_ranges"
         ],
         "title": "ProgramOut"
       },
@@ -1069,7 +1452,25 @@
           "breakeven_probability": {
             "type": "number",
             "title": "Breakeven Probability",
-            "description": "See probability_note."
+            "description": "The chance to break even (see probability_note), rounded to 4 decimals: 0 means under 0.00005."
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "Trials behind this program's estimate."
+          },
+          "thin": {
+            "type": "boolean",
+            "title": "Thin",
+            "description": "Fewer trials than the crop's threshold."
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/FlagOut"
+            },
+            "type": "array",
+            "title": "Flags",
+            "description": "Caveats on this result: inputs outside its trials, thin data."
           }
         },
         "additionalProperties": false,
@@ -1090,7 +1491,10 @@
           "net_benefit_low",
           "net_benefit_high",
           "breakeven_cost",
-          "breakeven_probability"
+          "breakeven_probability",
+          "trials",
+          "thin",
+          "flags"
         ],
         "title": "ProgramResultOut"
       },
@@ -1150,6 +1554,49 @@
             },
             "type": "array",
             "title": "Notes"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "The published model and its version."
+          },
+          "data_export": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Export",
+            "description": "The trial-data export behind the fit (system and date)."
+          },
+          "pipeline_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline Commit"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "type": "array",
+            "title": "Checks",
+            "description": "The checks the publish step ran."
           }
         },
         "additionalProperties": false,
@@ -1160,7 +1607,11 @@
           "cost_source",
           "citation",
           "doi",
-          "notes"
+          "notes",
+          "model",
+          "data_export",
+          "pipeline_commit",
+          "checks"
         ],
         "title": "ProvenanceOut"
       },
@@ -1189,6 +1640,32 @@
             "type": "array",
             "title": "Defaults Applied"
           },
+          "severity_input": {
+            "type": "string",
+            "title": "Severity Input",
+            "description": "The input the disease pressure sets."
+          },
+          "severity_given_as": {
+            "type": "string",
+            "enum": [
+              "pressure_class",
+              "value",
+              "default"
+            ],
+            "title": "Severity Given As",
+            "description": "pressure_class: from the class given; value: the severity input given; default: neither given, the default class's severity used."
+          },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PressureClassOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The class given (or the default one); null when a severity value was given."
+          },
           "yield_units": {
             "type": "string",
             "title": "Yield Units"
@@ -1210,6 +1687,18 @@
             "type": "string",
             "title": "Probability Note"
           },
+          "field_sd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Sd",
+            "description": "SD of a new field's true proportional benefit around a program's mean, as used in the chance to break even."
+          },
           "results": {
             "items": {
               "$ref": "#/components/schemas/ProgramResultOut"
@@ -1220,11 +1709,11 @@
           },
           "left_out": {
             "items": {
-              "type": "integer"
+              "$ref": "#/components/schemas/LeftOutOut"
             },
             "type": "array",
             "title": "Left Out",
-            "description": "Program ids left out because their cost was set to null."
+            "description": "Programs left out, with the reason."
           },
           "source": {
             "$ref": "#/components/schemas/SourceOut"
@@ -1237,10 +1726,14 @@
           "parameters_version",
           "inputs",
           "defaults_applied",
+          "severity_input",
+          "severity_given_as",
+          "pressure_class",
           "yield_units",
           "level",
           "probability_basis",
           "probability_note",
+          "field_sd",
           "results",
           "left_out",
           "source"
@@ -1327,7 +1820,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 50.0,
+                "maximum": 40.0,
                 "minimum": 0.0
               },
               {
@@ -1335,7 +1828,7 @@
               }
             ],
             "title": "Severity",
-            "description": "White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0\u2013100 scale) in an untreated field. Default 15."
+            "description": "White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0\u2013100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28). Default 12."
           },
           "application_cost": {
             "anyOf": [
@@ -1362,6 +1855,23 @@
           "inputs": {
             "$ref": "#/components/schemas/SoybeanInputs"
           },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none-or-trace",
+                  "low",
+                  "moderate-or-high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressure Class",
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (DIX under 5), at 1; `low`: Low (DIX 5\u201320), at 12; `moderate-or-high`: Moderate or high (DIX 20 or more), at 40. Default: neither, which uses `low`."
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -1375,7 +1885,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
           },
           "programs": {
             "anyOf": [
@@ -1410,6 +1920,23 @@
           "inputs": {
             "$ref": "#/components/schemas/SoybeanInputs"
           },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none-or-trace",
+                  "low",
+                  "moderate-or-high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressure Class",
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (DIX under 5), at 1; `low`: Low (DIX 5\u201320), at 12; `moderate-or-high`: Moderate or high (DIX 20 or more), at 40. Default: neither, which uses `low`."
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -1423,7 +1950,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost."
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
           },
           "programs": {
             "anyOf": [
@@ -1457,7 +1984,7 @@
               "application_cost"
             ],
             "title": "Vary",
-            "description": "The input to vary; its value in `inputs`, if any, is replaced by each of `values`."
+            "description": "The input to vary; its value in `inputs`, if any, is replaced by each of `values` (so is `pressure_class` when the severity input is varied)."
           },
           "values": {
             "anyOf": [
@@ -1522,6 +2049,25 @@
             "type": "array",
             "title": "Defaults Applied"
           },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PressureClassOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The class that set the severity input, when it is not the one varied."
+          },
+          "pressure_classes": {
+            "items": {
+              "$ref": "#/components/schemas/PressureClassOut"
+            },
+            "type": "array",
+            "title": "Pressure Classes",
+            "description": "The crop's classes: named points on the severity input's range."
+          },
           "yield_units": {
             "type": "string",
             "title": "Yield Units"
@@ -1542,6 +2088,17 @@
             "type": "string",
             "title": "Probability Note"
           },
+          "field_sd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Sd"
+          },
           "series": {
             "items": {
               "$ref": "#/components/schemas/SweepSeriesOut"
@@ -1552,7 +2109,7 @@
           },
           "left_out": {
             "items": {
-              "type": "integer"
+              "$ref": "#/components/schemas/LeftOutOut"
             },
             "type": "array",
             "title": "Left Out"
@@ -1570,10 +2127,13 @@
           "values",
           "inputs",
           "defaults_applied",
+          "pressure_class",
+          "pressure_classes",
           "yield_units",
           "level",
           "probability_basis",
           "probability_note",
+          "field_sd",
           "series",
           "left_out",
           "source"
@@ -1594,6 +2154,33 @@
             "type": "number",
             "title": "Total Cost",
             "description": "Product plus application cost, $/acre (the same at every value)."
+          },
+          "thin": {
+            "type": "boolean",
+            "title": "Thin"
+          },
+          "observed_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Min",
+            "description": "The varied input's lowest value in this program's trials (null: no range kept)."
+          },
+          "observed_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Max"
           },
           "yield_benefit": {
             "items": {
@@ -1638,6 +2225,9 @@
           "program_id",
           "program",
           "total_cost",
+          "thin",
+          "observed_min",
+          "observed_max",
           "yield_benefit",
           "net_benefit",
           "net_benefit_low",

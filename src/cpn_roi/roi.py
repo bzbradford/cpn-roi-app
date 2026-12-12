@@ -1,25 +1,28 @@
-"""The ROI calculation: expected yield benefit, net benefit, its interval and breakeven probability.
+"""The ROI calculation: expected yield benefit, net benefit, its interval and the chance to break even.
 
-Every model here predicts a proportional yield benefit (treated vs untreated) that is linear in its
-coefficients, so with normally distributed coefficient estimates the benefit is normal too, and every
-quantity has a closed form: no simulation (legacy audit L2).
+Every crop's model predicts a proportional yield benefit (treated vs untreated) that is linear in its
+coefficients: benefit = x · β, with x the form's terms at the inputs (`terms`) and β the program's
+coefficients with their full covariance C. With normally distributed coefficients the benefit is normal
+too, and every quantity has a closed form: no simulation (D9; legacy audit L2).
 
-- The interval is a confidence interval for the expected benefit: coefficient uncertainty only, by the
-  delta method (exact here, the model being linear), at `level` (L1).
-- The breakeven probability is the chance the yield benefit pays for the program in a field like the
-  user's: coefficient uncertainty plus the field-level residual variance where the parameters have one
-  (L3; current interpretation, 2026-12-08). Without a residual SD it covers coefficient uncertainty only, and
-  `probability_basis` says so.
+- The interval is for the expected benefit: coefficient uncertainty only, √(xᵀ C x) by the delta method
+  (exact here, the model being linear), at `level` (L1).
+- The chance to break even is the chance the yield benefit pays for the program in a field like the
+  user's (D8, L3): N(x · β, xᵀ C x + field_sd²) above cost / revenue, the exact normal tail. Published
+  parameters take β and C from the posterior of the hierarchical model and field_sd as the posterior root
+  mean square of the field-level SD, so that variance is the posterior predictive variance (D16). Without
+  a field SD (null) it covers coefficient uncertainty only, and `probability_basis` says so.
 """
 
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from statistics import NormalDist
 from typing import Literal
 
-from .params import AlfalfaProgram, SeverityProgram
+from .params import Form, Program, Term
 
 STANDARD_NORMAL = NormalDist()
 
@@ -32,8 +35,6 @@ class Benefit:
 
     mean: float
     se: float  # coefficient uncertainty only
-    residual_mean: float = 0.0
-    residual_sd: float | None = None  # field-to-field variation; None when unknown
 
 
 @dataclass(frozen=True)
@@ -49,42 +50,52 @@ class Economics:
     probability_basis: ProbabilityBasis
 
 
-def severity_benefit(p: SeverityProgram, severity: float, residual_sd: float | None) -> Benefit:
-    """Corn and soybean. `severity` is a proportion (0.05 = 5%)."""
-    x = (1 - p.theta) * severity
-    cov = p.b0_b1_cov or 0.0  # unpublished covariance taken as 0 (L1); the parameter file notes it
-    var = p.b0_se**2 + x**2 * p.b1_se**2 + 2 * x * cov
-    return Benefit(mean=p.b0 + p.b1 * x, se=math.sqrt(max(var, 0.0)), residual_sd=residual_sd)
+def term_value(term: Term, theta: Mapping[str, float], inputs: Mapping[str, float]) -> float:
+    """One term of the form for a program (its θ) at the inputs (in the parameter files' units)."""
+    if term.input is None:
+        v = 1.0
+    elif term.equals is not None:
+        v = 1.0 if inputs[term.input] == term.equals else 0.0
+    else:
+        v = float(inputs[term.input])
+    if term.control is not None:
+        th = theta[term.control.theta]
+        v *= (1 - th) if term.control.sign == "reduction" else (th - 1)
+    return term.scale * v
 
 
-def alfalfa_gradient(p: AlfalfaProgram, *, rfq: float, defoliation: float, duration_40: bool) -> list[float]:
-    """The model's terms for these inputs, in ALFALFA_TERMS order. Defoliation in percent, RFQ as the index."""
-    return [
-        1.0,
-        1.0 if duration_40 else 0.0,
-        (1 - p.defoliation_theta) * defoliation,
-        (p.rfq_theta - 1) * rfq,
-    ]
+def terms(form: Form, theta: Mapping[str, float], inputs: Mapping[str, float]) -> list[float]:
+    """x: the form's terms, in order."""
+    return [term_value(t, theta, inputs) for t in form.terms]
 
 
-def alfalfa_benefit(p: AlfalfaProgram, *, rfq: float, defoliation: float, duration_40: bool) -> Benefit:
-    g = alfalfa_gradient(p, rfq=rfq, defoliation=defoliation, duration_40=duration_40)
-    c = p.coefficients
-    beta = [c["intercept"], c["duration_40"], c["defoliation"], c["rfq"]]
-    mean = sum(b * x for b, x in zip(beta, g, strict=True))
-    var = sum(g[i] * p.covariance[i][j] * g[j] for i in range(4) for j in range(4))
-    return Benefit(
-        mean=mean,
-        se=math.sqrt(max(var, 0.0)),
-        residual_mean=p.residual_mean,
-        residual_sd=p.residual_sd,
-    )
+def linear_benefit(
+    coefficients: Sequence[float], covariance: Sequence[Sequence[float]], x: Sequence[float]
+) -> Benefit:
+    """x · β and its SE √(xᵀ C x)."""
+    n = len(x)
+    mean = sum(b * v for b, v in zip(coefficients, x, strict=True))
+    var = sum(x[i] * covariance[i][j] * x[j] for i in range(n) for j in range(n))
+    return Benefit(mean=mean, se=math.sqrt(max(var, 0.0)))
+
+
+def benefit(form: Form, program: Program, inputs: Mapping[str, float]) -> Benefit:
+    """A program's benefit at the inputs (parameter-file names and units)."""
+    x = terms(form, program.theta, inputs)
+    return linear_benefit(list(program.coefficients.values()), program.covariance, x)
 
 
 def economics(
-    b: Benefit, *, crop_yield: float, price: float, total_cost: float, level: float = 0.95
+    b: Benefit,
+    *,
+    field_sd: float | None,
+    crop_yield: float,
+    price: float,
+    total_cost: float,
+    level: float = 0.95,
 ) -> Economics:
-    """Dollars from a proportional benefit. `crop_yield` and `price` must be positive."""
+    """Dollars from a proportional benefit. `crop_yield` and `price` must be positive. `field_sd`: a new
+    field's SD around the program's mean (None: not available, coefficient uncertainty only)."""
     if crop_yield <= 0 or price <= 0:
         raise ValueError("yield and price must be positive")
     if not 0 < level < 1:
@@ -93,14 +104,14 @@ def economics(
     z = STANDARD_NORMAL.inv_cdf(0.5 + level / 2)
     low, high = b.mean - z * b.se, b.mean + z * b.se
 
-    # P(revenue · (benefit + residual) > cost)
-    mean = b.mean + b.residual_mean
-    sd = math.sqrt(b.se**2 + (b.residual_sd or 0.0) ** 2)
+    # P(revenue · (benefit + field deviation) > cost)
+    sd = math.sqrt(b.se**2 + (field_sd or 0.0) ** 2)
     threshold = total_cost / revenue
     if sd > 0:
-        prob = 1 - STANDARD_NORMAL.cdf((threshold - mean) / sd)
+        # the upper tail by erfc, accurate when small (1 − Φ and Φ by erf both lose it below ~1e-8)
+        prob = 0.5 * math.erfc((threshold - b.mean) / (sd * math.sqrt(2)))
     else:
-        prob = 1.0 if mean > threshold else 0.0
+        prob = 1.0 if b.mean > threshold else 0.0
 
     return Economics(
         yield_benefit=crop_yield * b.mean,
@@ -111,5 +122,5 @@ def economics(
         net_benefit_high=revenue * high - total_cost,
         breakeven_cost=revenue * b.mean,
         breakeven_probability=prob,
-        probability_basis="mean_response" if b.residual_sd is None else "field",
+        probability_basis="mean_response" if field_sd is None else "field",
     )

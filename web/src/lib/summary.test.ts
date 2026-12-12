@@ -55,7 +55,10 @@ describe('summarize', () => {
 })
 
 it('describes the inputs behind a result', () => {
-  expect(describeInputs(base, corn as CropSpec)).toBe('180 bu/acre · $5.00/bu · disease severity 1%')
+  const severity = (corn as CropSpec).inputs.severity!.default
+  expect(describeInputs(base, corn as CropSpec)).toBe(
+    `180 bu/acre · $5.00/bu · disease severity ${severity}%`,
+  )
 })
 
 it('answers for the checked programs only', () => {

@@ -5,17 +5,21 @@ import { describe, expect, it } from 'vitest'
 import corn from '../test/fixtures/corn-spec.json'
 import { renderInApp } from '../test/render'
 import type { CropSpec } from '@/lib/catalog'
+import { presetLabel } from '@/lib/inputs'
 
 import NumberField from './NumberField.svelte'
 
 const spec = corn as CropSpec
 const severity = spec.inputs.severity!
 const props = (value: number) => ({ id: 'corn-severity', input: severity, value, error: null })
+// the presets are the pressure classes' representative severities (the API's crop spec)
+const [presetName, presetValue] = Object.entries(severity.presets!)[1]!
 
 describe('NumberField with presets', () => {
   it('shows the presets and hides the box while a preset is chosen', () => {
-    renderInApp(NumberField, props(1))
-    expect(screen.getByRole('radio', { name: 'Low (1%)' })).toHaveAttribute('aria-checked', 'true')
+    renderInApp(NumberField, props(presetValue))
+    const preset = presetLabel(presetName, presetValue, severity.unit)
+    expect(screen.getByRole('radio', { name: preset })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: 'Custom' })).toHaveAttribute('aria-checked', 'false')
     // the box stays in the page (its label points at it), hidden
     expect(screen.getByRole('textbox').parentElement).toHaveClass('hidden')

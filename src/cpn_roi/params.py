@@ -1,15 +1,23 @@
 """Parameter files: the published, versioned model parameters for each crop (`params/<crop>.json`).
 
-The pipeline writes them; the API reads them. Each file carries its provenance, so every number the API
-returns can be traced to a source and version.
+The pipeline writes them (`pipeline/publish.py`); the API reads them. Each file carries its provenance, so
+every number the API returns can be traced to a source and version.
+
+Every crop has one form: a program's proportional yield benefit is x · coefficients, where x is the
+form's terms evaluated at the inputs (`Term`: a constant, an input's value or an indicator of it, scaled,
+times the program's disease-control factor), and its coefficients have a full covariance. A new field's
+benefit varies around that by the crop's `field_sd`. The core (`cpn_roi.roi`) evaluates any form the
+same way, so a new crop or term is a parameter-file change, not code.
 """
 
 from __future__ import annotations
 
+import math
 import os
 from functools import cache
+from itertools import pairwise
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -22,13 +30,53 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+# Provenance ------------------------------------------------------------------------------------------
+
+
+class DataSource(Strict):
+    """The trial-data export behind a fit, by checksum."""
+
+    system: str = Field(description="The trial-data export's crop system.")
+    exported: str = Field(description="The export's date.")
+    tables: dict[str, str] = Field(description="sha256 of each exported table.")
+    ingest_sha256: str = Field(description="sha256 of the pipeline's per-trial table built from the export.")
+    rows: int = Field(description="Rows in the per-trial table (before the fit's exclusions).")
+    trials: int = Field(description="Trials in the per-trial table.")
+
+
+class Check(Strict):
+    name: str
+    result: Literal["passed", "flagged", "failed", "info"]
+    detail: str
+
+
+class FitProvenance(Strict):
+    """How the published coefficients and field SD were estimated."""
+
+    model: str = Field(description="The published model, by name.")
+    model_version: str
+    reml_model: str = Field(description="The REML fit published beside it as the check.")
+    weights: str = Field(description="The sampling variances behind the meta-analytic model.")
+    fitted: str = Field(description="Date of the fit (fit.json).")
+    published: str = Field(description="Date of the publish step.")
+    pipeline_commit: str = Field(description="The pipeline's git commit; '-dirty' when it had changes.")
+    seed: int | None = Field(None, description="The sampler's seed (reproducible publishing).")
+    sampler: dict[str, float | int | str] = Field(default_factory=dict)
+    checks: list[Check] = Field(default_factory=list, description="The checks the publish step ran.")
+
+
 class Provenance(Strict):
     source: str = Field(description="Where these parameters came from (repository, file, commit or survey).")
     data_years: str | None = Field(None, description="Trial years behind the model, when known.")
     cost_source: str | None = Field(None, description="Where the default product costs came from.")
     citation: str | None = None
     doi: str | None = None
-    notes: list[str] = Field(default_factory=list, description="Caveats, with legacy-audit IDs (L#).")
+    notes: list[str] = Field(default_factory=list, description="Caveats, with audit IDs (L#, DI#).")
+    data: DataSource | None = None
+    fit: FitProvenance | None = None
+
+
+# Inputs ----------------------------------------------------------------------------------------------
 
 
 class NumberInput(Strict):
@@ -51,111 +99,236 @@ class NumberInput(Strict):
         return self
 
 
-class ProgramBase(Strict):
-    id: int
-    name: str
-    rate: str = Field(description="Product rate per application, as labelled in the trials.")
-    applications: int = Field(ge=0, description="Sprayer passes charged the per-application cost.")
-    default_cost: float = Field(ge=0, description="Product cost, $/acre, for the whole program.")
-    notes: list[str] = Field(default_factory=list)
+class PressureClass(Strict):
+    """A named disease-pressure class: a grower picks it instead of a severity (D16, Q6)."""
 
-
-class SeverityProgram(ProgramBase):
-    """Proportional yield benefit = b0 + b1 · (1 − θ) · severity."""
-
-    theta: float = Field(gt=0, description="Disease with this program as a proportion of disease untreated.")
-    b0: float
-    b1: float
-    b0_se: float = Field(ge=0)
-    b1_se: float = Field(ge=0)
-    b0_b1_cov: float | None = Field(None, description="Covariance of b0 and b1; null when not published.")
-
-
-class SeverityCrop(Strict):
-    """Corn and soybean: benefit grows linearly with end-of-season disease severity."""
-
-    crop: Literal["corn", "soybean"]
-    model: Literal["severity_linear"]
-    name: str
-    version: str
-    provenance: Provenance
-    residual_sd: float | None = Field(
-        None, description="Field-level residual SD of the proportional benefit; null when not available."
+    id: str
+    label: str
+    lower: float = Field(description="Lowest untreated severity in the class (included).")
+    upper: float | None = Field(description="Upper bound (excluded); null for the last class.")
+    representative_severity: float = Field(
+        description="The severity the class's results are calculated at: its trials' mean untreated "
+        "severity, rounded to the input's step."
     )
-    inputs: dict[Literal["yield", "price", "severity", "application_cost"], NumberInput]
-    programs: list[SeverityProgram]
+    trials: int = Field(ge=0, description="Trials (alfalfa: trial × cut × interval) in the class.")
+    thin: bool = Field(description="Fewer trials than the crop's threshold: few data behind the class.")
+    description: str
 
 
-ALFALFA_TERMS = ("intercept", "duration_40", "defoliation", "rfq")
+# The response form -----------------------------------------------------------------------------------
 
 
-class AlfalfaProgram(ProgramBase):
-    """Proportional yield benefit = β · [1, d40, (1 − θ_defol) · defoliation, (θ_rfq − 1) · RFQ] + residual."""
+class Control(Strict):
+    """A program's disease-control factor: (1 − θ) for a reduction, (θ − 1) for an increase (RFQ)."""
 
-    coefficients: dict[Literal["intercept", "duration_40", "defoliation", "rfq"], float]
-    covariance: list[list[float]] = Field(
-        description="Coefficient covariance, rows/columns in ALFALFA_TERMS order."
-    )
-    defoliation_theta: float = Field(gt=0)
-    rfq_theta: float = Field(gt=0)
-    residual_mean: float
-    residual_sd: float = Field(ge=0)
+    theta: str = Field(description="Key into each program's `theta`.")
+    sign: Literal["reduction", "increase"]
+
+
+class Term(Strict):
+    """One term of the form: scale · [the input's value, or 1 when it equals `equals`, or 1 without an
+    input] · [the program's control factor, if any]."""
+
+    name: str
+    description: str
+    input: str | None = None
+    equals: float | None = Field(None, description="With `input`: an indicator of input == equals.")
+    scale: float = 1.0
+    control: Control | None = None
 
     @model_validator(mode="after")
-    def _check_covariance(self) -> AlfalfaProgram:
-        if set(self.coefficients) != set(ALFALFA_TERMS):
-            raise ValueError(f"coefficients must be exactly {ALFALFA_TERMS}")
-        cov = self.covariance
-        n = len(ALFALFA_TERMS)
-        if len(cov) != n or any(len(r) != n for r in cov):
-            raise ValueError(f"covariance must be {n}x{n}")
-        for i in range(n):
-            for j in range(i):
-                if abs(cov[i][j] - cov[j][i]) > 1e-12 * max(1.0, abs(cov[i][j])):
-                    raise ValueError(f"covariance not symmetric at ({i}, {j})")
-        if not _is_positive_semidefinite(cov):
-            raise ValueError("covariance is not positive semi-definite")
+    def _equals_needs_input(self) -> Term:
+        if self.equals is not None and self.input is None:
+            raise ValueError(f"term {self.name}: `equals` needs an `input`")
         return self
 
 
-class AlfalfaCrop(Strict):
-    crop: Literal["alfalfa"]
-    model: Literal["alfalfa_meta"]
+class Form(Strict):
+    name: str
+    expression: str = Field(description="The form in words.")
+    terms: list[Term]
+    fixed_at_zero: list[str] = Field(
+        default_factory=list, description="Terms whose coefficient is exactly 0 with no variance."
+    )
+    chosen_by: str = Field("", description="How the form was chosen.")
+
+    @property
+    def names(self) -> list[str]:
+        return [t.name for t in self.terms]
+
+
+# Programs --------------------------------------------------------------------------------------------
+
+
+class ObservedRange(Strict):
+    """An input's values over a program's trial rows (L12)."""
+
+    min: float
+    max: float
+    p05: float | None = None
+    median: float | None = None
+    p95: float | None = None
+
+    @model_validator(mode="after")
+    def _ordered(self) -> ObservedRange:
+        if self.min > self.max:
+            raise ValueError("min above max")
+        return self
+
+
+class DataSummary(Strict):
+    trials: int = Field(ge=0)
+    rows: int = Field(ge=0, description="Treated-vs-check comparisons in the fit.")
+    years: int = Field(ge=0)
+    first_year: int | None = None
+    last_year: int | None = None
+    states: int | None = None
+    thin: bool = Field(description="Fewer trials than the crop's threshold (D14: 10): an uncertain estimate.")
+
+
+class Program(Strict):
+    id: int
+    name: str
+    rate: str = Field(description="Product rate per application the default cost assumes.")
+    applications: int = Field(ge=0, description="Sprayer passes charged the per-application cost.")
+    default_cost: float | None = Field(
+        ge=0, description="Product cost, $/acre, for the whole program; null when there is no default."
+    )
+    default_cost_source: str | None = Field(None, description="Where the default cost comes from.")
+    theta: dict[str, float] = Field(
+        description="Disease control: the measure with this program as a proportion of untreated (by measure)."
+    )
+    coefficients: dict[str, float]
+    covariance: list[list[float]] = Field(description="Coefficient covariance, in the form's term order.")
+    observed_ranges: dict[str, ObservedRange] = Field(
+        default_factory=dict, description="Each input's range in this program's trials (L12)."
+    )
+    data: DataSummary
+    treatments: list[str] = Field(default_factory=list, description="The trial treatments pooled into it.")
+    notes: list[str] = Field(default_factory=list)
+
+
+# The crop --------------------------------------------------------------------------------------------
+
+
+class CropParams(Strict):
+    crop: Literal["corn", "soybean", "alfalfa"]
     name: str
     version: str
     provenance: Provenance
-    terms: tuple[str, ...] = ALFALFA_TERMS
-    inputs: dict[
-        Literal["yield", "price", "rfq", "defoliation", "cutting_interval", "application_cost"], NumberInput
-    ]
-    programs: list[AlfalfaProgram]
+    form: Form
+    field_sd: float | None = Field(
+        ge=0,
+        description="SD of a new field's true proportional benefit around its program's mean; null when "
+        "not available (the chance to break even then covers coefficient uncertainty only).",
+    )
+    field_sd_basis: str = Field(description="What the field SD includes, and how it was estimated.")
+    severity_input: str = Field(description="The input the pressure classes set.")
+    pressure_classes: list[PressureClass] = Field(default_factory=list)
+    default_pressure_class: str | None = None
+    thin_below: int = Field(10, description="A program or class with fewer trials is flagged thin.")
+    inputs: dict[str, NumberInput]
+    programs: list[Program]
+
+    @model_validator(mode="after")
+    def _consistent(self) -> CropParams:
+        problems = _problems(self)
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+    def pressure_class(self, class_id: str) -> PressureClass:
+        return next(c for c in self.pressure_classes if c.id == class_id)
 
 
-CropParams = Annotated[SeverityCrop | AlfalfaCrop, Field(discriminator="model")]
+def _problems(p: CropParams) -> list[str]:
+    out: list[str] = []
+    names = p.form.names
+    if len(set(names)) != len(names):
+        out.append("form: duplicate term names")
+    for t in p.form.terms:
+        if t.input is not None and t.input not in p.inputs:
+            out.append(f"form term {t.name}: unknown input {t.input!r}")
+    if not set(p.form.fixed_at_zero) <= set(names):
+        out.append("form: fixed_at_zero names an unknown term")
+    if p.severity_input not in p.inputs:
+        out.append(f"severity_input {p.severity_input!r} is not an input")
+    ids = [x.id for x in p.programs]
+    if len(ids) != len(set(ids)):
+        out.append("duplicate program ids")
+    n = len(names)
+    for x in p.programs:
+        where = f"program {x.id} ({x.name})"
+        if list(x.coefficients) != names:
+            out.append(f"{where}: coefficients must be the form's terms in order {names}")
+        cov = x.covariance
+        if len(cov) != n or any(len(r) != n for r in cov):
+            out.append(f"{where}: covariance must be {n}x{n}")
+            continue
+        if any(not math.isfinite(v) for r in cov for v in r) or any(
+            not math.isfinite(v) for v in x.coefficients.values()
+        ):
+            out.append(f"{where}: non-finite coefficient or covariance")
+            continue
+        for i in range(n):
+            for j in range(i):
+                if abs(cov[i][j] - cov[j][i]) > 1e-12 * max(1.0, abs(cov[i][j])):
+                    out.append(f"{where}: covariance not symmetric at ({i}, {j})")
+        if not is_positive_semidefinite(cov):
+            out.append(f"{where}: covariance is not positive semi-definite")
+        for i, t in enumerate(names):
+            if t in p.form.fixed_at_zero and (
+                x.coefficients.get(t) != 0 or any(cov[i][j] != 0 for j in range(n))
+            ):
+                out.append(f"{where}: {t} is fixed at 0 but has a value or variance")
+        for t in p.form.terms:
+            if t.control is not None and t.control.theta not in x.theta:
+                out.append(f"{where}: no theta {t.control.theta!r} for term {t.name}")
+        if any(v <= 0 for v in x.theta.values()):
+            out.append(f"{where}: theta must be positive")
+        if not set(x.observed_ranges) <= set(p.inputs):
+            out.append(f"{where}: observed range for an unknown input")
+    cls = p.pressure_classes
+    if len({c.id for c in cls}) != len(cls):
+        out.append("duplicate pressure class ids")
+    if p.severity_input in p.inputs:
+        spec = p.inputs[p.severity_input]
+        for a, b in pairwise(cls):
+            if a.upper is None or a.upper != b.lower:
+                out.append(f"pressure classes {a.id} and {b.id} are not contiguous")
+        for c in cls:
+            if not spec.min <= c.representative_severity <= spec.max:
+                out.append(f"pressure class {c.id}: representative severity outside the input's range")
+            if c.representative_severity < c.lower or (
+                c.upper is not None and c.representative_severity > c.upper
+            ):
+                out.append(f"pressure class {c.id}: representative severity outside the class")
+    if p.default_pressure_class is not None:
+        if p.default_pressure_class not in {c.id for c in cls}:
+            out.append("default_pressure_class is not a class")
+        elif p.severity_input in p.inputs and (
+            p.pressure_class(p.default_pressure_class).representative_severity
+            != p.inputs[p.severity_input].default
+        ):
+            out.append("the severity input's default must be the default class's representative severity")
+    return out
 
 
-class _Wrapper(BaseModel):
-    params: CropParams
-
-
-def parse_params(data: dict) -> SeverityCrop | AlfalfaCrop:
-    return _Wrapper(params=data).params
+def parse_params(data: dict) -> CropParams:
+    return CropParams.model_validate(data)
 
 
 @cache
-def load_params(crop: str, params_dir: Path = PARAMS_DIR) -> SeverityCrop | AlfalfaCrop:
+def load_params(crop: str, params_dir: Path = PARAMS_DIR) -> CropParams:
     if crop not in CROPS:
         raise KeyError(f"unknown crop {crop!r}; expected one of {CROPS}")
-    params = _Wrapper.model_validate_json(f'{{"params": {(params_dir / f"{crop}.json").read_text()}}}').params
+    params = CropParams.model_validate_json((params_dir / f"{crop}.json").read_text())
     if params.crop != crop:
         raise ValueError(f"{crop}.json declares crop {params.crop!r}")
-    ids = [p.id for p in params.programs]
-    if len(ids) != len(set(ids)):
-        raise ValueError(f"{crop}.json has duplicate program ids")
     return params
 
 
-def _is_positive_semidefinite(m: list[list[float]], tol: float = 1e-12) -> bool:
+def is_positive_semidefinite(m: list[list[float]], tol: float = 1e-12) -> bool:
     """Cholesky with a tolerance: True when every pivot is ≥ −tol (scaled to the diagonal)."""
     n = len(m)
     scale = max(abs(m[i][i]) for i in range(n)) or 1.0

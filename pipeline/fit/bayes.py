@@ -1,11 +1,14 @@
-"""A Bayesian hierarchical model beside the REML meta-analytic model (D16 step 3): a comparison, never
-published, never in the API (D9: the API stays closed-form).
+"""A Bayesian hierarchical model beside the REML meta-analytic model (D16 steps 3 and 5). Its posterior
+summaries are what `pipeline/publish.py` publishes (per program the posterior mean and covariance of
+β + u_p, and the field SD as the posterior root mean square, `posterior_summary`); the sampler never runs
+in the API, which evaluates those summaries in closed form (D9).
 
     uv run --group bayes python -m pipeline.fit.bayes corn          # or soybean, alfalfa, all
-    → pipeline/build/<crop>/bayes.json, bayes.md
+    → pipeline/build/<crop>/bayes.json, bayes.md (the comparison with REML, prior sensitivity, Student-t)
 
-The model is `meta.py`'s, with priors: the same rows, design, programs, trial groups and known sampling
-covariance V₀,
+The model is exactly the published one (`load`, from fit.json: its fixed terms less those fixed at 0
+(soybean's form through the origin), its program deviations, diagonal G), `meta.py`'s with priors: the
+same rows, programs, trial groups and known sampling covariance V₀ (`yield_model.SAMPLING`, moderated),
 
     y = X β + Σ_terms X_j u_{p,j} + Σ_g v_g + e + ε,   ε ~ N(0, V₀),  e ~ N(0, σ_r² I),
     u_{p,j} ~ N(0, τ_j²) (diagonal G, as every crop's committed fit),  v_g ~ N(0, σ_g²),
@@ -385,33 +388,68 @@ def closed_form(fit: MetaFit, program: str, x: np.ndarray, threshold: float) -> 
 class Crop:
     name: str
     prob: Problem
-    design: dict  # program → callable(inputs) → x (fixed columns)
+    terms: list[str]  # the published form's terms (fit.json `model.form.terms`), in order
+    design: dict  # program → callable(program, inputs) → x (the problem's fixed columns)
     costs: dict[str, float]  # program → total cost per acre
     revenue: float  # yield × price at the defaults
     points: dict[str, dict[str, float]]  # named input sets
     notes: list[str] = field(default_factory=list)
-    variance: str = "own"  # the MSE behind V₀
+    variance: str = "moderated"  # the MSE behind V₀
 
 
-def _linear_crop(name: str, module, variance: str = "own") -> Crop:
+def fit_json(crop: str) -> dict:
+    path = BUILD / crop / "fit.json"
+    if not path.exists():
+        raise FileNotFoundError(f"{path} missing: run `uv run python -m pipeline.fit.{crop}` first")
+    return json.loads(path.read_text())
+
+
+def _published_model(fj: dict) -> tuple[list[str], list[str], list[str]]:
+    """(the problem's fixed columns, its random columns, the published terms) from fit.json: every fixed
+    term but those fixed at 0 (soybean's intercept, through the origin); the published terms are the
+    form's (alfalfa's nuisance term left out)."""
+    model, form = fj["model"], fj["model"]["form"]
+    if model["program_covariance"] != "diagonal":
+        raise ValueError(
+            f"{fj['crop']}: the Bayesian model takes a diagonal G, fit.json has {model['program_covariance']}"
+        )
+    zero = set(form.get("fixed_at_zero", []))
+    fixed = [t for t in model["fixed"] if t not in zero]
+    return fixed, list(model["random"]), list(form["terms"])
+
+
+def _points(fj: dict, base: dict[str, float], severity: str, unit: str) -> dict[str, dict[str, float]]:
+    """The pressure classes' representative severities (fit.json), other inputs at `base`."""
+    return {
+        f"{c['label']} ({severity} {c['representative_severity']:.3g} {unit})": {
+            **base,
+            severity: float(c["representative_severity"]),
+        }
+        for c in fj["pressure_classes"]["classes"]
+    }
+
+
+def _linear_crop(name: str, module, variance: str) -> Crop:
+    from pipeline import import_legacy
     from pipeline.fit import prepare
-    from pipeline.fit.theta import fit_theta
 
+    fj = fit_json(name)
     loaded = module.load_rows()
     kept = prepare.responses(loaded[0])
     data = prepare.describe(kept, inputs=("severity_check", "yield_check", "disease_diff", "yield_benefit"))
     rows = kept[kept["published"].isin(list(data.index[data["publish"]]))].reset_index(drop=True)
-    X = pd.DataFrame({"intercept": 1.0, "disease_diff": rows["disease_diff"].to_numpy()})
+    fixed, random, terms = _published_model(fj)
+    full = pd.DataFrame({"intercept": 1.0, "disease_diff": rows["disease_diff"].to_numpy()})
     prob = Problem(
-        design=X,
+        design=full[fixed],
         y=rows["yield_benefit"].to_numpy(float),
         programs=rows["published"].to_numpy(),
-        random=["intercept", "disease_diff"],
+        random=random,
         groups={"trial": rows["trial_id"].to_numpy()},
         sampling=_sampling(rows, variance),
     )
-    theta = fit_theta(rows, program="published").table["theta"]
-    params = json.loads((ROOT / "params" / f"{name}.json").read_text())
+    theta = {p["name"]: p["theta"] for p in fj["programs"]}
+    params = import_legacy.load(name)
     inp = params["inputs"]
     legacy = {p["name"]: p for p in params["programs"]}
     costs = {
@@ -421,46 +459,48 @@ def _linear_crop(name: str, module, variance: str = "own") -> Crop:
         if mine in set(prob.programs)
     }
     unit = inp["severity"]["unit"]
-    points = {f"{k} ({v:g} {unit})": {"severity": float(v)} for k, v in inp["severity"]["presets"].items()}
 
     def design(p: str, inputs: dict[str, float]) -> np.ndarray:
-        return np.array([1.0, (1.0 - float(theta[p])) * inputs["severity"] / 100.0])
+        x = {"intercept": 1.0, "disease_diff": (1.0 - float(theta[p])) * inputs["severity"] / 100.0}
+        return np.array([x[c] for c in fixed])
 
     return Crop(
         name,
         prob,
+        terms,
         dict.fromkeys(costs, design),
         costs,
         inp["yield"]["default"] * inp["price"]["default"],
-        points,
+        _points(fj, {}, "severity", unit),
         notes=[
-            "θ from `theta.fit_theta` (point estimate, as the API uses it); costs: params' default product cost + passes × application cost."
+            "θ from fit.json (point estimates, as the API uses them); costs: the legacy default product cost "
+            "+ passes × application cost (programs without one left out); points: the pressure classes' "
+            "representative severities."
         ],
     )
 
 
-def _alfalfa(variance: str = "own") -> Crop:
-    from pipeline import ingest
+def _alfalfa(variance: str) -> Crop:
+    from pipeline import import_legacy, ingest
     from pipeline.fit import alfalfa, prepare
 
+    fj = fit_json("alfalfa")
     raw = ingest.load("alfalfa")
     kinds, labels = alfalfa.product_tables()
     rows, _ = prepare.assign(raw, lambda r: alfalfa.classify(r, kinds, labels))
     m = alfalfa.model_frame(rows).reset_index(drop=True)
-    by_program, _ = prepare.assign(raw, lambda r: alfalfa.program_of(r, kinds, labels))
     data = prepare.describe(m, inputs=("severity_check", "rfq_check", "yield_check"))
-    X = alfalfa.design_matrix(m)
+    fixed, random, terms = _published_model(fj)
     prob = Problem(
-        design=X,
+        design=alfalfa.design_matrix(m)[fixed],
         y=m["yield_benefit"].to_numpy(float),
         programs=m["published"].to_numpy(),
-        random=list(alfalfa.RANDOM),
+        random=random,
         groups={"trial": m["trial_id"].to_numpy()},
         sampling=_sampling(m, variance),
     )
-    th_def = alfalfa.theta_for(by_program, "severity").table["theta"]
-    th_rfq = alfalfa.theta_for(by_program, "rfq").table["theta"]
-    params = json.loads((ROOT / "params" / "alfalfa.json").read_text())
+    th = {p["name"]: (p["theta"], p["rfq_theta"]) for p in fj["programs"]}
+    params = import_legacy.load("alfalfa")
     app = {k: v["default"] for k, v in params["inputs"].items()}
     legacy = {p["name"]: p for p in params["programs"]}
     back = {v: k for k, v in alfalfa.LEGACY_NAMES.items()}
@@ -472,38 +512,43 @@ def _alfalfa(variance: str = "own") -> Crop:
             costs[p] = lp["default_cost"] + app["application_cost"]
     defaults = {k: float(app[k]) for k in ("rfq", "defoliation", "cutting_interval")}
     best = {"defoliation": float(m["severity_check"].max()), "rfq": defaults["rfq"], "cutting_interval": 40.0}
-    points = {
-        f"defaults (defoliation {defaults['defoliation']:g}%, RFQ {defaults['rfq']:g}, 30-day)": defaults,
-        f"most favourable observed (defoliation {best['defoliation']:g}%, 40-day)": best,
-    }
+    points = _points(fj, defaults, "defoliation", "%")
+    points[f"most favourable observed (defoliation {best['defoliation']:g}%, 40-day)"] = best
 
     def design(p: str, inputs: dict[str, float]) -> np.ndarray:
-        return alfalfa.design(float(th_def[p]), float(th_rfq[p]), inputs)[0]
+        x = dict(zip(alfalfa.design_matrix(m).columns, alfalfa.design(*th[p], inputs)[0], strict=True))
+        return np.array([x[c] for c in fixed])
 
     return Crop(
         "alfalfa",
         prob,
+        terms,
         dict.fromkeys(costs, design),
         costs,
         app["yield"] * app["price"],
         points,
         notes=[
-            "θ (defoliation, RFQ) from `alfalfa.theta_for` (point estimates); costs: params' default product cost + one application."
+            "θ (defoliation, RFQ) from fit.json (point estimates); costs: the legacy default product cost + one "
+            "application; points: the pressure classes at the default RFQ and the 30-day cutting, and the most "
+            "favourable observed inputs."
         ],
     )
 
 
 def _sampling(rows: pd.DataFrame, variance: str) -> SamplingCov:
-    """V₀ as the crop fits build it: each unit's own MSE by default (the committed fits'), or `pooled` /
-    `moderated` where `prepare.benefit_sampling_cov` offers them."""
+    """V₀ as the crop fits build it: `yield_model.SAMPLING` (moderated) by default, as the published fits;
+    `own` and `pooled` are the sensitivity fits."""
     from pipeline.fit import prepare
 
-    if variance == "own":
-        return prepare.benefit_sampling_cov(rows)
     return prepare.benefit_sampling_cov(rows, variance=variance)
 
 
-def load(crop: str, variance: str = "own") -> Crop:
+def load(crop: str, variance: str | None = None) -> Crop:
+    """A crop's published model (fit.json: its terms, random terms, terms fixed at 0, diagonal G) on the
+    same rows, trial groups and V₀ (`yield_model.SAMPLING` unless `variance` says otherwise)."""
+    from pipeline.fit import yield_model
+
+    variance = variance or yield_model.SAMPLING
     if crop == "corn":
         from pipeline.fit import corn
 
@@ -524,6 +569,52 @@ def reml(prob: Problem) -> MetaFit:
     return fit_meta(
         prob.design, prob.y, prob.programs, prob.random, prob.sampling, prob.groups, cov="diagonal"
     )
+
+
+# ── what the publish step takes ──
+
+
+def term_draws(post: Posterior, prob: Problem, program: str, terms: list[str]) -> np.ndarray:
+    """Flattened draws × terms of a program's coefficients in the published terms' order: the problem's
+    columns where it has them, an exact 0 for a term fixed at 0 (soybean's intercept)."""
+    draws = post.flat(coefficients(post, prob, program))
+    out = np.zeros((draws.shape[0], len(terms)))
+    for j, t in enumerate(terms):
+        if t in prob.fixed:
+            out[:, j] = draws[:, prob.fixed.index(t)]
+    return out
+
+
+def posterior_summary(crop: Crop, post: Posterior, programs: list[str]) -> dict:
+    """The posterior summaries a parameter file carries (D16 step 5): per program the posterior mean and
+    covariance of β + u_p in the published terms, and the field SD as the posterior root mean square of
+    √(Σ σ_g² + σ_r²), so that x·C·x + field_sd² is the posterior predictive variance of a new field's
+    benefit at x (the law of total variance). With convergence diagnostics over the published quantities."""
+    named = {"beta": post.beta, "sd_resid": post.sd_resid, "field_sd": post.field_sd}
+    if crop.prob.random:
+        named["sd_program"] = post.sd_program
+    if crop.prob.groups:
+        named["sd_groups"] = post.sd_groups
+    progs = {}
+    for p in programs:
+        d = term_draws(post, crop.prob, p, crop.terms)
+        named[f"coef: {p}"] = coefficients(post, crop.prob, p)
+        cov = np.atleast_2d(np.cov(d, rowvar=False))
+        progs[p] = {"mean": d.mean(0), "covariance": (cov + cov.T) / 2}
+    diag = diagnostics(named)
+    return {
+        "terms": crop.terms,
+        "programs": progs,
+        "field_sd": float(np.sqrt((post.field_sd**2).mean())),
+        "field_sd_median": float(np.median(post.field_sd)),
+        "field_sd_q": [float(q) for q in np.quantile(post.field_sd, [0.025, 0.975])],
+        "max_rhat": float(diag["rhat"].max()),
+        "min_ess": float(diag["ess"].min()),
+        "divergences": post.divergences,
+        "draws": int(post.beta.shape[0] * post.beta.shape[1]),
+        "settings": post.settings,
+        "variance": crop.variance,
+    }
 
 
 # ── the comparison ──
@@ -696,7 +787,7 @@ def run(
     seed: int = 20261212,
     warmup: int = 1000,
     draws: int = 1000,
-    variance: str = "own",
+    variance: str | None = None,
 ) -> Path:
     from pipeline.fit.report import _clean, md_table
 
@@ -745,7 +836,7 @@ def run(
             "program_covariance": "diagonal",
             "groups": list(prob.groups),
             "n": len(prob.y),
-            "sampling_variance": variance,
+            "sampling_variance": crop.variance,
             "sampling_notes": list(prob.sampling.notes),
             "programs": len(set(prob.programs)),
             "priors": pri.to_dict(prob),
@@ -777,9 +868,11 @@ def markdown(crop, fit, cmp, post, pri, summ, sens, robust, secs, md_table) -> s
     e = cmp["economics"]
     parts = [
         f"# {crop.name.capitalize()}: Bayesian hierarchical model vs REML, {date.today().isoformat()}\n",
-        "A comparison for D16 step 3 (`pipeline/fit/bayes.py`; never published, the API stays closed-form). "
-        "Same rows, design, programs, trial groups and V₀ as the REML meta-analytic fit (`meta.py`, diagonal G), "
-        "refitted here on the same data so the two sides match.\n",
+        "The Bayesian hierarchical model beside the REML meta-analytic fit (`pipeline/fit/bayes.py`, D16 steps 3 "
+        "and 5). It fits the published model exactly (fit.json: the same rows, form, terms fixed at 0, program "
+        "deviations, trial groups and V₀; diagonal G), refitted here on the same data so the two sides match. "
+        "`pipeline/publish.py` publishes its posterior summaries (seeded, the main model only), with REML as the "
+        "check; the API evaluates them in closed form.\n",
         f"- V₀ from each unit's {'own MSE' if crop.variance == 'own' else crop.variance + ' MSE'}"
         + "".join(f"; {n}" for n in prob.sampling.notes)
         + ".\n",
@@ -923,8 +1016,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument(
         "--variance",
         choices=["own", "pooled", "moderated"],
-        default="own",
-        help="the MSE behind V0 (prepare)",
+        default=None,
+        help="the MSE behind V0 (prepare; default yield_model.SAMPLING, the published fits')",
     )
     args = ap.parse_args(argv)
     import numpyro

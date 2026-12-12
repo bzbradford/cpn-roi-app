@@ -28,10 +28,10 @@ describe('assignSlots', () => {
 
 describe('topPrograms', () => {
   it('picks the best by expected net benefit at the nearest value', () => {
-    const i = nearestIndex(sweep.values, 12)
+    const i = nearestIndex(sweep.values, 11)
     expect(sweep.values[i]).toBe(10)
     const best = Math.max(...sweep.series.map((s) => s.net_benefit[i]!))
-    const top = topPrograms(sweep, 12)
+    const top = topPrograms(sweep, 11)
     expect(top).toHaveLength(4)
     expect(sweep.series.find((s) => s.program_id === top[0])!.net_benefit[i]).toBe(best)
   })

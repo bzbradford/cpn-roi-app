@@ -1,23 +1,155 @@
 {
   "crop": "soybean",
-  "model": "severity_linear",
   "name": "Soybean (white mold)",
-  "version": "legacy-d4f8338",
+  "version": "2026-12-12-2f64f50",
   "provenance": {
-    "source": "github.com/bzbradford/cpn-roi-tools @ d4f83385d3308f29863091af3d0053ba6a6d20cd, data/soybean-programs.csv",
-    "data_years": null,
-    "cost_source": "Legacy app defaults, described as U.S. median prices (check against the soybean program cost workbook, L8)",
+    "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
+    "data_years": "2017–2024",
+    "cost_source": "Legacy app defaults, described as U.S. median prices (check against the soybean program cost workbook, L8); programs new to the refit: each program's default_cost_source (null: no default, the user gives the cost)",
     "citation": "Crop Protection Network. 2025. Soybean White Mold Return on Investment Calculator. North Central Regional Committee on Soybean Diseases (NCERA-137).",
     "doi": "10.31274/cpn-20250918-0",
     "notes": [
-      "All programs share one yield model (b0, b1 and SEs); programs differ only by theta. The intercept gives every program a 7.3% benefit at zero disease (L5, unconfirmed).",
-      "theta read as disease with the program as a proportion of untreated disease (L6, unconfirmed).",
-      "b0–b1 covariance not published; taken as 0 (L1).",
-      "No field-level residual SD; the breakeven probability covers coefficient uncertainty only (L3).",
-      "Severity scale and presets disagree with the legacy docs' disease index bands (L7)."
-    ]
+      "Refit from the trial data (D12, D16): a meta-analytic hierarchical model; coefficients and field SD from its posterior, REML as the check.",
+      "Through the origin (D16 step 2): no benefit without white mold; the legacy 7.3% intercept came from leaving out the zero-disease trials (L5). Programs differ in their slope and θ.",
+      "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28). DIX is a 0–100 index, not a percentage (L7).",
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
+    ],
+    "data": {
+      "system": "soybean-white-mold",
+      "exported": "2026-12-12",
+      "tables": {
+        "harvests.csv": "352515d1eb4c5fb6822d1ec5f78857e86d13cf34e23bf6d081f63f1ca95c3b74",
+        "ingredients.csv": "dd05cb9988b8f983aaa218a2fe355b832f701701068b5329aac8e46881599072",
+        "label-rates.csv": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8",
+        "plots.csv": "a09e6be5aaedf7dd565eadd7b791927c026b1d525d705c355cff9a5bd0e175df",
+        "products.csv": "3baeb648ba8d4b884e106658082f73d9674d958ea4227465f0a9502a31b380da",
+        "ratings.csv": "30ce5a2751696ec1f63746114f36f2fcd28eef52c499bf38314e08614689e0b0",
+        "treatments.csv": "bcd7462199b2f3b37c419985933f362390e5e058f9a33fecb7689aa7bc0163f3",
+        "trial_means.csv": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b",
+        "trials.csv": "b59d88dbcd9ed714e85c1e1e0208cd8f550282e96de654fe55326bdf0be32e81"
+      },
+      "ingest_sha256": "edd2d490e718037087f2d9afbbbb1374c1fc84b1bc9bcbde511c1ad03684a557",
+      "rows": 370,
+      "trials": 32
+    },
+    "fit": {
+      "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
+      "model_version": "pipeline.fit.bayes 1",
+      "reml_model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity) (pipeline.fit.meta 1)",
+      "weights": "moderated sampling variances: each trial unit's MSE / check² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation)",
+      "fitted": "2026-12-12",
+      "published": "2026-12-12",
+      "pipeline_commit": "e7c1dd61b349cb4638682b99ae3e68773f9acf5d-dirty",
+      "seed": 20261212,
+      "sampler": {
+        "chains": 4,
+        "warmup": 1000,
+        "draws": 1000,
+        "target_accept": 0.9,
+        "max_rhat": 1.0057,
+        "min_ess": 757,
+        "divergences": 0
+      },
+      "checks": [
+        {
+          "name": "the Bayesian model is the published REML model",
+          "result": "passed",
+          "detail": "its REML fit reproduces fit.json's coefficients to 0 SE"
+        },
+        {
+          "name": "posterior means within 0.5 REML SE of REML",
+          "result": "flagged",
+          "detail": "max |posterior mean − REML| / REML SE = 0.57 over 15 program terms; over the limit, published by override: 1"
+        },
+        {
+          "name": "sampler convergence",
+          "result": "passed",
+          "detail": "max split R-hat 1.0057 (≤ 1.01), min ESS 757 (≥ 400), divergences 0"
+        },
+        {
+          "name": "signs (L9, L25): terms against the common fit or the expected sign",
+          "result": "passed",
+          "detail": "0 flagged"
+        },
+        {
+          "name": "losses (L19): a loss predicted within the observed input ranges",
+          "result": "passed",
+          "detail": "0 flagged"
+        },
+        {
+          "name": "rank changes across each input",
+          "result": "info",
+          "detail": "12 programs change rank: Cobra @ R1, Cobra @ V4/V5, Cobra @ V4/V5 fb Domark @ R3, Delaro Complete @ R3, Endura @ R1, Endura @ Sporecaster, Heads Up @ planting (seed treatment), Heads Up @ planting (seed treatment) fb Domark @ R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb R3, fluazinam (Omega/Lektivar) @ R3"
+        },
+        {
+          "name": "pays nowhere or everywhere (L26) over severity 0–40 DIX at the defaults",
+          "result": "info",
+          "detail": "nowhere: Delaro Complete @ R3, Endura @ R1 fb R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3, Endura @ R1, fluazinam (Omega/Lektivar) @ R1 fb R3; everywhere: none"
+        }
+      ]
+    }
   },
-  "residual_sd": null,
+  "form": {
+    "name": "linear_disease_diff",
+    "expression": "benefit = b1 · (1 − θ) · DIX / 100 (b0 fixed at 0: the form through the origin)",
+    "terms": [
+      {
+        "name": "intercept",
+        "description": "1: the benefit without disease."
+      },
+      {
+        "name": "disease_diff",
+        "description": "(1 − θ) · severity / 100: the disease the program prevents, as a proportion.",
+        "input": "severity",
+        "scale": 0.01,
+        "control": {
+          "theta": "severity",
+          "sign": "reduction"
+        }
+      }
+    ],
+    "fixed_at_zero": [
+      "intercept"
+    ],
+    "chosen_by": "the best leave-trial-out log score; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out; of the rest, the fewest fixed parameters (then the lower AIC). Fixed before the final comparison; the AIC step was added after corn's origin form came within 2 SE on the noisy trial-level score while 14 AIC units worse."
+  },
+  "field_sd": 0.058915693177705376,
+  "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0562; posterior median 0.0549, 95% interval 0.0166–0.0972.",
+  "severity_input": "severity",
+  "pressure_classes": [
+    {
+      "id": "none-or-trace",
+      "label": "None or trace (DIX under 5)",
+      "lower": 0.0,
+      "upper": 5.0,
+      "representative_severity": 1,
+      "trials": 12,
+      "thin": false,
+      "description": "Untreated severity 0–5 DIX: 12 trials. Results at 1 DIX, the mean untreated severity of those trials (0.5555 unrounded)."
+    },
+    {
+      "id": "low",
+      "label": "Low (DIX 5–20)",
+      "lower": 5.0,
+      "upper": 20.0,
+      "representative_severity": 12,
+      "trials": 3,
+      "thin": true,
+      "description": "Untreated severity 5–20 DIX: 3 trials (thin: under 5). Results at 12 DIX, the mean untreated severity of those trials (12.19 unrounded)."
+    },
+    {
+      "id": "moderate-or-high",
+      "label": "Moderate or high (DIX 20 or more)",
+      "lower": 20.0,
+      "upper": null,
+      "representative_severity": 40,
+      "trials": 10,
+      "thin": false,
+      "description": "Untreated severity 20 DIX or more: 10 trials. Results at 40 DIX, the mean untreated severity of those trials (40.07 unrounded)."
+    }
+  ],
+  "default_pressure_class": "low",
+  "thin_below": 10,
   "inputs": {
     "yield": {
       "label": "Yield",
@@ -40,15 +172,11 @@
     "severity": {
       "label": "White mold severity",
       "unit": "DIX",
-      "default": 15,
+      "default": 12,
       "min": 0,
-      "max": 50,
+      "max": 40,
       "step": 1,
-      "description": "Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field.",
-      "presets": {
-        "Low": 15,
-        "High": 30
-      }
+      "description": "Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28)."
     },
     "application_cost": {
       "label": "Application cost",
@@ -67,12 +195,53 @@
       "rate": "6 fl oz",
       "applications": 1,
       "default_cost": 2.03,
-      "theta": 0.498969,
-      "b0": 0.0733,
-      "b1": 0.55,
-      "b0_se": 0.029,
-      "b1_se": 0.204,
-      "b0_b1_cov": null,
+      "default_cost_source": "legacy default (Cobra @ R1, 6 fl oz)",
+      "theta": {
+        "severity": 0.6657832631826744
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.8171844697781254
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.024626915599401427
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.22222,
+          "p95": 32.4612,
+          "max": 33.3333
+        },
+        "yield": {
+          "min": 50.783,
+          "p05": 55.7828,
+          "median": 71.5648,
+          "p95": 76.5426,
+          "max": 76.5584
+        }
+      },
+      "data": {
+        "trials": 11,
+        "rows": 11,
+        "years": 4,
+        "first_year": 2017,
+        "last_year": 2021,
+        "states": 4,
+        "thin": false
+      },
+      "treatments": [
+        "Cobra + crop oil concentrate @ R1",
+        "Cobra 6 fl oz/A @ R1"
+      ],
       "notes": []
     },
     {
@@ -81,12 +250,54 @@
       "rate": "8 fl oz",
       "applications": 1,
       "default_cost": 2.7,
-      "theta": 0.8233,
-      "b0": 0.0733,
-      "b1": 0.55,
-      "b0_se": 0.029,
-      "b1_se": 0.204,
-      "b0_b1_cov": null,
+      "default_cost_source": "legacy default (Cobra @ V4/V5, 8 fl oz)",
+      "theta": {
+        "severity": 0.8372059990322025
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9673069828477885
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.018622717213333403
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 22.5639,
+          "p95": 79.51111999999999,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 30.61604,
+          "median": 52.635,
+          "p95": 71.7774,
+          "max": 72.0963
+        }
+      },
+      "data": {
+        "trials": 13,
+        "rows": 13,
+        "years": 4,
+        "first_year": 2019,
+        "last_year": 2023,
+        "states": 5,
+        "thin": false
+      },
+      "treatments": [
+        "Cobra 6 fl oz/A @ V4/V5",
+        "Cobra 6 fl oz/A @ V5",
+        "Cobra 8 fl oz/A @ V5"
+      ],
       "notes": []
     },
     {
@@ -95,12 +306,52 @@
       "rate": "8 fl oz",
       "applications": 1,
       "default_cost": 27.03,
-      "theta": 0.7076,
-      "b0": 0.0733,
-      "b1": 0.55,
-      "b0_se": 0.029,
-      "b1_se": 0.204,
-      "b0_b1_cov": null,
+      "default_cost_source": "legacy default (Delaro Complete @ R3, 8 fl oz)",
+      "theta": {
+        "severity": 0.8527129434251696
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9929046550543174
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.025941927456156054
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 22.5639,
+          "p95": 80.48888,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 30.16666,
+          "median": 52.275,
+          "p95": 58.15848,
+          "max": 60.8682
+        }
+      },
+      "data": {
+        "trials": 9,
+        "rows": 9,
+        "years": 3,
+        "first_year": 2022,
+        "last_year": 2024,
+        "states": 5,
+        "thin": true
+      },
+      "treatments": [
+        "Delaro Complete 8 fl oz/A @ R3"
+      ],
       "notes": []
     },
     {
@@ -109,12 +360,52 @@
       "rate": "8 fl oz ea.",
       "applications": 2,
       "default_cost": 82.64,
-      "theta": 0.35,
-      "b0": 0.0733,
-      "b1": 0.55,
-      "b0_se": 0.029,
-      "b1_se": 0.204,
-      "b0_b1_cov": null,
+      "default_cost_source": "legacy default (Endura @ R1 fb R3, 8 fl oz ea.)",
+      "theta": {
+        "severity": 0.6024625223890249
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9230131402365119
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0076183134093799655
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 22.5639,
+          "p95": 78.53336,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 31.06542,
+          "median": 60.7826,
+          "p95": 75.63144,
+          "max": 76.5268
+        }
+      },
+      "data": {
+        "trials": 17,
+        "rows": 17,
+        "years": 4,
+        "first_year": 2020,
+        "last_year": 2023,
+        "states": 5,
+        "thin": false
+      },
+      "treatments": [
+        "Endura 8 oz/A @ R1 fb Endura 8 oz/A @ R3"
+      ],
       "notes": []
     },
     {
@@ -123,12 +414,53 @@
       "rate": "8 fl oz",
       "applications": 1,
       "default_cost": 41.32,
-      "theta": 0.4755,
-      "b0": 0.0733,
-      "b1": 0.55,
-      "b0_se": 0.029,
-      "b1_se": 0.204,
-      "b0_b1_cov": null,
+      "default_cost_source": "legacy default (Endura @ R3, 8 fl oz)",
+      "theta": {
+        "severity": 0.6667189107077005
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9377044417097198
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.009368647413531345
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 6.59091,
+          "p95": 75.53531999999997,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 31.75156,
+          "median": 60.8682,
+          "p95": 75.340555,
+          "max": 76.5268
+        }
+      },
+      "data": {
+        "trials": 21,
+        "rows": 22,
+        "years": 5,
+        "first_year": 2020,
+        "last_year": 2024,
+        "states": 6,
+        "thin": false
+      },
+      "treatments": [
+        "Endura 6 oz/A @ R3",
+        "Endura 8 oz/A @ R3"
+      ],
       "notes": []
     },
     {
@@ -137,41 +469,555 @@
       "rate": "16 fl oz",
       "applications": 1,
       "default_cost": 27.92,
-      "theta": 0.826,
-      "b0": 0.0733,
-      "b1": 0.55,
-      "b0_se": 0.029,
-      "b1_se": 0.204,
-      "b0_b1_cov": null,
+      "default_cost_source": "legacy default (Miravis Neo @ R3, 16 fl oz)",
+      "theta": {
+        "severity": 0.9175719390452707
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9059017663727105
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.019661696188832206
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 22.5639,
+          "p95": 80.48888,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 30.16666,
+          "median": 52.275,
+          "p95": 58.15848,
+          "max": 60.8682
+        }
+      },
+      "data": {
+        "trials": 9,
+        "rows": 9,
+        "years": 3,
+        "first_year": 2022,
+        "last_year": 2024,
+        "states": 5,
+        "thin": true
+      },
+      "treatments": [
+        "Miravis Neo 13.7 fl oz/A @ R3",
+        "Miravis Neo 16 fl oz/A @ R3"
+      ],
       "notes": []
     },
     {
       "id": 7,
-      "name": "Omega @ R1 fb Miravis Neo @ R3",
+      "name": "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3",
       "rate": "16 fl oz ea.",
       "applications": 2,
       "default_cost": 86.96,
-      "theta": 0.6861,
-      "b0": 0.0733,
-      "b1": 0.55,
-      "b0_se": 0.029,
-      "b1_se": 0.204,
-      "b0_b1_cov": null,
+      "default_cost_source": "legacy default (Omega @ R1 fb Miravis Neo @ R3, 16 fl oz ea.)",
+      "theta": {
+        "severity": 0.7773176246938575
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.890868675502232
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.015666853860727813
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 23.969450000000002,
+          "p95": 79.75556,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 30.503695,
+          "median": 52.9213,
+          "p95": 75.91123999999999,
+          "max": 76.5268
+        }
+      },
+      "data": {
+        "trials": 12,
+        "rows": 12,
+        "years": 3,
+        "first_year": 2021,
+        "last_year": 2023,
+        "states": 5,
+        "thin": false
+      },
+      "treatments": [
+        "fluazinam (Omega 500F or Lektivar) 12 fl oz/A @ R1 fb Miravis Neo 13.7 fl oz/A @ R3"
+      ],
       "notes": []
     },
     {
       "id": 8,
-      "name": "Omega @ R3",
+      "name": "fluazinam (Omega/Lektivar) @ R3",
       "rate": "16 fl oz",
       "applications": 1,
       "default_cost": 59.04,
-      "theta": 0.6305,
-      "b0": 0.0733,
-      "b1": 0.55,
-      "b0_se": 0.029,
-      "b1_se": 0.204,
-      "b0_b1_cov": null,
+      "default_cost_source": "legacy default (Omega @ R3, 16 fl oz)",
+      "theta": {
+        "severity": 0.8820093212097893
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9820701609880367
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.02118834404182393
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 23.969450000000002,
+          "p95": 80.73331999999999,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 30.054315000000003,
+          "median": 51.037499999999994,
+          "p95": 53.783694999999994,
+          "max": 54.0939
+        }
+      },
+      "data": {
+        "trials": 8,
+        "rows": 8,
+        "years": 2,
+        "first_year": 2022,
+        "last_year": 2023,
+        "states": 5,
+        "thin": true
+      },
+      "treatments": [
+        "fluazinam (Omega 500F or Lektivar) 16 fl oz/A @ R3"
+      ],
       "notes": []
+    },
+    {
+      "id": 9,
+      "name": "Cobra @ V4/V5 fb Domark @ R3",
+      "rate": "8 + 5 fl oz",
+      "applications": 2,
+      "default_cost": null,
+      "default_cost_source": null,
+      "theta": {
+        "severity": 0.8804460016018032
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9652104468519671
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.025196110164927652
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 25.375,
+          "p95": 80.97776,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 29.94197,
+          "median": 49.8,
+          "p95": 53.656229999999994,
+          "max": 54.0939
+        }
+      },
+      "data": {
+        "trials": 7,
+        "rows": 7,
+        "years": 2,
+        "first_year": 2022,
+        "last_year": 2023,
+        "states": 5,
+        "thin": true
+      },
+      "treatments": [
+        "Cobra 8 fl oz/A @ V5 fb Domark 5 fl oz/A @ R3"
+      ],
+      "notes": [
+        "No legacy default for Domark."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Endura @ R1",
+      "rate": "8 oz",
+      "applications": 1,
+      "default_cost": 41.32,
+      "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
+      "theta": {
+        "severity": 0.7616834907241138
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9466771125047868
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.019249030400862257
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.02873575,
+          "median": 4.627883499999999,
+          "p95": 24.970399999999998,
+          "max": 27.5556
+        },
+        "yield": {
+          "min": 44.5133,
+          "p05": 46.080725,
+          "median": 61.58835,
+          "p95": 74.30392499999999,
+          "max": 76.5268
+        }
+      },
+      "data": {
+        "trials": 6,
+        "rows": 6,
+        "years": 4,
+        "first_year": 2017,
+        "last_year": 2024,
+        "states": 5,
+        "thin": true
+      },
+      "treatments": [
+        "Endura 6 oz/A @ R1",
+        "Endura 8 oz/A @ R1"
+      ],
+      "notes": [
+        "The same product and rate as Endura @ R3."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Endura @ R2",
+      "rate": "8 oz",
+      "applications": 1,
+      "default_cost": 41.32,
+      "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
+      "theta": {
+        "severity": 0.4543320520921826
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9294337176985724
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.01909895894907957
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0229886,
+          "median": 0.873867,
+          "p95": 68.37798,
+          "max": 77.5556
+        },
+        "yield": {
+          "min": 31.5148,
+          "p05": 36.8555,
+          "median": 64.9584,
+          "p95": 68.72202,
+          "max": 68.9937
+        }
+      },
+      "data": {
+        "trials": 5,
+        "rows": 5,
+        "years": 2,
+        "first_year": 2023,
+        "last_year": 2024,
+        "states": 4,
+        "thin": true
+      },
+      "treatments": [
+        "Endura 8 oz/A @ R2"
+      ],
+      "notes": [
+        "The same product and rate as Endura @ R3."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Endura @ Sporecaster",
+      "rate": "8 oz",
+      "applications": 1,
+      "default_cost": 41.32,
+      "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
+      "theta": {
+        "severity": 0.6653519726072106
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.8456486329601687
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.016996176316585114
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 0.873867,
+          "p95": 79.02224,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 30.84073,
+          "median": 54.0939,
+          "p95": 74.46897,
+          "max": 75.4076
+        }
+      },
+      "data": {
+        "trials": 15,
+        "rows": 15,
+        "years": 4,
+        "first_year": 2021,
+        "last_year": 2024,
+        "states": 6,
+        "thin": false
+      },
+      "treatments": [
+        "Endura 8 oz/A @ ?"
+      ],
+      "notes": [
+        "Sprayed when the Sporecaster model advised (stage not recorded); priced as Endura @ R3."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Heads Up @ planting (seed treatment)",
+      "rate": "seed treatment",
+      "applications": 0,
+      "default_cost": null,
+      "default_cost_source": null,
+      "theta": {
+        "severity": 0.9629011944980739
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9836850372306992
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.023802752882443125
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 23.969450000000002,
+          "p95": 80.73331999999999,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 30.054315000000003,
+          "median": 51.037499999999994,
+          "p95": 53.783694999999994,
+          "max": 54.0939
+        }
+      },
+      "data": {
+        "trials": 8,
+        "rows": 8,
+        "years": 2,
+        "first_year": 2022,
+        "last_year": 2023,
+        "states": 5,
+        "thin": true
+      },
+      "treatments": [
+        "Heads Up @ planting [seed treatment]"
+      ],
+      "notes": [
+        "A seed treatment: no sprayer pass; no legacy default cost."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Heads Up @ planting (seed treatment) fb Domark @ R3",
+      "rate": "seed treatment fb 5 fl oz",
+      "applications": 1,
+      "default_cost": null,
+      "default_cost_source": null,
+      "theta": {
+        "severity": 0.9193728496773858
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.9272820987782231
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.022819792762746267
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 23.969450000000002,
+          "p95": 80.73331999999999,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "p05": 30.054315000000003,
+          "median": 51.037499999999994,
+          "p95": 53.783694999999994,
+          "max": 54.0939
+        }
+      },
+      "data": {
+        "trials": 8,
+        "rows": 8,
+        "years": 2,
+        "first_year": 2022,
+        "last_year": 2023,
+        "states": 5,
+        "thin": true
+      },
+      "treatments": [
+        "Heads Up @ planting [seed treatment] fb Domark 5 fl oz/A @ R3"
+      ],
+      "notes": [
+        "No legacy default for Heads Up or Domark."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "fluazinam (Omega/Lektivar) @ R1 fb R3",
+      "rate": "16 fl oz ea.",
+      "applications": 2,
+      "default_cost": 118.08,
+      "default_cost_source": "derived from legacy defaults: 2 × Omega @ R3 ($59.04, 16 fl oz)",
+      "theta": {
+        "severity": 0.749630537019923
+      },
+      "coefficients": {
+        "intercept": 0.0,
+        "disease_diff": 0.8479549048384244
+      },
+      "covariance": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.02296306954590879
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.6249990000000001,
+          "median": 17.2148,
+          "p95": 64.28890999999997,
+          "max": 77.5556
+        },
+        "yield": {
+          "min": 31.5148,
+          "p05": 35.41435,
+          "median": 64.6422,
+          "p95": 71.93685,
+          "max": 72.0963
+        }
+      },
+      "data": {
+        "trials": 7,
+        "rows": 7,
+        "years": 3,
+        "first_year": 2019,
+        "last_year": 2023,
+        "states": 4,
+        "thin": true
+      },
+      "treatments": [
+        "fluazinam (Omega 500F or Lektivar) 16 fl oz/A @ R1 fb fluazinam (Omega 500F or Lektivar) 16 fl oz/A @ R3"
+      ],
+      "notes": [
+        "Two applications of Omega @ R3's product and rate."
+      ]
     }
   ]
 }

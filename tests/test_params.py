@@ -5,39 +5,110 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from cpn_roi.params import CROPS, PARAMS_DIR, AlfalfaCrop, SeverityCrop, load_params, parse_params
+from cpn_roi.params import CROPS, PARAMS_DIR, CropParams, load_params, parse_params
+
+
+def data(crop: str) -> dict:
+    return json.loads((PARAMS_DIR / f"{crop}.json").read_text())
 
 
 @pytest.mark.parametrize("crop", CROPS)
 def test_published_params_load(crop: str) -> None:
     p = load_params(crop)
+    assert isinstance(p, CropParams)
     assert p.crop == crop
     assert p.programs
     assert p.provenance.source
-    expected = AlfalfaCrop if crop == "alfalfa" else SeverityCrop
-    assert isinstance(p, expected)
+    assert p.field_sd is not None and p.field_sd > 0  # every published crop has a field SD (D8, D16)
+    assert p.provenance.data is not None and p.provenance.data.tables  # export checksums
+    assert p.provenance.fit is not None and p.provenance.fit.seed is not None
+    assert p.pressure_classes and p.default_pressure_class
 
 
-def test_alfalfa_rejects_a_covariance_that_is_not_psd() -> None:
-    data = json.loads((PARAMS_DIR / "alfalfa.json").read_text())
-    cov = data["programs"][0]["covariance"]
+@pytest.mark.parametrize("crop", CROPS)
+def test_published_programs_are_complete(crop: str) -> None:
+    p = load_params(crop)
+    for x in p.programs:
+        assert list(x.coefficients) == p.form.names
+        assert x.data.trials >= 5 and x.data.years >= 2  # D14's minimum to publish
+        assert x.data.thin == (x.data.trials < p.thin_below)
+        assert p.severity_input in x.observed_ranges
+        if x.default_cost is not None:
+            assert x.default_cost_source
+
+
+def test_soybean_goes_through_the_origin() -> None:
+    p = load_params("soybean")
+    assert p.form.fixed_at_zero == ["intercept"]
+    assert all(x.coefficients["intercept"] == 0 for x in p.programs)
+    assert p.inputs["severity"].max == 40  # D15, L28
+
+
+def test_rejects_a_covariance_that_is_not_psd() -> None:
+    d = data("corn")
+    cov = d["programs"][0]["covariance"]
     cov[0][1] = cov[1][0] = 10 * (cov[0][0] * cov[1][1]) ** 0.5  # |correlation| > 1
     with pytest.raises(ValidationError, match="positive semi-definite"):
-        parse_params(data)
+        parse_params(d)
 
 
-def test_alfalfa_rejects_an_asymmetric_covariance() -> None:
-    data = json.loads((PARAMS_DIR / "alfalfa.json").read_text())
-    data["programs"][0]["covariance"][0][1] += 1e-3
+def test_rejects_an_asymmetric_covariance() -> None:
+    d = data("alfalfa")
+    d["programs"][0]["covariance"][0][1] += 1e-3
     with pytest.raises(ValidationError, match="symmetric"):
-        parse_params(data)
+        parse_params(d)
+
+
+def test_rejects_a_value_on_a_term_fixed_at_zero() -> None:
+    d = data("soybean")
+    d["programs"][0]["coefficients"]["intercept"] = 0.01
+    with pytest.raises(ValidationError, match="fixed at 0"):
+        parse_params(d)
+
+
+def test_rejects_coefficients_out_of_the_form_order() -> None:
+    d = data("corn")
+    c = d["programs"][0]["coefficients"]
+    d["programs"][0]["coefficients"] = dict(reversed(list(c.items())))
+    with pytest.raises(ValidationError, match="in order"):
+        parse_params(d)
+
+
+def test_rejects_a_term_without_its_theta() -> None:
+    d = data("alfalfa")
+    del d["programs"][0]["theta"]["rfq"]
+    with pytest.raises(ValidationError, match="no theta 'rfq'"):
+        parse_params(d)
+
+
+def test_rejects_a_class_default_mismatch() -> None:
+    d = data("corn")
+    d["inputs"]["severity"]["default"] = 7
+    with pytest.raises(ValidationError, match="default class"):
+        parse_params(d)
+
+
+def test_rejects_gaps_between_classes() -> None:
+    d = data("corn")
+    d["pressure_classes"][1]["lower"] += 0.5
+    with pytest.raises(ValidationError, match="contiguous"):
+        parse_params(d)
+
+
+def test_a_null_default_cost_is_allowed_a_negative_one_is_not() -> None:
+    d = data("corn")
+    d["programs"][0]["default_cost"] = None
+    assert parse_params(d).programs[0].default_cost is None
+    d["programs"][0]["default_cost"] = -1
+    with pytest.raises(ValidationError):
+        parse_params(d)
 
 
 def test_input_default_must_be_in_range() -> None:
-    data = json.loads((PARAMS_DIR / "corn.json").read_text())
-    data["inputs"]["yield"]["default"] = 999
+    d = data("corn")
+    d["inputs"]["yield"]["default"] = 999
     with pytest.raises(ValidationError, match="outside"):
-        parse_params(data)
+        parse_params(d)
 
 
 def test_unknown_crop() -> None:

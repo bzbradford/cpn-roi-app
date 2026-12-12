@@ -47,7 +47,7 @@ export interface paths {
         };
         /**
          * A crop's full parameter file
-         * @description The published model parameters (coefficients, covariances, provenance) behind the calculation.
+         * @description The published model parameters behind the calculation: the response form, each program's coefficients and their covariance, θ, observed input ranges and data, the field SD, the pressure classes and the provenance (trial-data checksums, model, seed, checks).
          */
         get: operations["get_parameters_v1_crops__crop__parameters_get"];
         put?: never;
@@ -190,7 +190,7 @@ export interface components {
             cutting_interval?: (30 | 40) | null;
             /**
              * Defoliation
-             * @description Defoliation (%). Expected defoliation on the day of cutting in an untreated field. Default 5.
+             * @description Defoliation (%). Expected defoliation on the day of cutting in an untreated field. Default 7.
              */
             defoliation?: number | null;
             /**
@@ -213,7 +213,7 @@ export interface components {
         AlfalfaRoiRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost.
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
              */
             costs?: {
                 [key: string]: number | null;
@@ -225,6 +225,11 @@ export interface components {
              * @default 0.95
              */
             level: number;
+            /**
+             * Pressure Class
+             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5% defoliation), at 2; `moderate`: Moderate (5–15%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`.
+             */
+            pressure_class?: ("low" | "moderate" | "high") | null;
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -235,7 +240,7 @@ export interface components {
         AlfalfaSweepRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost.
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
              */
             costs?: {
                 [key: string]: number | null;
@@ -247,6 +252,11 @@ export interface components {
              * @default 0.95
              */
             level: number;
+            /**
+             * Pressure Class
+             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5% defoliation), at 2; `moderate`: Moderate (5–15%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`.
+             */
+            pressure_class?: ("low" | "moderate" | "high") | null;
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -259,10 +269,22 @@ export interface components {
             values?: number[] | null;
             /**
              * Vary
-             * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values`.
+             * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values` (so is `pressure_class` when the severity input is varied).
              * @enum {string}
              */
             vary: "yield" | "price" | "rfq" | "defoliation" | "cutting_interval" | "application_cost";
+        };
+        /** CheckOut */
+        CheckOut: {
+            /** Detail */
+            detail: string;
+            /** Name */
+            name: string;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "passed" | "flagged" | "failed" | "info";
         };
         /**
          * CornInputs
@@ -281,7 +303,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 1.
+             * @description Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 2.7.
              */
             severity?: number | null;
             /**
@@ -294,7 +316,7 @@ export interface components {
         CornRoiRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost.
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
              */
             costs?: {
                 [key: string]: number | null;
@@ -306,6 +328,11 @@ export interface components {
              * @default 0.95
              */
             level: number;
+            /**
+             * Pressure Class
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (%). `none-or-trace`: None or trace (under 1%), at 0.4; `low`: Low (1–5%), at 2.7; `moderate`: Moderate (5–20%), at 10.7; `high`: High (20% or more), at 41.5. Default: neither, which uses `low`.
+             */
+            pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -316,7 +343,7 @@ export interface components {
         CornSweepRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost.
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
              */
             costs?: {
                 [key: string]: number | null;
@@ -328,6 +355,11 @@ export interface components {
              * @default 0.95
              */
             level: number;
+            /**
+             * Pressure Class
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (%). `none-or-trace`: None or trace (under 1%), at 0.4; `low`: Low (1–5%), at 2.7; `moderate`: Moderate (5–20%), at 10.7; `high`: High (20% or more), at 41.5. Default: neither, which uses `low`.
+             */
+            pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -340,7 +372,7 @@ export interface components {
             values?: number[] | null;
             /**
              * Vary
-             * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values`.
+             * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values` (so is `pressure_class` when the severity input is varied).
              * @enum {string}
              */
             vary: "yield" | "price" | "severity" | "application_cost";
@@ -349,22 +381,51 @@ export interface components {
         CropSpecOut: {
             /** Crop */
             crop: string;
-            /** Inputs */
+            /** Default Pressure Class */
+            default_pressure_class: string | null;
+            /**
+             * Field Sd
+             * @description SD of a new field's true proportional yield benefit around its program's mean.
+             */
+            field_sd: number | null;
+            /** Field Sd Basis */
+            field_sd_basis: string;
+            /**
+             * Inputs
+             * @description The severity input's presets are the pressure classes' representative severities.
+             */
             inputs: {
                 [key: string]: components["schemas"]["InputSpecOut"];
             };
+            /**
+             * Model
+             * @description The response form in words.
+             */
+            model: string;
             /** Name */
             name: string;
             /** Parameters Version */
             parameters_version: string;
             /**
+             * Pressure Classes
+             * @description Disease-pressure classes: a request may give one instead of a value of the severity input.
+             */
+            pressure_classes: components["schemas"]["PressureClassOut"][];
+            /**
              * Probability Basis
              * @enum {string}
              */
             probability_basis: "field" | "mean_response";
+            /** Probability Note */
+            probability_note: string;
             /** Programs */
             programs: components["schemas"]["ProgramOut"][];
             provenance: components["schemas"]["ProvenanceOut"];
+            /**
+             * Severity Input
+             * @description The input a pressure class sets.
+             */
+            severity_input: string;
             /** Yield Units */
             yield_units: string;
         };
@@ -380,6 +441,25 @@ export interface components {
             parameters_version: string;
             /** Programs */
             programs: number;
+        };
+        /** FlagOut */
+        FlagOut: {
+            /** Input */
+            input?: string | null;
+            /**
+             * Kind
+             * @description outside_observed_range: an input lies outside this program's trials (the estimate extrapolates); thin_data: few trials behind the program.
+             * @enum {string}
+             */
+            kind: "outside_observed_range" | "thin_data";
+            /** Message */
+            message: string;
+            /** Observed Max */
+            observed_max?: number | null;
+            /** Observed Min */
+            observed_min?: number | null;
+            /** Value */
+            value?: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -415,6 +495,59 @@ export interface components {
             /** Unit */
             unit: string;
         };
+        /** LeftOutOut */
+        LeftOutOut: {
+            /** Message */
+            message: string;
+            /** Program */
+            program: string;
+            /** Program Id */
+            program_id: number;
+            /**
+             * Reason
+             * @description cost_null: the request set its cost to null; no_default_cost: no default cost is published and the request gave none.
+             * @enum {string}
+             */
+            reason: "cost_null" | "no_default_cost";
+        };
+        /** ObservedRangeOut */
+        ObservedRangeOut: {
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+        };
+        /** PressureClassOut */
+        PressureClassOut: {
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Lower
+             * @description Lowest untreated severity in the class (included).
+             */
+            lower: number;
+            /**
+             * Representative Severity
+             * @description The severity the class's results are calculated at.
+             */
+            representative_severity: number;
+            /**
+             * Thin
+             * @description Few trials in the class.
+             */
+            thin: boolean;
+            /** Trials */
+            trials: number;
+            /**
+             * Upper
+             * @description Upper bound (excluded); null for the last class.
+             */
+            upper: number | null;
+        };
         /** ProgramOut */
         ProgramOut: {
             /**
@@ -424,9 +557,11 @@ export interface components {
             applications: number;
             /**
              * Default Cost
-             * @description Default product cost for the whole program, $/acre.
+             * @description Default product cost for the whole program, $/acre; null when none is published (give a cost, or the program is left out).
              */
-            default_cost: number;
+            default_cost: number | null;
+            /** Default Cost Source */
+            default_cost_source: string | null;
             /** Id */
             id: number;
             /** Name */
@@ -434,10 +569,29 @@ export interface components {
             /** Notes */
             notes?: string[];
             /**
+             * Observed Ranges
+             * @description Each input's range in this program's trials; results outside it are flagged.
+             */
+            observed_ranges: {
+                [key: string]: components["schemas"]["ObservedRangeOut"];
+            };
+            /**
              * Rate
-             * @description Product rate per application.
+             * @description Product rate per application the default cost assumes.
              */
             rate: string;
+            /**
+             * Thin
+             * @description Fewer trials than the crop's threshold: an uncertain estimate.
+             */
+            thin: boolean;
+            /**
+             * Trials
+             * @description Trials behind the program's estimate.
+             */
+            trials: number;
+            /** Years */
+            years: number;
         };
         /** ProgramResultOut */
         ProgramResultOut: {
@@ -455,7 +609,7 @@ export interface components {
             breakeven_cost: number;
             /**
              * Breakeven Probability
-             * @description See probability_note.
+             * @description The chance to break even (see probability_note), rounded to 4 decimals: 0 means under 0.00005.
              */
             breakeven_probability: number;
             /**
@@ -463,6 +617,11 @@ export interface components {
              * @enum {string}
              */
             cost_source: "default" | "user";
+            /**
+             * Flags
+             * @description Caveats on this result: inputs outside its trials, thin data.
+             */
+            flags: components["schemas"]["FlagOut"][];
             /**
              * Net Benefit
              * @description Expected yield benefit × price − total cost, $/acre.
@@ -484,10 +643,20 @@ export interface components {
             /** Rate */
             rate: string;
             /**
+             * Thin
+             * @description Fewer trials than the crop's threshold.
+             */
+            thin: boolean;
+            /**
              * Total Cost
              * @description Product plus application cost, $/acre.
              */
             total_cost: number;
+            /**
+             * Trials
+             * @description Trials behind this program's estimate.
+             */
+            trials: number;
             /**
              * Yield Benefit
              * @description Expected yield preserved, in the crop's yield units per acre.
@@ -500,16 +669,33 @@ export interface components {
         };
         /** ProvenanceOut */
         ProvenanceOut: {
+            /**
+             * Checks
+             * @description The checks the publish step ran.
+             */
+            checks: components["schemas"]["CheckOut"][];
             /** Citation */
             citation: string | null;
             /** Cost Source */
             cost_source: string | null;
+            /**
+             * Data Export
+             * @description The trial-data export behind the fit (system and date).
+             */
+            data_export: string | null;
             /** Data Years */
             data_years: string | null;
             /** Doi */
             doi: string | null;
+            /**
+             * Model
+             * @description The published model and its version.
+             */
+            model: string | null;
             /** Notes */
             notes: string[];
+            /** Pipeline Commit */
+            pipeline_commit: string | null;
             /** Source */
             source: string;
         };
@@ -520,6 +706,11 @@ export interface components {
             /** Defaults Applied */
             defaults_applied: string[];
             /**
+             * Field Sd
+             * @description SD of a new field's true proportional benefit around a program's mean, as used in the chance to break even.
+             */
+            field_sd: number | null;
+            /**
              * Inputs
              * @description Every input used, defaults included.
              */
@@ -528,9 +719,9 @@ export interface components {
             };
             /**
              * Left Out
-             * @description Program ids left out because their cost was set to null.
+             * @description Programs left out, with the reason.
              */
-            left_out: number[];
+            left_out: components["schemas"]["LeftOutOut"][];
             /**
              * Level
              * @description Confidence level of the _low/_high intervals.
@@ -538,6 +729,8 @@ export interface components {
             level: number;
             /** Parameters Version */
             parameters_version: string;
+            /** @description The class given (or the default one); null when a severity value was given. */
+            pressure_class: components["schemas"]["PressureClassOut"] | null;
             /**
              * Probability Basis
              * @enum {string}
@@ -550,6 +743,17 @@ export interface components {
              * @description Highest expected net benefit first.
              */
             results: components["schemas"]["ProgramResultOut"][];
+            /**
+             * Severity Given As
+             * @description pressure_class: from the class given; value: the severity input given; default: neither given, the default class's severity used.
+             * @enum {string}
+             */
+            severity_given_as: "pressure_class" | "value" | "default";
+            /**
+             * Severity Input
+             * @description The input the disease pressure sets.
+             */
+            severity_input: string;
             source: components["schemas"]["SourceOut"];
             /** Yield Units */
             yield_units: string;
@@ -582,7 +786,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field. Default 15.
+             * @description White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28). Default 12.
              */
             severity?: number | null;
             /**
@@ -595,7 +799,7 @@ export interface components {
         SoybeanRoiRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost.
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
              */
             costs?: {
                 [key: string]: number | null;
@@ -607,6 +811,11 @@ export interface components {
              * @default 0.95
              */
             level: number;
+            /**
+             * Pressure Class
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (DIX under 5), at 1; `low`: Low (DIX 5–20), at 12; `moderate-or-high`: Moderate or high (DIX 20 or more), at 40. Default: neither, which uses `low`.
+             */
+            pressure_class?: ("none-or-trace" | "low" | "moderate-or-high") | null;
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -617,7 +826,7 @@ export interface components {
         SoybeanSweepRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost.
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
              */
             costs?: {
                 [key: string]: number | null;
@@ -629,6 +838,11 @@ export interface components {
              * @default 0.95
              */
             level: number;
+            /**
+             * Pressure Class
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (DIX under 5), at 1; `low`: Low (DIX 5–20), at 12; `moderate-or-high`: Moderate or high (DIX 20 or more), at 40. Default: neither, which uses `low`.
+             */
+            pressure_class?: ("none-or-trace" | "low" | "moderate-or-high") | null;
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -641,7 +855,7 @@ export interface components {
             values?: number[] | null;
             /**
              * Vary
-             * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values`.
+             * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values` (so is `pressure_class` when the severity input is varied).
              * @enum {string}
              */
             vary: "yield" | "price" | "severity" | "application_cost";
@@ -652,6 +866,8 @@ export interface components {
             crop: string;
             /** Defaults Applied */
             defaults_applied: string[];
+            /** Field Sd */
+            field_sd: number | null;
             /**
              * Inputs
              * @description Every other input used, defaults included.
@@ -660,11 +876,18 @@ export interface components {
                 [key: string]: number;
             };
             /** Left Out */
-            left_out: number[];
+            left_out: components["schemas"]["LeftOutOut"][];
             /** Level */
             level: number;
             /** Parameters Version */
             parameters_version: string;
+            /** @description The class that set the severity input, when it is not the one varied. */
+            pressure_class: components["schemas"]["PressureClassOut"] | null;
+            /**
+             * Pressure Classes
+             * @description The crop's classes: named points on the severity input's range.
+             */
+            pressure_classes: components["schemas"]["PressureClassOut"][];
             /**
              * Probability Basis
              * @enum {string}
@@ -701,10 +924,19 @@ export interface components {
             net_benefit_high: number[];
             /** Net Benefit Low */
             net_benefit_low: number[];
+            /** Observed Max */
+            observed_max: number | null;
+            /**
+             * Observed Min
+             * @description The varied input's lowest value in this program's trials (null: no range kept).
+             */
+            observed_min: number | null;
             /** Program */
             program: string;
             /** Program Id */
             program_id: number;
+            /** Thin */
+            thin: boolean;
             /**
              * Total Cost
              * @description Product plus application cost, $/acre (the same at every value).

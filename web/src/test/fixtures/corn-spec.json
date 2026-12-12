@@ -1,22 +1,111 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "parameters_version": "legacy-d4f8338",
+  "parameters_version": "2026-12-12-e12c130",
   "yield_units": "bu/acre",
-  "probability_basis": "mean_response",
+  "probability_basis": "field",
+  "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
+  "field_sd": 0.03398152406191311,
+  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0337; posterior median 0.0337, 95% interval 0.0276\u20130.0403.",
+  "model": "benefit = b0 + b1 \u00b7 (1 \u2212 \u03b8) \u00b7 S / 100, S the untreated severity (% leaf area)",
   "provenance": {
-    "source": "github.com/bzbradford/cpn-roi-tools @ d4f83385d3308f29863091af3d0053ba6a6d20cd, data/corn-programs.csv",
-    "data_years": "2019\u20132022 (per the legacy docs; unconfirmed, L11)",
-    "cost_source": "Legacy app defaults, described as U.S. median prices (survey year unconfirmed, L11)",
+    "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
+    "data_years": "2019\u20132025",
+    "cost_source": "Legacy app defaults, described as U.S. median prices (survey year unconfirmed, L11); programs new to the refit: each program's default_cost_source (null: no default, the user gives the cost)",
     "citation": "Crop Protection Network. 2024. Corn Fungicide Return on Investment Calculator. Corn Disease Working Group.",
     "doi": "10.31274/cpn-20240724-0",
     "notes": [
-      "b0\u2013b1 covariance not published; taken as 0 (L1).",
-      "No field-level residual SD; the breakeven probability covers coefficient uncertainty only (L3).",
-      "The legacy tau column is unused and not carried over (L11).",
-      "Severity range offered goes beyond the observed trial severities, which are not yet known (L12)."
+      "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with each trial's known sampling error; coefficients and field SD from its posterior, REML as the check.",
+      "Full coefficient covariance, b0\u2013b1 included (L1); the chance to break even includes field-to-field variation (D8, L3).",
+      "Programs pooled across label rates and V10\u2013R3 timings, with partial pooling between programs (L9, D14); the 2025 tank-mix, additive and generic-product trials left out (L20).",
+      "Most of the benefit at low severity is the intercept; the response is more gradual than a line in the trials' means, and the over-50% trials vary widely (L30). Region \u00d7 slope (South vs North) is not adopted and open with the project lead.",
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
+    ],
+    "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
+    "data_export": "corn-foliar, exported 2026-12-12",
+    "pipeline_commit": "e7c1dd61b349cb4638682b99ae3e68773f9acf5d-dirty",
+    "checks": [
+      {
+        "name": "the Bayesian model is the published REML model",
+        "result": "passed",
+        "detail": "its REML fit reproduces fit.json's coefficients to 1e-06 SE"
+      },
+      {
+        "name": "posterior means within 0.5 REML SE of REML",
+        "result": "passed",
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.30 over 38 program terms"
+      },
+      {
+        "name": "sampler convergence",
+        "result": "passed",
+        "detail": "max split R-hat 1.0047 (\u2264 1.01), min ESS 1050 (\u2265 400), divergences 0"
+      },
+      {
+        "name": "signs (L9, L25): terms against the common fit or the expected sign",
+        "result": "passed",
+        "detail": "0 flagged"
+      },
+      {
+        "name": "losses (L19): a loss predicted within the observed input ranges",
+        "result": "passed",
+        "detail": "0 flagged"
+      },
+      {
+        "name": "rank changes across each input",
+        "result": "info",
+        "detail": "12 programs change rank: Aproach Prima (foliar), Delaro (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Proline (foliar), Quadris (foliar), Quilt Xcel (foliar), Topguard EQ (foliar), Trivapro (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar)"
+      },
+      {
+        "name": "pays nowhere or everywhere (L26) over severity 0\u201350 % at the defaults",
+        "result": "info",
+        "detail": "nowhere: Delaro Complete (foliar), Proline (foliar), Xyway LFR (at planting), Xyway LFR (at planting) fb Topguard EQ (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Trivapro (foliar); everywhere: none"
+      }
     ]
   },
+  "severity_input": "severity",
+  "pressure_classes": [
+    {
+      "id": "none-or-trace",
+      "label": "None or trace (under 1%)",
+      "lower": 0.0,
+      "upper": 1.0,
+      "representative_severity": 0.4,
+      "trials": 25,
+      "thin": false,
+      "description": "Untreated severity 0\u20131 %: 25 trials. Results at 0.4 %, the mean untreated severity of those trials (0.4101 unrounded)."
+    },
+    {
+      "id": "low",
+      "label": "Low (1\u20135%)",
+      "lower": 1.0,
+      "upper": 5.0,
+      "representative_severity": 2.7,
+      "trials": 62,
+      "thin": false,
+      "description": "Untreated severity 1\u20135 %: 62 trials. Results at 2.7 %, the mean untreated severity of those trials (2.694 unrounded)."
+    },
+    {
+      "id": "moderate",
+      "label": "Moderate (5\u201320%)",
+      "lower": 5.0,
+      "upper": 20.0,
+      "representative_severity": 10.7,
+      "trials": 69,
+      "thin": false,
+      "description": "Untreated severity 5\u201320 %: 69 trials. Results at 10.7 %, the mean untreated severity of those trials (10.72 unrounded)."
+    },
+    {
+      "id": "high",
+      "label": "High (20% or more)",
+      "lower": 20.0,
+      "upper": null,
+      "representative_severity": 41.5,
+      "trials": 59,
+      "thin": false,
+      "description": "Untreated severity 20 % or more: 59 trials. Results at 41.5 %, the mean untreated severity of those trials (41.5 unrounded)."
+    }
+  ],
+  "default_pressure_class": "low",
   "inputs": {
     "yield": {
       "label": "Yield",
@@ -43,14 +132,16 @@
     "severity": {
       "label": "Disease severity",
       "unit": "%",
-      "default": 1.0,
+      "default": 2.7,
       "min": 0.0,
       "max": 50.0,
-      "step": 1.0,
+      "step": 0.1,
       "description": "Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased).",
       "presets": {
-        "Low": 1.0,
-        "High": 5.0
+        "None or trace (under 1%)": 0.4,
+        "Low (1\u20135%)": 2.7,
+        "Moderate (5\u201320%)": 10.7,
+        "High (20% or more)": 41.5
       },
       "choice_only": false
     },
@@ -69,147 +160,425 @@
   "programs": [
     {
       "id": 1,
-      "name": "Adastrio",
+      "name": "Adastrio (foliar)",
       "rate": "8 fl oz",
       "applications": 1,
       "default_cost": 20.0,
+      "default_cost_source": "legacy default (Adastrio, 8 fl oz)",
+      "trials": 53,
+      "years": 4,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0425,
+          "max": 75.0
+        },
+        "yield": {
+          "min": 77.95,
+          "max": 267.185
+        }
+      },
       "notes": []
     },
     {
       "id": 2,
-      "name": "Aproach Prima",
+      "name": "Aproach Prima (foliar)",
       "rate": "6.8 fl oz",
       "applications": 1,
       "default_cost": 15.4,
+      "default_cost_source": "legacy default (Aproach Prima, 6.8 fl oz)",
+      "trials": 38,
+      "years": 3,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0425,
+          "max": 78.325
+        },
+        "yield": {
+          "min": 130.067,
+          "max": 260.4
+        }
+      },
       "notes": []
     },
     {
       "id": 3,
-      "name": "Delaro",
+      "name": "Delaro (foliar)",
       "rate": "8 fl oz",
       "applications": 1,
       "default_cost": 18.91,
-      "notes": [
-        "Negative disease slope: the modelled benefit falls as severity rises (L9)."
-      ]
+      "default_cost_source": "legacy default (Delaro, 8 fl oz)",
+      "trials": 40,
+      "years": 2,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.3,
+          "max": 78.325
+        },
+        "yield": {
+          "min": 112.818,
+          "max": 294.965
+        }
+      },
+      "notes": []
     },
     {
       "id": 4,
-      "name": "Delaro Complete",
+      "name": "Delaro Complete (foliar)",
       "rate": "8 fl oz",
       "applications": 1,
       "default_cost": 23.44,
+      "default_cost_source": "legacy default (Delaro Complete, 8 fl oz)",
+      "trials": 89,
+      "years": 5,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 85.875
+        },
+        "yield": {
+          "min": 37.5721,
+          "max": 292.31
+        }
+      },
       "notes": []
     },
     {
       "id": 5,
-      "name": "Headline AMP",
+      "name": "Headline AMP (foliar)",
       "rate": "10 fl oz",
       "applications": 1,
       "default_cost": 14.52,
+      "default_cost_source": "legacy default (Headline AMP, 10 fl oz)",
+      "trials": 124,
+      "years": 7,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 85.875
+        },
+        "yield": {
+          "min": 37.5721,
+          "max": 292.31
+        }
+      },
       "notes": []
     },
     {
       "id": 7,
-      "name": "Lucento",
+      "name": "Lucento (foliar)",
       "rate": "5 fl oz",
       "applications": 1,
       "default_cost": 18.55,
+      "default_cost_source": "legacy default (Lucento, 5 fl oz)",
+      "trials": 85,
+      "years": 5,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 85.875
+        },
+        "yield": {
+          "min": 37.5721,
+          "max": 294.965
+        }
+      },
       "notes": []
     },
     {
       "id": 8,
-      "name": "Miravis Neo",
+      "name": "Miravis Neo (foliar)",
       "rate": "13.7 fl oz",
       "applications": 1,
       "default_cost": 23.71,
+      "default_cost_source": "legacy default (Miravis Neo, 13.7 fl oz)",
+      "trials": 96,
+      "years": 7,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0425,
+          "max": 78.325
+        },
+        "yield": {
+          "min": 77.95,
+          "max": 294.965
+        }
+      },
       "notes": []
     },
     {
       "id": 10,
-      "name": "Proline",
+      "name": "Proline (foliar)",
       "rate": "5.7 fl oz",
       "applications": 1,
       "default_cost": 26.39,
+      "default_cost_source": "legacy default (Proline, 5.7 fl oz)",
+      "trials": 45,
+      "years": 3,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0425,
+          "max": 52.5
+        },
+        "yield": {
+          "min": 77.95,
+          "max": 275.5
+        }
+      },
       "notes": []
     },
     {
       "id": 11,
-      "name": "Quadris",
+      "name": "Quadris (foliar)",
       "rate": "6 fl oz",
       "applications": 1,
       "default_cost": 7.2,
+      "default_cost_source": "legacy default (Quadris, 6 fl oz)",
+      "trials": 33,
+      "years": 3,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0425,
+          "max": 75.0
+        },
+        "yield": {
+          "min": 130.067,
+          "max": 260.4
+        }
+      },
       "notes": []
     },
     {
       "id": 12,
-      "name": "Quilt Xcel",
+      "name": "Quilt Xcel (foliar)",
       "rate": "10.5 fl oz",
       "applications": 1,
       "default_cost": 10.5,
-      "notes": [
-        "Negative disease slope: the modelled benefit falls as severity rises (L9)."
-      ]
+      "default_cost_source": "legacy default (Quilt Xcel, 10.5 fl oz)",
+      "trials": 33,
+      "years": 2,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.675,
+          "max": 60.0
+        },
+        "yield": {
+          "min": 112.818,
+          "max": 290.412
+        }
+      },
+      "notes": []
     },
     {
       "id": 13,
-      "name": "Revytek",
+      "name": "Revytek (foliar)",
       "rate": "8 fl oz",
       "applications": 1,
       "default_cost": 23.4,
-      "notes": [
-        "Negative disease slope: the modelled benefit falls as severity rises (L9)."
-      ]
+      "default_cost_source": "legacy default (Revytek, 8 fl oz)",
+      "trials": 47,
+      "years": 3,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.096,
+          "max": 78.325
+        },
+        "yield": {
+          "min": 77.95,
+          "max": 290.412
+        }
+      },
+      "notes": []
     },
     {
       "id": 14,
-      "name": "Tilt",
+      "name": "Tilt (foliar)",
       "rate": "4 fl oz",
       "applications": 1,
       "default_cost": 3.23,
+      "default_cost_source": "legacy default (Tilt, 4 fl oz)",
+      "trials": 34,
+      "years": 6,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0425,
+          "max": 78.325
+        },
+        "yield": {
+          "min": 130.067,
+          "max": 260.4
+        }
+      },
       "notes": []
     },
     {
       "id": 15,
-      "name": "Topguard EQ",
+      "name": "Topguard EQ (foliar)",
       "rate": "5 fl oz",
       "applications": 1,
       "default_cost": 11.99,
+      "default_cost_source": "legacy default (Topguard EQ, 5 fl oz)",
+      "trials": 43,
+      "years": 5,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 71.8
+        },
+        "yield": {
+          "min": 92.91,
+          "max": 294.965
+        }
+      },
       "notes": []
     },
     {
       "id": 16,
-      "name": "Trivapro",
+      "name": "Trivapro (foliar)",
       "rate": "13.7 fl oz",
       "applications": 1,
       "default_cost": 20.23,
+      "default_cost_source": "legacy default (Trivapro, 13.7 fl oz)",
+      "trials": 142,
+      "years": 7,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 85.875
+        },
+        "yield": {
+          "min": 37.5721,
+          "max": 294.965
+        }
+      },
       "notes": []
     },
     {
       "id": 17,
-      "name": "Veltyma",
+      "name": "Veltyma (foliar)",
       "rate": "7 fl oz",
       "applications": 1,
       "default_cost": 22.7,
+      "default_cost_source": "legacy default (Veltyma, 7 fl oz)",
+      "trials": 169,
+      "years": 7,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 85.875
+        },
+        "yield": {
+          "min": 37.5721,
+          "max": 294.965
+        }
+      },
       "notes": []
     },
     {
       "id": 18,
-      "name": "Xyway LFR",
+      "name": "Xyway LFR (at planting)",
       "rate": "15.2 fl oz",
       "applications": 0,
       "default_cost": 22.98,
-      "notes": [
-        "No sprayer pass charged; presumably applied in-furrow at planting (L10, unconfirmed)."
-      ]
+      "default_cost_source": "legacy default (Xyway LFR, 15.2 fl oz)",
+      "trials": 71,
+      "years": 4,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 64.83
+        },
+        "yield": {
+          "min": 92.91,
+          "max": 291.816
+        }
+      },
+      "notes": []
     },
     {
       "id": 19,
-      "name": "Xyway LFR + Topguard EQ",
+      "name": "Xyway LFR (at planting) fb Topguard EQ (foliar)",
       "rate": "15.2 + 5 fl oz",
       "applications": 1,
       "default_cost": 34.97,
+      "default_cost_source": "legacy default (Xyway LFR + Topguard EQ, 15.2 + 5 fl oz)",
+      "trials": 39,
+      "years": 3,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 64.83
+        },
+        "yield": {
+          "min": 92.91,
+          "max": 282.45
+        }
+      },
       "notes": []
+    },
+    {
+      "id": 20,
+      "name": "Xyway LFR (at planting) fb Lucento (foliar)",
+      "rate": "15.2 + 5 fl oz",
+      "applications": 1,
+      "default_cost": 41.53,
+      "default_cost_source": "derived from legacy defaults: Xyway LFR ($22.98, 15.2 fl oz) + Lucento ($18.55, 5 fl oz)",
+      "trials": 13,
+      "years": 3,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 60.0
+        },
+        "yield": {
+          "min": 112.818,
+          "max": 290.412
+        }
+      },
+      "notes": [
+        "The trials applied Xyway LFR at 5.9\u20138.35 fl oz; the default cost prices it at the legacy 15.2 fl oz."
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Xyway LFR (at planting) fb Trivapro (foliar)",
+      "rate": "15.2 + 13.7 fl oz",
+      "applications": 1,
+      "default_cost": 43.21,
+      "default_cost_source": "derived from legacy defaults: Xyway LFR ($22.98, 15.2 fl oz) + Trivapro ($20.23, 13.7 fl oz)",
+      "trials": 5,
+      "years": 3,
+      "thin": true,
+      "observed_ranges": {
+        "severity": {
+          "min": 8.75,
+          "max": 37.25
+        },
+        "yield": {
+          "min": 126.058,
+          "max": 257.863
+        }
+      },
+      "notes": [
+        "The trials applied Xyway LFR at 11.4\u201315.2 fl oz."
+      ]
     }
   ]
 }

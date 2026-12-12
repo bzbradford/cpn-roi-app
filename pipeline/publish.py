@@ -1,0 +1,721 @@
+"""Publish a crop's fit as its parameter file (D16 step 5): fit.json + the posterior summaries of the
+Bayesian hierarchical model → params/<crop>.json, a new parameter version.
+
+    uv run --group bayes python -m pipeline.publish            # every crop; or: corn soybean alfalfa
+
+What is published (the orchestrated decision of session 7, PLAN.md D16):
+- per program, the coefficients are the posterior mean of β + u_p and their covariance the posterior
+  covariance (full: the b0–b1 covariance included, L1); the crop's field SD is the posterior root mean
+  square of √(σ_trial² + σ_resid²), so that x·C·x + field_sd² is the posterior predictive variance of a new
+  field's benefit and the API's normal tail (D8, D9) carries the uncertainty in the heterogeneity too
+  (D16 step 3: REML puts soybean's and alfalfa's program-slope SDs at 0, the posterior does not);
+- the Bayesian model is `pipeline.fit.bayes`, refitted here on exactly the published model (fit.json's
+  rows, form, terms fixed at 0, program deviations, V₀ with moderated weights), seeded (`SEED`), the main
+  model only (the sensitivity variants are `pipeline.fit.bayes`'s report);
+- REML stays the check: the Bayesian problem's REML fit must reproduce fit.json's coefficients, and every
+  posterior mean must lie within `AGREE_SE` REML standard errors of the REML coefficient, the sampler must
+  have converged (`CONVERGENCE`): otherwise publishing fails (`--allow-disagreement` overrides the
+  agreement check only, and records it);
+- θ (disease control) from the fit; the pressure classes (Q6, provisional) with their representative
+  severities rounded to the input's step; each program's observed input ranges (L12) and data summary
+  (thin under 10 trials, D14);
+- programs meeting D14's minimum data (fit.json `data.publish`); their ids are the legacy app's where the
+  program matches one (`LEGACY` maps), new ids after the legacy ones otherwise (`NEW`); default costs are
+  the legacy defaults where the program matches, derived from the legacy defaults of its parts where that
+  is defensible (`NEW`, recorded in `default_cost_source`), and null otherwise (missing is null, never 0:
+  the user gives the cost);
+- inputs: the legacy app's (labels, units, ranges), the severity input's default the default class's
+  representative severity (the class holding the legacy default), corn's severity step 0.1 (its classes
+  sit at 0.4 and 2.7%), soybean's DIX capped at 40 (D15, L28);
+- provenance: the trial-data export's checksums, data years, the model, its weights and versions, the
+  pipeline's git commit, the seed, the sampler's diagnostics and the checks run (the behaviour checks from
+  fit.json, and whether each program pays nowhere or everywhere over the severity range at the defaults);
+  citations as the legacy app's; notes with audit IDs.
+
+The version is `<fit date>-<hash>`, the hash over the published content (not the commit or the publish
+date), so republishing the same numbers gives the same version. Writes `build/<crop>/publish.json` and
+`publish.md` (the agreement table and checks) beside the parameter file.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from cpn_roi.params import PARAMS_DIR, CropParams, parse_params
+from cpn_roi.roi import benefit, economics
+from pipeline import import_legacy
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "pipeline" / "build"
+CROPS = ("corn", "soybean", "alfalfa")
+SEED = 20261212
+AGREE_SE = 0.5  # |posterior mean − REML| / REML SE, per program and term
+REML_REPRODUCED = 1e-3  # the Bayesian problem's REML vs fit.json, in REML SEs
+CONVERGENCE = {"max_rhat": 1.01, "min_ess": 400, "divergences": 0}
+THIN_BELOW = 10  # D14
+
+# ── per crop: names, ids, costs ──
+
+
+@dataclass(frozen=True)
+class New:
+    """A program new to the published set: its id, rate, passes and default cost (a sum of legacy
+    programs' defaults with multipliers, or None: no defensible default)."""
+
+    id: int
+    rate: str
+    applications: int
+    cost_parts: tuple[tuple[str, float], ...] | None = None
+    note: str = ""
+
+
+LEGACY = {  # published name (fit.json) → the legacy program's name
+    "corn": {
+        "Adastrio (foliar)": "Adastrio",
+        "Aproach Prima (foliar)": "Aproach Prima",
+        "Delaro (foliar)": "Delaro",
+        "Delaro Complete (foliar)": "Delaro Complete",
+        "Headline AMP (foliar)": "Headline AMP",
+        "Lucento (foliar)": "Lucento",
+        "Miravis Neo (foliar)": "Miravis Neo",
+        "Proline (foliar)": "Proline",
+        "Quadris (foliar)": "Quadris",
+        "Quilt Xcel (foliar)": "Quilt Xcel",
+        "Revytek (foliar)": "Revytek",
+        "Tilt (foliar)": "Tilt",
+        "Topguard EQ (foliar)": "Topguard EQ",
+        "Trivapro (foliar)": "Trivapro",
+        "Veltyma (foliar)": "Veltyma",
+        "Xyway LFR (at planting)": "Xyway LFR",
+        "Xyway LFR (at planting) fb Topguard EQ (foliar)": "Xyway LFR + Topguard EQ",
+    },
+    "soybean": {
+        "Cobra @ R1": "Cobra @ R1",
+        "Cobra @ V4/V5": "Cobra @ V4/V5",
+        "Delaro Complete @ R3": "Delaro Complete @ R3",
+        "Endura @ R1 fb R3": "Endura @ R1 fb R3",
+        "Endura @ R3": "Endura @ R3",
+        "Miravis Neo @ R3": "Miravis Neo @ R3",
+        "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": "Omega @ R1 fb Miravis Neo @ R3",
+        "fluazinam (Omega/Lektivar) @ R3": "Omega @ R3",
+    },
+    "alfalfa": {"Aproach": "Aproach", "Headline": "Headline", "Priaxor": "Priaxor", "Quadris": "Quadris"},
+}
+
+NEW = {
+    "corn": {
+        "Xyway LFR (at planting) fb Lucento (foliar)": New(
+            20,
+            "15.2 + 5 fl oz",
+            1,
+            (("Xyway LFR", 1), ("Lucento", 1)),
+            "The trials applied Xyway LFR at 5.9–8.35 fl oz; the default cost prices it at the legacy 15.2 fl oz.",
+        ),
+        "Xyway LFR (at planting) fb Trivapro (foliar)": New(
+            21,
+            "15.2 + 13.7 fl oz",
+            1,
+            (("Xyway LFR", 1), ("Trivapro", 1)),
+            "The trials applied Xyway LFR at 11.4–15.2 fl oz.",
+        ),
+    },
+    "soybean": {
+        "Cobra @ V4/V5 fb Domark @ R3": New(9, "8 + 5 fl oz", 2, None, "No legacy default for Domark."),
+        "Endura @ R1": New(10, "8 oz", 1, (("Endura @ R3", 1),), "The same product and rate as Endura @ R3."),
+        "Endura @ R2": New(11, "8 oz", 1, (("Endura @ R3", 1),), "The same product and rate as Endura @ R3."),
+        "Endura @ Sporecaster": New(
+            12,
+            "8 oz",
+            1,
+            (("Endura @ R3", 1),),
+            "Sprayed when the Sporecaster model advised (stage not recorded); priced as Endura @ R3.",
+        ),
+        "Heads Up @ planting (seed treatment)": New(
+            13, "seed treatment", 0, None, "A seed treatment: no sprayer pass; no legacy default cost."
+        ),
+        "Heads Up @ planting (seed treatment) fb Domark @ R3": New(
+            14, "seed treatment fb 5 fl oz", 1, None, "No legacy default for Heads Up or Domark."
+        ),
+        "fluazinam (Omega/Lektivar) @ R1 fb R3": New(
+            15, "16 fl oz ea.", 2, (("Omega @ R3", 2),), "Two applications of Omega @ R3's product and rate."
+        ),
+    },
+    "alfalfa": {},
+}
+
+TERMS = {
+    "linear_disease_diff": [
+        {"name": "intercept", "description": "1: the benefit without disease."},
+        {
+            "name": "disease_diff",
+            "description": "(1 − θ) · severity / 100: the disease the program prevents, as a proportion.",
+            "input": "severity",
+            "scale": 0.01,
+            "control": {"theta": "severity", "sign": "reduction"},
+        },
+    ],
+    "alfalfa_linear": [
+        {"name": "intercept", "description": "1: the 30-day cutting's benefit without disease."},
+        {
+            "name": "duration_40",
+            "description": "1 for the 40-day cutting interval, else 0.",
+            "input": "cutting_interval",
+            "equals": 40,
+        },
+        {
+            "name": "defoliation",
+            "description": "(1 − θ) · defoliation: the defoliation the program prevents, in % points.",
+            "input": "defoliation",
+            "control": {"theta": "defoliation", "sign": "reduction"},
+        },
+        {
+            "name": "rfq",
+            "description": "(θ_rfq − 1) · RFQ: the relative forage quality the program adds, in index points.",
+            "input": "rfq",
+            "control": {"theta": "rfq", "sign": "increase"},
+        },
+    ],
+}
+
+NOTES = {
+    "corn": [
+        "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with each trial's known "
+        "sampling error; coefficients and field SD from its posterior, REML as the check.",
+        "Full coefficient covariance, b0–b1 included (L1); the chance to break even includes field-to-field "
+        "variation (D8, L3).",
+        "Programs pooled across label rates and V10–R3 timings, with partial pooling between programs (L9, "
+        "D14); the 2025 tank-mix, additive and generic-product trials left out (L20).",
+        "Most of the benefit at low severity is the intercept; the response is more gradual than a line in "
+        "the trials' means, and the over-50% trials vary widely (L30). Region × slope (South vs North) is "
+        "not adopted and open with the project lead.",
+        "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin "
+        "(L20, L22). Pressure classes are provisional (Q6).",
+    ],
+    "soybean": [
+        "Refit from the trial data (D12, D16): a meta-analytic hierarchical model; coefficients and field SD "
+        "from its posterior, REML as the check.",
+        "Through the origin (D16 step 2): no benefit without white mold; the legacy 7.3% intercept came from "
+        "leaving out the zero-disease trials (L5). Programs differ in their slope and θ.",
+        "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28). DIX is a 0–100 "
+        "index, not a percentage (L7).",
+        "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin "
+        "(L20, L22). Pressure classes are provisional (Q6).",
+    ],
+    "alfalfa": [
+        "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with a program intercept "
+        "and defoliation slope (pooling removes the legacy odd signs, L25); coefficients and field SD from "
+        "its posterior, REML as the check.",
+        "The suspect 2016 Arlington cut-3 check plot's unit is left out (DI32); trials without a labelled "
+        "cutting interval have their own term, evaluated at 0 (D15, DI33).",
+        "No program pays at the default inputs (L26).",
+        "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is "
+        "unconfirmed (L13).",
+        "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin "
+        "(L20, L22). Pressure classes are provisional (Q6).",
+    ],
+}
+
+SEVERITY_INPUT = {"corn": "severity", "soybean": "severity", "alfalfa": "defoliation"}
+
+
+class PublishError(RuntimeError):
+    pass
+
+
+# ── the pieces ──
+
+
+def git_commit() -> str:
+    try:
+        sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return sha + ("-dirty" if dirty else "")
+
+
+def inputs(crop: str, legacy: dict, classes: list[dict]) -> tuple[dict, str]:
+    """The published inputs (the legacy app's, adjusted) and the default pressure class."""
+    out = json.loads(json.dumps(legacy["inputs"]))
+    sev = out[SEVERITY_INPUT[crop]]
+    sev.pop("presets", None)  # the pressure classes replace them (the API offers them as presets)
+    if crop == "corn":
+        sev["step"] = 0.1
+    if crop == "soybean":
+        sev["max"] = 40
+        sev["description"] += (
+            " Capped at DIX 40: the trials above it are too few to extend the line (D15, L28)."
+        )
+    default = default_class(classes, legacy["inputs"][SEVERITY_INPUT[crop]]["default"])
+    sev["default"] = default["representative_severity"]
+    return out, default["id"]
+
+
+def default_class(classes: list[dict], legacy_default: float) -> dict:
+    """The class holding the legacy app's default severity."""
+    for c in classes:
+        if c["lower"] <= legacy_default and (c["upper"] is None or legacy_default < c["upper"]):
+            return c
+    raise PublishError(f"no class holds the legacy default severity {legacy_default}")
+
+
+def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
+    pc = fj["pressure_classes"]
+    out = []
+    digits = max(0, -int(np.floor(np.log10(step)))) if step < 1 else 0
+    for c in pc["classes"]:
+        rep = round(round(c["representative_severity"] / step) * step, digits)
+        rng = (
+            f"{c['lower']:g}–{c['upper']:g} {unit}"
+            if c["upper"] is not None
+            else f"{c['lower']:g} {unit} or more"
+        )
+        out.append(
+            {
+                "id": c["id"],
+                "label": c["label"],
+                "lower": c["lower"],
+                "upper": c["upper"],
+                "representative_severity": rep,
+                "trials": int(c["trials"]),
+                "thin": bool(c["thin"]),
+                "description": f"Untreated severity {rng}: {int(c['trials'])} trials"
+                + (f" (thin: under {pc['thin_below']})" if c["thin"] else "")
+                + f". Results at {rep:g} {unit}, the mean untreated severity of those trials "
+                f"({c['representative_severity']:.4g} unrounded).",
+            }
+        )
+    return out
+
+
+def cost(crop: str, name: str, legacy: dict) -> tuple[float | None, str | None, str, int, list[str]]:
+    """(default cost, its source, rate, applications, notes) for a published program."""
+    lp = {p["name"]: p for p in legacy["programs"]}
+    if name in LEGACY[crop]:
+        p = lp[LEGACY[crop][name]]
+        src = f"legacy default ({p['name']}, {p['rate']})"
+        return p["default_cost"], src, p["rate"], p["applications"], []
+    new = NEW[crop].get(name)
+    if new is None:
+        raise PublishError(
+            f"{crop}: {name} is neither a legacy program nor in NEW: give it an id and a cost rule"
+        )
+    notes = [new.note] if new.note else []
+    if new.cost_parts is None:
+        return None, None, new.rate, new.applications, notes
+    parts = [(lp[n], k) for n, k in new.cost_parts]
+    total = round(sum(p["default_cost"] * k for p, k in parts), 2)
+    src = "derived from legacy defaults: " + " + ".join(
+        f"{'' if k == 1 else f'{k:g} × '}{p['name']} (${p['default_cost']:.2f}, {p['rate']})"
+        for p, k in parts
+    )
+    return total, src, new.rate, new.applications, notes
+
+
+def observed_ranges(crop: str, p: dict) -> dict:
+    out = {k: v for k, v in p["observed_ranges"].items() if k != "trials"}
+    if crop == "alfalfa":
+        seen = [d for d, k in ((30.0, "rows_30d"), (40.0, "rows_40d")) if p["data"].get(k, 0) > 0]
+        if seen:
+            out["cutting_interval"] = {"min": min(seen), "max": max(seen)}
+    return out
+
+
+def data_summary(p: dict) -> dict:
+    d = p["data"]
+    return {
+        "trials": int(d["trials"]),
+        "rows": int(d["rows"]),
+        "years": int(d["years"]),
+        "first_year": int(d["first_year"]),
+        "last_year": int(d["last_year"]),
+        "states": int(d["states"]),
+        "thin": bool(d["trials"] < THIN_BELOW),
+    }
+
+
+def theta(crop: str, p: dict) -> dict:
+    if crop == "alfalfa":
+        return {"defoliation": p["theta"], "rfq": p["rfq_theta"]}
+    return {"severity": p["theta"]}
+
+
+# ── checks ──
+
+
+def agreement(fj: dict, summary: dict, programs: list[str]) -> list[dict]:
+    """Per program and term with a REML SE > 0: posterior mean vs REML coefficient, in REML SEs."""
+    terms = summary["terms"]
+    rows = []
+    by = {p["name"]: p for p in fj["programs"]}
+    for name in programs:
+        p = by[name]
+        cov = np.asarray(p["covariance"])
+        fixed = fj["model"]["fixed"]
+        s = summary["programs"][name]
+        post_sd = np.sqrt(np.diag(s["covariance"]))
+        for j, t in enumerate(terms):
+            se = float(np.sqrt(cov[fixed.index(t), fixed.index(t)]))
+            if se == 0:
+                continue
+            reml = p["coefficients"][t]
+            rows.append(
+                {
+                    "program": name,
+                    "term": t,
+                    "reml": reml,
+                    "reml_se": se,
+                    "posterior_mean": float(s["mean"][j]),
+                    "posterior_sd": float(post_sd[j]),
+                    "z": (float(s["mean"][j]) - reml) / se,
+                }
+            )
+    return rows
+
+
+def behaviour_checks(fj: dict) -> list[dict]:
+    ch = fj.get("checks", {})
+    signs = ch.get("signs_flagged")
+    if signs is None:
+        signs = [s for s in ch.get("signs", []) if s.get("against_common") or s.get("against_expected")]
+    losses = ch.get("losses", [])
+    ranks = ch.get("ranks", [])
+
+    def names(rows, key="program"):
+        return ", ".join(sorted({r[key] for r in rows}))
+
+    return [
+        {
+            "name": "signs (L9, L25): terms against the common fit or the expected sign",
+            "result": "flagged" if signs else "passed",
+            "detail": f"{len(signs)} flagged" + (f": {names(signs)}" if signs else ""),
+        },
+        {
+            "name": "losses (L19): a loss predicted within the observed input ranges",
+            "result": "flagged" if losses else "passed",
+            "detail": f"{len(losses)} flagged" + (f": {names(losses)}" if losses else ""),
+        },
+        {
+            "name": "rank changes across each input",
+            "result": "info",
+            "detail": f"{len(ranks)} programs change rank" + (f": {names(ranks)}" if ranks else ""),
+        },
+    ]
+
+
+def pays_check(params: CropParams) -> dict:
+    """(d) of the behaviour checks: programs that pay nowhere, or everywhere, over the severity input's
+    range at the default yield, price and costs (expected net benefit), from the published parameters."""
+    sev = params.severity_input
+    spec = params.inputs[sev]
+    base = {k: v.default for k, v in params.inputs.items()}
+    grid = np.linspace(spec.min, spec.max, 21)
+    nowhere, everywhere = [], []
+    for p in params.programs:
+        if p.default_cost is None:
+            continue
+        total = p.default_cost + base["application_cost"] * p.applications
+        nets = [
+            economics(
+                benefit(params.form, p, {**base, sev: float(s)}),
+                field_sd=params.field_sd,
+                crop_yield=base["yield"],
+                price=base["price"],
+                total_cost=total,
+            ).net_benefit
+            for s in grid
+        ]
+        if max(nets) < 0:
+            nowhere.append(p.name)
+        elif min(nets) > 0:
+            everywhere.append(p.name)
+    return {
+        "name": f"pays nowhere or everywhere (L26) over {sev} {spec.min:g}–{spec.max:g} {spec.unit} at the defaults",
+        "result": "info",
+        "detail": f"nowhere: {', '.join(nowhere) or 'none'}; everywhere: {', '.join(everywhere) or 'none'}",
+    }
+
+
+# ── publishing ──
+
+
+def build(crop: str, fj: dict, summary: dict, checks: list[dict], sampler: dict, legacy: dict) -> dict:
+    form = fj["model"]["form"]
+    if form["terms"] != [t["name"] for t in TERMS[form["name"]]]:
+        raise PublishError(
+            f"{crop}: fit.json's form terms {form['terms']} differ from TERMS[{form['name']!r}]"
+        )
+    terms = json.loads(json.dumps(TERMS[form["name"]]))
+    for t in terms:
+        if t.get("input") == "severity":
+            t["input"] = SEVERITY_INPUT[crop]
+    sev = SEVERITY_INPUT[crop]
+    unit = legacy["inputs"][sev]["unit"]
+    step = 0.1 if crop == "corn" else legacy["inputs"][sev]["step"]
+    classes = pressure_classes(fj, step, unit)
+    ins, default = inputs(crop, legacy, classes)
+
+    programs = []
+    published = [p for p in fj["programs"] if (p.get("data") or {}).get("publish")]
+    for p in published:
+        price, src, rate, apps, notes = cost(crop, p["name"], legacy)
+        pid = (
+            next(x["id"] for x in legacy["programs"] if x["name"] == LEGACY[crop][p["name"]])
+            if p["name"] in LEGACY[crop]
+            else NEW[crop][p["name"]].id
+        )
+        s = summary["programs"][p["name"]]
+        programs.append(
+            {
+                "id": pid,
+                "name": p["name"],
+                "rate": rate,
+                "applications": apps,
+                "default_cost": price,
+                "default_cost_source": src,
+                "theta": theta(crop, p),
+                "coefficients": dict(zip(summary["terms"], (float(v) for v in s["mean"]), strict=True)),
+                "covariance": [[float(v) for v in row] for row in s["covariance"]],
+                "observed_ranges": observed_ranges(crop, p),
+                "data": data_summary(p),
+                "treatments": p["members"],
+                "notes": notes,
+            }
+        )
+    programs.sort(key=lambda x: x["id"])
+    years = [x["data"] for x in programs]
+    src = fj["source"]
+    lprov = legacy["provenance"]
+    out = {
+        "crop": crop,
+        "name": legacy["name"],
+        "version": "",
+        "provenance": {
+            "source": f"pipeline/publish.py: pipeline/build/{crop}/fit.json (the REML fit, D16) and the "
+            "Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
+            "data_years": f"{min(y['first_year'] for y in years)}–{max(y['last_year'] for y in years)}",
+            "cost_source": f"{lprov['cost_source']}; programs new to the refit: each program's "
+            "default_cost_source (null: no default, the user gives the cost)",
+            "citation": lprov["citation"],
+            "doi": lprov["doi"],
+            "notes": NOTES[crop],
+            "data": {
+                "system": src["export"]["system"],
+                "exported": src["export"]["exported"],
+                "tables": src["export"]["tables"],
+                "ingest_sha256": src["ingest_sha256"],
+                "rows": int(src["rows"]),
+                "trials": int(src["trials"]),
+            },
+            "fit": {
+                "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
+                "model_version": _bayes().VERSION,
+                "reml_model": f"{fj['model']['name']} ({fj['model']['version']})",
+                "weights": "moderated sampling variances: " + fj["model"]["weights"]["method"],
+                "fitted": fj["fitted"],
+                "published": dt.date.today().isoformat(),
+                "pipeline_commit": git_commit(),
+                "seed": SEED,
+                "sampler": sampler,
+                "checks": checks,
+            },
+        },
+        "form": {
+            "name": form["name"],
+            "expression": form["expression"],
+            "terms": terms,
+            "fixed_at_zero": form.get("fixed_at_zero", []),
+            "chosen_by": form["chosen_by"],
+        },
+        "field_sd": summary["field_sd"],
+        "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the "
+        "hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, "
+        "with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive "
+        "variance. The trials' plot-level sampling error is left out (D16). REML field SD "
+        f"{fj['model']['field_sd']:.4f}; posterior median {summary['field_sd_median']:.4f}, 95% interval "
+        f"{summary['field_sd_q'][0]:.4f}–{summary['field_sd_q'][1]:.4f}.",
+        "severity_input": sev,
+        "pressure_classes": classes,
+        "default_pressure_class": default,
+        "thin_below": THIN_BELOW,
+        "inputs": ins,
+        "programs": programs,
+    }
+    return out
+
+
+def versioned(data: dict) -> dict:
+    """`version` = `<fit date>-<sha256 of the content, without the version, publish date and commit>`."""
+    core = json.loads(json.dumps(data))
+    core.pop("version")
+    for k in ("published", "pipeline_commit"):
+        core["provenance"]["fit"].pop(k)
+    digest = hashlib.sha256(json.dumps(core, sort_keys=True).encode()).hexdigest()[:7]
+    return {**data, "version": f"{data['provenance']['fit']['fitted']}-{digest}"}
+
+
+def _bayes():
+    from pipeline.fit import bayes
+
+    return bayes
+
+
+def publish(crop: str, allow_disagreement: bool = False, out_dir: Path = PARAMS_DIR) -> Path:
+    bayes = _bayes()
+    fj = bayes.fit_json(crop)
+    ingest = json.loads((BUILD / crop / "ingest.json").read_text())
+    if ingest["sha256"] != fj["source"]["ingest_sha256"]:
+        raise PublishError(f"{crop}: fit.json is older than the ingest: run `python -m pipeline.fit.{crop}`")
+    legacy = import_legacy.load(crop)
+    published = [p["name"] for p in fj["programs"] if (p.get("data") or {}).get("publish")]
+
+    crop_model = bayes.load(crop)
+    reml = bayes.reml(crop_model.prob)
+    worst = 0.0
+    for p in fj["programs"]:
+        for t in crop_model.prob.fixed:
+            se = float(np.sqrt(reml.coefficient_cov[p["name"]].loc[t, t]))
+            worst = max(
+                worst, abs(float(reml.coefficients.loc[p["name"], t]) - p["coefficients"][t]) / max(se, 1e-12)
+            )
+    if worst > REML_REPRODUCED:
+        raise PublishError(f"{crop}: the Bayesian problem's REML fit differs from fit.json by {worst:.2g} SE")
+
+    post = bayes.sample(crop_model.prob, bayes.default_priors(crop_model.prob), seed=SEED)
+    summary = bayes.posterior_summary(crop_model, post, published)
+    agree = agreement(fj, summary, published)
+    zmax = max(abs(r["z"]) for r in agree)
+    converged = (
+        summary["max_rhat"] <= CONVERGENCE["max_rhat"]
+        and summary["min_ess"] >= CONVERGENCE["min_ess"]
+        and summary["divergences"] <= CONVERGENCE["divergences"]
+    )
+    conv = (
+        f"max split R-hat {summary['max_rhat']:.4f} (≤ {CONVERGENCE['max_rhat']}), min ESS "
+        f"{summary['min_ess']:.0f} (≥ {CONVERGENCE['min_ess']}), divergences {summary['divergences']}"
+    )
+    if not converged:
+        raise PublishError(f"{crop}: the sampler did not converge: {conv}")
+    disagree = [r for r in agree if abs(r["z"]) > AGREE_SE]
+    if disagree and not allow_disagreement:
+        lines = "; ".join(f"{r['program']} {r['term']} z = {r['z']:+.2f}" for r in disagree)
+        raise PublishError(f"{crop}: posterior means more than {AGREE_SE} REML SE from REML: {lines}")
+    checks = [
+        {
+            "name": "the Bayesian model is the published REML model",
+            "result": "passed",
+            "detail": f"its REML fit reproduces fit.json's coefficients to {worst:.1g} SE",
+        },
+        {
+            "name": f"posterior means within {AGREE_SE} REML SE of REML",
+            "result": "passed" if not disagree else "flagged",
+            "detail": f"max |posterior mean − REML| / REML SE = {zmax:.2f} over {len(agree)} program terms"
+            + (f"; over the limit, published by override: {len(disagree)}" if disagree else ""),
+        },
+        {"name": "sampler convergence", "result": "passed", "detail": conv},
+        *behaviour_checks(fj),
+    ]
+    sampler = {
+        "chains": post.settings["chains"],
+        "warmup": post.settings["warmup"],
+        "draws": post.settings["draws"],
+        "target_accept": post.settings["target_accept"],
+        "max_rhat": round(summary["max_rhat"], 4),
+        "min_ess": round(summary["min_ess"]),
+        "divergences": summary["divergences"],
+    }
+    data = build(crop, fj, summary, checks, sampler, legacy)
+    params = parse_params(versioned(data))  # validate (pays_check needs the parsed form)
+    data["provenance"]["fit"]["checks"].append(pays_check(params))
+    data = versioned(data)
+    parse_params(data)
+
+    out_dir.mkdir(exist_ok=True)
+    path = out_dir / f"{crop}.json"
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    report(crop, data, agree, summary, fj)
+    return path
+
+
+def report(crop: str, data: dict, agree: list[dict], summary: dict, fj: dict) -> None:
+    import pandas as pd
+
+    from pipeline.fit.report import _clean, md_table
+
+    out = BUILD / crop
+    (out / "publish.json").write_text(
+        json.dumps(_clean({"version": data["version"], "agreement": agree, "summary": summary}), indent=1)
+        + "\n"
+    )
+    a = pd.DataFrame(agree)
+    progs = pd.DataFrame(
+        [
+            {
+                "id": p["id"],
+                "program": p["name"],
+                "trials": p["data"]["trials"],
+                "thin": p["data"]["thin"],
+                **{f"{t}": v for t, v in p["coefficients"].items()},
+                "default_cost": p["default_cost"],
+            }
+            for p in data["programs"]
+        ]
+    )
+    checks = pd.DataFrame(data["provenance"]["fit"]["checks"])
+    text = [
+        f"# {crop.capitalize()}: published parameters {data['version']}\n",
+        f"`params/{crop}.json` from `pipeline/build/{crop}/fit.json` (fitted {fj['fitted']}) and the Bayesian "
+        f"model's posterior (seed {SEED}). Field SD {data['field_sd']:.4f} (REML {fj['model']['field_sd']:.4f}).\n",
+        "## Checks\n",
+        md_table(checks),
+        "## Posterior vs REML\n",
+        f"Per program and term: `z` = (posterior mean − REML) / REML SE; the publish step requires |z| ≤ {AGREE_SE}.\n",
+        md_table(a, 4),
+        "## Programs\n",
+        md_table(progs, 4),
+    ]
+    (out / "publish.md").write_text("\n".join(text))
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="python -m pipeline.publish", description=__doc__.splitlines()[0])
+    ap.add_argument("crops", nargs="*", help=f"any of {', '.join(CROPS)} (default: all)")
+    ap.add_argument(
+        "--allow-disagreement",
+        action="store_true",
+        help=f"publish even when a posterior mean is more than {AGREE_SE} REML SE from REML (recorded)",
+    )
+    args = ap.parse_args(argv)
+    if unknown := set(args.crops) - set(CROPS):
+        ap.error(f"unknown crop(s) {', '.join(sorted(unknown))}; expected {', '.join(CROPS)}")
+    import numpyro
+
+    numpyro.set_host_device_count(4)
+    status = 0
+    for crop in args.crops or CROPS:
+        try:
+            path = publish(crop, args.allow_disagreement)
+        except PublishError as e:
+            print(f"{crop}: NOT PUBLISHED: {e}", file=sys.stderr)
+            status = 1
+            continue
+        version = json.loads(path.read_text())["version"]
+        print(f"{crop}: wrote {path} ({version}); report pipeline/build/{crop}/publish.md")
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

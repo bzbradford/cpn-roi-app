@@ -1,10 +1,14 @@
-"""Write params/<crop>.json from the legacy app's snapshot (pipeline/legacy/snapshot/).
+"""Write pipeline/legacy/params/<crop>.json from the legacy app's snapshot (pipeline/legacy/snapshot/).
 
     uv run python -m pipeline.import_legacy
 
-A stopgap until the pipeline fits the models from trial data: the parameters are the legacy app's, checked
-here and annotated with the legacy-audit findings (docs/legacy-audit.md) that still apply to them. Input
-ranges and presets are the legacy app's UI settings.
+The legacy app's parameters, checked here and annotated with the legacy-audit findings
+(docs/legacy-audit.md) that apply to them, in the legacy app's own form (b0, b1 and their SEs per program
+for corn and soybean; four coefficients, their covariance and a residual SD per program for alfalfa).
+They were the API's parameters until the refit (D12, D16) published its own (`pipeline/publish.py`); they
+stay for the parity tests against the legacy app's outputs (tests/test_legacy_parity.py), the fits'
+comparisons with the legacy parameters, and the publish step's default costs, input ranges, labels and
+citations. Input ranges and presets are the legacy app's UI settings.
 """
 
 from __future__ import annotations
@@ -13,9 +17,11 @@ import csv
 import json
 from pathlib import Path
 
-from cpn_roi.params import ALFALFA_TERMS, PARAMS_DIR, parse_params
+from cpn_roi.params import is_positive_semidefinite
 
 SNAPSHOT = Path(__file__).resolve().parent / "legacy" / "snapshot"
+LEGACY_PARAMS = Path(__file__).resolve().parent / "legacy" / "params"
+ALFALFA_TERMS = ("intercept", "duration_40", "defoliation", "rfq")
 LEGACY_REPO = "github.com/bzbradford/cpn-roi-tools"
 
 APPLICATION_COST = {
@@ -295,15 +301,38 @@ def alfalfa(commit: str) -> dict:
     }
 
 
+def check(data: dict) -> None:
+    """The checks the old parameter schema made on load: ranges, unique ids, alfalfa's covariance."""
+    for name, spec in data["inputs"].items():
+        values = [spec["default"], *spec.get("presets", {}).values()]
+        if not all(spec["min"] <= v <= spec["max"] for v in values):
+            raise ValueError(f"{data['crop']}: {name} default or preset outside its range")
+    ids = [p["id"] for p in data["programs"]]
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"{data['crop']}: duplicate program ids")
+    for p in data["programs"]:
+        cov = p.get("covariance")
+        if cov is not None and not (
+            all(abs(cov[i][j] - cov[j][i]) <= 1e-12 for i in range(4) for j in range(4))
+            and is_positive_semidefinite(cov)
+        ):
+            raise ValueError(f"{data['crop']}: {p['name']} covariance not symmetric PSD")
+
+
+def load(crop: str) -> dict:
+    """A crop's legacy parameters (as written by `main`)."""
+    return json.loads((LEGACY_PARAMS / f"{crop}.json").read_text())
+
+
 def main() -> None:
     commit = legacy_commit()
-    PARAMS_DIR.mkdir(exist_ok=True)
+    LEGACY_PARAMS.mkdir(exist_ok=True)
     for build in (corn, soybean, alfalfa):
         data = build(commit)
-        parse_params(data)  # validate before writing
-        path = PARAMS_DIR / f"{data['crop']}.json"
+        check(data)
+        path = LEGACY_PARAMS / f"{data['crop']}.json"
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-        print(f"wrote {path.relative_to(PARAMS_DIR.parent)} ({len(data['programs'])} programs)")
+        print(f"wrote {path} ({len(data['programs'])} programs)")
 
 
 if __name__ == "__main__":

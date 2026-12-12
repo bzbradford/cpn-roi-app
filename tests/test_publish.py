@@ -1,0 +1,115 @@
+"""The publish step's pieces (pipeline/publish.py) on small inputs: no sampler, no build directory."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+
+from cpn_roi.params import PARAMS_DIR, parse_params
+from pipeline import import_legacy, publish
+
+
+def classes(cuts=(0.0, 1.0, 5.0), reps=(0.41, 2.694, 12.0)) -> dict:
+    out = []
+    bounds = [*cuts, None]
+    for i, rep in enumerate(reps):
+        out.append(
+            {
+                "id": f"c{i}",
+                "label": f"Class {i}",
+                "lower": bounds[i],
+                "upper": bounds[i + 1],
+                "representative_severity": rep,
+                "trials": 4 + i,
+                "thin": 4 + i < 5,
+            }
+        )
+    return {"pressure_classes": {"classes": out, "thin_below": 5}}
+
+
+def test_class_severities_round_to_the_inputs_step() -> None:
+    assert [c["representative_severity"] for c in publish.pressure_classes(classes(), 0.1, "%")] == [
+        0.4,
+        2.7,
+        12.0,
+    ]
+    assert [c["representative_severity"] for c in publish.pressure_classes(classes(), 1, "DIX")] == [0, 3, 12]
+    c = publish.pressure_classes(classes(), 0.1, "%")
+    assert c[0]["thin"] and "thin" in c[0]["description"] and not c[1]["thin"]
+    assert "5 % or more" in c[2]["description"]
+
+
+def test_the_default_class_holds_the_legacy_default() -> None:
+    cs = publish.pressure_classes(classes(), 0.1, "%")
+    assert publish.default_class(cs, 1)["id"] == "c1"  # lower bound included
+    assert publish.default_class(cs, 0.99)["id"] == "c0"
+    assert publish.default_class(cs, 30)["id"] == "c2"
+
+
+def test_costs_legacy_derived_and_missing() -> None:
+    corn = import_legacy.load("corn")
+    price, src, rate, apps, _ = publish.cost("corn", "Trivapro (foliar)", corn)
+    assert (price, rate, apps) == (20.23, "13.7 fl oz", 1) and src.startswith("legacy default")
+    price, src, _, _, notes = publish.cost("corn", "Xyway LFR (at planting) fb Lucento (foliar)", corn)
+    assert price == pytest.approx(22.98 + 18.55) and src.startswith("derived") and notes
+    soy = import_legacy.load("soybean")
+    price, src, _, apps, _ = publish.cost("soybean", "fluazinam (Omega/Lektivar) @ R1 fb R3", soy)
+    assert price == pytest.approx(2 * 59.04) and "2 × Omega @ R3" in src and apps == 2
+    price, src, _, apps, _ = publish.cost("soybean", "Heads Up @ planting (seed treatment)", soy)
+    assert price is None and src is None and apps == 0  # missing is null, never 0
+    with pytest.raises(publish.PublishError, match="neither"):
+        publish.cost("corn", "Something new (foliar)", corn)
+
+
+def test_new_ids_follow_the_legacy_ones() -> None:
+    for crop in publish.CROPS:
+        legacy = {p["id"] for p in import_legacy.load(crop)["programs"]}
+        new = [n.id for n in publish.NEW[crop].values()]
+        assert len(set(new)) == len(new) and not set(new) & legacy
+        assert all(i > max(legacy) for i in new)
+
+
+def test_agreement_in_reml_standard_errors() -> None:
+    fj = {
+        "model": {"fixed": ["intercept", "disease_diff"]},
+        "programs": [
+            {
+                "name": "A",
+                "coefficients": {"intercept": 0.0, "disease_diff": 1.0},
+                "covariance": [[0, 0], [0, 0.04]],
+            }
+        ],
+    }
+    summary = {
+        "terms": ["intercept", "disease_diff"],
+        "programs": {"A": {"mean": np.array([0.0, 0.9]), "covariance": np.diag([0.0, 0.05])}},
+    }
+    (row,) = publish.agreement(fj, summary, ["A"])  # the intercept (SE 0, fixed at 0) is skipped
+    assert row["term"] == "disease_diff" and row["z"] == pytest.approx(-0.5)
+
+
+def test_behaviour_checks_summarise_fit_json() -> None:
+    fj = {"checks": {"signs": [{"program": "P", "against_common": True}], "losses": [], "ranks": []}}
+    out = {c["name"].split(" ")[0]: c for c in publish.behaviour_checks(fj)}
+    assert out["signs"]["result"] == "flagged" and "P" in out["signs"]["detail"]
+    assert out["losses"]["result"] == "passed"
+
+
+def test_the_version_hashes_the_content_not_the_commit() -> None:
+    data = json.loads((PARAMS_DIR / "corn.json").read_text())
+    v = publish.versioned(data)["version"]
+    assert v == data["version"]  # the published file is its own content's version
+    other = json.loads(json.dumps(data))
+    other["provenance"]["fit"]["pipeline_commit"] = "something else"
+    other["provenance"]["fit"]["published"] = "2030-01-01"
+    assert publish.versioned(other)["version"] == v
+    other["programs"][0]["coefficients"]["intercept"] += 1e-9
+    assert publish.versioned(other)["version"] != v
+
+
+def test_pays_check_reads_the_published_parameters() -> None:
+    params = parse_params(json.loads((PARAMS_DIR / "alfalfa.json").read_text()))
+    check = publish.pays_check(params)
+    assert check["result"] == "info" and check["detail"].startswith("nowhere:")

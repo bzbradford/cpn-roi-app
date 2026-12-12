@@ -1,10 +1,10 @@
 {
   "crop": "soybean",
-  "parameters_version": "legacy-d4f8338",
+  "parameters_version": "2026-12-12-2f64f50",
   "inputs": {
     "yield": 40.0,
     "price": 12.0,
-    "severity": 15.0,
+    "severity": 12.0,
     "application_cost": 10.0
   },
   "defaults_applied": [
@@ -13,10 +13,23 @@
     "severity",
     "application_cost"
   ],
+  "severity_input": "severity",
+  "severity_given_as": "default",
+  "pressure_class": {
+    "id": "low",
+    "label": "Low (DIX 5\u201320)",
+    "lower": 5.0,
+    "upper": 20.0,
+    "representative_severity": 12.0,
+    "trials": 3,
+    "thin": true,
+    "description": "Untreated severity 5\u201320 DIX: 3 trials (thin: under 5). Results at 12 DIX, the mean untreated severity of those trials (12.19 unrounded)."
+  },
   "yield_units": "bu/acre",
   "level": 0.95,
-  "probability_basis": "mean_response",
-  "probability_note": "Chance the program's expected yield benefit pays for its total cost, from uncertainty in the trial estimates only; field-to-field variation is not yet available for this crop, so the chance in any one field is more uncertain than this suggests.",
+  "probability_basis": "field",
+  "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
+  "field_sd": 0.058915693177705376,
   "results": [
     {
       "program_id": 1,
@@ -27,14 +40,26 @@
       "cost_source": "default",
       "application_cost": 10.0,
       "total_cost": 12.03,
-      "yield_benefit": 4.585,
-      "yield_benefit_low": 2.014,
-      "yield_benefit_high": 7.157,
-      "net_benefit": 42.99,
-      "net_benefit_low": 12.13,
-      "net_benefit_high": 73.86,
-      "breakeven_cost": 55.02,
-      "breakeven_probability": 0.9968
+      "yield_benefit": 1.311,
+      "yield_benefit_low": 0.818,
+      "yield_benefit_high": 1.804,
+      "net_benefit": 3.7,
+      "net_benefit_low": -2.22,
+      "net_benefit_high": 9.62,
+      "breakeven_cost": 15.73,
+      "breakeven_probability": 0.5518,
+      "trials": 11,
+      "thin": false,
+      "flags": [
+        {
+          "kind": "outside_observed_range",
+          "message": "Yield 40 bu/acre is outside this program's trials (50.8\u201376.6 bu/acre): the estimate extrapolates.",
+          "input": "yield",
+          "value": 40.0,
+          "observed_min": 50.783,
+          "observed_max": 76.5584
+        }
+      ]
     },
     {
       "program_id": 2,
@@ -45,14 +70,47 @@
       "cost_source": "default",
       "application_cost": 10.0,
       "total_cost": 12.7,
-      "yield_benefit": 3.515,
-      "yield_benefit_low": 1.202,
-      "yield_benefit_high": 5.828,
-      "net_benefit": 29.48,
-      "net_benefit_low": 1.73,
-      "net_benefit_high": 57.23,
-      "breakeven_cost": 42.18,
-      "breakeven_probability": 0.9813
+      "yield_benefit": 0.756,
+      "yield_benefit_low": 0.547,
+      "yield_benefit_high": 0.965,
+      "net_benefit": -3.63,
+      "net_benefit_low": -6.14,
+      "net_benefit_high": -1.12,
+      "breakeven_cost": 9.07,
+      "breakeven_probability": 0.449,
+      "trials": 13,
+      "thin": false,
+      "flags": []
+    },
+    {
+      "program_id": 11,
+      "program": "Endura @ R2",
+      "rate": "8 oz",
+      "applications": 1,
+      "product_cost": 41.32,
+      "cost_source": "default",
+      "application_cost": 10.0,
+      "total_cost": 51.32,
+      "yield_benefit": 2.434,
+      "yield_benefit_low": 1.725,
+      "yield_benefit_high": 3.144,
+      "net_benefit": -22.11,
+      "net_benefit_low": -30.62,
+      "net_benefit_high": -13.59,
+      "breakeven_cost": 29.21,
+      "breakeven_probability": 0.2199,
+      "trials": 5,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 5 (under 10), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null
+        }
+      ]
     },
     {
       "program_id": 3,
@@ -63,14 +121,26 @@
       "cost_source": "default",
       "application_cost": 10.0,
       "total_cost": 37.03,
-      "yield_benefit": 3.897,
-      "yield_benefit_low": 1.518,
-      "yield_benefit_high": 6.276,
-      "net_benefit": 9.73,
-      "net_benefit_low": -18.82,
-      "net_benefit_high": 38.28,
-      "breakeven_cost": 46.76,
-      "breakeven_probability": 0.748
+      "yield_benefit": 0.702,
+      "yield_benefit_low": 0.479,
+      "yield_benefit_high": 0.925,
+      "net_benefit": -28.61,
+      "net_benefit_low": -31.28,
+      "net_benefit_high": -25.93,
+      "breakeven_cost": 8.42,
+      "breakeven_probability": 0.1562,
+      "trials": 9,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 9 (under 10), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null
+        }
+      ]
     },
     {
       "program_id": 5,
@@ -81,14 +151,17 @@
       "cost_source": "default",
       "application_cost": 10.0,
       "total_cost": 51.32,
-      "yield_benefit": 4.663,
-      "yield_benefit_low": 2.064,
-      "yield_benefit_high": 7.261,
-      "net_benefit": 4.63,
-      "net_benefit_low": -26.55,
-      "net_benefit_high": 35.82,
-      "breakeven_cost": 55.95,
-      "breakeven_probability": 0.6146
+      "yield_benefit": 1.5,
+      "yield_benefit_low": 1.197,
+      "yield_benefit_high": 1.804,
+      "net_benefit": -33.32,
+      "net_benefit_low": -36.96,
+      "net_benefit_high": -29.68,
+      "breakeven_cost": 18.0,
+      "breakeven_probability": 0.1199,
+      "trials": 21,
+      "thin": false,
+      "flags": []
     },
     {
       "program_id": 6,
@@ -99,32 +172,115 @@
       "cost_source": "default",
       "application_cost": 10.0,
       "total_cost": 37.92,
-      "yield_benefit": 3.506,
-      "yield_benefit_low": 1.195,
-      "yield_benefit_high": 5.818,
-      "net_benefit": 4.15,
-      "net_benefit_low": -23.58,
-      "net_benefit_high": 31.89,
-      "breakeven_cost": 42.07,
-      "breakeven_probability": 0.6154
+      "yield_benefit": 0.358,
+      "yield_benefit_low": 0.25,
+      "yield_benefit_high": 0.467,
+      "net_benefit": -33.62,
+      "net_benefit_low": -34.92,
+      "net_benefit_high": -32.31,
+      "breakeven_cost": 4.3,
+      "breakeven_probability": 0.1173,
+      "trials": 9,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 9 (under 10), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null
+        }
+      ]
+    },
+    {
+      "program_id": 12,
+      "program": "Endura @ Sporecaster",
+      "rate": "8 oz",
+      "applications": 1,
+      "product_cost": 41.32,
+      "cost_source": "default",
+      "application_cost": 10.0,
+      "total_cost": 51.32,
+      "yield_benefit": 1.358,
+      "yield_benefit_low": 0.948,
+      "yield_benefit_high": 1.769,
+      "net_benefit": -35.02,
+      "net_benefit_low": -39.94,
+      "net_benefit_high": -30.09,
+      "breakeven_cost": 16.3,
+      "breakeven_probability": 0.1087,
+      "trials": 15,
+      "thin": false,
+      "flags": []
+    },
+    {
+      "program_id": 10,
+      "program": "Endura @ R1",
+      "rate": "8 oz",
+      "applications": 1,
+      "product_cost": 41.32,
+      "cost_source": "default",
+      "application_cost": 10.0,
+      "total_cost": 51.32,
+      "yield_benefit": 1.083,
+      "yield_benefit_low": 0.772,
+      "yield_benefit_high": 1.394,
+      "net_benefit": -38.32,
+      "net_benefit_low": -42.06,
+      "net_benefit_high": -34.59,
+      "breakeven_cost": 13.0,
+      "breakeven_probability": 0.0882,
+      "trials": 6,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "outside_observed_range",
+          "message": "Yield 40 bu/acre is outside this program's trials (44.5\u201376.5 bu/acre): the estimate extrapolates.",
+          "input": "yield",
+          "value": 40.0,
+          "observed_min": 44.5133,
+          "observed_max": 76.5268
+        },
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 6 (under 10), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null
+        }
+      ]
     },
     {
       "program_id": 8,
-      "program": "Omega @ R3",
+      "program": "fluazinam (Omega/Lektivar) @ R3",
       "rate": "16 fl oz",
       "applications": 1,
       "product_cost": 59.04,
       "cost_source": "default",
       "application_cost": 10.0,
       "total_cost": 69.04,
-      "yield_benefit": 4.151,
-      "yield_benefit_low": 1.711,
-      "yield_benefit_high": 6.592,
-      "net_benefit": -19.22,
-      "net_benefit_low": -48.51,
-      "net_benefit_high": 10.06,
-      "breakeven_cost": 49.82,
-      "breakeven_probability": 0.0991
+      "yield_benefit": 0.556,
+      "yield_benefit_low": 0.395,
+      "yield_benefit_high": 0.718,
+      "net_benefit": -62.37,
+      "net_benefit_low": -64.3,
+      "net_benefit_high": -60.43,
+      "breakeven_cost": 6.67,
+      "breakeven_probability": 0.0138,
+      "trials": 8,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 8 (under 10), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null
+        }
+      ]
     },
     {
       "program_id": 4,
@@ -135,45 +291,99 @@
       "cost_source": "default",
       "application_cost": 20.0,
       "total_cost": 102.64,
-      "yield_benefit": 5.077,
-      "yield_benefit_low": 2.32,
-      "yield_benefit_high": 7.834,
-      "net_benefit": -41.72,
-      "net_benefit_low": -74.8,
-      "net_benefit_high": -8.63,
-      "breakeven_cost": 60.92,
-      "breakeven_probability": 0.0067
+      "yield_benefit": 1.761,
+      "yield_benefit_low": 1.435,
+      "yield_benefit_high": 2.088,
+      "net_benefit": -81.5,
+      "net_benefit_low": -85.42,
+      "net_benefit_high": -77.59,
+      "breakeven_cost": 21.14,
+      "breakeven_probability": 0.002,
+      "trials": 17,
+      "thin": false,
+      "flags": []
     },
     {
       "program_id": 7,
-      "program": "Omega @ R1 fb Miravis Neo @ R3",
+      "program": "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3",
       "rate": "16 fl oz ea.",
       "applications": 2,
       "product_cost": 86.96,
       "cost_source": "default",
       "application_cost": 20.0,
       "total_cost": 106.96,
-      "yield_benefit": 3.968,
-      "yield_benefit_low": 1.573,
-      "yield_benefit_high": 6.363,
-      "net_benefit": -59.35,
-      "net_benefit_low": -88.09,
-      "net_benefit_high": -30.61,
-      "breakeven_cost": 47.61,
-      "breakeven_probability": 0.0
+      "yield_benefit": 0.952,
+      "yield_benefit_low": 0.69,
+      "yield_benefit_high": 1.214,
+      "net_benefit": -95.53,
+      "net_benefit_low": -98.68,
+      "net_benefit_high": -92.39,
+      "breakeven_cost": 11.43,
+      "breakeven_probability": 0.0004,
+      "trials": 12,
+      "thin": false,
+      "flags": []
+    },
+    {
+      "program_id": 15,
+      "program": "fluazinam (Omega/Lektivar) @ R1 fb R3",
+      "rate": "16 fl oz ea.",
+      "applications": 2,
+      "product_cost": 118.08,
+      "cost_source": "default",
+      "application_cost": 20.0,
+      "total_cost": 138.08,
+      "yield_benefit": 1.019,
+      "yield_benefit_low": 0.662,
+      "yield_benefit_high": 1.376,
+      "net_benefit": -125.85,
+      "net_benefit_low": -130.13,
+      "net_benefit_high": -121.57,
+      "breakeven_cost": 12.23,
+      "breakeven_probability": 0.0,
+      "trials": 7,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 7 (under 10), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null
+        }
+      ]
     }
   ],
-  "left_out": [],
+  "left_out": [
+    {
+      "program_id": 9,
+      "program": "Cobra @ V4/V5 fb Domark @ R3",
+      "reason": "no_default_cost",
+      "message": "No default product cost is published for it: give its cost to include it."
+    },
+    {
+      "program_id": 13,
+      "program": "Heads Up @ planting (seed treatment)",
+      "reason": "no_default_cost",
+      "message": "No default product cost is published for it: give its cost to include it."
+    },
+    {
+      "program_id": 14,
+      "program": "Heads Up @ planting (seed treatment) fb Domark @ R3",
+      "reason": "no_default_cost",
+      "message": "No default product cost is published for it: give its cost to include it."
+    }
+  ],
   "source": {
     "citation": "Crop Protection Network. 2025. Soybean White Mold Return on Investment Calculator. North Central Regional Committee on Soybean Diseases (NCERA-137).",
     "doi": "10.31274/cpn-20250918-0",
-    "source": "github.com/bzbradford/cpn-roi-tools @ d4f83385d3308f29863091af3d0053ba6a6d20cd, data/soybean-programs.csv",
+    "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "notes": [
-      "All programs share one yield model (b0, b1 and SEs); programs differ only by theta. The intercept gives every program a 7.3% benefit at zero disease (L5, unconfirmed).",
-      "theta read as disease with the program as a proportion of untreated disease (L6, unconfirmed).",
-      "b0\u2013b1 covariance not published; taken as 0 (L1).",
-      "No field-level residual SD; the breakeven probability covers coefficient uncertainty only (L3).",
-      "Severity scale and presets disagree with the legacy docs' disease index bands (L7)."
+      "Refit from the trial data (D12, D16): a meta-analytic hierarchical model; coefficients and field SD from its posterior, REML as the check.",
+      "Through the origin (D16 step 2): no benefit without white mold; the legacy 7.3% intercept came from leaving out the zero-disease trials (L5). Programs differ in their slope and \u03b8.",
+      "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28). DIX is a 0\u2013100 index, not a percentage (L7).",
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
     ]
   }
 }

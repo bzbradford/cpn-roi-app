@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from cpn_roi.params import load_params
-from cpn_roi.roi import alfalfa_gradient
+from cpn_roi.roi import terms
 from pipeline import ingest
 from pipeline.fit import alfalfa as A
 from pipeline.fit.prepare import Skip
@@ -121,15 +121,17 @@ def test_terms_follow_the_legacy_definitions() -> None:
     assert list(x.columns) == [*A.TERMS, "interval_unlabelled"]
 
 
-def test_design_is_the_apps_gradient() -> None:
+def test_design_is_the_apps_terms() -> None:
+    """The fit's design for the app's inputs is the published form's terms (cpn_roi.roi.terms)."""
     params = load_params("alfalfa")
+    assert params.form.names == A.TERMS
     for p in params.programs:
+        th_def, th_rfq = p.theta["defoliation"], p.theta["rfq"]
         for d40 in (False, True):
             inputs = {"defoliation": 12.0, "rfq": 180.0, "cutting_interval": 40.0 if d40 else 30.0}
-            x = A.design(p.defoliation_theta, p.rfq_theta, inputs)
-            g = alfalfa_gradient(p, rfq=180.0, defoliation=12.0, duration_40=d40)
-            assert x[0, :4] == pytest.approx(g) and x[0, 4] == 0.0
-            assert A.design(p.defoliation_theta, p.rfq_theta, inputs, nuisance=False).shape == (1, 4)
+            x = A.design(th_def, th_rfq, inputs)
+            assert x[0, :4] == pytest.approx(terms(params.form, p.theta, inputs)) and x[0, 4] == 0.0
+            assert A.design(th_def, th_rfq, inputs, nuisance=False).shape == (1, 4)
 
 
 def test_ols_matches_the_normal_equations() -> None:

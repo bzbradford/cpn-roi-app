@@ -10,16 +10,28 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from ..params import CROPS, AlfalfaCrop, NumberInput, SeverityCrop, load_params
+from ..params import CROPS, CropParams, NumberInput, PressureClass, load_params
 from ..roi import ProbabilityBasis
-from ..service import DEFAULT_LEVEL, MAX_SWEEP_VALUES, Calculation, Sweep, choice_only
+from ..service import (
+    DEFAULT_LEVEL,
+    MAX_SWEEP_VALUES,
+    Calculation,
+    FlagKind,
+    LeftOutReason,
+    SeverityGivenAs,
+    Sweep,
+    choice_only,
+)
 
 PROBABILITY_NOTES: dict[str, str] = {
-    "field": "Chance the program's yield benefit pays for its total cost in a field like yours: includes "
-    "uncertainty in the trial estimates and field-to-field variation.",
-    "mean_response": "Chance the program's expected yield benefit pays for its total cost, from uncertainty in "
-    "the trial estimates only; field-to-field variation is not yet available for this crop, so the chance "
-    "in any one field is more uncertain than this suggests.",
+    "field": "The chance the program's yield benefit pays for its total cost in a field like yours. It "
+    "includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) "
+    "variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves "
+    "out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, "
+    "and any uncertainty in your own inputs (yield, price, disease pressure).",
+    "mean_response": "The chance the program's expected yield benefit pays for its total cost, from the "
+    "uncertainty in the trial estimates only; field-to-field variation is not available for this crop, so the "
+    "chance in any one field is more uncertain than this suggests.",
 }
 
 
@@ -42,13 +54,34 @@ class InputSpecOut(Out):
     choice_only: bool = Field(description="True when the presets are the only values allowed.")
 
 
+class ObservedRangeOut(Out):
+    min: float
+    max: float
+
+
 class ProgramOut(Out):
     id: int
     name: str
-    rate: str = Field(description="Product rate per application.")
+    rate: str = Field(description="Product rate per application the default cost assumes.")
     applications: int = Field(description="Sprayer passes, each charged the application cost.")
-    default_cost: float = Field(description="Default product cost for the whole program, $/acre.")
+    default_cost: float | None = Field(
+        description="Default product cost for the whole program, $/acre; null when none is published "
+        "(give a cost, or the program is left out)."
+    )
+    default_cost_source: str | None
+    trials: int = Field(description="Trials behind the program's estimate.")
+    years: int
+    thin: bool = Field(description="Fewer trials than the crop's threshold: an uncertain estimate.")
+    observed_ranges: dict[str, ObservedRangeOut] = Field(
+        description="Each input's range in this program's trials; results outside it are flagged."
+    )
     notes: list[str] = Field(default_factory=list)
+
+
+class CheckOut(Out):
+    name: str
+    result: Literal["passed", "flagged", "failed", "info"]
+    detail: str
 
 
 class ProvenanceOut(Out):
@@ -58,6 +91,21 @@ class ProvenanceOut(Out):
     citation: str | None
     doi: str | None
     notes: list[str]
+    model: str | None = Field(description="The published model and its version.")
+    data_export: str | None = Field(description="The trial-data export behind the fit (system and date).")
+    pipeline_commit: str | None
+    checks: list[CheckOut] = Field(description="The checks the publish step ran.")
+
+
+class PressureClassOut(Out):
+    id: str
+    label: str
+    lower: float = Field(description="Lowest untreated severity in the class (included).")
+    upper: float | None = Field(description="Upper bound (excluded); null for the last class.")
+    representative_severity: float = Field(description="The severity the class's results are calculated at.")
+    trials: int
+    thin: bool = Field(description="Few trials in the class.")
+    description: str
 
 
 class CropSummary(Out):
@@ -74,8 +122,21 @@ class CropSpecOut(Out):
     parameters_version: str
     yield_units: str
     probability_basis: ProbabilityBasis
+    probability_note: str
+    field_sd: float | None = Field(
+        description="SD of a new field's true proportional yield benefit around its program's mean."
+    )
+    field_sd_basis: str
+    model: str = Field(description="The response form in words.")
     provenance: ProvenanceOut
-    inputs: dict[str, InputSpecOut]
+    severity_input: str = Field(description="The input a pressure class sets.")
+    pressure_classes: list[PressureClassOut] = Field(
+        description="Disease-pressure classes: a request may give one instead of a value of the severity input."
+    )
+    default_pressure_class: str | None
+    inputs: dict[str, InputSpecOut] = Field(
+        description="The severity input's presets are the pressure classes' representative severities."
+    )
     programs: list[ProgramOut]
 
 
@@ -86,19 +147,57 @@ def crop_summary(crop: str) -> CropSummary:
     )
 
 
+def _basis(p: CropParams) -> ProbabilityBasis:
+    return "mean_response" if p.field_sd is None else "field"
+
+
+def class_out(c: PressureClass) -> PressureClassOut:
+    return PressureClassOut(**c.model_dump())
+
+
+def provenance_out(p: CropParams) -> ProvenanceOut:
+    pv = p.provenance
+    return ProvenanceOut(
+        source=pv.source,
+        data_years=pv.data_years,
+        cost_source=pv.cost_source,
+        citation=pv.citation,
+        doi=pv.doi,
+        notes=pv.notes,
+        model=f"{pv.fit.model} ({pv.fit.model_version})" if pv.fit else None,
+        data_export=f"{pv.data.system}, exported {pv.data.exported}" if pv.data else None,
+        pipeline_commit=pv.fit.pipeline_commit if pv.fit else None,
+        checks=[CheckOut(**c.model_dump()) for c in pv.fit.checks] if pv.fit else [],
+    )
+
+
 def crop_spec(crop: str) -> CropSpecOut:
     p = load_params(crop)
+    basis = _basis(p)
+
+    def spec_out(name: str, spec: NumberInput) -> InputSpecOut:
+        presets = spec.presets
+        if name == p.severity_input and p.pressure_classes:
+            presets = {c.label: c.representative_severity for c in p.pressure_classes}
+        return InputSpecOut(
+            **(spec.model_dump() | {"presets": presets}), choice_only=bool(spec.presets) and choice_only(spec)
+        )
+
     return CropSpecOut(
         crop=crop,
         name=p.name,
         parameters_version=p.version,
         yield_units=p.inputs["yield"].unit,
-        probability_basis=_basis(p),
-        provenance=ProvenanceOut(**p.provenance.model_dump()),
-        inputs={
-            name: InputSpecOut(**spec.model_dump(), choice_only=bool(spec.presets) and choice_only(spec))
-            for name, spec in p.inputs.items()
-        },
+        probability_basis=basis,
+        probability_note=PROBABILITY_NOTES[basis],
+        field_sd=p.field_sd,
+        field_sd_basis=p.field_sd_basis,
+        model=p.form.expression,
+        provenance=provenance_out(p),
+        severity_input=p.severity_input,
+        pressure_classes=[class_out(c) for c in p.pressure_classes],
+        default_pressure_class=p.default_pressure_class,
+        inputs={name: spec_out(name, spec) for name, spec in p.inputs.items()},
         programs=[
             ProgramOut(
                 id=x.id,
@@ -106,17 +205,18 @@ def crop_spec(crop: str) -> CropSpecOut:
                 rate=x.rate,
                 applications=x.applications,
                 default_cost=x.default_cost,
+                default_cost_source=x.default_cost_source,
+                trials=x.data.trials,
+                years=x.data.years,
+                thin=x.data.thin,
+                observed_ranges={
+                    k: ObservedRangeOut(min=r.min, max=r.max) for k, r in x.observed_ranges.items()
+                },
                 notes=x.notes,
             )
             for x in p.programs
         ],
     )
-
-
-def _basis(p: SeverityCrop | AlfalfaCrop) -> ProbabilityBasis:
-    if isinstance(p, AlfalfaCrop) or p.residual_sd is not None:
-        return "field"
-    return "mean_response"
 
 
 # Requests -------------------------------------------------------------------------------------------
@@ -128,6 +228,18 @@ def _input_field(spec: NumberInput) -> tuple[Any, Any]:
         values = tuple(int(v) if v.is_integer() else v for v in spec.presets.values())
         return (Literal[values] | None, Field(None, description=description))  # type: ignore[valid-type]
     return (float | None, Field(None, ge=spec.min, le=spec.max, description=description))
+
+
+def _class_field(p: CropParams) -> tuple[Any, Any]:
+    ids = tuple(c.id for c in p.pressure_classes)
+    listed = "; ".join(f"`{c.id}`: {c.label}, at {c.representative_severity:g}" for c in p.pressure_classes)
+    description = (
+        f"A disease-pressure class instead of `inputs.{p.severity_input}` (not both): its results are "
+        f"calculated at the class's representative {p.severity_input} ({p.inputs[p.severity_input].unit}). "
+        f"{listed}. Default: neither, which uses `{p.default_pressure_class}`."
+    )
+    kind = Literal[ids] if ids else str  # type: ignore[valid-type]
+    return (kind | None, Field(None, description=description))
 
 
 def _request_model(crop: str) -> type[BaseModel]:
@@ -145,12 +257,14 @@ def _request_model(crop: str) -> type[BaseModel]:
         f"{title}RoiRequest",
         __config__=ConfigDict(extra="forbid"),
         inputs=(inputs, Field(default_factory=inputs)),
+        pressure_class=_class_field(p),
         costs=(
             dict[int, float | None],
             Field(
                 default_factory=dict,
                 description="Product cost overrides, $/acre for the whole program, by program id. "
-                "null leaves the program out. Programs not listed use their default cost.",
+                "null leaves the program out. Programs not listed use their default cost; a program without "
+                "a default cost is left out unless it is given one here.",
             ),
         ),
         programs=(
@@ -178,7 +292,8 @@ def _sweep_request_model(crop: str) -> type[BaseModel]:
         vary=(
             Literal[names],  # type: ignore[valid-type]
             Field(
-                description="The input to vary; its value in `inputs`, if any, is replaced by each of `values`."
+                description="The input to vary; its value in `inputs`, if any, is replaced by each of `values` "
+                "(so is `pressure_class` when the severity input is varied)."
             ),
         ),
         values=(
@@ -201,6 +316,18 @@ SWEEP_REQUEST_MODELS: dict[str, type[BaseModel]] = {crop: _sweep_request_model(c
 # Responses ------------------------------------------------------------------------------------------
 
 
+class FlagOut(Out):
+    kind: FlagKind = Field(
+        description="outside_observed_range: an input lies outside this program's trials (the estimate "
+        "extrapolates); thin_data: few trials behind the program."
+    )
+    message: str
+    input: str | None = None
+    value: float | None = None
+    observed_min: float | None = None
+    observed_max: float | None = None
+
+
 class ProgramResultOut(Out):
     program_id: int
     program: str
@@ -221,7 +348,23 @@ class ProgramResultOut(Out):
     breakeven_cost: float = Field(
         description="The total cost at which the expected net benefit is zero, $/acre."
     )
-    breakeven_probability: float = Field(description="See probability_note.")
+    breakeven_probability: float = Field(
+        description="The chance to break even (see probability_note), rounded to 4 decimals: 0 means under "
+        "0.00005."
+    )
+    trials: int = Field(description="Trials behind this program's estimate.")
+    thin: bool = Field(description="Fewer trials than the crop's threshold.")
+    flags: list[FlagOut] = Field(description="Caveats on this result: inputs outside its trials, thin data.")
+
+
+class LeftOutOut(Out):
+    program_id: int
+    program: str
+    reason: LeftOutReason = Field(
+        description="cost_null: the request set its cost to null; no_default_cost: no default cost is "
+        "published and the request gave none."
+    )
+    message: str
 
 
 class SourceOut(Out):
@@ -236,12 +379,24 @@ class RoiResponse(Out):
     parameters_version: str
     inputs: dict[str, float] = Field(description="Every input used, defaults included.")
     defaults_applied: list[str]
+    severity_input: str = Field(description="The input the disease pressure sets.")
+    severity_given_as: SeverityGivenAs = Field(
+        description="pressure_class: from the class given; value: the severity input given; default: "
+        "neither given, the default class's severity used."
+    )
+    pressure_class: PressureClassOut | None = Field(
+        description="The class given (or the default one); null when a severity value was given."
+    )
     yield_units: str
     level: float = Field(description="Confidence level of the _low/_high intervals.")
     probability_basis: ProbabilityBasis
     probability_note: str
+    field_sd: float | None = Field(
+        description="SD of a new field's true proportional benefit around a program's mean, as used in the "
+        "chance to break even."
+    )
     results: list[ProgramResultOut] = Field(description="Highest expected net benefit first.")
-    left_out: list[int] = Field(description="Program ids left out because their cost was set to null.")
+    left_out: list[LeftOutOut] = Field(description="Programs left out, with the reason.")
     source: SourceOut
 
 
@@ -252,10 +407,14 @@ def roi_response(calc: Calculation) -> RoiResponse:
         parameters_version=calc.parameters_version,
         inputs=calc.inputs,
         defaults_applied=calc.defaults_applied,
+        severity_input=calc.severity_input,
+        severity_given_as=calc.severity_given_as,
+        pressure_class=class_out(calc.pressure_class) if calc.pressure_class else None,
         yield_units=p.inputs["yield"].unit,
         level=calc.level,
         probability_basis=calc.probability_basis,
         probability_note=PROBABILITY_NOTES[calc.probability_basis],
+        field_sd=calc.field_sd,
         results=[
             ProgramResultOut(
                 program_id=r.program_id,
@@ -274,10 +433,13 @@ def roi_response(calc: Calculation) -> RoiResponse:
                 net_benefit_high=round(r.economics.net_benefit_high, 2),
                 breakeven_cost=round(r.economics.breakeven_cost, 2),
                 breakeven_probability=round(r.economics.breakeven_probability, 4),
+                trials=r.trials,
+                thin=r.thin,
+                flags=[FlagOut(**f.__dict__) for f in r.flags],
             )
             for r in calc.results
         ],
-        left_out=calc.left_out,
+        left_out=[LeftOutOut(**x.__dict__) for x in calc.left_out],
         source=SourceOut(
             citation=p.provenance.citation,
             doi=p.provenance.doi,
@@ -291,6 +453,11 @@ class SweepSeriesOut(Out):
     program_id: int
     program: str
     total_cost: float = Field(description="Product plus application cost, $/acre (the same at every value).")
+    thin: bool
+    observed_min: float | None = Field(
+        description="The varied input's lowest value in this program's trials (null: no range kept)."
+    )
+    observed_max: float | None
     yield_benefit: list[float] = Field(description="One per value of the varied input.")
     net_benefit: list[float]
     net_benefit_low: list[float]
@@ -305,34 +472,48 @@ class SweepResponse(Out):
     values: list[float] = Field(description="Its values; each series has one entry per value.")
     inputs: dict[str, float] = Field(description="Every other input used, defaults included.")
     defaults_applied: list[str]
+    pressure_class: PressureClassOut | None = Field(
+        description="The class that set the severity input, when it is not the one varied."
+    )
+    pressure_classes: list[PressureClassOut] = Field(
+        description="The crop's classes: named points on the severity input's range."
+    )
     yield_units: str
     level: float
     probability_basis: ProbabilityBasis
     probability_note: str
+    field_sd: float | None
     series: list[SweepSeriesOut] = Field(description="One per program, in the parameter file's order.")
-    left_out: list[int]
+    left_out: list[LeftOutOut]
     source: SourceOut
 
 
 def sweep_response(sw: Sweep) -> SweepResponse:
     first = roi_response(sw.calculations[0])
+    params = load_params(first.crop)
     by_value = [{r.program_id: r for r in roi_response(c).results} for c in sw.calculations]
-    order = [p.id for p in load_params(first.crop).programs if p.id in by_value[0]]
+    programs = {p.id: p for p in params.programs}
+    order = [pid for pid in programs if pid in by_value[0]]
     series = []
     for pid in order:
         rows = [m[pid] for m in by_value]
+        rng = programs[pid].observed_ranges.get(sw.vary)
         series.append(
             SweepSeriesOut(
                 program_id=pid,
                 program=rows[0].program,
                 total_cost=rows[0].total_cost,
-                yield_benefit=[r.yield_benefit for r in rows],
-                net_benefit=[r.net_benefit for r in rows],
-                net_benefit_low=[r.net_benefit_low for r in rows],
-                net_benefit_high=[r.net_benefit_high for r in rows],
-                breakeven_probability=[r.breakeven_probability for r in rows],
+                thin=rows[0].thin,
+                observed_min=rng.min if rng else None,
+                observed_max=rng.max if rng else None,
+                yield_benefit=[x.yield_benefit for x in rows],
+                net_benefit=[x.net_benefit for x in rows],
+                net_benefit_low=[x.net_benefit_low for x in rows],
+                net_benefit_high=[x.net_benefit_high for x in rows],
+                breakeven_probability=[x.breakeven_probability for x in rows],
             )
         )
+    varied_severity = sw.vary == params.severity_input
     return SweepResponse(
         crop=first.crop,
         parameters_version=first.parameters_version,
@@ -340,10 +521,13 @@ def sweep_response(sw: Sweep) -> SweepResponse:
         values=sw.values,
         inputs={k: v for k, v in first.inputs.items() if k != sw.vary},
         defaults_applied=[d for d in first.defaults_applied if d != sw.vary],
+        pressure_class=None if varied_severity else first.pressure_class,
+        pressure_classes=[class_out(c) for c in params.pressure_classes],
         yield_units=first.yield_units,
         level=first.level,
         probability_basis=first.probability_basis,
         probability_note=first.probability_note,
+        field_sd=first.field_sd,
         series=series,
         left_out=first.left_out,
         source=first.source,

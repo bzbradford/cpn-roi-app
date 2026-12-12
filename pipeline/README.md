@@ -13,9 +13,10 @@ pipeline/build/<crop>/trials.csv, ingest.json
    │  pipeline/fit/<crop>.py    published programs, yield model, θ, checks, sensitivity, parity
    ▼
 pipeline/build/<crop>/fit.json, report.md, fit_rows.csv
-   │  (to build) publish        fit.json → params/<crop>.json, new version with provenance
+   │  pipeline/fit/bayes.py     the same model, Bayesian (comparison: bayes.json, bayes.md)
+   │  pipeline/publish.py       fit.json + the posterior summaries → params/<crop>.json, a new version
    ▼
-params/<crop>.json             served by the API (src/cpn_roi)
+params/<crop>.json             served by the API (src/cpn_roi); build/<crop>/publish.md, its checks
 ```
 
 `build/` and `data/` are gitignored. The fits cap BLAS at one thread (`fit/__init__.py`; their matrices are a few hundred square, where threads cost more than they gain): corn runs in about 3 minutes with its form comparison, moderators and sensitivity fits, soybean and alfalfa in 10–15 s. Commands are in CLAUDE.md. Decisions are PLAN.md D12–D16. Findings and their status are in `docs/legacy-audit.md` (L#), and data problems in `trial-data/problems.md` (DI#).
@@ -130,15 +131,52 @@ The step L30 saw in the trials' mean benefits is not the better model: the disea
 
 At the app's defaults: corn, no program pays below 20% and 11 of 17 are expected to pay in the high class (chance to break even 0.13–0.42 below 5%, 0.17–0.45 at moderate, 0.35–0.67 at high; unweighted, the 5–50% trials beat their leave-trial-out predictions by about 3 points: the noisier trials there show larger benefits than the precise ones the fit follows, so these classes' predictions may be low); soybean, Cobra R1 pays from the low class and Cobra V4/V5 and Endura R3 at moderate or high; alfalfa, nothing pays at 1 t × $150 in any class (at 2 t × $300 Priaxor reaches break-even in the high class).
 
+## Publishing (`publish.py`, D16 step 5)
+
+`uv run --group bayes python -m pipeline.publish [crop ...]` (about a minute per crop, most of it loading the rows) writes `params/<crop>.json` and `build/<crop>/publish.md`. The module docstring has the rules; in brief:
+
+- **What is published:** per program the posterior mean of β + u_p and its posterior covariance (the full matrix, b0–b1 included), and the crop's field SD as the posterior root mean square of √(σ_trial² + σ_resid²): x·C·x + field_sd² is then the posterior predictive variance of a new field's benefit, and the API's normal tail carries the uncertainty in the heterogeneity (REML puts soybean's and alfalfa's program-slope SDs at 0). The sampler (`bayes.sample`, seed 20261212, 4 × 1000 draws, the main model only) runs here, never in the API.
+- **REML is the check.** The Bayesian problem's REML fit must reproduce fit.json's coefficients; every posterior mean must be within 0.5 REML SE of the REML coefficient (`AGREE_SE`); R-hat ≤ 1.01, ESS ≥ 400, no divergences. Publishing fails otherwise; `--allow-disagreement` overrides the agreement check only, and the parameter file records it as `flagged`. fit.json must be newer than the ingest.
+- **Checks recorded** in `provenance.fit.checks`: those three, fit.json's behaviour checks (signs, losses, rank changes) and whether each program pays nowhere or everywhere over the severity range at the defaults (L26).
+- **Programs:** those meeting D14's minimum (fit.json `data.publish`), thin under 10 trials. Ids are the legacy app's where the program matches (`LEGACY`), new ones after them otherwise (`NEW`). Default costs: the legacy default where the program matches; a sum of legacy defaults where the parts are priced (`NEW`: corn's Xyway LFR fb Lucento and fb Trivapro; soybean's Endura at R1, R2 and Sporecaster as Endura @ R3; fluazinam R1 fb R3 as twice fluazinam R3), recorded in `default_cost_source`; null otherwise (soybean's Domark and Heads Up programs): the user gives the cost, or the API leaves the program out and says why.
+- **Inputs:** the legacy app's, with the severity input's default at the default pressure class (the class holding the legacy default: corn low, soybean low, alfalfa moderate), corn's severity step 0.1, soybean's DIX capped at 40 (D15, L28). The pressure classes' representative severities are rounded to the input's step.
+- **Version** `<fit date>-<hash of the content>`: republishing the same numbers gives the same version (the publish date and git commit are recorded but not hashed). Publishing is reproducible: the same seed on the same rows gives the same file.
+
+The legacy app's parameters moved to `pipeline/legacy/params/` (`import_legacy.py`): the parity tests run the core on them, and the fits and the publish step read their costs, labels and citations.
+
+### Published 2026-12-12
+
+| | Corn | Soybean | Alfalfa |
+| --- | --- | --- | --- |
+| Version | 2026-12-12-e12c130 | 2026-12-12-2f64f50 | 2026-12-12-84ec1b8 |
+| Programs (thin) | 19 (1) | 15 (9) | 4 (3) |
+| Null default cost | none | 3 | none |
+| Field SD | 0.0340 | 0.0589 | 0.0505 |
+| Posterior vs REML, max abs. z | 0.30 | **0.57** (Cobra @ R1 slope: published by override) | 0.23 |
+
+Soybean's one excess is the posterior's larger program-slope SD (median 0.10 vs REML 0.07): less shrinkage, so Cobra @ R1's slope sits further from the common slope (0.82 vs REML 0.87, SE 0.10). The next largest is 0.45.
+
 ## Next: the statistical strategy (D16)
 
 1. ~~Meta-analytic model in the core, for all crops~~ (done, above).
 2. ~~Response shape by disease-pressure class; moderators~~ (done, above: the linear form stays for corn and alfalfa, soybean goes through the origin; no moderator adopted; region × slope for corn open).
 3. **A Bayesian hierarchical model** (seeded MCMC in the pipeline, never in the API). It can carry the measurement error in severity ratings, shape constraints and literature-informed priors, and gives full predictive distributions. Compare it with item 1. Publish summaries the API can evaluate in closed form (D9).
-4. **Inputs.** The app's severity slider becomes a few disease-pressure classes a grower can pick from experience or the outlook. The API keeps a continuous severity input as well. Both come from the same fit: the classes and their representative severities are in fit.json (above); the publish step carries them to `params/`.
+4. **Inputs.** The app's severity slider becomes a few disease-pressure classes a grower can pick from experience or the outlook. The API keeps a continuous severity input as well. Both come from the same fit: the classes and their representative severities are in fit.json (above) and the parameter files; the API takes `pressure_class` or the severity (publish step, above). The web app's redesign around them is next.
 
-### The Bayesian comparison (2026-12-12, D16 step 3)
+### The Bayesian comparison (2026-12-12, D16 step 3; rerun on the published models for step 5)
 
 `fit/bayes.py` refits each crop's meta-analytic model (same rows, design, diagonal G, trial groups and V₀, likelihood in `meta`'s eigen-rotated form) by NUTS in NumPyro: seeded, 4 chains × 1000 draws, weakly informative priors on the benefit scale (stated in the module docstring), a prior-sensitivity pair (SD priors' scales × 0.5 and × 2) and a Student-t trial-effect variant. It writes `build/<crop>/bayes.json` and `bayes.md`: REML vs posterior for β, the heterogeneity SDs and the programs' coefficients, and at the presets the API's closed form (delta-method interval, normal-tail chance to break even) against the posterior predictive. Pipeline only, never published (D9). NumPyro is in the `bayes` dependency group, not installed by `uv sync`: `uv run --group bayes python -m pipeline.fit.bayes <crop|all>` (about 4 minutes for all three, most of it the t variant's exact predictive quantiles; the sampling itself takes seconds). `tests/test_fit_bayes.py` skips its sampler test without the group.
 
-Findings: R-hat ≤ 1.01, ESS ≥ 470, no divergences anywhere. Corn: posterior and REML agree to the third decimal (chance to break even within 0.003); the closed form is adequate. Soybean and alfalfa: the boundary components (soybean program slope SD and residual, alfalfa program slope SD) are 0 in REML but clearly positive in the posterior, and the field SD's uncertainty (13 and 25 trials) widens the predictive: chance to break even up by at most 0.05, and small chances (under 1%) several-fold larger. A Student-t on the trial effects gives ν ≈ 8 (corn, soybean): heavier tails than normal, moving the chance to break even by about 0.02 in corn.
+**Rerun for the publish step (D16 step 5).** `bayes.load` now builds each crop's problem from fit.json, so it is exactly the published model: the moderated weights (`yield_model.SAMPLING`; step 3 had each unit's own MSE), and soybean through the origin (the slope alone, program deviations on it; step 3 fitted the linear form). Its REML fit reproduces fit.json's coefficients exactly. The economics points are the pressure classes' representative severities (alfalfa: at the default RFQ and 30-day cutting, plus the most favourable observed inputs), costs the legacy defaults (`pipeline/legacy/params/`). Results (`build/<crop>/bayes.md`; R-hat ≤ 1.006, ESS ≥ 757, no divergences):
+
+| | Corn | Soybean | Alfalfa |
+| --- | --- | --- | --- |
+| Field SD: REML; posterior median; posterior RMS (published) | 0.0337; 0.0337; 0.0340 | 0.0562; 0.0549; 0.0589 | 0.0448; 0.0457; 0.0505 |
+| Program slope SD: REML; posterior median | 0.022; 0.025 | 0.070; 0.100 | 0 (boundary); 0.0007 |
+| Chance to break even vs the exact posterior predictive, max (mean) abs. difference: REML closed form | 0.013 (0.001) | 0.030 (0.010) | 0.028 (0.011) |
+| … the published closed form (posterior mean and covariance, RMS field SD) | 0.0025 (0.0017) | 0.034 (0.013) | 0.010 (0.005) |
+| Chances under 5%, closed form / exact (median): REML; published | — | 0.31; 0.43 | 0.11; 0.39 |
+
+The published closed form has the posterior predictive's mean and variance exactly (law of total variance); what it misses is shape. Where the field SD is uncertain (soybean: 25 trials, posterior 95% interval 0.017–0.097) the predictive is a scale mixture of normals with heavier tails than the matched normal, so its chance to break even is off by up to 0.034 near the middle and small chances are still understated about 2.5-fold. Corn's predictive is normal to 0.0025. A Student-t closed form matched to the mixture would close most of the gap (a revisit, D9).
+
+Findings of step 3 (own-MSE weights, soybean's linear form): R-hat ≤ 1.01, ESS ≥ 470, no divergences anywhere. Corn: posterior and REML agree to the third decimal (chance to break even within 0.003); the closed form is adequate. Soybean and alfalfa: the boundary components (soybean program slope SD and residual, alfalfa program slope SD) are 0 in REML but clearly positive in the posterior, and the field SD's uncertainty (13 and 25 trials) widens the predictive: chance to break even up by at most 0.05, and small chances (under 1%) several-fold larger. A Student-t on the trial effects gives ν ≈ 8 (corn, soybean): heavier tails than normal, moving the chance to break even by about 0.02 in corn.

@@ -1,20 +1,101 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "parameters_version": "legacy-d4f8338",
+  "parameters_version": "2026-12-12-84ec1b8",
   "yield_units": "dry ton/acre",
   "probability_basis": "field",
+  "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
+  "field_sd": 0.05049904297733069,
+  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0448; posterior median 0.0457, 95% interval 0.0203\u20130.0860.",
+  "model": "benefit = b0 + b_40 \u00b7 [interval = 40] + b_def \u00b7 (1 \u2212 \u03b8) \u00b7 defoliation + b_rfq \u00b7 (\u03b8_rfq \u2212 1) \u00b7 RFQ (defoliation in %, RFQ untreated; interval_unlabelled evaluated at 0)",
   "provenance": {
-    "source": "github.com/bzbradford/cpn-roi-tools @ d4f83385d3308f29863091af3d0053ba6a6d20cd, data/alfalfa-programs.csv and data/alfalfa_cov_matrix.R (covariance identical to the original alfalfa meta-analysis app)",
-    "data_years": null,
-    "cost_source": "Legacy app defaults (2025 alfalfa fungicide cost survey, unconfirmed)",
+    "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
+    "data_years": "2013\u20132020",
+    "cost_source": "Legacy app defaults (2025 alfalfa fungicide cost survey, unconfirmed); programs new to the refit: each program's default_cost_source (null: no default, the user gives the cost)",
     "citation": "Crop Protection Network. 2025. Alfalfa Fungicide Return on Investment Calculator. Alfalfa Pest Management Working Group.",
     "doi": "10.31274/cpn-20250804-0",
     "notes": [
+      "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with a program intercept and defoliation slope (pooling removes the legacy odd signs, L25); coefficients and field SD from its posterior, REML as the check.",
+      "The suspect 2016 Arlington cut-3 check plot's unit is left out (DI32); trials without a labelled cutting interval have their own term, evaluated at 0 (D15, DI33).",
+      "No program pays at the default inputs (L26).",
       "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
-      "Defoliation (percent) and RFQ (index) are passed to the model on these scales; fitting scales unconfirmed (L14)."
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
+    ],
+    "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
+    "data_export": "alfalfa-foliar, exported 2026-12-12",
+    "pipeline_commit": "e7c1dd61b349cb4638682b99ae3e68773f9acf5d-dirty",
+    "checks": [
+      {
+        "name": "the Bayesian model is the published REML model",
+        "result": "passed",
+        "detail": "its REML fit reproduces fit.json's coefficients to 0 SE"
+      },
+      {
+        "name": "posterior means within 0.5 REML SE of REML",
+        "result": "passed",
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.23 over 16 program terms"
+      },
+      {
+        "name": "sampler convergence",
+        "result": "passed",
+        "detail": "max split R-hat 1.0010 (\u2264 1.01), min ESS 1057 (\u2265 400), divergences 0"
+      },
+      {
+        "name": "signs (L9, L25): terms against the common fit or the expected sign",
+        "result": "flagged",
+        "detail": "1 flagged: Priaxor"
+      },
+      {
+        "name": "losses (L19): a loss predicted within the observed input ranges",
+        "result": "flagged",
+        "detail": "9 flagged: Aproach, Headline, Quadris"
+      },
+      {
+        "name": "rank changes across each input",
+        "result": "info",
+        "detail": "0 programs change rank"
+      },
+      {
+        "name": "pays nowhere or everywhere (L26) over defoliation 0\u201350 % at the defaults",
+        "result": "info",
+        "detail": "nowhere: Aproach, Headline, Priaxor, Quadris; everywhere: none"
+      }
     ]
   },
+  "severity_input": "defoliation",
+  "pressure_classes": [
+    {
+      "id": "low",
+      "label": "Low (under 5% defoliation)",
+      "lower": 0.0,
+      "upper": 5.0,
+      "representative_severity": 2.0,
+      "trials": 25,
+      "thin": false,
+      "description": "Untreated severity 0\u20135 %: 25 trials. Results at 2 %, the mean untreated severity of those trials (1.516 unrounded)."
+    },
+    {
+      "id": "moderate",
+      "label": "Moderate (5\u201315%)",
+      "lower": 5.0,
+      "upper": 15.0,
+      "representative_severity": 7.0,
+      "trials": 14,
+      "thin": false,
+      "description": "Untreated severity 5\u201315 %: 14 trials. Results at 7 %, the mean untreated severity of those trials (7.462 unrounded)."
+    },
+    {
+      "id": "high",
+      "label": "High (15% or more)",
+      "lower": 15.0,
+      "upper": null,
+      "representative_severity": 25.0,
+      "trials": 4,
+      "thin": true,
+      "description": "Untreated severity 15 % or more: 4 trials (thin: under 5). Results at 25 %, the mean untreated severity of those trials (25 unrounded)."
+    }
+  ],
+  "default_pressure_class": "moderate",
   "inputs": {
     "yield": {
       "label": "Hay yield",
@@ -52,12 +133,16 @@
     "defoliation": {
       "label": "Defoliation",
       "unit": "%",
-      "default": 5.0,
+      "default": 7.0,
       "min": 0.0,
       "max": 50.0,
       "step": 1.0,
       "description": "Expected defoliation on the day of cutting in an untreated field.",
-      "presets": {},
+      "presets": {
+        "Low (under 5% defoliation)": 2.0,
+        "Moderate (5\u201315%)": 7.0,
+        "High (15% or more)": 25.0
+      },
       "choice_only": false
     },
     "cutting_interval": {
@@ -93,22 +178,28 @@
       "rate": "6 fl oz/a",
       "applications": 1,
       "default_cost": 13.59,
-      "notes": []
-    },
-    {
-      "id": 2,
-      "name": "Aproach fb Fontelis",
-      "rate": "6 + 16 fl oz/a",
-      "applications": 2,
-      "default_cost": 47.99,
-      "notes": []
-    },
-    {
-      "id": 3,
-      "name": "Fontelis",
-      "rate": "16 fl oz/a",
-      "applications": 1,
-      "default_cost": 34.4,
+      "default_cost_source": "legacy default (Aproach, 6 fl oz/a)",
+      "trials": 5,
+      "years": 4,
+      "thin": true,
+      "observed_ranges": {
+        "defoliation": {
+          "min": 0.0,
+          "max": 38.75
+        },
+        "rfq": {
+          "min": 126.87,
+          "max": 296.942
+        },
+        "yield": {
+          "min": 0.405,
+          "max": 2.07
+        },
+        "cutting_interval": {
+          "min": 30.0,
+          "max": 40.0
+        }
+      },
       "notes": []
     },
     {
@@ -117,6 +208,28 @@
       "rate": "6 fl oz/a",
       "applications": 1,
       "default_cost": 9.61,
+      "default_cost_source": "legacy default (Headline, 6 fl oz/a)",
+      "trials": 11,
+      "years": 6,
+      "thin": false,
+      "observed_ranges": {
+        "defoliation": {
+          "min": 0.0,
+          "max": 38.75
+        },
+        "rfq": {
+          "min": 126.87,
+          "max": 296.942
+        },
+        "yield": {
+          "min": 0.405,
+          "max": 2.145
+        },
+        "cutting_interval": {
+          "min": 30.0,
+          "max": 40.0
+        }
+      },
       "notes": []
     },
     {
@@ -125,6 +238,28 @@
       "rate": "4 fl oz/a",
       "applications": 1,
       "default_cost": 17.81,
+      "default_cost_source": "legacy default (Priaxor, 4 fl oz/a)",
+      "trials": 7,
+      "years": 6,
+      "thin": true,
+      "observed_ranges": {
+        "defoliation": {
+          "min": 0.0,
+          "max": 38.75
+        },
+        "rfq": {
+          "min": 121.0,
+          "max": 296.942
+        },
+        "yield": {
+          "min": 0.405,
+          "max": 2.145
+        },
+        "cutting_interval": {
+          "min": 30.0,
+          "max": 40.0
+        }
+      },
       "notes": []
     },
     {
@@ -133,6 +268,28 @@
       "rate": "9 fl oz/a",
       "applications": 1,
       "default_cost": 14.77,
+      "default_cost_source": "legacy default (Quadris, 9 fl oz/a)",
+      "trials": 6,
+      "years": 4,
+      "thin": true,
+      "observed_ranges": {
+        "defoliation": {
+          "min": 0.0,
+          "max": 38.75
+        },
+        "rfq": {
+          "min": 135.145,
+          "max": 296.942
+        },
+        "yield": {
+          "min": 0.405,
+          "max": 2.145
+        },
+        "cutting_interval": {
+          "min": 30.0,
+          "max": 40.0
+        }
+      },
       "notes": []
     }
   ]

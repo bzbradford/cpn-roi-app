@@ -46,7 +46,7 @@ input ranges per program (L12). D14's mixed model on unweighted rows is kept as 
 (fit.json `model.alternatives`, the Sensitivity section). `fit` takes extra design columns, so the
 response's form can change without touching the core. Severity
 is percent of leaf area (0–100), so `disease_diff` is (check − treated) / 100 and the app's benefit is
-b0 + b1 · (1 − θ) · severity / 100 (cpn_roi.roi.severity_benefit takes severity as a proportion).
+b0 + b1 · (1 − θ) · severity / 100 (params/corn.json's form: severity in percent, scaled by 0.01).
 """
 
 from __future__ import annotations
@@ -68,7 +68,7 @@ from pipeline.fit.theta import ThetaFit, fit_theta, mean_of_ratios
 CROP = "corn"
 SYSTEM = "corn-foliar"
 ROOT = Path(__file__).resolve().parents[2]
-PARAMS = ROOT / "params" / "corn.json"
+PARAMS = ROOT / "pipeline" / "legacy" / "params" / "corn.json"  # the legacy app's (pipeline.import_legacy)
 # The legacy fit input 2019–2024 (gitignored reference, read-only); parity only, skipped when absent.
 LEGACY_CSV = ROOT / "trial-data/data/corn-foliar/reference/corn_2019-2024_fit-input.csv"
 
@@ -468,7 +468,7 @@ def study(rows: pd.DataFrame) -> response.Study:
 
 # ── parity helpers ──
 
-LEGACY_APP = {  # params/corn.json name → published name here
+LEGACY_APP = {  # the legacy parameters' name → published name here
     "Adastrio": "Adastrio (foliar)",
     "Aproach Prima": "Aproach Prima (foliar)",
     "Delaro": "Delaro (foliar)",
@@ -487,7 +487,7 @@ LEGACY_APP = {  # params/corn.json name → published name here
     "Xyway LFR": "Xyway LFR (at planting)",
     "Xyway LFR + Topguard EQ": "Xyway LFR (at planting) fb Topguard EQ (foliar)",
 }
-LEGACY_FILE_NAMES = {  # the legacy fit input's fungicide_standardized → params/corn.json name
+LEGACY_FILE_NAMES = {  # the legacy fit input's fungicide_standardized → the legacy parameters' name
     "Headline_AMP": "Headline AMP",
     "Delaro_Complete": "Delaro Complete",
     "MiravisNeo": "Miravis Neo",
@@ -1423,7 +1423,7 @@ def _sections(v: dict) -> dict:
     leg = v["leg_file"]
     pc = v["parity_df"].dropna(subset=["b1"])
     s["Parity"] = (
-        "Against params/corn.json (legacy: per-program OLS on the legacy 2019–2025 rows, ≈1,560 rows). The "
+        "Against the legacy parameters (pipeline/legacy/params/corn.json; legacy: per-program OLS on the legacy 2019–2025 rows, ≈1,560 rows). The "
         "steps separate data changes from model changes: `file19–24` is the legacy OLS reproduced on the "
         "legacy 2019–2024 fit input (the 2025 rows are parquet files not read here); `OLS legacy grouping` "
         "is the same OLS on the new rows grouped by products only (every placement, timing and rate; "

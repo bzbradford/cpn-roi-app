@@ -33,7 +33,7 @@ intercept exactly 0 (`fit_origin`, `response.zero_terms`). The linear form (unst
 boundary, diagonal) is the alternative, and the sensitivity fits use it. D14's mixed model on unweighted rows
 is kept as an alternative (fit.json `model.alternatives`, the Sensitivity section). DIX is
 0–100, so `disease_diff` is (check − treated) DIX / 100 and the app's benefit is
-b0 + b1 · (1 − θ) · DIX / 100 (cpn_roi.roi.severity_benefit takes severity as a proportion).
+b0 + b1 · (1 − θ) · DIX / 100 (params/soybean.json's form: DIX scaled by 0.01).
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ from pipeline.fit.theta import ThetaFit, fit_theta
 CROP = "soybean"
 SYSTEM = "soybean-white-mold"
 ROOT = Path(__file__).resolve().parents[2]
-PARAMS = ROOT / "params" / "soybean.json"
+PARAMS = ROOT / "pipeline" / "legacy" / "params" / "soybean.json"  # the legacy app's (pipeline.import_legacy)
 # The legacy analysis dataset (gitignored reference, read-only); parity only, skipped when absent.
 LEGACY_CSV = (
     ROOT / "tmp/meta-analysis-soybean-white-mold/manuscript/meta-analysis/Dataset/soybean_250401_clean.csv"
@@ -327,7 +327,7 @@ def study(rows: pd.DataFrame) -> response.Study:
 
 # ── parity helpers ──
 
-LEGACY_APP = {  # params/soybean.json name → published name here
+LEGACY_APP = {  # the legacy parameters' name → published name here
     "Cobra @ R1": "Cobra @ R1",
     "Cobra @ V4/V5": "Cobra @ V4/V5",
     "Delaro Complete @ R3": "Delaro Complete @ R3",
@@ -811,7 +811,7 @@ def _sections(
     )
     s["Checks"] = (
         f"Sweep of untreated DIX over 0–{grid['severity'].max():g} (the fit rows' range; default "
-        f"{defaults['severity']:g} from params/soybean.json; no other input enters the yield benefit).\n\n"
+        f"{defaults['severity']:g} from the legacy parameters; no other input enters the yield benefit).\n\n"
         "Signs against the common fit or the expected positive disease slope:\n\n"
         + report._md_table(flagged)
         + "\nPredicted yield loss somewhere on the grid (`confident`: the whole interval below 0 somewhere):\n\n"
@@ -889,7 +889,7 @@ def _sections(
         f"{d14.field_sd:.3f} in D14, whose columns are `_d14`):\n\n" + report._md_table(pv.reset_index(), 3)
     )
     s["Parity"] = (
-        "Against params/soybean.json (legacy: one b0, b1 for all; θ from the June 2025 beta fit) and θ by "
+        "Against the legacy parameters (pipeline/legacy/params/soybean.json; legacy: one b0, b1 for all; θ from the June 2025 beta fit) and θ by "
         "the legacy beta method on these rows:\n\n"
         + report._md_table(parity_df)
         + "\nPredicted yield benefit (proportion), legacy vs refit:\n\n"

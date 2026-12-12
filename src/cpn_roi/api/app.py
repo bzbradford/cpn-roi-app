@@ -22,8 +22,15 @@ from .mcp import mcp_server, mcp_transport_security
 DESCRIPTION = """
 The Crop Protection Network's fungicide return-on-investment calculator, from multi-year university
 fungicide trials. For corn, soybean (white mold) and alfalfa: each fungicide program's expected yield
-benefit, net benefit with a confidence interval, breakeven cost and breakeven probability, for your
-yield, prices, disease pressure and treatment costs.
+benefit, net benefit with a confidence interval, breakeven cost and the chance to break even, for your
+yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.
+
+The models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are
+its posterior summaries, and every number here is a closed-form calculation from them. The chance to break
+even (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the
+uncertainty in each program's estimated response and the field-to-field variation in the true benefit,
+not the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few
+trials.
 
 Estimates, not predictions. Every response carries the parameter version, citation and caveats.
 The same operations are available as MCP tools at `/mcp`.
@@ -87,7 +94,9 @@ def get_crop(crop: str) -> models.CropSpecOut:
     "/v1/crops/{crop}/parameters",
     tags=["crops"],
     summary="A crop's full parameter file",
-    description="The published model parameters (coefficients, covariances, provenance) behind the calculation.",
+    description="The published model parameters behind the calculation: the response form, each program's "
+    "coefficients and their covariance, θ, observed input ranges and data, the field SD, the pressure "
+    "classes and the provenance (trial-data checksums, model, seed, checks).",
 )
 def get_parameters(crop: str) -> dict[str, Any]:
     return json.loads((PARAMS_DIR / f"{_crop_or_404(crop)}.json").read_text())
@@ -111,6 +120,7 @@ def run_roi(crop: str, body: BaseModel) -> models.RoiResponse:
         costs=data["costs"],
         programs=data["programs"],
         level=data["level"],
+        pressure_class=data["pressure_class"],
     )
     return models.roi_response(calc)
 
@@ -137,6 +147,7 @@ def _sweep_endpoint(crop: str) -> Callable[..., models.SweepResponse]:
             costs=data["costs"],
             programs=data["programs"],
             level=data["level"],
+            pressure_class=data["pressure_class"],
         )
         return models.sweep_response(sw)
 

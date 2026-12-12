@@ -57,10 +57,10 @@ from pipeline.fit.theta import ThetaFit, fit_theta
 
 CROP = "alfalfa"
 ROOT = Path(__file__).resolve().parents[2]
-PARAMS = ROOT / "params" / "alfalfa.json"
+PARAMS = ROOT / "pipeline" / "legacy" / "params" / "alfalfa.json"  # the legacy app's (pipeline.import_legacy)
 LEGACY_ROWS = ROOT / "trial-data" / "data" / "alfalfa-foliar" / "reference" / "alfalfa_250109_pipeline.csv"
 
-TERMS = ["intercept", "duration_40", "defoliation", "rfq"]  # cpn_roi.params.ALFALFA_TERMS
+TERMS = ["intercept", "duration_40", "defoliation", "rfq"]  # the published form's terms (params/alfalfa.json)
 RANDOM = ["intercept", "defoliation"]
 COV = "diagonal"
 # Expected signs. Defoliation prevented and RFQ gained both mean leaves kept, which are yield; a 40-day
@@ -187,7 +187,7 @@ def design_matrix(m: pd.DataFrame, nuisance: bool = True) -> pd.DataFrame:
 def design(
     theta_defoliation: float, theta_rfq: float, inputs: dict[str, float], nuisance: bool = True
 ) -> np.ndarray:
-    """The model's terms for the app's inputs, as `cpn_roi.roi.alfalfa_gradient` builds them (untreated
+    """The model's terms for the app's inputs, as the published form's terms evaluate them (`cpn_roi.roi.terms`) (untreated
     defoliation in percent, untreated RFQ, cutting interval 30 or 40 days), the nuisance indicator at 0."""
     x = [
         1.0,
@@ -895,7 +895,7 @@ def build_report(
         + "\nRank changes of 2 or more places across an input (L25):\n\n"
         + report._md_table(rk)
         + "\nAt the app's defaults (1 dry t/A, $150/t, $10 application, defoliation 5%, RFQ 150, 30-day;"
-        " product costs from params/alfalfa.json), as `cpn_roi.roi.economics` computes it (L26). `best_*`:"
+        " product costs from the legacy parameters), as `cpn_roi.roi.economics` computes it (L26). `best_*`:"
         f" at the most favourable observed inputs ({best['defoliation']:g}% untreated defoliation, 40-day,"
         " RFQ 150), at the default revenue and at 2 t/A × $300/t:\n\n" + report._md_table(econ, 4)
     )

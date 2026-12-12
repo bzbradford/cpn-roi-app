@@ -28,6 +28,21 @@ def test_get_crop(client: TestClient) -> None:
     assert body["yield_units"] == "dry ton/acre"
     assert len(body["programs"]) == len(load_params("alfalfa").programs)
     assert "theta" not in str(body["programs"])  # coefficients only through /parameters
+    assert body["severity_input"] == "defoliation"
+    assert body["field_sd"] > 0 and body["probability_basis"] == "field"
+    assert body["provenance"]["checks"] and body["provenance"]["data_export"]
+    first = body["programs"][0]
+    assert {"trials", "thin", "observed_ranges", "default_cost_source"} <= set(first)
+
+
+def test_the_severity_presets_are_the_pressure_classes(client: TestClient) -> None:
+    body = client.get("/v1/crops/corn").json()
+    classes = body["pressure_classes"]
+    assert classes and body["default_pressure_class"] in [c["id"] for c in classes]
+    presets = body["inputs"]["severity"]["presets"]
+    assert presets == {c["label"]: c["representative_severity"] for c in classes}
+    default = next(c for c in classes if c["id"] == body["default_pressure_class"])
+    assert body["inputs"]["severity"]["default"] == default["representative_severity"]
 
 
 def test_unknown_crop_is_404(client: TestClient) -> None:
@@ -38,8 +53,8 @@ def test_unknown_crop_is_404(client: TestClient) -> None:
 
 def test_parameters(client: TestClient) -> None:
     body = client.get("/v1/crops/corn/parameters").json()
-    assert body["model"] == "severity_linear"
-    assert "b0" in body["programs"][0]
+    assert [t["name"] for t in body["form"]["terms"]] == ["intercept", "disease_diff"]
+    assert len(body["programs"][0]["covariance"]) == 2
 
 
 def test_roi_with_defaults(client: TestClient) -> None:
@@ -47,16 +62,46 @@ def test_roi_with_defaults(client: TestClient) -> None:
     assert r.status_code == 200
     body = r.json()
     assert body["defaults_applied"] == ["yield", "price", "severity", "application_cost"]
-    assert body["probability_basis"] == "mean_response"
-    assert body["probability_note"]
+    assert body["probability_basis"] == "field"
+    assert "field-to-field" in body["probability_note"]
+    assert body["severity_given_as"] == "default"
+    assert body["pressure_class"]["id"] == load_params("corn").default_pressure_class
+    assert body["field_sd"] == load_params("corn").field_sd
     assert body["source"]["doi"]
     first = body["results"][0]
     assert first["net_benefit"] == pytest.approx(first["breakeven_cost"] - first["total_cost"], abs=0.011)
     assert first["net_benefit_low"] <= first["net_benefit"] <= first["net_benefit_high"]
 
 
+def test_roi_with_a_pressure_class(client: TestClient) -> None:
+    c = load_params("soybean").pressure_classes[-1]
+    body = client.post("/v1/roi/soybean", json={"pressure_class": c.id}).json()
+    assert body["severity_given_as"] == "pressure_class"
+    assert body["pressure_class"]["id"] == c.id
+    assert body["inputs"]["severity"] == c.representative_severity
+    same = client.post("/v1/roi/soybean", json={"inputs": {"severity": c.representative_severity}}).json()
+    assert same["pressure_class"] is None
+    assert same["results"] == body["results"]
+    for r in body["results"]:
+        assert isinstance(r["flags"], list) and "thin" in r and "trials" in r
+    bad = client.post("/v1/roi/soybean", json={"pressure_class": "extreme"})
+    assert bad.status_code == 422
+    both = client.post("/v1/roi/soybean", json={"pressure_class": c.id, "inputs": {"severity": 3}})
+    assert both.status_code == 422
+    assert ["body", "pressure_class"] in [d["loc"] for d in both.json()["detail"]]
+
+
+def test_left_out_programs_say_why(client: TestClient) -> None:
+    params = load_params("soybean")
+    priced = [p.id for p in params.programs if p.default_cost is not None]
+    unpriced = [p.id for p in params.programs if p.default_cost is None]
+    body = client.post("/v1/roi/soybean", json={"costs": {str(priced[0]): None}}).json()
+    reasons = {x["program_id"]: x["reason"] for x in body["left_out"]}
+    assert reasons == {priced[0]: "cost_null"} | dict.fromkeys(unpriced, "no_default_cost")
+
+
 def test_roi_with_choices(client: TestClient) -> None:
-    ids = [p.id for p in load_params("soybean").programs[:3]]
+    ids = [p.id for p in load_params("soybean").programs if p.default_cost is not None][:3]
     r = client.post(
         "/v1/roi/soybean",
         json={
@@ -68,7 +113,7 @@ def test_roi_with_choices(client: TestClient) -> None:
     )
     body = r.json()
     assert r.status_code == 200
-    assert body["left_out"] == [ids[1]]
+    assert [x["program_id"] for x in body["left_out"]] == [ids[1]]
     assert {x["program_id"] for x in body["results"]} == {ids[0], ids[2]}
     assert next(x for x in body["results"] if x["program_id"] == ids[0])["cost_source"] == "user"
     assert body["level"] == 0.9
@@ -97,7 +142,11 @@ def test_sweep_matches_single_calculations(client: TestClient) -> None:
     sw = r.json()
     assert sw["values"] == [0, 10, 25]
     assert "severity" not in sw["inputs"] and "severity" not in sw["defaults_applied"]
-    assert [s["program_id"] for s in sw["series"]] == [p.id for p in load_params("corn").programs]
+    priced = [p for p in load_params("corn").programs if p.default_cost is not None]
+    assert [s["program_id"] for s in sw["series"]] == [p.id for p in priced]
+    first = next(s for s in sw["series"] if s["program_id"] == priced[0].id)
+    assert first["observed_max"] == priced[0].observed_ranges["severity"].max
+    assert [c["id"] for c in sw["pressure_classes"]] == [c.id for c in load_params("corn").pressure_classes]
     for i, severity in enumerate(sw["values"]):
         single = client.post("/v1/roi/corn", json={"inputs": {"price": 4.5, "severity": severity}}).json()
         for x in single["results"]:
@@ -119,6 +168,10 @@ def test_openapi_carries_the_published_ranges(client: TestClient) -> None:
     schemas = client.get("/openapi.json").json()["components"]["schemas"]
     severity = schemas["CornInputs"]["properties"]["severity"]["anyOf"][0]
     assert (severity["minimum"], severity["maximum"]) == (0, 50)
+    soy = schemas["SoybeanInputs"]["properties"]["severity"]["anyOf"][0]
+    assert soy["maximum"] == 40
+    classes = schemas["CornRoiRequest"]["properties"]["pressure_class"]["anyOf"][0]
+    assert classes["enum"] == [c.id for c in load_params("corn").pressure_classes]
     interval = schemas["AlfalfaInputs"]["properties"]["cutting_interval"]["anyOf"][0]
     assert interval["enum"] == [30, 40]
 
@@ -163,3 +216,13 @@ def test_mcp_tools(client: TestClient) -> None:
     )
     assert error["isError"]
     assert "between 0 and 50" in error["content"][0]["text"]
+
+    by_class = mcp(
+        client,
+        "tools/call",
+        {"name": "calculate_roi", "arguments": {"crop": "corn", "pressure_class": "high"}},
+        version=v,
+    )
+    assert (
+        by_class["structuredContent"] == client.post("/v1/roi/corn", json={"pressure_class": "high"}).json()
+    )

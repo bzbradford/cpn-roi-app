@@ -1,10 +1,26 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 
-from cpn_roi.params import load_params
-from cpn_roi.roi import alfalfa_benefit, economics, severity_benefit
+from cpn_roi import service
+from cpn_roi.params import PARAMS_DIR, load_params, parse_params
+from cpn_roi.roi import benefit, economics
 from cpn_roi.service import InputError, calculate, sweep, sweep_values
+
+
+@pytest.fixture
+def edited(monkeypatch: pytest.MonkeyPatch):
+    """Serve an edited copy of a crop's parameter file to the service: `edited(crop, change)`."""
+
+    def use(crop: str, change) -> None:
+        data = json.loads((PARAMS_DIR / f"{crop}.json").read_text())
+        change(data)
+        params = parse_params(data)
+        monkeypatch.setattr(service, "load_params", lambda c: params if c == crop else load_params(c))
+
+    return use
 
 
 def test_defaults_are_applied_and_listed() -> None:
@@ -12,18 +28,26 @@ def test_defaults_are_applied_and_listed() -> None:
     params = load_params("corn")
     assert calc.inputs == {name: spec.default for name, spec in params.inputs.items()}
     assert calc.defaults_applied == list(params.inputs)
-    assert len(calc.results) == len(params.programs)
-    assert calc.probability_basis == "mean_response"
+    assert calc.probability_basis == "field"
+    assert calc.field_sd == params.field_sd
+    assert calc.severity_given_as == "default"
+    assert calc.pressure_class is not None and calc.pressure_class.id == params.default_pressure_class
+    assert {r.program_id for r in calc.results} | {x.program_id for x in calc.left_out} == {
+        p.id for p in params.programs
+    }
 
 
-def test_severity_is_a_percentage() -> None:
-    calc = calculate("corn", inputs={"severity": 5, "yield": 200, "price": 4.5, "application_cost": 12})
-    assert calc.defaults_applied == []
+def test_results_are_the_core_on_the_published_parameters() -> None:
+    inputs = {"severity": 5, "yield": 200, "price": 4.5, "application_cost": 12}
+    calc = calculate("corn", inputs=inputs)
+    assert calc.defaults_applied == [] and calc.severity_given_as == "value" and calc.pressure_class is None
     params = load_params("corn")
-    p = params.programs[0]
+    p = next(p for p in params.programs if p.default_cost is not None)
     r = next(r for r in calc.results if r.program_id == p.id)
+    assert p.default_cost is not None
     expected = economics(
-        severity_benefit(p, 0.05, None),
+        benefit(params.form, p, inputs),
+        field_sd=params.field_sd,
         crop_yield=200,
         price=4.5,
         total_cost=p.default_cost + 12 * p.applications,
@@ -31,24 +55,96 @@ def test_severity_is_a_percentage() -> None:
     assert r.economics == expected
 
 
+def test_a_pressure_class_is_its_representative_severity() -> None:
+    params = load_params("corn")
+    c = params.pressure_classes[-1]
+    by_class = calculate("corn", pressure_class=c.id)
+    by_value = calculate("corn", inputs={"severity": c.representative_severity})
+    assert by_class.inputs["severity"] == c.representative_severity
+    assert by_class.severity_given_as == "pressure_class" and by_class.pressure_class == c
+    assert "severity" not in by_class.defaults_applied
+    assert [r.economics for r in by_class.results] == [r.economics for r in by_value.results]
+
+
+def test_class_and_severity_together_are_refused() -> None:
+    with pytest.raises(InputError) as e:
+        calculate("corn", inputs={"severity": 3}, pressure_class="low")
+    assert "not both" in e.value.problems["pressure_class"]
+    with pytest.raises(InputError) as e:
+        calculate("corn", pressure_class="extreme")
+    assert "unknown class" in e.value.problems["pressure_class"]
+
+
+def test_alfalfa_classes_set_defoliation() -> None:
+    params = load_params("alfalfa")
+    c = params.pressure_classes[0]
+    calc = calculate("alfalfa", pressure_class=c.id)
+    assert calc.severity_input == "defoliation"
+    assert calc.inputs["defoliation"] == c.representative_severity
+
+
 def test_results_are_ranked_by_net_benefit() -> None:
     nets = [r.economics.net_benefit for r in calculate("soybean", inputs={"severity": 30}).results]
     assert nets == sorted(nets, reverse=True)
 
 
+def test_inputs_outside_a_programs_trials_are_flagged(edited) -> None:
+    def narrow(d: dict) -> None:
+        d["programs"][0]["observed_ranges"]["severity"] = {"min": 2.0, "max": 10.0}
+        d["programs"][0]["observed_ranges"]["yield"] = {"min": 150.0, "max": 250.0}
+
+    edited("corn", narrow)
+    pid = load_params("corn").programs[0].id
+    calc = service.calculate("corn", inputs={"severity": 20, "yield": 200}, programs=[pid])
+    flags = calc.results[0].flags
+    out = [f for f in flags if f.kind == "outside_observed_range"]
+    assert [(f.input, f.value, f.observed_min, f.observed_max) for f in out] == [("severity", 20, 2.0, 10.0)]
+    assert "outside this program's trials" in out[0].message
+    inside = service.calculate("corn", inputs={"severity": 5, "yield": 200}, programs=[pid])
+    assert not [f for f in inside.results[0].flags if f.kind == "outside_observed_range"]
+
+
+def test_thin_programs_are_flagged(edited) -> None:
+    def thin(d: dict) -> None:
+        d["programs"][0]["data"]["trials"] = 6
+        d["programs"][0]["data"]["thin"] = True
+
+    edited("corn", thin)
+    r = service.calculate("corn", programs=[load_params("corn").programs[0].id]).results[0]
+    assert r.thin and r.trials == 6
+    assert [f.kind for f in r.flags if f.kind == "thin_data"] == ["thin_data"]
+
+
+def test_a_program_without_a_default_cost_needs_one(edited) -> None:
+    def no_cost(d: dict) -> None:
+        d["programs"][0]["default_cost"] = None
+        d["programs"][0]["default_cost_source"] = None
+
+    edited("corn", no_cost)
+    p = load_params("corn").programs[0]
+    calc = service.calculate("corn")
+    assert p.id not in {r.program_id for r in calc.results}
+    assert [(x.program_id, x.reason) for x in calc.left_out] == [(p.id, "no_default_cost")]
+    given = service.calculate("corn", costs={p.id: 12.5})
+    r = next(r for r in given.results if r.program_id == p.id)
+    assert r.product_cost == 12.5 and r.cost_source == "user"
+    assert given.left_out == []
+
+
 def test_cost_overrides_and_left_out_programs() -> None:
     params = load_params("soybean")
-    a, b = params.programs[0].id, params.programs[1].id
-    calc = calculate("soybean", costs={a: 5.0, b: None})
-    assert b in calc.left_out
-    assert b not in {r.program_id for r in calc.results}
-    ra = next(r for r in calc.results if r.program_id == a)
+    priced = [p for p in params.programs if p.default_cost is not None]
+    a, b = priced[0], priced[1]
+    calc = calculate("soybean", costs={a.id: 5.0, b.id: None})
+    assert (b.id, "cost_null") in {(x.program_id, x.reason) for x in calc.left_out}
+    assert b.id not in {r.program_id for r in calc.results}
+    ra = next(r for r in calc.results if r.program_id == a.id)
     assert ra.cost_source == "user"
-    assert ra.total_cost == pytest.approx(5.0 + 10 * params.programs[0].applications)
+    assert ra.total_cost == pytest.approx(5.0 + 10 * a.applications)
 
 
 def test_program_subset_keeps_each_once() -> None:
-    ids = [p.id for p in load_params("corn").programs[:3]]
+    ids = [p.id for p in load_params("corn").programs if p.default_cost is not None][:3]
     calc = calculate("corn", programs=[ids[0], ids[1], ids[0]])
     assert sorted(r.program_id for r in calc.results) == sorted(ids[:2])
 
@@ -56,17 +152,22 @@ def test_program_subset_keeps_each_once() -> None:
 def test_alfalfa_cutting_interval_selects_the_40_day_term() -> None:
     params = load_params("alfalfa")
     p = params.programs[0]
-    calc = calculate(
-        "alfalfa", inputs={"cutting_interval": 40, "rfq": 175, "defoliation": 20}, programs=[p.id]
-    )
+    assert p.default_cost is not None
+    inputs = {"cutting_interval": 40, "rfq": 175, "defoliation": 20}
+    calc = calculate("alfalfa", inputs=inputs, programs=[p.id])
     expected = economics(
-        alfalfa_benefit(p, rfq=175, defoliation=20, duration_40=True),
+        benefit(params.form, p, {**{k: v.default for k, v in params.inputs.items()}, **inputs}),
+        field_sd=params.field_sd,
         crop_yield=1,
         price=150,
         total_cost=p.default_cost + 10 * p.applications,
     )
     assert calc.results[0].economics == expected
-    assert calc.probability_basis == "field"
+    at30 = calculate("alfalfa", inputs={**inputs, "cutting_interval": 30}, programs=[p.id])
+    d40 = p.coefficients["duration_40"]
+    assert calc.results[0].economics.net_benefit - at30.results[0].economics.net_benefit == pytest.approx(
+        150 * d40
+    )
 
 
 @pytest.mark.parametrize(
@@ -99,7 +200,8 @@ def test_unknown_crop() -> None:
 
 def test_sweep_values_are_round_and_span_the_range() -> None:
     corn = load_params("corn").inputs
-    assert sweep_values(corn["severity"]) == [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
+    assert sweep_values(corn["severity"]) == [0, 2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30, 32.5,
+                                              35, 37.5, 40, 42.5, 45, 47.5, 50]  # fmt: skip
     price = sweep_values(corn["price"])
     assert price[0] == corn["price"].min and price[-1] == corn["price"].max and price[1:3] == [0.5, 1]
     assert sweep_values(load_params("alfalfa").inputs["cutting_interval"]) == [30, 40]
@@ -110,6 +212,15 @@ def test_sweep_repeats_calculate_with_one_input_varied() -> None:
     assert sw.values == [8, 12]  # sorted, duplicates dropped
     assert [c.inputs["price"] for c in sw.calculations] == [8, 12]
     assert sw.calculations[1] == calculate("soybean", {"price": 12, "severity": 30})
+
+
+def test_sweep_keeps_a_class_unless_it_varies_severity() -> None:
+    c = load_params("corn").pressure_classes[-1]
+    by_price = sweep("corn", "price", [4, 5], pressure_class=c.id)
+    assert all(x.inputs["severity"] == c.representative_severity for x in by_price.calculations)
+    by_severity = sweep("corn", "severity", [1, 2], pressure_class=c.id)
+    assert [x.inputs["severity"] for x in by_severity.calculations] == [1, 2]
+    assert all(x.pressure_class is None for x in by_severity.calculations)
 
 
 @pytest.mark.parametrize(

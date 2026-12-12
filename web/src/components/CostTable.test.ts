@@ -33,7 +33,8 @@ it('takes a typed cost, flags a bad one, and resets', async () => {
   const crop = new CropState(spec)
   renderInApp(CostTable, { crop })
   const first = spec.programs[0]!
-  const box = screen.getByRole('textbox', { name: new RegExp(first.name) })
+  const name = new RegExp(first.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const box = screen.getByRole('textbox', { name })
   await fireEvent.input(box, { target: { value: '12.5' } })
   expect(crop.costs[first.id]).toBe(12.5)
   await fireEvent.input(box, { target: { value: '-3' } })

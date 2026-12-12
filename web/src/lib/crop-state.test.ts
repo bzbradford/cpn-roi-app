@@ -21,7 +21,7 @@ describe('CropState', () => {
     s.values.application_cost = 12
     expect(s.programs.map((p) => p.program.id)).not.toContain(first!.id)
     const included = s.programs.find((p) => p.program.id === second!.id)
-    expect(included?.totalCost).toBeCloseTo(second!.default_cost + 12 * second!.applications)
+    expect(included?.totalCost).toBeCloseTo(second!.default_cost! + 12 * second!.applications)
     expect(s.costsChanged).toBe(true)
   })
 
@@ -56,7 +56,7 @@ it('notices a changed field input, and resets the field without touching costs',
   expect(s.fieldChanged).toBe(true)
   s.resetField()
   expect(s.fieldChanged).toBe(false)
-  expect(s.values.severity).toBe(1)
+  expect(s.values.severity).toBe(spec.inputs.severity!.default)
   expect(s.values.application_cost).toBe(20)
   expect(s.costs[spec.programs[0]!.id]).toBe(99)
 })

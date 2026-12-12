@@ -2,7 +2,12 @@
 
 The REST API and the MCP tools both call `calculate`, so every client gets the same numbers, the same
 validation and the same provenance. Inputs use the parameter files' names and units (severity and
-defoliation in percent); the conversion to the model's scales happens here, once.
+defoliation in percent, soybean's DIX on its 0–100 scale); the form's terms carry any scaling.
+
+Disease pressure is given either as a value of the crop's severity input or as a pressure class, which
+stands for its representative severity; the result says which was given and the severity used. Each
+program's result is flagged when an input lies outside that program's trials (L12) or its data are thin
+(D14); a program with no default cost and no cost given is left out, with the reason.
 """
 
 from __future__ import annotations
@@ -10,11 +15,16 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Literal
 
-from .params import CROPS, AlfalfaCrop, NumberInput, SeverityCrop, load_params
-from .roi import Economics, ProbabilityBasis, alfalfa_benefit, economics, severity_benefit
+from .params import CROPS, CropParams, NumberInput, PressureClass, Program, load_params
+from .roi import Economics, ProbabilityBasis, benefit, economics
 
 DEFAULT_LEVEL = 0.95
+
+FlagKind = Literal["outside_observed_range", "thin_data"]
+LeftOutReason = Literal["cost_null", "no_default_cost"]
+SeverityGivenAs = Literal["pressure_class", "value", "default"]
 
 
 class InputError(ValueError):
@@ -23,6 +33,18 @@ class InputError(ValueError):
     def __init__(self, problems: dict[str, str]):
         super().__init__("; ".join(f"{k}: {v}" for k, v in problems.items()))
         self.problems = problems
+
+
+@dataclass(frozen=True)
+class Flag:
+    """A caveat on one program's result."""
+
+    kind: FlagKind
+    message: str
+    input: str | None = None  # outside_observed_range: the input, its value and the program's range
+    value: float | None = None
+    observed_min: float | None = None
+    observed_max: float | None = None
 
 
 @dataclass(frozen=True)
@@ -36,6 +58,17 @@ class ProgramResult:
     application_cost: float  # for all applications
     total_cost: float
     economics: Economics
+    trials: int = 0
+    thin: bool = False
+    flags: list[Flag] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class LeftOut:
+    program_id: int
+    program: str
+    reason: LeftOutReason
+    message: str
 
 
 @dataclass(frozen=True)
@@ -47,7 +80,11 @@ class Calculation:
     level: float
     probability_basis: ProbabilityBasis
     results: list[ProgramResult]  # highest expected net benefit first
-    left_out: list[int] = field(default_factory=list)  # programs whose product cost was set to null
+    left_out: list[LeftOut] = field(default_factory=list)
+    field_sd: float | None = None
+    severity_input: str = "severity"
+    severity_given_as: SeverityGivenAs = "value"
+    pressure_class: PressureClass | None = None  # the class given (or the default one), else None
 
 
 def check_input(name: str, value: float, spec: NumberInput) -> str | None:
@@ -70,11 +107,15 @@ def calculate(
     costs: Mapping[int, float | None] | None = None,
     programs: Sequence[int] | None = None,
     level: float = DEFAULT_LEVEL,
+    pressure_class: str | None = None,
 ) -> Calculation:
     """Rank a crop's programs by expected net benefit.
 
     inputs: by parameter-file name; missing or None takes the default (listed in `defaults_applied`).
-    costs: product cost overrides by program id; None leaves that program out.
+    pressure_class: a class id instead of a value of the severity input (not both); the class's
+      representative severity is used.
+    costs: product cost overrides by program id; None leaves that program out. A program without a default
+      cost needs one here, or it is left out.
     programs: only these program ids (default: all).
     """
     if crop not in CROPS:
@@ -83,6 +124,7 @@ def calculate(
     inputs = dict(inputs or {})
     costs = dict(costs or {})
     problems: dict[str, str] = {}
+    sev = params.severity_input
 
     unknown = set(inputs) - set(params.inputs)
     for name in sorted(unknown):
@@ -98,6 +140,24 @@ def calculate(
         if problem := check_input(name, value, spec):
             problems[f"inputs.{name}"] = problem
         values[name] = value
+
+    given_as: SeverityGivenAs = "value"
+    klass: PressureClass | None = None
+    ids = [c.id for c in params.pressure_classes]
+    if pressure_class is not None:
+        if pressure_class not in ids:
+            problems["pressure_class"] = f"unknown class; expected one of {', '.join(ids) or '(none)'}"
+        elif inputs.get(sev) is not None:
+            problems["pressure_class"] = f"give a pressure class or inputs.{sev}, not both"
+        else:
+            klass = params.pressure_class(pressure_class)
+            values[sev] = klass.representative_severity
+            defaults.remove(sev)
+            given_as = "pressure_class"
+    elif sev in defaults:
+        given_as = "default"
+        if params.default_pressure_class is not None:
+            klass = params.pressure_class(params.default_pressure_class)
 
     if not 0.5 <= level < 1:
         problems["level"] = "must be at least 0.5 and less than 1"
@@ -115,33 +175,24 @@ def calculate(
     if problems:
         raise InputError(problems)
 
-    if isinstance(params, SeverityCrop):
-        severity = values["severity"] / 100  # percent in the inputs, a proportion in the model
-        benefits = {p.id: severity_benefit(p, severity, params.residual_sd) for p in params.programs}
-    else:
-        benefits = {
-            p.id: alfalfa_benefit(
-                p,
-                rfq=values["rfq"],
-                defoliation=values["defoliation"],
-                duration_40=values["cutting_interval"] == 40,
-            )
-            for p in params.programs
-        }
-
     appl = values["application_cost"]
     results: list[ProgramResult] = []
-    left_out: list[int] = []
+    left_out: list[LeftOut] = []
     for pid in selected:
         p = by_id[pid]
         user = pid in costs
         product = costs[pid] if user else p.default_cost
         if product is None:
-            left_out.append(pid)
+            left_out.append(_left_out(p, user))
             continue
         total = product + appl * p.applications
         e = economics(
-            benefits[pid], crop_yield=values["yield"], price=values["price"], total_cost=total, level=level
+            benefit(params.form, p, values),
+            field_sd=params.field_sd,
+            crop_yield=values["yield"],
+            price=values["price"],
+            total_cost=total,
+            level=level,
         )
         results.append(
             ProgramResult(
@@ -154,6 +205,9 @@ def calculate(
                 application_cost=appl * p.applications,
                 total_cost=total,
                 economics=e,
+                trials=p.data.trials,
+                thin=p.data.thin,
+                flags=flags(params, p, values),
             )
         )
 
@@ -164,16 +218,54 @@ def calculate(
         inputs=values,
         defaults_applied=defaults,
         level=level,
-        probability_basis=_basis(params),
+        probability_basis="mean_response" if params.field_sd is None else "field",
         results=results,
         left_out=left_out,
+        field_sd=params.field_sd,
+        severity_input=sev,
+        severity_given_as=given_as,
+        pressure_class=klass,
     )
 
 
-def _basis(params: SeverityCrop | AlfalfaCrop) -> ProbabilityBasis:
-    if isinstance(params, AlfalfaCrop):
-        return "field"
-    return "mean_response" if params.residual_sd is None else "field"
+def flags(params: CropParams, p: Program, values: Mapping[str, float]) -> list[Flag]:
+    """A program's caveats at these inputs: each input outside its trials' range (L12), thin data (D14)."""
+    out = []
+    for name, r in p.observed_ranges.items():
+        v = values[name]
+        if v < r.min or v > r.max:
+            spec = params.inputs[name]
+            out.append(
+                Flag(
+                    kind="outside_observed_range",
+                    input=name,
+                    value=v,
+                    observed_min=r.min,
+                    observed_max=r.max,
+                    message=f"{spec.label} {v:g} {spec.unit} is outside this program's trials "
+                    f"({r.min:.3g}–{r.max:.3g} {spec.unit}): the estimate extrapolates.",
+                )
+            )
+    if p.data.thin:
+        out.append(
+            Flag(
+                kind="thin_data",
+                message=f"Few trials: {p.data.trials} (under {params.thin_below}), so this estimate is "
+                "less certain and leans on the other programs.",
+            )
+        )
+    return out
+
+
+def _left_out(p: Program, user: bool) -> LeftOut:
+    if user:
+        return LeftOut(p.id, p.name, "cost_null", "Its cost was set to null.")
+    return LeftOut(
+        p.id,
+        p.name,
+        "no_default_cost",
+        "No default product cost is published for it: give its cost to include it.",
+    )
 
 
 MAX_SWEEP_VALUES = 51
@@ -216,11 +308,13 @@ def sweep(
     costs: Mapping[int, float | None] | None = None,
     programs: Sequence[int] | None = None,
     level: float = DEFAULT_LEVEL,
+    pressure_class: str | None = None,
 ) -> Sweep:
     """Calculate across values of one input, every other input held as given (or its default).
 
     values: sorted ascending, duplicates dropped; default `sweep_values` over the input's range. inputs[vary],
-    if given, is replaced by each value.
+    if given, is replaced by each value; so is a pressure class when the severity input is varied (the
+    classes are named points on its continuous range).
     """
     if crop not in CROPS:
         raise InputError({"crop": f"unknown crop; expected one of {', '.join(CROPS)}"})
@@ -238,5 +332,6 @@ def sweep(
     if problems:
         raise InputError(problems)
     base = dict(inputs or {})
-    calcs = [calculate(crop, {**base, vary: v}, costs, programs, level) for v in chosen]
+    klass = None if vary == params.severity_input else pressure_class
+    calcs = [calculate(crop, {**base, vary: v}, costs, programs, level, klass) for v in chosen]
     return Sweep(vary=vary, values=chosen, calculations=calcs)

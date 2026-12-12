@@ -28,14 +28,16 @@ def _inputs_help() -> str:
             f"{name} ({spec.unit}, {spec.min:g}–{spec.max:g}, default {spec.default:g})"
             for name, spec in p.inputs.items()
         ]
-        lines.append(f"- {crop}: " + "; ".join(parts))
+        classes = ", ".join(f"{c.id} ({c.representative_severity:g})" for c in p.pressure_classes)
+        lines.append(f"- {crop}: " + "; ".join(parts) + f". Pressure classes ({p.severity_input}): {classes}")
     return "\n".join(lines)
 
 
 INSTRUCTIONS = """Crop Protection Network fungicide return-on-investment calculator (corn, soybean white mold,
 alfalfa), from multi-year university fungicide trials. Results are estimates, not predictions: report the
-numbers as the tool returns them, with their intervals, the probability note and the source, and say which
-inputs were defaults."""
+numbers as the tool returns them, with their intervals, the probability note and the source, say which
+inputs were defaults, and pass on each program's flags (inputs outside its trials, few trials) and any
+programs left out (no default cost)."""
 
 mcp_server = MCPServer("cpn-fungicide-roi", instructions=INSTRUCTIONS)
 
@@ -48,8 +50,9 @@ def list_crops() -> list[models.CropSummary]:
 
 @mcp_server.tool()
 def get_crop(crop: Crop) -> models.CropSpecOut:
-    """A crop's inputs (units, ranges, defaults, presets), fungicide programs (ids, rates, applications,
-    default costs) and data sources. Use it to find program ids and sensible inputs before calculate_roi."""
+    """A crop's inputs (units, ranges, defaults, presets), disease-pressure classes, fungicide programs
+    (ids, rates, applications, default costs or null, trials, observed input ranges) and data sources. Use it
+    to find program ids, classes and sensible inputs before calculate_roi."""
     return models.crop_spec(crop)
 
 
@@ -57,24 +60,33 @@ def get_crop(crop: Crop) -> models.CropSpecOut:
     description=f"""Rank a crop's fungicide programs by expected net benefit ($/acre).
 
 Returns, per program: expected yield preserved and net benefit with a confidence interval, the breakeven
-cost, and the breakeven probability (see probability_note in the result for what it covers).
+cost, the chance to break even (breakeven_probability) and flags. The chance to break even is the chance
+the program pays for itself in a field like the user's: it includes the uncertainty in the program's
+estimated response and field-to-field variation in the true benefit, from the posterior of a hierarchical
+model of the trials; not the trials' plot noise, nor uncertainty in the user's inputs.
 
 inputs: by name, any left out take their defaults (listed in defaults_applied). Severity and defoliation
-are percentages (5 = 5%). Inputs per crop:
+are percentages (5 = 5%); soybean severity is the white mold disease index (DIX, 0–100). Inputs per crop:
 {_inputs_help()}
 
-costs: product cost overrides by program id ($/acre for the whole program); null leaves a program out.
+pressure_class: a class id instead of the severity input (not both); the result is calculated at the
+class's representative severity (given in pressure_class in the result).
+costs: product cost overrides by program id ($/acre for the whole program); null leaves a program out. A
+program without a default cost (default_cost null in get_crop) is left out unless given a cost.
 programs: only these program ids. level: confidence level of the intervals (default {DEFAULT_LEVEL})."""
 )
 def calculate_roi(
     crop: Crop,
     inputs: dict[str, float] | None = None,
+    pressure_class: str | None = None,
     costs: dict[int, float | None] | None = None,
     programs: list[int] | None = None,
     level: float = DEFAULT_LEVEL,
 ) -> models.RoiResponse:
     try:
-        calc = calculate(crop, inputs=inputs, costs=costs, programs=programs, level=level)
+        calc = calculate(
+            crop, inputs=inputs, costs=costs, programs=programs, level=level, pressure_class=pressure_class
+        )
     except InputError as e:
         raise ToolError(f"Invalid request: {e}") from e
     return models.roi_response(calc)
@@ -86,6 +98,7 @@ def sweep_roi(
     vary: str,
     values: list[float] | None = None,
     inputs: dict[str, float] | None = None,
+    pressure_class: str | None = None,
     costs: dict[int, float | None] | None = None,
     programs: list[int] | None = None,
     level: float = DEFAULT_LEVEL,
@@ -95,9 +108,19 @@ def sweep_roi(
 
     vary: an input name (as in calculate_roi). values: in that input's units, sorted ascending (default: about 20 round
     values across its range). Other arguments as in calculate_roi. Returns one series per program, with
-    an entry per value: expected yield preserved, net benefit with its interval, breakeven probability."""
+    an entry per value: expected yield preserved, net benefit with its interval, the chance to break even,
+    and the program's observed range of the varied input (values outside it extrapolate)."""
     try:
-        sw = sweep(crop, vary, values=values, inputs=inputs, costs=costs, programs=programs, level=level)
+        sw = sweep(
+            crop,
+            vary,
+            values=values,
+            inputs=inputs,
+            costs=costs,
+            programs=programs,
+            level=level,
+            pressure_class=pressure_class,
+        )
     except InputError as e:
         raise ToolError(f"Invalid request: {e}") from e
     return models.sweep_response(sw)

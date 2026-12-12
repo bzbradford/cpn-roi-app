@@ -1,23 +1,100 @@
 {
   "crop": "soybean",
   "name": "Soybean (white mold)",
-  "parameters_version": "legacy-d4f8338",
+  "parameters_version": "2026-12-12-2f64f50",
   "yield_units": "bu/acre",
-  "probability_basis": "mean_response",
+  "probability_basis": "field",
+  "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
+  "field_sd": 0.058915693177705376,
+  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0562; posterior median 0.0549, 95% interval 0.0166\u20130.0972.",
+  "model": "benefit = b1 \u00b7 (1 \u2212 \u03b8) \u00b7 DIX / 100 (b0 fixed at 0: the form through the origin)",
   "provenance": {
-    "source": "github.com/bzbradford/cpn-roi-tools @ d4f83385d3308f29863091af3d0053ba6a6d20cd, data/soybean-programs.csv",
-    "data_years": null,
-    "cost_source": "Legacy app defaults, described as U.S. median prices (check against the soybean program cost workbook, L8)",
+    "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
+    "data_years": "2017\u20132024",
+    "cost_source": "Legacy app defaults, described as U.S. median prices (check against the soybean program cost workbook, L8); programs new to the refit: each program's default_cost_source (null: no default, the user gives the cost)",
     "citation": "Crop Protection Network. 2025. Soybean White Mold Return on Investment Calculator. North Central Regional Committee on Soybean Diseases (NCERA-137).",
     "doi": "10.31274/cpn-20250918-0",
     "notes": [
-      "All programs share one yield model (b0, b1 and SEs); programs differ only by theta. The intercept gives every program a 7.3% benefit at zero disease (L5, unconfirmed).",
-      "theta read as disease with the program as a proportion of untreated disease (L6, unconfirmed).",
-      "b0\u2013b1 covariance not published; taken as 0 (L1).",
-      "No field-level residual SD; the breakeven probability covers coefficient uncertainty only (L3).",
-      "Severity scale and presets disagree with the legacy docs' disease index bands (L7)."
+      "Refit from the trial data (D12, D16): a meta-analytic hierarchical model; coefficients and field SD from its posterior, REML as the check.",
+      "Through the origin (D16 step 2): no benefit without white mold; the legacy 7.3% intercept came from leaving out the zero-disease trials (L5). Programs differ in their slope and \u03b8.",
+      "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28). DIX is a 0\u2013100 index, not a percentage (L7).",
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
+    ],
+    "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
+    "data_export": "soybean-white-mold, exported 2026-12-12",
+    "pipeline_commit": "e7c1dd61b349cb4638682b99ae3e68773f9acf5d-dirty",
+    "checks": [
+      {
+        "name": "the Bayesian model is the published REML model",
+        "result": "passed",
+        "detail": "its REML fit reproduces fit.json's coefficients to 0 SE"
+      },
+      {
+        "name": "posterior means within 0.5 REML SE of REML",
+        "result": "flagged",
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.57 over 15 program terms; over the limit, published by override: 1"
+      },
+      {
+        "name": "sampler convergence",
+        "result": "passed",
+        "detail": "max split R-hat 1.0057 (\u2264 1.01), min ESS 757 (\u2265 400), divergences 0"
+      },
+      {
+        "name": "signs (L9, L25): terms against the common fit or the expected sign",
+        "result": "passed",
+        "detail": "0 flagged"
+      },
+      {
+        "name": "losses (L19): a loss predicted within the observed input ranges",
+        "result": "passed",
+        "detail": "0 flagged"
+      },
+      {
+        "name": "rank changes across each input",
+        "result": "info",
+        "detail": "12 programs change rank: Cobra @ R1, Cobra @ V4/V5, Cobra @ V4/V5 fb Domark @ R3, Delaro Complete @ R3, Endura @ R1, Endura @ Sporecaster, Heads Up @ planting (seed treatment), Heads Up @ planting (seed treatment) fb Domark @ R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb R3, fluazinam (Omega/Lektivar) @ R3"
+      },
+      {
+        "name": "pays nowhere or everywhere (L26) over severity 0\u201340 DIX at the defaults",
+        "result": "info",
+        "detail": "nowhere: Delaro Complete @ R3, Endura @ R1 fb R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3, Endura @ R1, fluazinam (Omega/Lektivar) @ R1 fb R3; everywhere: none"
+      }
     ]
   },
+  "severity_input": "severity",
+  "pressure_classes": [
+    {
+      "id": "none-or-trace",
+      "label": "None or trace (DIX under 5)",
+      "lower": 0.0,
+      "upper": 5.0,
+      "representative_severity": 1.0,
+      "trials": 12,
+      "thin": false,
+      "description": "Untreated severity 0\u20135 DIX: 12 trials. Results at 1 DIX, the mean untreated severity of those trials (0.5555 unrounded)."
+    },
+    {
+      "id": "low",
+      "label": "Low (DIX 5\u201320)",
+      "lower": 5.0,
+      "upper": 20.0,
+      "representative_severity": 12.0,
+      "trials": 3,
+      "thin": true,
+      "description": "Untreated severity 5\u201320 DIX: 3 trials (thin: under 5). Results at 12 DIX, the mean untreated severity of those trials (12.19 unrounded)."
+    },
+    {
+      "id": "moderate-or-high",
+      "label": "Moderate or high (DIX 20 or more)",
+      "lower": 20.0,
+      "upper": null,
+      "representative_severity": 40.0,
+      "trials": 10,
+      "thin": false,
+      "description": "Untreated severity 20 DIX or more: 10 trials. Results at 40 DIX, the mean untreated severity of those trials (40.07 unrounded)."
+    }
+  ],
+  "default_pressure_class": "low",
   "inputs": {
     "yield": {
       "label": "Yield",
@@ -44,14 +121,15 @@
     "severity": {
       "label": "White mold severity",
       "unit": "DIX",
-      "default": 15.0,
+      "default": 12.0,
       "min": 0.0,
-      "max": 50.0,
+      "max": 40.0,
       "step": 1.0,
-      "description": "Expected end-of-season white mold disease severity index (DIX, on a 0\u2013100 scale) in an untreated field.",
+      "description": "Expected end-of-season white mold disease severity index (DIX, on a 0\u2013100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28).",
       "presets": {
-        "Low": 15.0,
-        "High": 30.0
+        "None or trace (DIX under 5)": 1.0,
+        "Low (DIX 5\u201320)": 12.0,
+        "Moderate or high (DIX 20 or more)": 40.0
       },
       "choice_only": false
     },
@@ -74,6 +152,20 @@
       "rate": "6 fl oz",
       "applications": 1,
       "default_cost": 2.03,
+      "default_cost_source": "legacy default (Cobra @ R1, 6 fl oz)",
+      "trials": 11,
+      "years": 4,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 33.3333
+        },
+        "yield": {
+          "min": 50.783,
+          "max": 76.5584
+        }
+      },
       "notes": []
     },
     {
@@ -82,6 +174,20 @@
       "rate": "8 fl oz",
       "applications": 1,
       "default_cost": 2.7,
+      "default_cost_source": "legacy default (Cobra @ V4/V5, 8 fl oz)",
+      "trials": 13,
+      "years": 4,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 72.0963
+        }
+      },
       "notes": []
     },
     {
@@ -90,6 +196,20 @@
       "rate": "8 fl oz",
       "applications": 1,
       "default_cost": 27.03,
+      "default_cost_source": "legacy default (Delaro Complete @ R3, 8 fl oz)",
+      "trials": 9,
+      "years": 3,
+      "thin": true,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 60.8682
+        }
+      },
       "notes": []
     },
     {
@@ -98,6 +218,20 @@
       "rate": "8 fl oz ea.",
       "applications": 2,
       "default_cost": 82.64,
+      "default_cost_source": "legacy default (Endura @ R1 fb R3, 8 fl oz ea.)",
+      "trials": 17,
+      "years": 4,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 76.5268
+        }
+      },
       "notes": []
     },
     {
@@ -106,6 +240,20 @@
       "rate": "8 fl oz",
       "applications": 1,
       "default_cost": 41.32,
+      "default_cost_source": "legacy default (Endura @ R3, 8 fl oz)",
+      "trials": 21,
+      "years": 5,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 76.5268
+        }
+      },
       "notes": []
     },
     {
@@ -114,23 +262,233 @@
       "rate": "16 fl oz",
       "applications": 1,
       "default_cost": 27.92,
+      "default_cost_source": "legacy default (Miravis Neo @ R3, 16 fl oz)",
+      "trials": 9,
+      "years": 3,
+      "thin": true,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 60.8682
+        }
+      },
       "notes": []
     },
     {
       "id": 7,
-      "name": "Omega @ R1 fb Miravis Neo @ R3",
+      "name": "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3",
       "rate": "16 fl oz ea.",
       "applications": 2,
       "default_cost": 86.96,
+      "default_cost_source": "legacy default (Omega @ R1 fb Miravis Neo @ R3, 16 fl oz ea.)",
+      "trials": 12,
+      "years": 3,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 76.5268
+        }
+      },
       "notes": []
     },
     {
       "id": 8,
-      "name": "Omega @ R3",
+      "name": "fluazinam (Omega/Lektivar) @ R3",
       "rate": "16 fl oz",
       "applications": 1,
       "default_cost": 59.04,
+      "default_cost_source": "legacy default (Omega @ R3, 16 fl oz)",
+      "trials": 8,
+      "years": 2,
+      "thin": true,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 54.0939
+        }
+      },
       "notes": []
+    },
+    {
+      "id": 9,
+      "name": "Cobra @ V4/V5 fb Domark @ R3",
+      "rate": "8 + 5 fl oz",
+      "applications": 2,
+      "default_cost": null,
+      "default_cost_source": null,
+      "trials": 7,
+      "years": 2,
+      "thin": true,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 54.0939
+        }
+      },
+      "notes": [
+        "No legacy default for Domark."
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Endura @ R1",
+      "rate": "8 oz",
+      "applications": 1,
+      "default_cost": 41.32,
+      "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
+      "trials": 6,
+      "years": 4,
+      "thin": true,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 27.5556
+        },
+        "yield": {
+          "min": 44.5133,
+          "max": 76.5268
+        }
+      },
+      "notes": [
+        "The same product and rate as Endura @ R3."
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Endura @ R2",
+      "rate": "8 oz",
+      "applications": 1,
+      "default_cost": 41.32,
+      "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
+      "trials": 5,
+      "years": 2,
+      "thin": true,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 77.5556
+        },
+        "yield": {
+          "min": 31.5148,
+          "max": 68.9937
+        }
+      },
+      "notes": [
+        "The same product and rate as Endura @ R3."
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Endura @ Sporecaster",
+      "rate": "8 oz",
+      "applications": 1,
+      "default_cost": 41.32,
+      "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
+      "trials": 15,
+      "years": 4,
+      "thin": false,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 75.4076
+        }
+      },
+      "notes": [
+        "Sprayed when the Sporecaster model advised (stage not recorded); priced as Endura @ R3."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Heads Up @ planting (seed treatment)",
+      "rate": "seed treatment",
+      "applications": 0,
+      "default_cost": null,
+      "default_cost_source": null,
+      "trials": 8,
+      "years": 2,
+      "thin": true,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 54.0939
+        }
+      },
+      "notes": [
+        "A seed treatment: no sprayer pass; no legacy default cost."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Heads Up @ planting (seed treatment) fb Domark @ R3",
+      "rate": "seed treatment fb 5 fl oz",
+      "applications": 1,
+      "default_cost": null,
+      "default_cost_source": null,
+      "trials": 8,
+      "years": 2,
+      "thin": true,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 82.4444
+        },
+        "yield": {
+          "min": 29.2679,
+          "max": 54.0939
+        }
+      },
+      "notes": [
+        "No legacy default for Heads Up or Domark."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "fluazinam (Omega/Lektivar) @ R1 fb R3",
+      "rate": "16 fl oz ea.",
+      "applications": 2,
+      "default_cost": 118.08,
+      "default_cost_source": "derived from legacy defaults: 2 \u00d7 Omega @ R3 ($59.04, 16 fl oz)",
+      "trials": 7,
+      "years": 3,
+      "thin": true,
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "max": 77.5556
+        },
+        "yield": {
+          "min": 31.5148,
+          "max": 72.0963
+        }
+      },
+      "notes": [
+        "Two applications of Omega @ R3's product and rate."
+      ]
     }
   ]
 }
