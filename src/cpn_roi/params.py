@@ -134,20 +134,29 @@ class Control(Strict):
 
 
 class Term(Strict):
-    """One term of the form: scale · [the input's value, or 1 when it equals `equals`, or 1 without an
-    input] · [the program's control factor, if any]."""
+    """One term of the form: v = scale · [the input's value (capped at `cap`), or 1 when it equals
+    `equals`, or 1 without an input] · [the program's control factor, if any]; with `saturation` s the
+    term is s · tanh(v / s), which is v for small v and levels off at s."""
 
     name: str
     description: str
     input: str | None = None
     equals: float | None = Field(None, description="With `input`: an indicator of input == equals.")
+    cap: float | None = Field(
+        None, gt=0, description="With `input`: the input's value is capped at this (min(value, cap))."
+    )
     scale: float = 1.0
     control: Control | None = None
+    saturation: float | None = Field(
+        None, gt=0, description="The term levels off: s · tanh(v / s) of its value v (s fixed in the fit)."
+    )
 
     @model_validator(mode="after")
     def _equals_needs_input(self) -> Term:
         if self.equals is not None and self.input is None:
             raise ValueError(f"term {self.name}: `equals` needs an `input`")
+        if self.cap is not None and (self.input is None or self.equals is not None):
+            raise ValueError(f"term {self.name}: `cap` needs an `input` value (not an indicator)")
         return self
 
 

@@ -230,9 +230,34 @@ def fit(
 ols = yield_model.ols
 
 
-def study(m: pd.DataFrame) -> response.Study:
-    """Weights, the response form, moderators and pressure classes (D16 step 2; `response.study`): the
-    forms vary the defoliation term; duration_40, RFQ and the nuisance indicator stay in every one."""
+def api(th_def: pd.Series, th_rfq: pd.Series) -> response.Api:
+    """How the API evaluates alfalfa's rows (`response.Api`): the defoliation difference (1 − θ) ·
+    defoliation and the RFQ term (θ_rfq − 1) · RFQ from each program's θs and the row's untreated values,
+    the 40-day indicator and the unlabelled-interval term at the row's values (the API evaluates the
+    nuisance at 0, the labelled interval; for calibration it describes the trial, not a grower's field)."""
+
+    def rows(r: pd.DataFrame) -> pd.DataFrame:
+        td = r["published"].map(th_def).to_numpy(float)
+        tr = r["published"].map(th_rfq).to_numpy(float)
+        return r.assign(
+            defoliation_diff=(1 - td) * r["severity_check"].to_numpy(float),
+            rfq_diff=(tr - 1) * r["rfq_check"].to_numpy(float),
+        )
+
+    def extra(r: pd.DataFrame) -> dict[str, np.ndarray]:
+        return {
+            "duration_40": r["duration_40"].to_numpy(float),
+            "interval_unlabelled": r["interval_unlabelled"].to_numpy(float),
+            "rfq": r["rfq_diff"].to_numpy(float),
+        }
+
+    return response.Api(rows, extra)
+
+
+def study(m: pd.DataFrame, th_def: pd.Series, th_rfq: pd.Series) -> response.Study:
+    """Weights, the response form with its calibration, moderators and pressure classes (D16 step 2,
+    revisited 2026-12-12; `response.study`): the forms vary the defoliation term; duration_40, RFQ and the
+    nuisance indicator stay in every one."""
     extra = {c: m[c].to_numpy(float) for c in ("duration_40", "interval_unlabelled")} | {
         "rfq": m["rfq_diff"].to_numpy(float)
     }
@@ -262,8 +287,9 @@ def study(m: pd.DataFrame) -> response.Study:
         "cut (intercept)": (ind(m["harvest"].astype(int).astype(str), "1", "cut: "), True),
         "year (intercept, reported only)": (ind(m["year"].astype(int).astype(str), "2015", "year: "), False),
     }
-    st = response.study(m, forms, "linear in defoliation", tests, CLASS_CUTS, CLASS_LABELS, extra=extra,
-                        by=ENVIRONMENT, program="published", random=None)  # fmt: skip
+    st = response.study(m, forms, "linear in defoliation", tests, CLASS_CUTS, CLASS_LABELS,
+                        api(th_def, th_rfq), extra=extra, by=ENVIRONMENT, program="published",
+                        random=None)  # fmt: skip
     st.notes = notes + st.notes
     return st
 
@@ -342,9 +368,18 @@ def run() -> dict:
         return design(th_def.table.loc[p, "theta"], th_rfq.table.loc[p, "theta"], inputs)
 
     # D16 step 2: weights, the response form, moderators, pressure classes, observed ranges
-    st = study(m)
+    st = study(m, th_def.table["theta"], th_rfq.table["theta"])
     if st.chosen != "linear in defoliation":
-        print(f"note: the selection rule chose {st.chosen}; the published fit is still the linear form")
+        st.notes.append(
+            f"The rule chose `{st.chosen}`; the published fit is still the linear form: the API's alfalfa form "
+            "has no class terms, the step's program shift is not in the Bayesian model, and no program pays in "
+            "any class under either form. The linear form's calibration fails narrowly (Calibration below), so "
+            "it is published by override (`--allow-miscalibration`)."
+        )
+    a = api(th_def.table["theta"], th_rfq.table["theta"])
+    am = a.rows(m)
+    X_api = design_matrix(am).assign(**a.extra(am))
+    cal = response.calibration(lmm, m, X_api, CLASS_CUTS, CLASS_LABELS, by=ENVIRONMENT)
     preds = response.class_predictions(
         lmm, dsg, st.classes, programs=published, inputs=defaults, severity_input="defoliation"
     )
@@ -355,6 +390,9 @@ def run() -> dict:
             costs[p] = lp["default_cost"] + lp["applications"] * app_inputs["application_cost"]
     class_econ = response.class_economics(preds, costs, app_inputs["yield"] * app_inputs["price"])
     class_econ_2t = response.class_economics(preds, costs, 600.0)
+    plaus = response.plausibility(
+        cal, class_econ, app_inputs["yield"], app_inputs["yield"] * app_inputs["price"], unit="t/A"
+    )
     econ_inputs = {
         k: app_inputs[k] for k in ("yield", "price", "application_cost", "rfq", "cutting_interval")
     }
@@ -362,7 +400,7 @@ def run() -> dict:
     ranges = response.observed_ranges(
         m, {"defoliation": "severity_check", "rfq": "rfq_check", "yield": "yield_check"}
     )
-    study_model, study_top = report.study_blocks(st, FORM, preds, class_econ, econ_inputs)
+    study_model, study_top = report.study_blocks(st, FORM, preds, class_econ, econ_inputs, cal, plaus)
 
     sg = checks.signs(lmm, EXPECTED)
     sg = sg[sg["term"].isin(TERMS)]
@@ -510,7 +548,15 @@ def run() -> dict:
     sections = report.insert_after(
         sections,
         "Model",
-        report.study_sections(st, note, report.class_table(class_econ), unit="% defoliation"),
+        report.study_sections(
+            st,
+            note,
+            report.class_table(class_econ),
+            unit="% defoliation",
+            cal=cal,
+            plaus=plaus,
+            yield_unit="t/A",
+        ),
     )
     out = report.write(CROP, fit_json, sections)
     return {"out": out, "fit": lmm, "published": published, "econ": econ}

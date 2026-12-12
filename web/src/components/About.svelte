@@ -131,24 +131,30 @@
     <h3 class="text-lg font-bold">How are the trials combined?</h3>
     <p>
       By a meta-analysis. Each trial is weighted by how precisely it measured the benefit, so trials with more
-      plots and less plot-to-plot noise count for more. The model separates two kinds of variation: the noise
-      among plots within a trial, which averages out, and real differences between fields and years in how
-      much a program helps, which a grower meets in any one field. That field-to-field variation is estimated
-      from the trials and goes into the chance to break even. Programs share information: one with few trials
-      is pulled toward the others, rather than resting on its own few results.
+      plots and less plot-to-plot noise count for more. The precision is judged from the trial’s plot noise
+      relative to its average yield, not from its own result, so a trial where disease cut the untreated yield
+      hard is not discounted for it. The model separates two kinds of variation: the noise among plots within
+      a trial, which averages out, and real differences between fields and years in how much a program helps,
+      which a grower meets in any one field. That field-to-field variation is estimated from the trials and
+      goes into the chance to break even. Programs share information: one with few trials is pulled toward the
+      others, rather than resting on its own few results.
     </p>
     <p>
-      How the benefit depends on disease pressure was chosen for each crop by how well each candidate
-      predicted trials left out of the fit:
+      How the benefit depends on disease pressure was chosen for each crop among several candidates: a
+      candidate had to reproduce the trials’ average benefit in every disease-pressure class, and among those
+      the one that best predicted trials left out of the fit was kept.
     </p>
     <ul class="list-disc space-y-1 pl-5">
       <li>
-        <strong>Corn:</strong> a baseline benefit plus a part that grows in a straight line with the disease the
-        program controls (the untreated severity on the ear leaf times the program’s disease control).
+        <strong>Corn:</strong> a part that grows with the disease the program controls (the untreated severity on
+        the ear leaf times the program’s disease control), levelling off gently at very high severity, plus a part
+        that rises with the untreated severity up to 2.5% and is flat beyond: in the trials, fungicides gained about
+        2–3% of yield once disease was present at all, whatever the program’s control.
       </li>
       <li>
-        <strong>Soybean (white mold):</strong> proportional to the white mold the program controls; no white mold,
-        no benefit. Severity is the disease index (DIX, 0–100), capped at 40 because too few trials lie above it.
+        <strong>Soybean (white mold):</strong> a baseline plus a part that grows in a straight line with the white
+        mold the program controls. Severity is the disease index (DIX, 0–100), capped at 40 because too few trials
+        lie above it.
       </li>
       <li>
         <strong>Alfalfa:</strong> a baseline benefit, plus parts for the defoliation the program prevents, the forage

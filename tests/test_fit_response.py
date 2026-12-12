@@ -79,7 +79,7 @@ def test_moderation_shrinks_by_df_and_imputes_df_for_means_only_units():
     units.append({"trial_id": "means", "yield_check": 100.0, "yield_mse": 200.0, "yield_df": np.nan,
                   "yield_check_n": 4, "yield_treated": 103.0, "yield_treated_n": 4})  # fmt: skip
     d = pd.DataFrame(units)
-    m = prepare.moderation(d)
+    m = prepare.moderation(d, scale="row")
     u = m.units.set_index("trial_id")
     assert u.loc["means", "df_imputed"] and u.loc["means", "df"] == 3  # (4 − 1) × 1 row
     s02 = m.s02
@@ -88,7 +88,7 @@ def test_moderation_shrinks_by_df_and_imputes_df_for_means_only_units():
         assert lo - 1e-12 <= r["s2_moderated"] <= hi + 1e-12
         w_own = r["df"] / (r["df"] + m.d0)
         assert r["s2_moderated"] == pytest.approx(w_own * r["s2"] + (1 - w_own) * s02)
-    v = prepare.benefit_sampling_cov(d, variance="moderated")
+    v = prepare.benefit_sampling_cov(d, variance="moderated", scale="row")
     assert v.var[-1] == pytest.approx(
         u.loc["means", "s2_moderated"] * (1 / 4 + 103.0**2 / (100.0**2 * 4)), rel=1e-9
     )
@@ -252,3 +252,51 @@ def test_loto_sums_to_the_joint_predictive_for_one_trial_each():
         total += stats.norm.logpdf(y[i], mu, np.sqrt(var))
     assert response.loto(f, d["trial_id"]).log_score == pytest.approx(total, abs=1e-8)
     assert linalg.norm(V - np.diag(np.diag(V))) == 0
+
+
+# ── calibration and the selection rule (D16 step 2 revisited) ──
+
+
+def _cal_rows(levels: list[float], seed: int = 3) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    out = []
+    for c, (sev, lev) in enumerate(zip([0.5, 3.0, 12.0], levels, strict=True)):
+        for t in range(12):
+            for _k in range(2):
+                out.append({"trial_id": f"c{c}t{t}", "published": "p", "severity_check": sev,
+                            "yield_benefit": lev + rng.normal(0, 0.01), "yield_check": 200.0,
+                            "yield_treated": 200.0 * (1 + lev)})  # fmt: skip
+    return pd.DataFrame(out)
+
+
+def test_calibration_flags_a_class_the_model_misses():
+    from types import SimpleNamespace
+
+    rows = _cal_rows([0.01, 0.01, 0.05])
+    X = pd.DataFrame({"intercept": np.ones(len(rows))})
+    flat = SimpleNamespace(fixed=["intercept"], coefficients=pd.DataFrame({"intercept": [0.01]}, index=["p"]))
+    c = response.calibration(flat, rows, X, [1, 5], ["none", "low", "high"])
+    assert list(c.classes["fails"]) == [False, False, True] and not c.passed
+    assert c.classes.loc[2, "gap"] == pytest.approx(0.04, abs=0.005)
+    assert c.classes.loc[2, "observed_units"] == pytest.approx(10.0, abs=1.5)  # 0.05 × 200 bu/A
+    right = SimpleNamespace(fixed=["sev"], coefficients=pd.DataFrame({"sev": [1.0]}, index=["p"]))
+    Xs = pd.DataFrame({"sev": np.where(rows["severity_check"] > 5, 0.05, 0.01)})
+    ok = response.calibration(right, rows, Xs, [1, 5], ["none", "low", "high"])
+    assert ok.passed and ok.p > 0.05
+
+
+def test_choose_requires_calibration_then_breaks_ties():
+    t = pd.DataFrame(
+        {
+            "form": ["simple", "best uncalibrated", "complex", "origin"],
+            "fixed": [2, 2, 4, 1],
+            "aic_ml": [-100.0, -120.0, -101.0, -99.0],
+            "loto_vs_best": [-1.0, 5.0, 0.0, -0.5],
+            "loto_vs_best_se": [2.0, 2.0, 0.0, 2.0],
+            "calibration_chi2": [8.0, 1.0, 3.0, 2.0],
+            "eligible": [True, False, True, False],
+        }
+    )
+    assert response.choose(t) == "complex"  # tied on fit, much better calibrated
+    t.loc[0, "calibration_chi2"] = 4.0
+    assert response.choose(t) == "simple"  # within the χ² margin: the simpler form

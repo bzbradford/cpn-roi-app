@@ -37,10 +37,10 @@ def test_published_programs_are_complete(crop: str) -> None:
             assert x.default_cost_source
 
 
-def test_soybean_goes_through_the_origin() -> None:
+def test_soybean_keeps_its_intercept() -> None:
     p = load_params("soybean")
-    assert p.form.fixed_at_zero == ["intercept"]
-    assert all(x.coefficients["intercept"] == 0 for x in p.programs)
+    assert p.form.fixed_at_zero == []  # the intercept's uncertainty stays in every interval
+    assert all(row[0] > 0 for x in p.programs for row in x.covariance[:1])
     assert p.inputs["severity"].max == 40  # D15, L28
 
 
@@ -61,7 +61,7 @@ def test_rejects_an_asymmetric_covariance() -> None:
 
 def test_rejects_a_value_on_a_term_fixed_at_zero() -> None:
     d = data("soybean")
-    d["programs"][0]["coefficients"]["intercept"] = 0.01
+    d["form"]["fixed_at_zero"] = ["intercept"]
     with pytest.raises(ValidationError, match="fixed at 0"):
         parse_params(d)
 

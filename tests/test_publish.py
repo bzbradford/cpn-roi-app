@@ -44,8 +44,20 @@ def test_class_severities_round_to_the_inputs_step() -> None:
 def test_the_default_class_holds_the_legacy_default() -> None:
     cs = publish.pressure_classes(classes(), 0.1, "%")
     assert publish.default_class(cs, 1)["id"] == "c1"  # lower bound included
-    assert publish.default_class(cs, 0.99)["id"] == "c0"
+    assert publish.default_class(cs, 0.99)["id"] == "c1"  # c0 is thin: the next class up
     assert publish.default_class(cs, 30)["id"] == "c2"
+
+
+def test_form_terms_from_the_spec() -> None:
+    form = {"name": "level_disease_diff", "spec": {"kind": "level", "knot": 2.5, "saturation": 0.5}}
+    t = publish.form_terms(form)
+    assert [x["name"] for x in t] == ["intercept", "severity_level", "disease_diff"]
+    assert t[1]["cap"] == 2.5 and t[1]["scale"] == pytest.approx(0.4) and t[2]["saturation"] == 0.5
+    assert [x["name"] for x in publish.form_terms({"name": "linear_disease_diff"})] == [
+        "intercept",
+        "disease_diff",
+    ]
+    assert "saturation" not in publish.TERMS["linear_disease_diff"][1]  # the template is not changed
 
 
 def test_costs_legacy_derived_and_missing() -> None:
@@ -134,3 +146,23 @@ def test_pays_check_reads_the_published_parameters() -> None:
     params = parse_params(json.loads((PARAMS_DIR / "alfalfa.json").read_text()))
     check = publish.pays_check(params)
     assert check["result"] == "info" and check["detail"].startswith("nowhere:")
+
+
+def test_published_terms_evaluate_as_the_fit_built_them() -> None:
+    """The API's terms (cpn_roi.roi) for a level + saturating form equal the fit's design columns."""
+    import pandas as pd
+
+    from cpn_roi.params import Form
+    from cpn_roi.roi import terms
+    from pipeline.fit import response
+
+    spec = {"kind": "level", "knot": 2.5, "saturation": 0.5}
+    form = Form(
+        name="level_disease_diff", expression="…", terms=publish.form_terms({"name": "x", "spec": spec})
+    )
+    fit_form = response.form_from_spec(spec)
+    for sev in (0.0, 1.0, 2.5, 10.0, 60.0):
+        theta = 0.4
+        api = terms(form, {"severity": theta}, {"severity": sev})
+        r = pd.DataFrame({"severity_check": [sev], "disease_diff": [(1 - theta) * sev / 100]})
+        assert api == pytest.approx(fit_form.columns(r).to_numpy()[0].tolist(), abs=1e-12)

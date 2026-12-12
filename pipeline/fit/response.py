@@ -36,6 +36,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -172,6 +173,79 @@ def hinge_form(knot: float, dd: str = "disease_diff", term: str = "disease_diff"
     )
 
 
+def level_form(
+    knot: float,
+    severity: str = "severity_check",
+    dd: str = "disease_diff",
+    term: str = "disease_diff",
+    saturation: float | None = None,
+) -> Form:
+    """b0 + b_s · min(S, knot) / knot + b1 · `dd` (or its `saturating` transform): a benefit beside the
+    disease difference that rises with the untreated severity S and levels off at the knot (the trials'
+    benefit at moderate pressure beyond what the disease difference carries; a profiled knot, held fixed
+    in the fit and in the API: its uncertainty is not in the coefficients' covariance). Programs deviate on
+    the intercept and the disease term; the severity level is common."""
+
+    def cols(r: pd.DataFrame) -> pd.DataFrame:
+        x = r[dd].to_numpy(float)
+        if saturation is not None:
+            x = saturate(x, saturation)
+        return pd.DataFrame(
+            {
+                "intercept": 1.0,
+                "severity_level": np.minimum(r[severity].to_numpy(float), knot) / knot,
+                term: x,
+            },
+            index=r.index,
+        )
+
+    sat = f", saturating at {saturation:g}" if saturation is not None else ""
+    return Form(
+        f"{term}{sat} + severity level off at {knot:g}",
+        "level",
+        cols,
+        ("intercept", term),
+        {"knot": knot, "saturation": saturation, "severity": severity},
+    )
+
+
+def saturate(x: np.ndarray, k: float) -> np.ndarray:
+    """k · tanh(x / k): x near 0, levelling off at ±k (the API's `Term.saturation`)."""
+    return k * np.tanh(np.asarray(x, float) / k)
+
+
+def saturating_form(k: float, dd: str = "disease_diff", term: str = "disease_diff") -> Form:
+    """b0 + b1 · k · tanh(`dd` / k): linear in a small disease difference, levelling off at k (k
+    profiled and held fixed, as `level_form`'s knot)."""
+    return Form(
+        f"{term} saturating at {k:g}",
+        "saturating",
+        lambda r: pd.DataFrame({"intercept": 1.0, term: saturate(r[dd].to_numpy(float), k)}, index=r.index),
+        ("intercept", term),
+        {"saturation": k},
+    )
+
+
+def form_spec(form: Form) -> dict:
+    """What fit.json records to rebuild `form` (`form_from_spec`): kind and constants."""
+    p = {k: v for k, v in form.params.items() if k in ("knot", "saturation", "cuts", "plus")}
+    return {"kind": form.kind, **p}
+
+
+def form_from_spec(spec: dict, dd: str = "disease_diff", term: str = "disease_diff") -> Form:
+    """The form `form_spec` describes (linear, origin, level, saturating; corn's and soybean's terms)."""
+    kind = spec["kind"]
+    if kind == "linear":
+        return linear_form(dd, term)
+    if kind == "origin":
+        return origin_form(dd, term)
+    if kind == "level":
+        return level_form(spec["knot"], dd=dd, term=term, saturation=spec.get("saturation"))
+    if kind == "saturating":
+        return saturating_form(spec["saturation"], dd, term)
+    raise ValueError(f"no rebuild for form kind {kind!r}")
+
+
 def class_codes(severity: np.ndarray | pd.Series, cuts: Sequence[float]) -> np.ndarray:
     """Class index of each untreated severity: class j holds cuts[j−1] ≤ S < cuts[j] (left-closed)."""
     return np.searchsorted(np.asarray(cuts, float), np.asarray(severity, float), side="right")
@@ -303,30 +377,79 @@ def profile_knot(
     return pd.DataFrame(out)
 
 
+def profile_constants(
+    rows: pd.DataFrame,
+    sampling: SamplingCov,
+    knots: Sequence[float],
+    saturations: Sequence[float],
+    severity: str = "severity_check",
+    dd: str = "disease_diff",
+    term: str = "disease_diff",
+    **kw,
+) -> tuple[tuple[float, str], tuple[float, str], tuple[tuple[float, float], str]]:
+    """ML profiles of `level_form`'s knot, `saturating_form`'s constant and the pair (the knot and
+    saturation of the form with both): each the best (lowest −2 log likelihood) on its grid, with a note."""
+
+    def ml(form: Form) -> float:
+        return fit_form(rows, form, sampling, method="ML", **kw).reml
+
+    lv = {k: ml(level_form(k, severity, dd, term)) for k in knots}
+    st = {c: ml(saturating_form(c, dd, term)) for c in saturations}
+    bt = {(k, c): ml(level_form(k, severity, dd, term, saturation=c)) for k in knots for c in saturations}
+    k = min(lv, key=lv.get)
+    c = min(st, key=st.get)
+    kc = min(bt, key=bt.get)
+
+    def txt(d: dict, best) -> str:
+        return ", ".join(f"{a} ({v:.1f})" for a, v in d.items()) + f": {best}"
+
+    return (
+        (k, f"severity-level knot by ML profile (−2 log L) over {txt(lv, k)}"),
+        (c, f"saturation constant by ML profile over {txt(st, c)}"),
+        (kc, f"(knot, saturation) of the form with both by ML profile: best {kc} ({bt[kc]:.1f})"),
+    )
+
+
 TIE_SE = 2.0  # a leave-trial-out difference under this many paired SEs is a tie
 AIC_MARGIN = 4.0  # among tied forms, ML AIC within this of the best is a tie too
+CHI2_MARGIN = 2.0  # among those, a calibration χ² more than this above the best drops out
 RULE = (
-    "the best leave-trial-out log score; forms within 2 paired SE of it are tied with it, and among those "
-    "any more than 4 ML AIC units above the lowest drop out; of the rest, the fewest fixed parameters "
-    "(then the lower AIC). Fixed before the final comparison; the AIC step was added after corn's origin "
-    "form came within 2 SE on the noisy trial-level score while 14 AIC units worse."
+    "1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit "
+    "in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it "
+    "beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes "
+    "its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; "
+    "forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the "
+    "lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the "
+    "fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² "
+    "tie-break were added on 2026-12-12 after the published corn model (selected by steps 2–3 alone) was "
+    "found to under-predict the moderate class by half; the forms were then re-run under them."
 )
 
 
 def compare(
-    fits: dict[str, tuple[MetaFit, MetaFit, int]], ref: str, trial: Sequence[str] | None = None
+    fits: dict[str, tuple[MetaFit, MetaFit, int]],
+    ref: str,
+    trial: Sequence[str] | None = None,
+    calibrations: dict[str, Calibration] | None = None,
+    kinds: dict[str, str] | None = None,
 ) -> pd.DataFrame:
     """A table of forms: {name: (REML fit, ML fit, extra parameters not in the design)}: ML AIC and its
-    difference from `ref`, the leave-trial-out log score, its difference from `ref` and from the best with
-    the paired SEs, the RMSE of trial means, the calibration (mean z²), the field SD, and `chosen` by
-    `RULE` (`choose`). `trial` labels the rows (else each fit's trial grouping)."""
+    difference from `ref`, the leave-trial-out log score, its difference from `ref` and from the best
+    eligible form with the paired SEs, the RMSE of trial means, the mean z², the field SD, the calibration
+    (`calibrations`: passed, χ², p, the worst class's gap and z), eligibility and `chosen` by `RULE`
+    (`choose`). `kinds` names each form's kind (an `origin` form must beat `ref` clearly). `trial` labels
+    the rows (else each fit's trial grouping)."""
     scores = {k: loto(f, trial) for k, (f, _, _) in fits.items()}
-    best = max(scores, key=lambda k: scores[k].log_score)
+    calibrations = calibrations or {}
+    kinds = kinds or {}
     out = []
     for k, (f, ml, extra) in fits.items():
         s = scores[k]
         d_ref, se_ref, _ = s.diff(scores[ref]) if k != ref else (0.0, 0.0, 0)
-        d_best, se_best, _ = s.diff(scores[best]) if k != best else (0.0, 0.0, 0)
+        cal = calibrations.get(k)
+        calibrated = True if cal is None else cal.passed
+        clear = kinds.get(k) != "origin" or (k != ref and d_ref >= TIE_SE * se_ref)
+        worst = cal.worst() if cal is not None else {}
         out.append(
             {
                 "form": k,
@@ -336,24 +459,38 @@ def compare(
                 "loto_trials_unscored": int(s.per_trial["log_score"].isna().sum()),
                 "loto_diff": d_ref,
                 "loto_diff_se": se_ref,
-                "loto_vs_best": d_best,
-                "loto_vs_best_se": se_best,
                 "rmse_trial_mean": s.rmse_trial_mean,
                 "z2_mean": s.z2_mean,
                 "field_sd": f.field_sd,
+                "calibrated": calibrated,
+                "calibration_chi2": np.nan if cal is None else cal.chi2,
+                "calibration_p": np.nan if cal is None else cal.p,
+                "worst_class": worst.get("class"),
+                "worst_gap": worst.get("gap", np.nan),
+                "worst_z": worst.get("z", np.nan),
+                "eligible": bool(calibrated and clear),
                 "reml": f.reml,
             }
         )
     t = pd.DataFrame(out)
+    pool = t[t["eligible"]] if t["eligible"].any() else t
+    best = str(pool.loc[pool["loto_log_score"].idxmax(), "form"])
+    vs = [scores[k].diff(scores[best]) if k != best else (0.0, 0.0, 0) for k in t["form"]]
+    t["loto_vs_best"] = [v[0] for v in vs]
+    t["loto_vs_best_se"] = [v[1] for v in vs]
     t["d_aic"] = t["aic_ml"] - t.loc[t["form"] == ref, "aic_ml"].iloc[0]
     t["chosen"] = t["form"] == choose(t)
     return t
 
 
 def choose(t: pd.DataFrame) -> str:
-    """The form `RULE` picks from a `compare` table."""
-    tied = t[(t["loto_vs_best"] >= -TIE_SE * t["loto_vs_best_se"]) | (t["loto_vs_best"] == 0)]
+    """The form `RULE` picks from a `compare` table (if no form is eligible, every form is: the crop's
+    report says so and publishing refuses an uncalibrated form)."""
+    pool = t[t["eligible"]] if "eligible" in t and t["eligible"].any() else t
+    tied = pool[(pool["loto_vs_best"] >= -TIE_SE * pool["loto_vs_best_se"]) | (pool["loto_vs_best"] == 0)]
     tied = tied[tied["aic_ml"] <= tied["aic_ml"].min() + AIC_MARGIN]
+    if "calibration_chi2" in tied and tied["calibration_chi2"].notna().all():
+        tied = tied[tied["calibration_chi2"] <= tied["calibration_chi2"].min() + CHI2_MARGIN]
     return str(tied.sort_values(["fixed", "aic_ml"]).iloc[0]["form"])
 
 
@@ -639,6 +776,184 @@ def class_economics(preds: pd.DataFrame, costs: dict[str, float], revenue: float
     return p
 
 
+# ── calibration: the model's class predictions against the trials ──
+
+CALIBRATION_SE = 2.0
+CALIBRATION_MIN = 0.01  # a gap under 1 percentage point of benefit is immaterial
+CALIBRATION_P = 0.05
+CALIBRATION_RULE = (
+    "per pressure class, each environment (trial; alfalfa trial × cut × interval) counted once: the gap is "
+    "the mean over the class's environments of (observed − predicted) mean benefit, the prediction being "
+    "what the API would give for each row (its program's coefficients at the row's own untreated severity "
+    "and the program's θ, other terms at the row's values), and its SE the SD of the environments' gaps "
+    "over √(environments) (clustered by environment: it includes the sampling noise). A class fails when "
+    "|gap| > 2 SE and |gap| > 1 percentage point; the form fails when any class with at least 5 environments "
+    "fails, or the joint χ² of the classes' z (each class's environments are separate) has p < 0.05. Classes "
+    "under 5 environments are reported, not gated. Finer severity bins are reported, not gated."
+)
+
+
+@dataclass
+class Calibration:
+    """`calibration`'s result: per class and per finer bin, observed vs predicted mean benefit (and in
+    crop units per acre, the predictions times each row's check yield), the gap and its SE."""
+
+    classes: pd.DataFrame
+    fine: pd.DataFrame
+    chi2: float
+    df: int
+    p: float
+    passed: bool
+    failures: list[str]
+
+    def worst(self) -> dict:
+        g = self.classes[self.classes["gated"]]
+        if g.empty:
+            return {}
+        r = g.loc[g["z"].abs().idxmax()]
+        return {"class": r["class"], "gap": float(r["gap"]), "z": float(r["z"])}
+
+    def as_dict(self) -> dict:
+        return {
+            "rule": CALIBRATION_RULE,
+            "passed": self.passed,
+            "failures": self.failures,
+            "chi2": self.chi2,
+            "df": self.df,
+            "p": self.p,
+            "classes": self.classes,
+            "fine": self.fine,
+        }
+
+
+def predict_rows(fit: MetaFit, X: pd.DataFrame, programs: Sequence[str]) -> np.ndarray:
+    """Each row's predicted benefit: its design row (`X`, columns by name; a fixed term `X` lacks is 0,
+    e.g. a nuisance term) times its program's coefficients."""
+    Xa = X.reindex(columns=list(fit.fixed)).fillna(0.0).to_numpy(float)
+    coef = fit.coefficients.loc[list(programs)].to_numpy(float)
+    return (Xa * coef).sum(1)
+
+
+def _bins(env: pd.DataFrame, codes: np.ndarray, labels: Sequence[str], min_env: int) -> pd.DataFrame:
+    out = []
+    for j, lab in enumerate(labels):
+        e = env[codes == j]
+        k = len(e)
+        se = float(e["gap"].std(ddof=1) / np.sqrt(k)) if k > 1 else np.nan
+        se_u = float(e["gap_units"].std(ddof=1) / np.sqrt(k)) if k > 1 else np.nan
+        gap = float(e["gap"].mean()) if k else np.nan
+        z = gap / se if k > 1 and se > 0 else np.nan
+        gated = k >= min_env
+        fails = bool(gated and abs(gap) > CALIBRATION_SE * se and abs(gap) > CALIBRATION_MIN)
+        out.append(
+            {
+                "class": lab,
+                "environments": k,
+                "rows": int(e["rows"].sum()) if k else 0,
+                "observed": float(e["obs"].mean()) if k else np.nan,
+                "observed_median": float(e["obs"].median()) if k else np.nan,
+                "predicted": float(e["pred"].mean()) if k else np.nan,
+                "gap": gap,
+                "se": se,
+                "z": z,
+                "observed_units": float(e["obs_units"].mean()) if k else np.nan,
+                "predicted_units": float(e["pred_units"].mean()) if k else np.nan,
+                "gap_units": float(e["gap_units"].mean()) if k else np.nan,
+                "se_units": se_u,
+                "check_yield": float(e["check"].mean()) if k else np.nan,
+                "gated": gated,
+                "fails": fails,
+            }
+        )
+    return pd.DataFrame(out)
+
+
+def calibration(
+    fit: MetaFit,
+    rows: pd.DataFrame,
+    X_api: pd.DataFrame,
+    cuts: Sequence[float],
+    labels: Sequence[str],
+    by: Sequence[str] = ("trial_id",),
+    fine_cuts: Sequence[float] | None = None,
+    severity: str = "severity_check",
+    min_env: int | None = None,
+    response: str = "yield_benefit",
+    program: str = "published",
+) -> Calibration:
+    """`fit`'s predictions for `rows` (`X_api`: each row's design as the API evaluates it) against the
+    observed benefit, by pressure class of the environments' mean untreated severity (`cuts`, `labels`,
+    environments `by`, as `pressure_classes`) and by `fine_cuts`; `CALIBRATION_RULE`."""
+    from scipy.stats import chi2 as chi2_dist
+
+    min_env = THIN_CLASS if min_env is None else min_env
+    pred = predict_rows(fit, X_api, rows[program].to_numpy())
+    ok = np.isfinite(pred)  # rows of a program without a θ (not published) have no API prediction
+    rows, pred = rows[ok], pred[ok]
+    d = rows.assign(
+        _pred=pred,
+        _gap=rows[response].to_numpy(float) - pred,
+        _obs_u=(rows["yield_treated"] - rows["yield_check"]).to_numpy(float),
+        _pred_u=pred * rows["yield_check"].to_numpy(float),
+    )
+    d["_gap_u"] = d["_obs_u"] - d["_pred_u"]
+    env = d.groupby(list(by), dropna=False).agg(
+        sev=(severity, "mean"), obs=(response, "mean"), pred=("_pred", "mean"), gap=("_gap", "mean"),
+        obs_units=("_obs_u", "mean"), pred_units=("_pred_u", "mean"), gap_units=("_gap_u", "mean"),
+        check=("yield_check", "mean"), rows=(response, "size"),
+    )  # fmt: skip
+    sev = env["sev"].to_numpy()
+    classes = _bins(env, class_codes(sev, cuts), labels, min_env)
+    if fine_cuts:
+        fl = [f"under {fine_cuts[0]:g}"] + [f"{a:g}–{b:g}" for a, b in pairwise(fine_cuts)]
+        fl += [f"{fine_cuts[-1]:g} or more"]
+        fine = _bins(env, class_codes(sev, fine_cuts), fl, min_env).assign(gated=False, fails=False)
+    else:
+        fine = pd.DataFrame()
+    g = classes[classes["gated"] & classes["z"].notna()]
+    chi2 = float((g["z"] ** 2).sum())
+    df = len(g)
+    p = float(chi2_dist.sf(chi2, df)) if df else np.nan
+    failures = [
+        f"{r['class']}: gap {r['gap']:+.4f} (SE {r['se']:.4f})"
+        for _, r in classes[classes["fails"]].iterrows()
+    ]
+    if df and p < CALIBRATION_P:
+        failures.append(f"joint χ² {chi2:.2f} on {df} df, p = {p:.3f}")
+    return Calibration(classes, fine, chi2, df, p, not failures, failures)
+
+
+def plausibility(
+    cal: Calibration, econ: pd.DataFrame, crop_yield: float, revenue: float, unit: str = "bu/A"
+) -> pd.DataFrame:
+    """Per class at the default inputs (`econ`: `class_economics`): programs priced and expected to pay,
+    the predicted benefit (median over programs, and its range) in proportion and in `unit` at the default
+    yield, beside the trials' observed mean benefit in the class (proportion, and in `unit` at the trials'
+    own yields and scaled to the default yield)."""
+    out = []
+    for c, e in econ.groupby("class", sort=False):
+        k = cal.classes.set_index("class").reindex([c]).iloc[0]
+        out.append(
+            {
+                "class": c,
+                "programs": len(e),
+                "pay": int((e["net"] > 0).sum()),
+                "predicted_median": float(e["benefit"].median()),
+                "predicted_min": float(e["benefit"].min()),
+                "predicted_max": float(e["benefit"].max()),
+                f"predicted_{unit}": float(e["benefit"].median() * crop_yield),
+                "observed": k["observed"],
+                "observed_median": k["observed_median"],
+                f"observed_{unit}_at_default_yield": k["observed"] * crop_yield,
+                f"observed_{unit}_in_trials": k["observed_units"],
+                "trials_check_yield": k["check_yield"],
+                "median_cost": float(e["total_cost"].median()),
+                "breakeven_benefit_median": float(e["total_cost"].median() / revenue),
+            }
+        )
+    return pd.DataFrame(out)
+
+
 # ── a crop's study: weights, forms, moderators, classes ──
 
 
@@ -647,40 +962,87 @@ class Study:
     """What `study` found for one crop (the report and fit.json carry it)."""
 
     moderation: object  # prepare.Moderation
-    weights: pd.DataFrame  # per V₀ choice (own, pooled, moderated): β, field SD, ML AIC, LOTO
+    weights: (
+        pd.DataFrame
+    )  # per V₀ choice (own, pooled, moderated at row or unit scale): β, field SD, AIC, LOTO
     forms: pd.DataFrame  # `compare`
     chosen: str
     form_fits: dict[str, MetaFit]
     moderators: pd.DataFrame
     moderator_detail: dict[str, dict]
     classes: PressureClasses
+    calibrations: dict[str, Calibration] = field(default_factory=dict)  # per form
+    forms_by_name: dict[str, Form] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
 
+    @property
+    def calibration(self) -> Calibration:
+        """The chosen form's calibration."""
+        return self.calibrations[self.chosen]
 
-def weights_table(rows: pd.DataFrame, form: Form, extra=None, **kw) -> pd.DataFrame:
-    """The `form` with V₀ from each unit's own MSE, the pooled CV, and the moderated MSE: β, field SD, ML
-    AIC (comparable: the same rows and fixed effects; V₀ is data, not a parameter) and the leave-trial-out
-    log score with its paired SE against `own`."""
+
+@dataclass(frozen=True)
+class Api:
+    """How the API evaluates a crop's rows: `rows(r)` replaces each row's observed disease contrast with
+    the program's θ applied to its untreated severity (what the API computes); `extra(r)` the extra fixed
+    columns at the API's values (e.g. a nuisance term at 0). Calibration predicts from these."""
+
+    rows: Callable[[pd.DataFrame], pd.DataFrame]
+    extra: Callable[[pd.DataFrame], dict[str, np.ndarray]] | None = None
+
+    def design(self, form: Form, r: pd.DataFrame) -> pd.DataFrame:
+        a = self.rows(r)
+        X = form.columns(a)
+        return X.assign(**self.extra(a)) if self.extra else X
+
+
+WEIGHTS = (  # (label, variance, scale): the published one last
+    ("own", "own", "unit"),
+    ("pooled", "pooled", "unit"),
+    ("moderated, at each row's means", "moderated", "row"),
+    ("moderated", "moderated", "unit"),
+)
+
+
+def weights_table(
+    rows: pd.DataFrame,
+    form: Form,
+    extra=None,
+    api: Api | None = None,
+    classes: tuple[Sequence[float], Sequence[str], Sequence[str]] | None = None,
+    **kw,
+) -> pd.DataFrame:
+    """The `form` with V₀ from each unit's own MSE, the pooled CV, and the moderated MSE (at each row's own
+    means, the D16 step 2 choice, and at the unit's mean yield, `prepare.SCALE`): β, field SD, ML AIC, the
+    leave-trial-out log score with its paired SE against `own`, and with `api` and `classes` (cuts,
+    labels, environments) the calibration (`calibration`: passed, χ² p, each class's gap)."""
     from pipeline.fit import prepare
 
     out, scores = [], {}
-    for v in ("own", "pooled", "moderated"):
-        S = prepare.benefit_sampling_cov(rows, variance=v)
+    for label, v, scale in WEIGHTS:
+        S = prepare.benefit_sampling_cov(rows, variance=v, scale=scale)
         f = fit_form(rows, form, S, extra=extra, **kw)
         ml = fit_form(rows, form, S, extra=extra, method="ML", **kw)
-        scores[v] = loto(f)
+        scores[label] = loto(f)
         se = np.sqrt(np.diag(f.cov_beta.to_numpy()))
-        out.append(
-            {
-                "variance": v,
-                **{t: f.beta[t] for t in form.random},
-                **{f"{t}_se": se[f.fixed.index(t)] for t in form.random},
-                "field_sd": f.field_sd,
-                "sampling_sd": f.sampling_sd,
-                "aic_ml": ml.aic,
-                "loto_log_score": scores[v].log_score,
-            }
-        )
+        r = {
+            "variance": label,
+            **{t: f.beta[t] for t in form.random},
+            **{f"{t}_se": se[f.fixed.index(t)] for t in form.random},
+            "field_sd": f.field_sd,
+            "sampling_sd": f.sampling_sd,
+            "aic_ml": ml.aic,
+            "loto_log_score": scores[label].log_score,
+        }
+        if api is not None and classes is not None:
+            X = api.design(form, rows)
+            c = calibration(f, rows, X, classes[0], classes[1], by=classes[2])
+            r["calibrated"] = c.passed
+            r["calibration_p"] = c.p
+            r["class_gaps"] = "; ".join(
+                f"{g:+.3f} ± {e:.3f}" for g, e in zip(c.classes["gap"], c.classes["se"], strict=True)
+            )
+        out.append(r)
     t = pd.DataFrame(out)
     t["loto_vs_own"] = t["loto_log_score"] - scores["own"].log_score
     t["loto_vs_own_se"] = [scores[v].se_diff(scores["own"]) if v != "own" else 0.0 for v in t["variance"]]
@@ -694,24 +1056,31 @@ def study(
     tests: dict[str, tuple[dict[str, np.ndarray], bool]],
     cuts: Sequence[float],
     labels: Sequence[str],
+    api: Api,
     extra: dict[str, np.ndarray] | None = None,
     by: Sequence[str] = ("trial_id",),
+    fine_cuts: Sequence[float] | None = None,
     **kw,
 ) -> Study:
-    """Weights, forms (`forms`: {name: (form, parameters outside the design)}, `ref` the current one),
-    moderators on the chosen form, and pressure classes (`cuts`, `labels`, environments `by`), all with
-    the moderated V₀ (yield_model.SAMPLING) and the extra fixed columns `extra` (e.g. alfalfa's terms)."""
+    """Weights, forms (`forms`: {name: (form, parameters outside the design)}, `ref` the current one) with
+    each form's calibration (`api`: how the API evaluates the rows), moderators on the chosen form, and
+    pressure classes (`cuts`, `labels`, environments `by`), all with the published V₀ (moderated at the
+    unit's mean yield) and the extra fixed columns `extra` (e.g. alfalfa's terms)."""
     from pipeline.fit import prepare
 
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
-    weights = weights_table(rows, forms[ref][0], extra, **kw)
-    fits = {}
+    weights = weights_table(rows, forms[ref][0], extra, api=api, classes=(cuts, labels, by), **kw)
+    fits, cals = {}, {}
     for name, (form, k) in forms.items():
         f = fit_form(rows, form, S, extra=extra, **kw)
         ml = fit_form(rows, form, S, extra=extra, method="ML", **kw)
         fits[name] = (f, ml, k)
-    table = compare(fits, ref)
+        cals[name] = calibration(f, rows, api.design(form, rows), cuts, labels, by=by, fine_cuts=fine_cuts)
+    table = compare(fits, ref, calibrations=cals, kinds={k: v[0].kind for k, v in forms.items()})
     chosen = str(table.loc[table["chosen"], "form"].iloc[0])
+    notes = []
+    if not table["eligible"].any():
+        notes.append("No form passes calibration: the rule chose among all forms, and publishing refuses.")
     mod_t, detail = (
         moderators(rows, forms[chosen][0], S, tests, extra=extra, **kw) if tests else (pd.DataFrame(), {})
     )
@@ -725,6 +1094,9 @@ def study(
         moderators=mod_t,
         moderator_detail=detail,
         classes=classes,
+        calibrations=cals,
+        forms_by_name={k: v[0] for k, v in forms.items()},
+        notes=notes,
     )
 
 

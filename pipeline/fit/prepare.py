@@ -19,6 +19,21 @@ from pipeline.ingest import UNIT  # the trial unit: its rows are compared with t
 PUBLISH_MIN_TRIALS = 5  # D14
 PUBLISH_MIN_YEARS = 2
 THIN_TRIALS = 10
+Scale = Literal["row", "unit"]
+# The yield the delta method is evaluated at (D16 step 2, revisited): `unit`, every row of a trial unit at
+# the unit's mean yield (`unit_mean_yield`), so a row's weight does not depend on its own estimate; `row`,
+# each row's own treated and check means (the textbook formula; the metafor oracle's).
+SCALE: Scale = "unit"
+
+
+def unit_mean_yield(df: pd.DataFrame) -> np.ndarray:
+    """Per row, its trial unit's mean yield: the mean of the check's mean and every treated mean of the
+    unit's rows in `df`, each treatment once (so the check counts once whatever the number of rows)."""
+    d = df.reset_index(drop=True)
+    keys = [k for k in UNIT if k in d.columns]
+    g = d.groupby(keys, dropna=False, sort=False)
+    k = g["yield_treated"].transform("size")
+    return ((g["yield_treated"].transform("sum") + d["yield_check"]) / (k + 1)).to_numpy(float)
 
 
 @dataclass(frozen=True)
@@ -126,13 +141,16 @@ def moderate(s2: np.ndarray, d: np.ndarray) -> tuple[float, float]:
     return s02, float(d0)
 
 
-def moderation(df: pd.DataFrame) -> Moderation:
-    """`Moderation` of the yield MSE over the trial units of `df` (on the CV² scale, MSE / check²). Units
+def moderation(df: pd.DataFrame, scale: Scale = SCALE) -> Moderation:
+    """`Moderation` of the yield MSE over the trial units of `df` (on the CV² scale, MSE / check², or
+    MSE / the unit's mean yield² with `scale="unit"`, `benefit_sampling_cov`). Units
     without error df (the means-only trials) enter the posterior, not the prior, with df imputed as
     (n_C − 1) · (treatments in the unit's rows): an RCBD's (r − 1)(t − 1) counting only the rows given,
     so a lower bound."""
     keys = [k for k in UNIT if k in df.columns]
     d = df.reset_index(drop=True)
+    if scale == "unit":
+        d = d.assign(yield_check=unit_mean_yield(d))
     for c in ("yield_df", "yield_check_n"):
         if c not in d:
             d[c] = np.nan
@@ -158,10 +176,21 @@ def moderation(df: pd.DataFrame) -> Moderation:
 Variance = Literal["own", "pooled", "moderated"]
 
 
-def benefit_sampling_cov(df: pd.DataFrame, pooled: bool = False, variance: Variance = "own") -> SamplingCov:
+def benefit_sampling_cov(
+    df: pd.DataFrame, pooled: bool = False, variance: Variance = "own", scale: Scale = SCALE
+) -> SamplingCov:
     """V₀, the sampling covariance of `yield_benefit` = T / C − 1 (delta method), block-diagonal by trial
     unit (`UNIT`): Var = MSE / (C² n_T) + a², and two rows of one unit share the check's error,
     Cov = a_i a_j, with a = √(MSE / n_C) · T / C² (`benefit_sampling_var` is the diagonal).
+
+    `scale` says where the delta method is evaluated. `row`: at each row's own T and C, the textbook
+    formula. `unit` (published, `SCALE`): T = C = the unit's mean yield (`unit_mean_yield`), so
+    Var = s² (1 / n_T + 1 / n_C) and Cov = s² / n_C with s² = MSE / mean², the same for every row of the
+    unit. At the row's own means the weight is a function of the estimate it weights: a check lowered by
+    disease or by chance raises both the benefit and its variance (through C² and T / C), so the trials
+    with the largest losses are down-weighted (Doncaster & Spake 2018 discuss the bias this gives in
+    meta-analyses of few-replicate studies). The moderation (`variance="moderated"`) then works on the same
+    s² = MSE / mean².
 
     `variance` says which MSE: `own`, the unit's (a row without an MSE or plot counts gets the crop's pooled
     CV, `pooled_cv2`, MSE = CV² · C², and the median plot counts, flagged `imputed`); `pooled`, every row
@@ -170,6 +199,11 @@ def benefit_sampling_cov(df: pd.DataFrame, pooled: bool = False, variance: Varia
     if pooled:
         variance = "pooled"
     d = df.reset_index(drop=True)
+    if scale == "unit":
+        m = unit_mean_yield(d)
+        d = d.assign(yield_treated=m, yield_check=m)
+    elif scale != "row":
+        raise ValueError(f"unknown scale {scale!r}")
     t, c = d["yield_treated"].to_numpy(float), d["yield_check"].to_numpy(float)
     mse = d["yield_mse"].to_numpy(float).copy()
     n_t, n_c = d["yield_treated_n"].to_numpy(float).copy(), d["yield_check_n"].to_numpy(float).copy()
@@ -177,7 +211,7 @@ def benefit_sampling_cov(df: pd.DataFrame, pooled: bool = False, variance: Varia
     notes = []
     pooled = variance == "pooled"
     if variance == "moderated":
-        mod = moderation(d)
+        mod = moderation(d, scale="row")  # d already at the scale asked for
         keys = [k for k in UNIT if k in d.columns]
         s2m = d[keys].merge(mod.units[[*keys, "s2_moderated"]], on=keys, how="left")["s2_moderated"]
         mse = s2m.to_numpy(float) * c**2

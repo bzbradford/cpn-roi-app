@@ -24,16 +24,15 @@ Programs (PLAN D14): products × growth stage per application, rates within the 
 - **Rows.** Rows without a white mold index (in either the treatment or its check) or a yield are left
   out; so are the 2022 IA Marcus treatments whose plots all say 'Cobra not applied' (S9).
 
-Model (D16): yield_benefit ~ 0 + disease_diff, through the origin (D16 step 2: it ties with the linear
-form b0 + b1 · disease_diff on leave-trial-out score and AIC, and the rule takes the simpler; `study`), in
-the meta-analytic model (`pipeline.fit.meta`): each row's known sampling covariance from its trial's
-moderated MSE and plot counts, rows of one trial unit sharing the check's error; a program random slope,
-trial random intercept and residual heterogeneity by REML. Published in the linear form's terms with the
-intercept exactly 0 (`fit_origin`, `response.zero_terms`). The linear form (unstructured G; if at the
-boundary, diagonal) is the alternative, and the sensitivity fits use it. D14's mixed model on unweighted rows
-is kept as an alternative (fit.json `model.alternatives`, the Sensitivity section). DIX is
-0–100, so `disease_diff` is (check − treated) DIX / 100 and the app's benefit is
-b0 + b1 · (1 − θ) · DIX / 100 (params/soybean.json's form: DIX scaled by 0.01).
+Model (D16): the form `study` chooses (D16 step 2, revisited 2026-12-12: `response.RULE`, calibration by
+pressure class first): the linear form b0 + b1 · disease_diff, intercept and its uncertainty kept (the form
+through the origin, published before, is eligible only if it beats the linear form clearly). In the
+meta-analytic model (`pipeline.fit.meta`): each row's known sampling covariance from its trial unit's
+moderated MSE and plot counts at the unit's mean yield, rows of one unit sharing the check's error; program
+random intercept and slope (unstructured G; at the boundary, diagonal), trial random intercept and residual
+heterogeneity by REML. The sensitivity fits use the linear form. D14's mixed model on unweighted rows is
+kept as an alternative (fit.json `model.alternatives`, the Sensitivity section). DIX is 0–100, so
+`disease_diff` is (check − treated) DIX / 100 and the app's benefit is b0 + b1 · (1 − θ) · DIX / 100.
 """
 
 from __future__ import annotations
@@ -66,14 +65,6 @@ LEFT_OUT_METHODS = {"drop nozzle", "360 Undercover"}  # D14
 # 2022–23 Michigan, beyond the D15 cap), so: none or trace below 5, low 5–20, moderate or high from 20.
 CLASS_CUTS = [5.0, 20.0]
 CLASS_LABELS = ["None or trace (DIX under 5)", "Low (DIX 5–20)", "Moderate or high (DIX 20 or more)"]
-FORM = {  # fit.json `model.form` (report.py docstring)
-    "name": "linear_disease_diff",
-    "expression": "benefit = b1 · (1 − θ) · DIX / 100 (b0 fixed at 0: the form through the origin)",
-    "terms": ["intercept", "disease_diff"],
-    "fixed_at_zero": ["intercept"],
-    "severity_input": "severity",
-    "severity_unit": "DIX (0–100, untreated)",
-}
 PLAIN_METHODS = {"", "ground", "aerial", "foliar", "chemigation"}  # broadcast sprays: not in the name
 STAGE_ALIASES = {"V5": "V4/V5"}  # D14
 NOTE_STAGES = {  # an unknown stage the source settles, by its application note
@@ -242,9 +233,15 @@ _f = yield_model.fmt
 
 
 def _fit(
-    rows: pd.DataFrame, cov: str = "unstructured", trial: bool = True, extra=None, model="meta", sampling=None
+    rows: pd.DataFrame,
+    cov: str = "unstructured",
+    trial: bool = True,
+    extra=None,
+    model="meta",
+    sampling=None,
+    design: pd.DataFrame | None = None,
 ):
-    X = design_frame(rows)
+    X = design_frame(rows) if design is None else design
     if extra is not None:
         X = X.assign(**extra)
     return yield_model.fit(
@@ -259,11 +256,12 @@ def _fit(
 
 
 def _choose(
-    rows: pd.DataFrame, model: str, notes: list[str] | None = None
+    rows: pd.DataFrame, model: str, notes: list[str] | None = None, design: pd.DataFrame | None = None
 ) -> tuple[LmmFit, str, LmmFit, LmmFit]:
-    """Unstructured G, or diagonal when the unstructured fit is at the boundary or did not converge."""
-    un = _fit(rows, "unstructured", model=model)
-    diag = _fit(rows, "diagonal", model=model)
+    """Unstructured G, or diagonal when the unstructured fit is at the boundary or did not converge
+    (`design`: the form's columns, default the linear form)."""
+    un = _fit(rows, "unstructured", model=model, design=design)
+    diag = _fit(rows, "diagonal", model=model, design=design)
     why = [w for w in yield_model.boundary(un) if w.startswith("program")]
     if why or not un.converged:
         if notes is not None:
@@ -289,8 +287,13 @@ def fit_origin(rows: pd.DataFrame, sampling=None) -> LmmFit:
     return response.zero_terms(f, ["intercept"])
 
 
-def study(rows: pd.DataFrame) -> response.Study:
-    """Weights, the response form, moderators and pressure classes (D16 step 2; `response.study`)."""
+LEVEL_KNOTS = (5.0, 10.0, 20.0)  # DIX where the severity level levels off
+SATURATIONS = (0.1, 0.2, 0.3, 0.5)  # disease difference (DIX / 100) where tanh saturates
+
+
+def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
+    """Weights, the response form with its calibration, moderators and pressure classes (D16 step 2,
+    revisited 2026-12-12; `response.study`)."""
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
     notes = []
     _, cls, merged = response.monotone_step(rows, CLASS_CUTS, S)
@@ -304,6 +307,8 @@ def study(rows: pd.DataFrame) -> response.Study:
         + ", ".join(f"{k:g} ({m:.1f})" for k, m in zip(prof["knot"], prof["ml"], strict=True))
         + f": {knot:g}"
     )
+    level, sat, both = response.profile_constants(rows, S, LEVEL_KNOTS, SATURATIONS)
+    notes += [level[1], sat[1], both[1]]
     forms = {
         "linear in disease_diff": (response.linear_form(), 0),
         "through the origin": (response.origin_form(), 0),
@@ -311,16 +316,23 @@ def study(rows: pd.DataFrame) -> response.Study:
         f"step at DIX {', '.join(f'{c:g}' for c in cls)} (monotone)": (response.step_form(cls), 0),
         f"step at DIX {', '.join(f'{c:g}' for c in cls)} + disease_diff": (
             response.step_form(cls, plus="disease_diff"), 0),
+        f"disease_diff + severity level off at DIX {level[0]:g}": (response.level_form(level[0]), 1),
+        f"disease_diff saturating at {sat[0]:g}": (response.saturating_form(sat[0]), 1),
+        f"disease_diff saturating at {both[0][1]:g} + severity level off at DIX {both[0][0]:g}": (
+            response.level_form(both[0][0], saturation=both[0][1]), 2),
     }  # fmt: skip
     ind = response.indicators
     tests = {
         "state (intercept)": (ind(rows["state"], "WI", "state: "), True),
+        "yield level (log of the unit's mean yield / 60 bu/A)": (
+            {"log_yield": np.log(prepare.unit_mean_yield(rows) / 60.0)}, True),
         "year (intercept, reported only)": (
             ind(rows["year"].astype(int).astype(str), "2017", "year: "),
             False,
         ),
-    }
-    st = response.study(rows, forms, "linear in disease_diff", tests, CLASS_CUTS, CLASS_LABELS)
+    }  # fmt: skip
+    api = response.Api(yield_model.api_rows(theta))
+    st = response.study(rows, forms, "linear in disease_diff", tests, CLASS_CUTS, CLASS_LABELS, api)
     st.notes = notes + st.notes
     return st
 
@@ -406,7 +418,7 @@ def program_table(fit: LmmFit, theta: ThetaFit, data: pd.DataFrame) -> pd.DataFr
     rows = []
     for p in fit.programs:
         b, c = fit.coefficients.loc[p], fit.coefficient_cov[p]
-        se0, se1 = np.sqrt(c.iloc[0, 0]), np.sqrt(c.iloc[1, 1])
+        se0, se1 = np.sqrt(c.loc["intercept", "intercept"]), np.sqrt(c.loc["disease_diff", "disease_diff"])
         th = theta.table.loc[p]
         rows.append(
             {
@@ -415,7 +427,7 @@ def program_table(fit: LmmFit, theta: ThetaFit, data: pd.DataFrame) -> pd.DataFr
                 "thin": bool(data.loc[p, "thin"]),
                 "b0 [95%]": _ci(b["intercept"], se0) if se0 > 0 else "0 (fixed)",
                 "b1 [95%]": _ci(b["disease_diff"], se1),
-                "corr(b0,b1)": c.iloc[0, 1] / (se0 * se1) if se0 > 0 else np.nan,
+                "corr(b0,b1)": c.loc["intercept", "disease_diff"] / (se0 * se1) if se0 > 0 else np.nan,
                 "theta [95%]": (
                     f"{th['theta']:.3f} [{np.exp(th['log_theta'] - Z95 * th['log_se']):.3f}, "
                     f"{np.exp(th['log_theta'] + Z95 * th['log_se']):.3f}]"
@@ -427,8 +439,8 @@ def program_table(fit: LmmFit, theta: ThetaFit, data: pd.DataFrame) -> pd.DataFr
     return pd.DataFrame(rows)
 
 
-def benefit_at(fit: LmmFit, theta: pd.Series, severities=(15, 30, 60)) -> pd.DataFrame:
-    design = make_design(theta)
+def benefit_at(fit: LmmFit, theta: pd.Series, severities=(15, 30, 60), form=None) -> pd.DataFrame:
+    design = make_design(theta, form, fit.fixed)
     out = []
     for p in fit.programs:
         r = {"program": p}
@@ -449,20 +461,28 @@ def run() -> Path:
     rows = kept[kept["published"].isin(published)].reset_index(drop=True)
     members = {p: sorted(g["program"].unique()) for p, g in kept.groupby("published")}
 
-    # the yield model (D16): the form through the origin (D16 step 2, `study`); the linear form beside it
-    # (unstructured G first, diagonal at the boundary); D14's unweighted fit
+    th = fit_theta(rows, program="published")
+    theta = th.table["theta"]
+
+    # the yield model (D16) in the form the revisited D16 step 2 chooses (`study`): unstructured G first,
+    # diagonal at the boundary; the linear form and D14's unweighted fit beside it
+    st = study(rows, theta)
+    form = st.forms_by_name[st.chosen]
+    form_d = yield_model.form_block(form, "DIX (0–100, untreated)", response.RULE)
     lin, cov, fit_un, fit_diag = _choose(rows, "meta", notes)
     if yield_model.boundary(lin):
         notes.append(f"Linear form at a boundary: {'; '.join(yield_model.boundary(lin))}.")
-    fit = fit_origin(rows)
-    st = study(rows)
-    if st.chosen != "through the origin":
-        notes.append(f"The selection rule chose `{st.chosen}`; the published fit is still the origin form.")
+    if form.kind == "origin":
+        fit = fit_origin(rows)
+    elif form.kind == "linear":
+        fit = lin
+    else:
+        fit, cov, fit_un, fit_diag = _choose(rows, "meta", notes, design=form.columns(rows))
     d14, cov14, _, _ = _choose(rows, "lmm")
-
-    th = fit_theta(rows, program="published")
-    theta = th.table["theta"]
-    design = make_design(theta)
+    design = make_design(theta, form, fit.fixed)
+    cal = response.calibration(
+        fit, rows, response.Api(yield_model.api_rows(theta)).design(form, rows), CLASS_CUTS, CLASS_LABELS
+    )
 
     # checks
     params = json.loads(PARAMS.read_text())
@@ -492,7 +512,7 @@ def run() -> Path:
 
     sens = pd.DataFrame(
         [
-            _beta_row("main (D16: through the origin, moderated V0)", fit),
+            _beta_row(f"main (D16, {st.chosen}, moderated V0)", fit),
             _beta_row("linear form (b0 + b1 · disease_diff), " + cov + " G", lin),
             _beta_row(
                 "through the origin, V0 from each unit's own MSE",
@@ -519,7 +539,7 @@ def run() -> Path:
         {"step": "+ program random coefficients (no trial intercept)", **_ols_like(fit_notrial)},
         {"step": "+ trial random intercept (D14)", **_ols_like(d14)},
         {"step": "+ known sampling covariance, heterogeneity estimated (D16 step 1)", **_ols_like(lin)},
-        {"step": "through the origin (D16 step 2, main)", **_ols_like(fit)},
+        {"step": f"{st.chosen} (D16 step 2 revisited, main)", **_ols_like(fit)},
     ]
     bridge_df = pd.DataFrame(bridge)[["step", "n", "b0", "b0_se", "b1", "b1_se"]]
     mundlak = {
@@ -559,9 +579,9 @@ def run() -> Path:
             r.update(
                 {
                     "b0": b["intercept"],
-                    "b0_se": np.sqrt(c.iloc[0, 0]),
+                    "b0_se": np.sqrt(c.loc["intercept", "intercept"]),
                     "b1": b["disease_diff"],
-                    "b1_se": np.sqrt(c.iloc[1, 1]),
+                    "b1_se": np.sqrt(c.loc["disease_diff", "disease_diff"]),
                     "theta": theta[mine],
                     "theta_raw": th.table.loc[mine, "theta_raw"],
                     "theta_beta (legacy method, these rows)": lb["theta_beta"].get(mine, np.nan)
@@ -604,13 +624,14 @@ def run() -> Path:
     # pressure classes and observed ranges (D16 step 2)
     preds = response.class_predictions(fit, design, st.classes)
     class_econ = response.class_economics(preds, costs, revenue)
+    plaus = response.plausibility(cal, class_econ, inp["yield"]["default"], revenue)
     econ_inputs = {
         "yield": inp["yield"]["default"], "price": inp["price"]["default"],
         "application_cost": inp["application_cost"]["default"],
         "costs": "the legacy default product cost + passes × application cost",
     }  # fmt: skip
     ranges = response.observed_ranges(rows, {"severity": "severity_check", "yield": "yield_check"})
-    study_model, study_top = report.study_blocks(st, FORM, preds, class_econ, econ_inputs)
+    study_model, study_top = report.study_blocks(st, form_d, preds, class_econ, econ_inputs, cal, plaus)
 
     # outputs
     sensitivity = {
@@ -655,11 +676,12 @@ def run() -> Path:
 
     sections = _sections(
         kept, left, rows, data, fit, fit_un, fit_diag, cov, th, flagged, lo, rk, sens, bridge_df, mundlak,
-        trial_means, parity_df, benefit_cmp, leg, lb, notes, defaults, grid, d14, econ, revenue, lin,
+        trial_means, parity_df, benefit_cmp, leg, lb, notes, defaults, grid, d14, econ, revenue, lin, form_d,
+        form,
     )  # fmt: skip
     sections = report.insert_after(
         sections, "The model", report.study_sections(st, _study_note(st, rows), report.class_table(class_econ),
-                                                     unit="DIX"),
+                                                     unit="DIX", cal=cal, plaus=plaus),
     )  # fmt: skip
     out = report.write(CROP, fj, sections)
     kept.assign(in_fit=kept["published"].isin(published)).to_csv(out / "fit_rows.csv", index=False)
@@ -721,13 +743,15 @@ def _study_note(st: response.Study, rows: pd.DataFrame) -> str:
 
 
 def _ols_like(f: LmmFit) -> dict:
-    se = np.sqrt(np.diag(f.cov_beta.to_numpy()))
-    return {"n": f.n, "b0": f.beta["intercept"], "b0_se": se[0], "b1": f.beta["disease_diff"], "b1_se": se[1]}
+    se = dict(zip(f.fixed, np.sqrt(np.diag(f.cov_beta.to_numpy())), strict=True))
+    return {"n": f.n, "b0": f.beta.get("intercept", 0.0), "b0_se": se.get("intercept", 0.0),
+            "b1": f.beta["disease_diff"], "b1_se": se["disease_diff"]}  # fmt: skip
 
 
 def _sections(
     kept, left, rows, data, fit, fit_un, fit_diag, cov, th, flagged, lo, rk, sens, bridge, mundlak,
-    trial_means, parity_df, benefit_cmp, leg, lb, notes, defaults, grid, d14, econ, revenue, lin,
+    trial_means, parity_df, benefit_cmp, leg, lb, notes, defaults, grid, d14, econ, revenue, lin, form_d,
+    form=None,
 ) -> dict:  # fmt: skip
     n_all = len(kept) + int(left["rows"].sum())
     rate = kept["rate_status"].value_counts()
@@ -766,26 +790,29 @@ def _sections(
     )
     G = lin.program_cov
     se = np.sqrt(np.diag(lin.cov_beta.to_numpy()))
-    se1 = float(np.sqrt(fit.cov_beta.loc["disease_diff", "disease_diff"]))
+    fse = dict(zip(fit.fixed, np.sqrt(np.diag(fit.cov_beta.to_numpy())), strict=True))
     s["The model"] = (
-        "yield_benefit = (treated − check) / check ~ 0 + disease_diff (= (check − treated) DIX / 100): the "
-        "form **through the origin** (D16 step 2, chosen by the rule in Response form below), program random "
-        "slope, trial random intercept, residual heterogeneity, each row with its known sampling covariance "
-        "(moderated MSEs): the meta-analytic model (`pipeline.fit.meta`). fit.json carries it in the linear "
-        "form's terms with the intercept fixed at 0 (`model.form.fixed_at_zero`).\n\n"
+        f"yield_benefit = (treated − check) / check in the chosen form, **{form_d['expression']}** "
+        "(disease_diff = (check − treated) DIX / 100 in the fit; D16 step 2 revisited, chosen by the rule in "
+        "Response form below), program random deviations on "
+        f"{', '.join(fit.random)}, trial random intercept, residual heterogeneity, each row with its known "
+        "sampling covariance (moderated MSEs at the unit's mean yield): the meta-analytic model "
+        "(`pipeline.fit.meta`).\n\n"
         + "".join(f"- {n}\n" for n in notes)
-        + f"- β: disease_diff {_ci(fit.beta['disease_diff'], se1)}; program SD of the slope "
-        f"{np.sqrt(fit.program_cov.iloc[0, 0]):.4f}.\n"
+        + "- β: "
+        + ", ".join(f"{t} {_ci(fit.beta[t], fse[t])}" for t in fit.fixed if fse[t] > 0)
+        + "; program SDs "
+        + ", ".join(f"{t} {np.sqrt(fit.program_cov.loc[t, t]):.4f}" for t in fit.random)
+        + ".\n"
         + report.model_text(fit, d14)
         + f"- n {fit.n}, REML criterion {fit.reml:.2f}.\n"
-        f"- **The linear form** ({cov} G; the alternative): intercept {_ci(lin.beta['intercept'], se[0])}, "
+        f"- **The linear form** ({cov} G): intercept {_ci(lin.beta['intercept'], se[0])}, "
         f"disease_diff {_ci(lin.beta['disease_diff'], se[1])}; corr "
         f"{lin.cov_beta.iloc[0, 1] / (se[0] * se[1]):+.2f}; program SDs intercept {np.sqrt(G.iloc[0, 0]):.4f}, "
-        f"slope {np.sqrt(G.iloc[1, 1]):.4f}; field SD {lin.field_sd:.4f}. It and the origin form tie on both "
-        "criteria; the rule takes the simpler. The linear form's intercept (about −3%) would mean a yield loss "
-        "from any spray without white mold; the zero-disease trials average about −1% (L5), and only Cobra "
-        "(lactofen, known to injure soybean) has a reason for one. Through the origin, the benefit at DIX 30 "
-        "is about 2–3 points higher than the linear form's.\n\n"
+        f"slope {np.sqrt(G.iloc[1, 1]):.4f}; field SD {lin.field_sd:.4f}. The form through the origin "
+        "(published until 2026-12-12) fixed the intercept at 0 with no variance, so the intervals at low DIX "
+        "carried none of the intercept's uncertainty; it is eligible now only if it beats the linear form "
+        "clearly (`response.RULE`).\n\n"
         f"**What changed from D14.** The slope falls from {d14.beta['disease_diff']:.2f} to "
         f"{fit.beta['disease_diff']:.2f} and the field SD from {d14.field_sd:.3f} to {fit.field_sd:.3f}. The "
         "unweighted fit gave every row the same weight, so the noisy rows (high CV, few plots) and the high-DIX "
@@ -805,7 +832,7 @@ def _sections(
         + report._md_table(program_table(fit, th, data))
         + "\nPredicted yield benefit (proportion) at untreated DIX 15, 30 and 60, 95% interval of the mean "
         "(coefficients only; θ taken as known):\n\n"
-        + report._md_table(benefit_at(fit, th.table["theta"]))
+        + report._md_table(benefit_at(fit, th.table["theta"], form=form))
         + "\nθ details:\n\n"
         + report._md_table(th.table.reset_index())
     )
@@ -816,9 +843,8 @@ def _sections(
         + report._md_table(flagged)
         + "\nPredicted yield loss somewhere on the grid (`confident`: the whole interval below 0 somewhere):\n\n"
         + report._md_table(lo)
-        + "\nThrough the origin no program predicts a loss (the benefit is 0 at DIX 0 and rises with it). In "
-        f"the linear form (intercept {_ci(lin.beta['intercept'], np.sqrt(lin.cov_beta.iloc[0, 0]))}) losses "
-        "were predicted at low DIX, Cobra's interval wholly below 0 (lactofen is known to injure soybean).\n"
+        + f"\nThe linear form's intercept is {_ci(lin.beta['intercept'], np.sqrt(lin.cov_beta.iloc[0, 0]))}: "
+        "a predicted loss at low DIX is the intercept's (lactofen, in Cobra, is known to injure soybean).\n"
         + "\nRank changes of 3 or more places between DIX 0 and the maximum (at DIX 0 the ranks follow "
         "intercepts within ±0.01 of each other, so they mean little):\n\n" + report._md_table(rk)
     )
@@ -834,7 +860,7 @@ def _sections(
     zero = trial_means[trial_means["check_dix"] < 1]
     s["Why the intercept and slope differ from the legacy fit"] = (
         "The legacy app has b0 0.0733 (SE 0.029), b1 0.55 (SE 0.204) (L21); the linear form here has "
-        f"b0 {lin.beta['intercept']:.3f}, b1 {lin.beta['disease_diff']:.3f} (published: through the origin, b1 "
+        f"b0 {lin.beta['intercept']:.3f}, b1 {lin.beta['disease_diff']:.3f} (published: {form_d['name']}, b1 "
         f"{fit.beta['disease_diff']:.3f}). Units are the same (the legacy "
         "notebook's yield_benefit = effect / control and DIX_effsize = −effect / 100, as here), and the "
         "legacy OLS reproduces exactly from the legacy dataset (first row). Step by step:\n\n"

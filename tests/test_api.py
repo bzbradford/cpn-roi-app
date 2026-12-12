@@ -77,8 +77,8 @@ def test_unknown_crop_is_404(client: TestClient) -> None:
 
 def test_parameters(client: TestClient) -> None:
     body = client.get("/v1/crops/corn/parameters").json()
-    assert [t["name"] for t in body["form"]["terms"]] == ["intercept", "disease_diff"]
-    assert len(body["programs"][0]["covariance"]) == 2
+    assert [t["name"] for t in body["form"]["terms"]] == ["intercept", "severity_level", "disease_diff"]
+    assert len(body["programs"][0]["covariance"]) == 3
 
 
 def test_roi_with_defaults(client: TestClient) -> None:

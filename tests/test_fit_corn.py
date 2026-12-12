@@ -210,7 +210,9 @@ def test_smoke_on_build():
         pytest.skip("no corn fit built")
     out = json.loads(fj.read_text())
     assert out["crop"] == "corn"
-    assert out["model"]["fixed"] == ["intercept", "disease_diff"]
+    assert out["model"]["fixed"] == out["model"]["form"]["terms"]
+    assert {"intercept", "disease_diff"} <= set(out["model"]["fixed"])
+    assert out["model"]["calibration"]["passed"]
     m = out["model"]
     assert m["kind"] == "meta" and "sampling" in m and m["field_sd"] < m["sampling"]["sd_rms"] * 2
     assert {c["component"] for c in m["components"]} >= {"trial", "residual"}
@@ -219,4 +221,5 @@ def test_smoke_on_build():
         assert p["data"]["trials"] >= 5 and p["data"]["years"] >= 2
         assert 0 < p["theta"] < 1.5
         cov = np.array(p["covariance"])
-        assert cov.shape == (2, 2) and cov[0, 1] != 0 and np.linalg.eigvalsh(cov).min() > 0
+        k = len(out["model"]["fixed"])
+        assert cov.shape == (k, k) and cov[0, -1] != 0 and np.linalg.eigvalsh(cov).min() > 0

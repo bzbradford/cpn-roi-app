@@ -124,15 +124,66 @@ def design_frame(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"intercept": 1.0, "disease_diff": df["disease_diff"].to_numpy()}, index=df.index)
 
 
-def make_design(theta: pd.Series):
+def make_design(theta: pd.Series, form=None, fixed: list[str] | None = None):
     """`design(program, inputs)` for checks.sweep: the app's terms at untreated severity `severity` (0–100:
-    percent of leaf area, or DIX), b0 + b1 · (1 − θ) · severity / 100."""
+    percent of leaf area, or DIX). Without `form`, the linear form's [1, (1 − θ) · severity / 100]; with a
+    `response.Form`, its columns for a row with that severity and disease difference (in `fixed`'s order,
+    a term the form lacks at 0: a form through the origin in the linear form's terms)."""
 
     def design(program: str, inputs: dict[str, float]) -> np.ndarray:
         th = float(theta[program])
-        return np.array([1.0, (1.0 - th) * inputs["severity"] / 100.0])
+        dd = (1.0 - th) * inputs["severity"] / 100.0
+        if form is None:
+            return np.array([1.0, dd])
+        r = pd.DataFrame({"severity_check": [float(inputs["severity"])], "disease_diff": [dd]})
+        x = form.columns(r)
+        return x.reindex(columns=fixed or list(x.columns)).fillna(0.0).to_numpy(float)[0]
 
     return design
+
+
+def api_rows(theta: pd.Series, scale: float = 0.01):
+    """`response.Api.rows` for corn and soybean: each row's disease difference as the API computes it,
+    (1 − θ_program) · untreated severity · `scale`."""
+
+    def rows(r: pd.DataFrame) -> pd.DataFrame:
+        th = r["published"].map(theta).to_numpy(float)
+        return r.assign(disease_diff=(1.0 - th) * r["severity_check"].to_numpy(float) * scale)
+
+    return rows
+
+
+def form_block(form, unit: str, chosen_by: str) -> dict:
+    """fit.json's `model.form` for corn's and soybean's forms (`response.Form`): name, expression, terms
+    in order, terms fixed at 0, the severity input and unit, and `spec` (`response.form_spec`: what the
+    publish step and the Bayesian fit rebuild the form from)."""
+    from pipeline.fit import response
+
+    spec = response.form_spec(form)
+    k, sat = spec.get("knot"), spec.get("saturation")
+    dd = "(1 − θ) · S / 100"
+    dd_t = f"{sat:g} · tanh({dd} / {sat:g})" if sat else dd
+    if spec["kind"] == "origin":
+        expr, terms, zero = f"benefit = b1 · {dd}", ["intercept", "disease_diff"], ["intercept"]
+    elif spec["kind"] in ("linear", "saturating"):
+        expr, terms, zero = f"benefit = b0 + b1 · {dd_t}", ["intercept", "disease_diff"], []
+    elif spec["kind"] == "level":
+        expr = f"benefit = b0 + b_s · min(S, {k:g}) / {k:g} + b1 · {dd_t}"
+        terms, zero = ["intercept", "severity_level", "disease_diff"], []
+    else:
+        raise ValueError(f"form kind {spec['kind']!r} has no published terms")
+    return {
+        "name": {"linear": "linear_disease_diff", "origin": "linear_disease_diff"}.get(
+            spec["kind"], f"{spec['kind']}_disease_diff"
+        ),
+        "expression": expr + f", S the untreated severity ({unit})",
+        "terms": terms,
+        "fixed_at_zero": zero,
+        "severity_input": "severity",
+        "severity_unit": unit,
+        "spec": spec,
+        "chosen_by": chosen_by,
+    }
 
 
 def beta_row(name: str, f: LmmFit) -> dict:
@@ -170,15 +221,18 @@ def program_coefs(f: LmmFit) -> pd.DataFrame:
     """Per program: b0, b1, their SEs and correlation (β + u_p, prediction-error covariance)."""
     out = {}
     for p in f.programs:
-        c = f.coefficient_cov[p].to_numpy()
+        c = f.coefficient_cov[p].reindex(
+            index=["intercept", "disease_diff"], columns=["intercept", "disease_diff"]
+        )
+        c = c.fillna(0.0).to_numpy()
         b = f.coefficients.loc[p]
         out[p] = {
-            "b0": b["intercept"],
+            "b0": b.get("intercept", 0.0),
             "b0_se": np.sqrt(c[0, 0]),
             "b1": b["disease_diff"],
             "b1_se": np.sqrt(c[1, 1]),
             "cov01": c[0, 1],
-            "corr": c[0, 1] / np.sqrt(c[0, 0] * c[1, 1]),
+            "corr": c[0, 1] / np.sqrt(c[0, 0] * c[1, 1]) if c[0, 0] > 0 and c[1, 1] > 0 else np.nan,
         }
     return pd.DataFrame(out).T
 

@@ -16,6 +16,9 @@ What is published (the orchestrated decision of session 7, PLAN.md D16):
   posterior mean must lie within `AGREE_SE` REML standard errors of the REML coefficient, the sampler must
   have converged (`CONVERGENCE`): otherwise publishing fails (`--allow-disagreement` overrides the
   agreement check only, and records it);
+- the fit must be calibrated (fit.json `model.calibration`, `response.CALIBRATION_RULE`: its predictions
+  match the trials' mean benefit in each pressure class): otherwise publishing fails
+  (`--allow-miscalibration` overrides it and records the check as flagged);
 - θ (disease control) from the fit; the pressure classes (Q6, provisional) with their representative
   severities rounded to the input's step, a short name and a range worded from the bounds, thin under the
   fit's class threshold (`class_thin_below`); the severity input's scale in words (`SEVERITY_SCALE`); each
@@ -27,7 +30,8 @@ What is published (the orchestrated decision of session 7, PLAN.md D16):
   the user gives the cost), with `default_cost_basis` legacy, derived or null; `applications` counts
   sprayer passes, and `at_planting` marks a program with a part applied at planting (no pass);
 - inputs: the legacy app's (labels, units, ranges), the severity input's default the default class's
-  representative severity (the class holding the legacy default), corn's severity step 0.1 (its classes
+  representative severity (the class holding the legacy default, or the next class up when that one is
+  thin), corn's severity step 0.1 (its classes
   sit at 0.4 and 2.7%), soybean's DIX capped at 40 (D15, L28);
 - provenance: the trial-data export's checksums, data years, the trials and comparisons in the published
   model's fit, the model, its weights and versions, the
@@ -189,6 +193,40 @@ TERMS = {
     ],
 }
 
+
+def form_terms(form: dict) -> list[dict]:
+    """The parameter file's terms for fit.json's `model.form`: alfalfa's from `TERMS`; corn's and
+    soybean's from its `spec` (`response.form_spec`: linear, through the origin, a severity level that
+    levels off at a knot, a saturating disease difference), constants as fitted (held fixed)."""
+    if form["name"] in TERMS:
+        return json.loads(json.dumps(TERMS[form["name"]]))
+    spec = form["spec"]
+    dd = dict(TERMS["linear_disease_diff"][1])
+    if spec.get("saturation"):
+        k = spec["saturation"]
+        dd["saturation"] = k
+        dd["description"] = (
+            f"{k:g} · tanh((1 − θ) · severity / 100 / {k:g}): the disease the program prevents, as a "
+            f"proportion, levelling off at {k:g} (the constant profiled in the fit and held fixed)."
+        )
+    out = [dict(TERMS["linear_disease_diff"][0])]
+    if spec["kind"] == "level":
+        k = spec["knot"]
+        out.append(
+            {
+                "name": "severity_level",
+                "description": f"min(severity, {k:g}) / {k:g}: the benefit beside the disease difference that "
+                f"rises with the untreated severity and levels off at {k:g} (the knot profiled in the fit and "
+                "held fixed).",
+                "input": "severity",
+                "cap": k,
+                "scale": 1 / k,
+            }
+        )
+    out.append(dd)
+    return out
+
+
 NOTES = {
     "corn": [
         "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with each trial's known "
@@ -197,17 +235,27 @@ NOTES = {
         "variation (D8, L3).",
         "Programs pooled across label rates and V10–R3 timings, with partial pooling between programs (L9, "
         "D14); the 2025 tank-mix, additive and generic-product trials left out (L20).",
-        "Most of the benefit at low severity is the intercept; the response is more gradual than a line in "
-        "the trials' means, and the over-50% trials vary widely (L30). Region × slope (South vs North) is "
-        "not adopted and open with the project lead.",
+        "The benefit has a part that grows with the disease the program controls (levelling off gently: "
+        "0.5 · tanh(x / 0.5)) and a part that rises with the untreated severity up to 2.5% and is flat beyond "
+        "(constants profiled and held fixed): the trials gain 2–3% once disease is present, whatever the "
+        "program's control (D16 step 2 revisited, L30). Chosen because it reproduces the trials' mean benefit "
+        "in every pressure class (fit.json `model.calibration`); the over-50% trials vary widely. Region × "
+        "slope (South vs North) is not adopted and open with the project lead.",
+        "Trials weighted by their plot noise relative to their mean yield, not by their own result: a trial "
+        "where disease cut the untreated yield is not down-weighted for it (prepare.benefit_sampling_cov, "
+        "scale 'unit').",
         "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin "
         "(L20, L22). Pressure classes are provisional (Q6).",
     ],
     "soybean": [
         "Refit from the trial data (D12, D16): a meta-analytic hierarchical model; coefficients and field SD "
         "from its posterior, REML as the check.",
-        "Through the origin (D16 step 2): no benefit without white mold; the legacy 7.3% intercept came from "
-        "leaving out the zero-disease trials (L5). Programs differ in their slope and θ.",
+        "Linear in the white mold the program controls, with an intercept and its uncertainty in every "
+        "interval (the form through the origin, published before, fixed it at 0 and left that uncertainty "
+        "out); the legacy 7.3% intercept came from leaving out the zero-disease trials (L5). Programs differ "
+        "in their slope (posterior; REML puts the program SDs at 0) and θ.",
+        "Trials weighted by their plot noise relative to their mean yield, not by their own result (heavy "
+        "white mold leaves low, noisy yields; prepare.benefit_sampling_cov, scale 'unit').",
         "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28). DIX is a 0–100 "
         "index, not a percentage (L7).",
         "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin "
@@ -220,6 +268,10 @@ NOTES = {
         "The suspect 2016 Arlington cut-3 check plot's unit is left out (DI32); trials without a labelled "
         "cutting interval have their own term, evaluated at 0 (D15, DI33).",
         "No program pays at the default inputs (L26).",
+        "Calibration by pressure class fails narrowly: the low class's environments gain 1.8% against 3.7% "
+        "predicted and the moderate class's 7.9% against 4.4% (joint p = 0.03). No form tried fixes it "
+        "(a step in defoliation would, but the API's form has no class terms); published by override, "
+        "recorded in the checks. No program pays in any class either way.",
         "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is "
         "unconfirmed (L13).",
         "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin "
@@ -278,9 +330,16 @@ def inputs(crop: str, legacy: dict, classes: list[dict]) -> tuple[dict, str]:
 
 
 def default_class(classes: list[dict], legacy_default: float) -> dict:
-    """The class holding the legacy app's default severity."""
-    for c in classes:
+    """The class holding the legacy app's default severity; if that class is thin, the next class up that
+    is not (the legacy default said some disease was expected; a thin class is a poor default: soybean's
+    low class rests on 3 trials, Q8a)."""
+    for i, c in enumerate(classes):
         if c["lower"] <= legacy_default and (c["upper"] is None or legacy_default < c["upper"]):
+            if not c["thin"]:
+                return c
+            for d in classes[i + 1 :]:
+                if not d["thin"]:
+                    return d
             return c
     raise PublishError(f"no class holds the legacy default severity {legacy_default}")
 
@@ -511,11 +570,11 @@ def build(
 ) -> dict:
     """The parameter file's content. `fitted`: the published model's fit, {"trials", "rows"}."""
     form = fj["model"]["form"]
-    if form["terms"] != [t["name"] for t in TERMS[form["name"]]]:
+    terms = form_terms(form)
+    if form["terms"] != [t["name"] for t in terms]:
         raise PublishError(
-            f"{crop}: fit.json's form terms {form['terms']} differ from TERMS[{form['name']!r}]"
+            f"{crop}: fit.json's form terms {form['terms']} differ from {[t['name'] for t in terms]}"
         )
-    terms = json.loads(json.dumps(TERMS[form["name"]]))
     for t in terms:
         if t.get("input") == "severity":
             t["input"] = SEVERITY_INPUT[crop]
@@ -585,7 +644,8 @@ def build(
                 "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
                 "model_version": _bayes().VERSION,
                 "reml_model": f"{fj['model']['name']} ({fj['model']['version']})",
-                "weights": "moderated sampling variances: " + fj["model"]["weights"]["method"],
+                "weights": "moderated sampling variances at the unit's mean yield: "
+                + fj["model"]["weights"]["method"],
                 "fitted": fj["fitted"],
                 "published": dt.date.today().isoformat(),
                 "pipeline_commit": git_commit(),
@@ -636,7 +696,12 @@ def _bayes():
     return bayes
 
 
-def publish(crop: str, allow_disagreement: bool = False, out_dir: Path = PARAMS_DIR) -> Path:
+def publish(
+    crop: str,
+    allow_disagreement: bool = False,
+    out_dir: Path = PARAMS_DIR,
+    allow_miscalibration: bool = False,
+) -> Path:
     bayes = _bayes()
     fj = bayes.fit_json(crop)
     ingest = json.loads((BUILD / crop / "ingest.json").read_text())
@@ -645,6 +710,21 @@ def publish(crop: str, allow_disagreement: bool = False, out_dir: Path = PARAMS_
     legacy = import_legacy.load(crop)
     published = [p["name"] for p in fj["programs"] if (p.get("data") or {}).get("publish")]
 
+    cal = fj["model"].get("calibration")
+    if cal is None:
+        raise PublishError(f"{crop}: fit.json has no calibration (rerun the fit)")
+    if not cal["passed"] and not allow_miscalibration:
+        raise PublishError(
+            f"{crop}: the fit fails calibration by pressure class: {'; '.join(cal['failures'])}"
+        )
+    cal_detail = (
+        "; ".join(
+            f"{c['class']}: observed {c['observed']:.3f}, predicted {c['predicted']:.3f}, gap {c['gap']:+.3f} "
+            f"(SE {c['se']:.3f}, {c['environments']} environments{'' if c['gated'] else ', not gated'})"
+            for c in cal["classes"]
+        )
+        + f"; joint χ² p = {cal['p']:.3f}"
+    )
     crop_model = bayes.load(crop)
     reml = bayes.reml(crop_model.prob)
     worst = 0.0
@@ -677,6 +757,12 @@ def publish(crop: str, allow_disagreement: bool = False, out_dir: Path = PARAMS_
         lines = "; ".join(f"{r['program']} {r['term']} z = {r['z']:+.2f}" for r in disagree)
         raise PublishError(f"{crop}: posterior means more than {AGREE_SE} REML SE from REML: {lines}")
     checks = [
+        {
+            "name": "calibration by pressure class (response.CALIBRATION_RULE)",
+            "result": "passed" if cal["passed"] else "flagged",
+            "detail": cal_detail
+            + ("" if cal["passed"] else f"; FAILED ({'; '.join(cal['failures'])}), published by override"),
+        },
         {
             "name": "the Bayesian model is the published REML model",
             "result": "passed",
@@ -762,6 +848,11 @@ def main(argv: list[str]) -> int:
         action="store_true",
         help=f"publish even when a posterior mean is more than {AGREE_SE} REML SE from REML (recorded)",
     )
+    ap.add_argument(
+        "--allow-miscalibration",
+        action="store_true",
+        help="publish even when the fit fails calibration by pressure class (recorded as flagged)",
+    )
     args = ap.parse_args(argv)
     if unknown := set(args.crops) - set(CROPS):
         ap.error(f"unknown crop(s) {', '.join(sorted(unknown))}; expected {', '.join(CROPS)}")
@@ -771,7 +862,7 @@ def main(argv: list[str]) -> int:
     status = 0
     for crop in args.crops or CROPS:
         try:
-            path = publish(crop, args.allow_disagreement)
+            path = publish(crop, args.allow_disagreement, allow_miscalibration=args.allow_miscalibration)
         except PublishError as e:
             print(f"{crop}: NOT PUBLISHED: {e}", file=sys.stderr)
             status = 1

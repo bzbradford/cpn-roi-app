@@ -52,6 +52,27 @@ def test_terms_of_the_alfalfa_form() -> None:
     assert terms(ALFALFA, theta, {"cutting_interval": 30, "defoliation": 0, "rfq": 150})[1:3] == [0.0, 0.0]
 
 
+def test_capped_and_saturating_terms() -> None:
+    level = Term(name="severity_level", description="min(S, 5) / 5", input="severity", cap=5, scale=0.2)
+    sat = Term(
+        name="disease_diff",
+        description="0.3 · tanh((1 − θ) S / 100 / 0.3)",
+        input="severity",
+        scale=0.01,
+        control={"theta": "severity", "sign": "reduction"},
+        saturation=0.3,
+    )
+    theta = {"severity": 0.5}
+    assert term_value(level, theta, {"severity": 2.5}) == pytest.approx(0.5)
+    assert term_value(level, theta, {"severity": 40}) == pytest.approx(1.0)
+    import math
+
+    assert term_value(sat, theta, {"severity": 40}) == pytest.approx(0.3 * math.tanh(0.2 / 0.3))
+    assert term_value(sat, theta, {"severity": 0.1}) == pytest.approx(0.0005, rel=1e-6)  # linear near 0
+    with pytest.raises(ValueError, match="cap"):
+        Term(name="x", description="x", cap=5)
+
+
 def test_term_needs_its_theta() -> None:
     with pytest.raises(KeyError):
         term_value(LINEAR.terms[1], {}, {"severity": 5})

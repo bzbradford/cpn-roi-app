@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "version": "2026-12-12-15b487b",
+  "version": "2026-12-12-8864136",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2013–2020",
@@ -12,6 +12,7 @@
       "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with a program intercept and defoliation slope (pooling removes the legacy odd signs, L25); coefficients and field SD from its posterior, REML as the check.",
       "The suspect 2016 Arlington cut-3 check plot's unit is left out (DI32); trials without a labelled cutting interval have their own term, evaluated at 0 (D15, DI33).",
       "No program pays at the default inputs (L26).",
+      "Calibration by pressure class fails narrowly: the low class's environments gain 1.8% against 3.7% predicted and the moderate class's 7.9% against 4.4% (joint p = 0.03). No form tried fixes it (a step in defoliation would, but the API's form has no class terms); published by override, recorded in the checks. No program pays in any class either way.",
       "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
     ],
@@ -39,21 +40,26 @@
       "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
       "model_version": "pipeline.fit.bayes 1",
       "reml_model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity) (pipeline.fit.meta 1)",
-      "weights": "moderated sampling variances: each trial unit's MSE / check² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation)",
+      "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`)",
       "fitted": "2026-12-12",
       "published": "2026-12-12",
-      "pipeline_commit": "88d29b2ce1592623d09011eb9be1f8201c8b6a48",
+      "pipeline_commit": "cbe0ce27e539a5b114b57ce6b58ffb5600544983-dirty",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
         "warmup": 1000,
         "draws": 1000,
         "target_accept": 0.9,
-        "max_rhat": 1.001,
-        "min_ess": 1057,
+        "max_rhat": 1.0016,
+        "min_ess": 997,
         "divergences": 0
       },
       "checks": [
+        {
+          "name": "calibration by pressure class (response.CALIBRATION_RULE)",
+          "result": "flagged",
+          "detail": "Low (under 5% defoliation): observed 0.018, predicted 0.037, gap -0.019 (SE 0.009, 25 environments); Moderate (5–15%): observed 0.079, predicted 0.044, gap +0.035 (SE 0.023, 14 environments); High (15% or more): observed 0.028, predicted 0.034, gap -0.006 (SE 0.029, 4 environments, not gated); joint χ² p = 0.034; FAILED (Low (under 5% defoliation): gap -0.0193 (SE 0.0093); joint χ² 6.74 on 2 df, p = 0.034), published by override"
+        },
         {
           "name": "the Bayesian model is the published REML model",
           "result": "passed",
@@ -62,12 +68,12 @@
         {
           "name": "posterior means within 0.5 REML SE of REML",
           "result": "passed",
-          "detail": "max |posterior mean − REML| / REML SE = 0.23 over 16 program terms"
+          "detail": "max |posterior mean − REML| / REML SE = 0.40 over 16 program terms"
         },
         {
           "name": "sampler convergence",
           "result": "passed",
-          "detail": "max split R-hat 1.0010 (≤ 1.01), min ESS 1057 (≥ 400), divergences 0"
+          "detail": "max split R-hat 1.0016 (≤ 1.01), min ESS 997 (≥ 400), divergences 0"
         },
         {
           "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -126,10 +132,10 @@
       }
     ],
     "fixed_at_zero": [],
-    "chosen_by": "the best leave-trial-out log score; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out; of the rest, the fewest fixed parameters (then the lower AIC). Fixed before the final comparison; the AIC step was added after corn's origin form came within 2 SE on the noisy trial-level score while 14 AIC units worse."
+    "chosen_by": "1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model (selected by steps 2–3 alone) was found to under-predict the moderate class by half; the forms were then re-run under them."
   },
-  "field_sd": 0.05049904297733069,
-  "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0448; posterior median 0.0457, 95% interval 0.0203–0.0860.",
+  "field_sd": 0.05123005553215716,
+  "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0454; posterior median 0.0466, 95% interval 0.0234–0.0860.",
   "severity_input": "defoliation",
   "severity_scale": "% defoliation",
   "pressure_classes": [
@@ -248,35 +254,35 @@
         "rfq": 1.012283429719968
       },
       "coefficients": {
-        "intercept": -0.03932676485335993,
-        "duration_40": 0.029459018029182125,
-        "defoliation": 0.003382118519750191,
-        "rfq": 0.00041746663099777407
+        "intercept": -0.02724424038515053,
+        "duration_40": 0.0285649693447432,
+        "defoliation": 0.0034181682336333345,
+        "rfq": 0.0006273284046661463
       },
       "covariance": [
         [
-          0.0007815104331662238,
-          -0.00013086809828304454,
-          -2.5489596941379984e-06,
-          -3.104022087460952e-07
+          0.0007695325127400929,
+          -0.00013905586334870895,
+          -3.1502049107297385e-06,
+          -2.77063356467832e-07
         ],
         [
-          -0.00013086809828304454,
-          0.0002532288730900445,
-          -1.0857792403626416e-06,
-          2.511816395612123e-07
+          -0.00013905586334870895,
+          0.000252907265694074,
+          -1.6529527810871254e-06,
+          8.201922894536787e-08
         ],
         [
-          -2.5489596941379984e-06,
-          -1.0857792403626416e-06,
-          1.3929406148795033e-06,
-          -8.419472987977703e-08
+          -3.1502049107297385e-06,
+          -1.6529527810871254e-06,
+          1.4820352675854796e-06,
+          -1.1845920879188705e-07
         ],
         [
-          -3.104022087460952e-07,
-          2.511816395612123e-07,
-          -8.419472987977703e-08,
-          1.5625158336615536e-07
+          -2.77063356467832e-07,
+          8.201922894536787e-08,
+          -1.1845920879188705e-07,
+          1.77137559604948e-07
         ]
       ],
       "observed_ranges": {
@@ -339,35 +345,35 @@
         "rfq": 1.006620935250506
       },
       "coefficients": {
-        "intercept": -0.01821409533437166,
-        "duration_40": 0.029459018029182125,
-        "defoliation": 0.003775901399693534,
-        "rfq": 0.00041746663099777407
+        "intercept": -0.005347923832272541,
+        "duration_40": 0.0285649693447432,
+        "defoliation": 0.003945703097982269,
+        "rfq": 0.0006273284046661463
       },
       "covariance": [
         [
-          0.0007703712227071717,
-          -0.0001300895513305763,
-          -4.0468837417908284e-06,
-          1.904466193942603e-07
+          0.0007686301788581742,
+          -0.00013941594579324984,
+          -4.1224643386296055e-06,
+          1.5332598445566574e-07
         ],
         [
-          -0.0001300895513305763,
-          0.0002532288730900445,
-          -4.2842826362228507e-07,
-          2.511816395612123e-07
+          -0.00013941594579324984,
+          0.000252907265694074,
+          -1.1508502342457183e-06,
+          8.201922894536787e-08
         ],
         [
-          -4.0468837417908284e-06,
-          -4.2842826362228507e-07,
-          1.5461697785932161e-06,
-          -5.3236946108036364e-08
+          -4.1224643386296055e-06,
+          -1.1508502342457183e-06,
+          1.5163329258969144e-06,
+          -5.558597430995775e-08
         ],
         [
-          1.904466193942603e-07,
-          2.511816395612123e-07,
-          -5.3236946108036364e-08,
-          1.5625158336615536e-07
+          1.5332598445566574e-07,
+          8.201922894536787e-08,
+          -5.558597430995775e-08,
+          1.77137559604948e-07
         ]
       ],
       "observed_ranges": {
@@ -429,35 +435,35 @@
         "rfq": 1.00704316791476
       },
       "coefficients": {
-        "intercept": 0.01611411720112729,
-        "duration_40": 0.029459018029182125,
-        "defoliation": 0.003648014258412745,
-        "rfq": 0.00041746663099777407
+        "intercept": 0.028883289316333747,
+        "duration_40": 0.0285649693447432,
+        "defoliation": 0.003825865993743499,
+        "rfq": 0.0006273284046661463
       },
       "covariance": [
         [
-          0.0008074138591648248,
-          -0.00013066143981149095,
-          -4.83707717874033e-06,
-          2.63565505766595e-08
+          0.0007925039354057228,
+          -0.00013704119911212337,
+          -5.0498057009615275e-06,
+          -5.376388840457534e-09
         ],
         [
-          -0.00013066143981149095,
-          0.0002532288730900445,
-          -4.810151253120243e-07,
-          2.511816395612123e-07
+          -0.00013704119911212337,
+          0.000252907265694074,
+          -1.1543880710269131e-06,
+          8.201922894536787e-08
         ],
         [
-          -4.83707717874033e-06,
-          -4.810151253120243e-07,
-          1.3687111640457404e-06,
-          -4.0972334695106185e-08
+          -5.0498057009615275e-06,
+          -1.1543880710269131e-06,
+          1.3431779443153135e-06,
+          -5.12164213771496e-08
         ],
         [
-          2.63565505766595e-08,
-          2.511816395612123e-07,
-          -4.0972334695106185e-08,
-          1.5625158336615536e-07
+          -5.376388840457534e-09,
+          8.201922894536787e-08,
+          -5.12164213771496e-08,
+          1.77137559604948e-07
         ]
       ],
       "observed_ranges": {
@@ -518,35 +524,35 @@
         "rfq": 1.008265802166809
       },
       "coefficients": {
-        "intercept": -0.01363895771019703,
-        "duration_40": 0.029459018029182125,
-        "defoliation": 0.0038147242945506853,
-        "rfq": 0.00041746663099777407
+        "intercept": -0.0011091341619618516,
+        "duration_40": 0.0285649693447432,
+        "defoliation": 0.004094117612900633,
+        "rfq": 0.0006273284046661463
       },
       "covariance": [
         [
-          0.000787677938629116,
-          -0.00013236775887108795,
-          -3.5022535793217706e-06,
-          1.3303495134032662e-07
+          0.0007679549205347397,
+          -0.00014228729586736913,
+          -2.9678467156539284e-06,
+          1.1773845793561054e-07
         ],
         [
-          -0.00013236775887108795,
-          0.0002532288730900445,
-          -8.196964194889295e-07,
-          2.511816395612123e-07
+          -0.00014228729586736913,
+          0.000252907265694074,
+          -1.7476643313105323e-06,
+          8.201922894536787e-08
         ],
         [
-          -3.5022535793217706e-06,
-          -8.196964194889295e-07,
-          1.8247155747936724e-06,
-          -3.614484352769454e-08
+          -2.9678467156539284e-06,
+          -1.7476643313105323e-06,
+          2.0037271850373696e-06,
+          -3.408590047536859e-08
         ],
         [
-          1.3303495134032662e-07,
-          2.511816395612123e-07,
-          -3.614484352769454e-08,
-          1.5625158336615536e-07
+          1.1773845793561054e-07,
+          8.201922894536787e-08,
+          -3.408590047536859e-08,
+          1.77137559604948e-07
         ]
       ],
       "observed_ranges": {

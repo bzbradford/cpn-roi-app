@@ -18,7 +18,8 @@ const roi = soyRoi as RoiResponse
 const spec = soybean as CropSpec
 const byName = (name: string) => roi.results.find((r) => r.program === name)!
 
-// in the soybean fixture: Cobra @ R1 is outside its trials' yields; Endura @ R2 has few trials; Endura @ R1 both
+// in the soybean fixture (default class: moderate or high, DIX 40): Cobra @ R1 is outside its trials' white mold
+// and yields; Endura @ R2 has few trials; Endura @ R1 both
 const outside = byName('Cobra @ R1')
 const thin = byName('Endura @ R2')
 const both = byName('Endura @ R1')
@@ -30,7 +31,11 @@ describe('flags', () => {
     expect(flagTags(thin, spec)).toEqual([
       { kind: 'thin_data', short: '5 trials', message: thin.flags[0]!.message },
     ])
-    expect(flagTags(both, spec).map((t) => t.short)).toEqual(['6 trials', 'yield outside trials'])
+    expect(flagTags(both, spec).map((t) => t.short)).toEqual([
+      '6 trials',
+      'white mold severity outside trials',
+      'yield outside trials',
+    ])
   })
 
   it('marks flagged programs and keys the marks used', () => {
@@ -45,7 +50,8 @@ describe('flags', () => {
   it('puts the leading programs’ caveats in a sentence', () => {
     expect(cautionSentence(plain, spec)).toBeNull()
     expect(cautionSentence(outside, spec)).toBe(
-      'Cobra @ R1 extrapolates: your yield is outside its trials (50.8 bu/acre to 76.6 bu/acre).',
+      'Cobra @ R1 extrapolates: your white mold severity is outside its trials (0 DIX to 33.3 DIX), and ' +
+        'extrapolates: your yield is outside its trials (50.8 bu/acre to 76.6 bu/acre).',
     )
     expect(cautionSentence(both, spec)).toMatch(/^Endura @ R1 rests on only 6 trials, and extrapolates: /)
     expect(cautionSentence(thin, spec)).toBe('Endura @ R2 rests on only 5 trials.')

@@ -1,8 +1,9 @@
 """The ROI calculation: expected yield benefit, net benefit, its interval and the chance to break even.
 
 Every crop's model predicts a proportional yield benefit (treated vs untreated) that is linear in its
-coefficients: benefit = x · β, with x the form's terms at the inputs (`terms`) and β the program's
-coefficients with their full covariance C. With normally distributed coefficients the benefit is normal
+coefficients: benefit = x · β, with x the form's terms at the inputs (`terms`; a term may be capped or
+saturate, with its constants fixed in the fit) and β the program's coefficients with their full
+covariance C. With normally distributed coefficients the benefit is normal
 too, and every quantity has a closed form: no simulation (D9; legacy audit L2).
 
 - The interval is for the expected benefit: coefficient uncertainty only, √(xᵀ C x) by the delta method
@@ -58,10 +59,15 @@ def term_value(term: Term, theta: Mapping[str, float], inputs: Mapping[str, floa
         v = 1.0 if inputs[term.input] == term.equals else 0.0
     else:
         v = float(inputs[term.input])
+        if term.cap is not None:
+            v = min(v, term.cap)
     if term.control is not None:
         th = theta[term.control.theta]
         v *= (1 - th) if term.control.sign == "reduction" else (th - 1)
-    return term.scale * v
+    v *= term.scale
+    if term.saturation is not None:
+        v = term.saturation * math.tanh(v / term.saturation)
+    return v
 
 
 def terms(form: Form, theta: Mapping[str, float], inputs: Mapping[str, float]) -> list[float]:

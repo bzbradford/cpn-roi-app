@@ -17,7 +17,7 @@ from pipeline.fit.meta import fit_meta
 FIX = Path(__file__).parent / "fixtures" / "fit"
 DATA = pd.read_csv(FIX / "meta_data.csv")
 METAFOR = json.loads((FIX / "metafor.json").read_text())
-V0 = prepare.benefit_sampling_cov(DATA)
+V0 = prepare.benefit_sampling_cov(DATA, scale="row")  # as the metafor fixture builds it
 UNIT = DATA["trial_id"] + "|" + DATA["experiment"]
 
 # case → (fixed columns besides the intercept, program random terms, G, extra groupings, residual)
@@ -146,7 +146,7 @@ def test_sampling_cov_shares_the_check_and_imputes():
             "yield_df": [12.0, 12.0, 6.0, np.nan],
         }
     )
-    s = prepare.benefit_sampling_cov(d)
+    s = prepare.benefit_sampling_cov(d, scale="row")
     V = s.dense()
     # the first two rows share a check (a NaN experiment is one unit), the third has its own
     assert V[0, 1] == pytest.approx(100 / 4 * 110 * 120 / 100**4)
@@ -160,7 +160,15 @@ def test_sampling_cov_shares_the_check_and_imputes():
     np.testing.assert_allclose(sub.dense(), V[np.ix_([0, 2, 3], [0, 2, 3])])
     bad = d.assign(yield_check=[100.0, 101.0, 90.0, 40.0])
     with pytest.raises(ValueError, match="different checks"):
-        prepare.benefit_sampling_cov(bad)
+        prepare.benefit_sampling_cov(bad, scale="row")
+    # at the unit's mean yield (published): every row of a unit gets s² (1/n_T + 1/n_C), s² = MSE / mean²,
+    # and the rows share s² / n_C, whatever their own treated mean
+    u = prepare.benefit_sampling_cov(d)
+    m = (110 + 120 + 100) / 3
+    U = u.dense()
+    assert U[0, 0] == pytest.approx(100 / m**2 * (1 / 4 + 1 / 4))
+    assert U[1, 1] == pytest.approx(U[0, 0]) and U[0, 1] == pytest.approx(100 / m**2 / 4)
+    assert U[2, 2] == pytest.approx(81 / 95**2 * (1 / 2))
 
 
 def test_refuses_bad_input():

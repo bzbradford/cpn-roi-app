@@ -890,7 +890,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28). Default 12.
+             * @description White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28). Default 40.
              */
             severity?: number | null;
             /**
@@ -917,7 +917,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (under 5 DIX), at 1; `low`: Low (5–20 DIX), at 12; `moderate-or-high`: Moderate or high (20 DIX or more), at 40. Default: neither, which uses `low`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (under 5 DIX), at 1; `low`: Low (5–20 DIX), at 12; `moderate-or-high`: Moderate or high (20 DIX or more), at 40. Default: neither, which uses `moderate-or-high`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate-or-high") | null;
             /**
@@ -944,7 +944,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (under 5 DIX), at 1; `low`: Low (5–20 DIX), at 12; `moderate-or-high`: Moderate or high (20 DIX or more), at 40. Default: neither, which uses `low`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (under 5 DIX), at 1; `low`: Low (5–20 DIX), at 12; `moderate-or-high`: Moderate or high (20 DIX or more), at 40. Default: neither, which uses `moderate-or-high`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate-or-high") | null;
             /**

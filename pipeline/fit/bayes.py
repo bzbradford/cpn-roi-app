@@ -431,7 +431,7 @@ def _points(fj: dict, base: dict[str, float], severity: str, unit: str) -> dict[
 
 def _linear_crop(name: str, module, variance: str) -> Crop:
     from pipeline import import_legacy
-    from pipeline.fit import prepare
+    from pipeline.fit import prepare, response
 
     fj = fit_json(name)
     loaded = module.load_rows()
@@ -439,7 +439,8 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
     data = prepare.describe(kept, inputs=("severity_check", "yield_check", "disease_diff", "yield_benefit"))
     rows = kept[kept["published"].isin(list(data.index[data["publish"]]))].reset_index(drop=True)
     fixed, random, terms = _published_model(fj)
-    full = pd.DataFrame({"intercept": 1.0, "disease_diff": rows["disease_diff"].to_numpy()})
+    form = response.form_from_spec(fj["model"]["form"].get("spec", {"kind": "linear"}))
+    full = form.columns(rows).reset_index(drop=True)
     prob = Problem(
         design=full[fixed],
         y=rows["yield_benefit"].to_numpy(float),
@@ -461,8 +462,9 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
     unit = inp["severity"]["unit"]
 
     def design(p: str, inputs: dict[str, float]) -> np.ndarray:
-        x = {"intercept": 1.0, "disease_diff": (1.0 - float(theta[p])) * inputs["severity"] / 100.0}
-        return np.array([x[c] for c in fixed])
+        sev = float(inputs["severity"])
+        r = pd.DataFrame({"severity_check": [sev], "disease_diff": [(1.0 - float(theta[p])) * sev / 100.0]})
+        return form.columns(r)[fixed].to_numpy(float)[0]
 
     return Crop(
         name,

@@ -1,13 +1,13 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "parameters_version": "2026-12-12-f4d2d2c",
+  "parameters_version": "2026-12-12-64d0c0a",
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
-  "field_sd": 0.03398152406191311,
-  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0337; posterior median 0.0337, 95% interval 0.0276\u20130.0403.",
-  "model": "benefit = b0 + b1 \u00b7 (1 \u2212 \u03b8) \u00b7 S / 100, S the untreated severity (% leaf area)",
+  "field_sd": 0.04189223446544417,
+  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0415; posterior median 0.0417, 95% interval 0.0360\u20130.0482.",
+  "model": "benefit = b0 + b_s \u00b7 min(S, 2.5) / 2.5 + b1 \u00b7 0.5 \u00b7 tanh((1 \u2212 \u03b8) \u00b7 S / 100 / 0.5), S the untreated severity (% leaf area (untreated))",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019\u20132025",
@@ -18,49 +18,55 @@
       "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with each trial's known sampling error; coefficients and field SD from its posterior, REML as the check.",
       "Full coefficient covariance, b0\u2013b1 included (L1); the chance to break even includes field-to-field variation (D8, L3).",
       "Programs pooled across label rates and V10\u2013R3 timings, with partial pooling between programs (L9, D14); the 2025 tank-mix, additive and generic-product trials left out (L20).",
-      "Most of the benefit at low severity is the intercept; the response is more gradual than a line in the trials' means, and the over-50% trials vary widely (L30). Region \u00d7 slope (South vs North) is not adopted and open with the project lead.",
+      "The benefit has a part that grows with the disease the program controls (levelling off gently: 0.5 \u00b7 tanh(x / 0.5)) and a part that rises with the untreated severity up to 2.5% and is flat beyond (constants profiled and held fixed): the trials gain 2\u20133% once disease is present, whatever the program's control (D16 step 2 revisited, L30). Chosen because it reproduces the trials' mean benefit in every pressure class (fit.json `model.calibration`); the over-50% trials vary widely. Region \u00d7 slope (South vs North) is not adopted and open with the project lead.",
+      "Trials weighted by their plot noise relative to their mean yield, not by their own result: a trial where disease cut the untreated yield is not down-weighted for it (prepare.benefit_sampling_cov, scale 'unit').",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
     ],
     "trials": 215,
     "rows": 1656,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "corn-foliar, exported 2026-12-12",
-    "pipeline_commit": "88d29b2ce1592623d09011eb9be1f8201c8b6a48",
+    "pipeline_commit": "cbe0ce27e539a5b114b57ce6b58ffb5600544983-dirty",
     "checks": [
+      {
+        "name": "calibration by pressure class (response.CALIBRATION_RULE)",
+        "result": "passed",
+        "detail": "None or trace (under 1%): observed 0.007, predicted 0.009, gap -0.002 (SE 0.009, 25 environments); Low (1\u20135%): observed 0.020, predicted 0.023, gap -0.003 (SE 0.006, 62 environments); Moderate (5\u201320%): observed 0.052, predicted 0.032, gap +0.021 (SE 0.013, 69 environments); High (20% or more): observed 0.057, predicted 0.053, gap +0.005 (SE 0.011, 59 environments); joint \u03c7\u00b2 p = 0.583"
+      },
       {
         "name": "the Bayesian model is the published REML model",
         "result": "passed",
-        "detail": "its REML fit reproduces fit.json's coefficients to 1e-06 SE"
+        "detail": "its REML fit reproduces fit.json's coefficients to 3e-07 SE"
       },
       {
         "name": "posterior means within 0.5 REML SE of REML",
         "result": "passed",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.30 over 38 program terms"
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.18 over 57 program terms"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0047 (\u2264 1.01), min ESS 1050 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0090 (\u2264 1.01), min ESS 799 (\u2265 400), divergences 0"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",
-        "result": "passed",
-        "detail": "0 flagged"
+        "result": "flagged",
+        "detail": "2 flagged: Xyway LFR (at planting), Xyway LFR (at planting) fb Lucento (foliar)"
       },
       {
         "name": "losses (L19): a loss predicted within the observed input ranges",
-        "result": "passed",
-        "detail": "0 flagged"
+        "result": "flagged",
+        "detail": "2 flagged: Xyway LFR (at planting), Xyway LFR (at planting) fb Lucento (foliar)"
       },
       {
         "name": "rank changes across each input",
         "result": "info",
-        "detail": "12 programs change rank: Aproach Prima (foliar), Delaro (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Proline (foliar), Quadris (foliar), Quilt Xcel (foliar), Topguard EQ (foliar), Trivapro (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar)"
+        "detail": "10 programs change rank: Aproach Prima (foliar), Delaro (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Quadris (foliar), Quilt Xcel (foliar), Topguard EQ (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar)"
       },
       {
         "name": "pays nowhere or everywhere (L26) over severity 0\u201350 % at the defaults",
         "result": "info",
-        "detail": "nowhere: Delaro Complete (foliar), Proline (foliar), Xyway LFR (at planting), Xyway LFR (at planting) fb Topguard EQ (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Trivapro (foliar); everywhere: none"
+        "detail": "nowhere: Xyway LFR (at planting) fb Lucento (foliar); everywhere: none"
       }
     ]
   },

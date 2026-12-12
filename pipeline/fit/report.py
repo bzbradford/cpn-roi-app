@@ -21,22 +21,32 @@ fit.json:
   - `alternatives`: other fits of the same rows (e.g. D14's unweighted mixed model), each a `summary`
     (`yield_model.summary`: β and SEs, program, group, residual, field and sampling SDs, REML, boundary)
     with every program's coefficients and covariance;
-  - `form` (D16 step 2), the response form the API evaluates:
-    - `name`: `linear_disease_diff` (corn, soybean): x = [1, (1 − θ) · S / 100] with S the untreated
-      severity in the crop's unit; or `alfalfa_linear`: x = [1, [interval = 40], (1 − θ) · defoliation,
-      (θ_rfq − 1) · RFQ, 0 for each `nuisance` term];
+  - `form` (D16 step 2, revisited 2026-12-12), the response form the API evaluates:
+    - `name`: corn's and soybean's `linear_disease_diff`: x = [1, (1 − θ) · S / 100] with S the untreated
+      severity in the crop's unit; `level_disease_diff`: x = [1, min(S, k) / k, d] with d = (1 − θ) · S /
+      100, or c · tanh(d / c) with a `saturation` c; `saturating_disease_diff`: x = [1, c · tanh(d / c)];
+      `spec` (`response.form_spec`: kind, knot, saturation) is what the publish step and the Bayesian fit
+      rebuild it from (`response.form_from_spec`, `publish.form_terms`); or `alfalfa_linear`: x = [1,
+      [interval = 40], (1 − θ) · defoliation, (θ_rfq − 1) · RFQ, 0 for each `nuisance` term];
     - `expression` (in words), `terms` (the coefficients' order, as `fixed`), `fixed_at_zero` (terms that
       are exactly 0 with zero variance: soybean's form through the origin keeps the linear form's terms),
       `nuisance` (alfalfa: evaluate at 0), `severity_input` and `severity_unit`;
     - `chosen_by` (the rule, `response.RULE`), `comparison` (every form tried: fixed parameters, ML AIC,
-      the leave-trial-out log score, its differences from the current form and from the best with paired
-      SEs, the trial-mean RMSE and calibration, field SD, `chosen`), `notes` (monotone merges, the hinge's
-      knot profile);
+      the leave-trial-out log score, its differences from the current form and from the best eligible form
+      with paired SEs, the trial-mean RMSE, the calibration (passed, χ², p, worst class), eligibility, field
+      SD, `chosen`), `calibrations` (each form's, as `calibration`), `notes` (monotone merges, the knot and
+      saturation profiles);
+  - `calibration`: the published fit's (`response.calibration`, `response.CALIBRATION_RULE`): `passed`,
+    `failures`, the joint `chi2`, `df`, `p`, and per pressure class (`classes`) and finer bin (`fine`) the
+    environments, observed and predicted mean benefit (environments counted once; predictions as the API
+    evaluates each row), the gap, its SE and z, the same in crop units per acre, `gated`, `fails`; the
+    publish step refuses a fit that fails it unless overridden;
     For every form a program's benefit is x · coefficients, its SE √(xᵀ C x) with C the program's
     `covariance`, and the chance to break even P(N(benefit, SE² + field_sd²) > cost / revenue) (D8, D9);
-  - `weights`: the V₀ used (`variance`: moderated), the method, the prior CV and df (`prior_df` null when
-    infinite), units and means-only units with imputed df, and `comparison` (own, pooled, moderated: β,
-    field SD, ML AIC, leave-trial-out log score);
+  - `weights`: the V₀ used (`variance`: moderated, `scale`: unit), the method, the prior CV and df
+    (`prior_df` null when infinite), units and means-only units with imputed df, and `comparison` (own,
+    pooled, moderated at each row's means, moderated at the unit's mean yield: β, field SD, ML AIC,
+    leave-trial-out log score, calibration);
   - `moderators`: `rule`, `tests` (per moderator: askable, terms, LR, p, ΔAIC, leave-trial-out gain and SE,
     trials unscored, field SD with it, heterogeneity explained, `adopted`), `adopted` (names), `estimates`
     (per moderator, per term: coefficient and SE);
@@ -47,7 +57,9 @@ fit.json:
   `median_severity`, `trials` (environments: trials, or alfalfa trial × cut × interval), observed min and
   max, `thin` (fewer than `thin_below`)), `predictions` (per program × class: severity, benefit, se,
   field_sd; alfalfa at the default RFQ and cutting interval, `economics_inputs`), `economics` (net $/A, its
-  95% interval and the chance to break even at `economics_inputs`), `predictions_note`;
+  95% interval and the chance to break even at `economics_inputs`), `predictions_note`, `plausibility`
+  (per class at the default inputs: programs that pay, predicted vs the trials' observed benefit,
+  `response.plausibility`);
 - `theta`: μ, its SE and τ of the log-scale pooling, notes;
 - `programs`: per published program, its `coefficients` (β + u_p, named by `fixed`) and their full
   prediction-error `covariance` (rows and columns in `fixed` order: it carries the b0–b1 covariance),
@@ -298,9 +310,12 @@ def study_blocks(
     predictions: pd.DataFrame,
     economics: pd.DataFrame | None = None,
     economics_inputs: dict | None = None,
+    calibration=None,
+    plausibility: pd.DataFrame | None = None,
 ) -> tuple[dict, dict]:
     """(fields for fit.json's `model`, fields for its top level) from a `response.Study`; `form` is the
-    published form's description (module docstring: `model.form`)."""
+    published form's description (module docstring: `model.form`); `calibration` the published fit's
+    (`response.calibration`), `plausibility` its economics by class (`response.plausibility`)."""
     from pipeline.fit import response
 
     mod = st.moderation
@@ -309,13 +324,18 @@ def study_blocks(
             **form,
             "chosen_by": response.RULE,
             "comparison": st.forms,
+            "calibrations": {k: c.as_dict() for k, c in st.calibrations.items()},
             "notes": st.notes,
         },
+        "calibration": None if calibration is None else calibration.as_dict(),
         "weights": {
             "variance": "moderated",
-            "method": "each trial unit's MSE / check² moderated toward the crop's by its error df (empirical "
-            "Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as "
-            "(n_check − 1) × rows in the unit (prepare.moderation)",
+            "scale": "unit",
+            "method": "each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its "
+            "error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df "
+            "imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at "
+            "the unit's mean yield, so a row's weight does not depend on its own treated and check means "
+            "(prepare.benefit_sampling_cov, `scale='unit'`)",
             "prior_cv": mod.cv,
             "prior_df": mod.d0 if np.isfinite(mod.d0) else None,
             "units": len(mod.units),
@@ -345,32 +365,76 @@ def study_blocks(
             "N(benefit, se² + field_sd²) (D8, D9). The API computes the same from the coefficients.",
             "economics": economics,
             "economics_inputs": economics_inputs or {},
+            "plausibility": plausibility,
         }
     }
     return model, top
 
 
-def study_sections(st, crop_note: str = "", economics: pd.DataFrame | None = None, unit: str = "%") -> dict:
-    """Report sections for a `response.Study`: weights, the response form, moderators, pressure classes."""
+def calibration_text(cal, unit: str = "bu/A") -> str:
+    """A `response.Calibration` as markdown: the rule, the class table, the finer bins, the verdict."""
+    from pipeline.fit import response
+
+    cols = ["class", "environments", "observed", "observed_median", "predicted", "gap", "se", "z",
+            "observed_units", "predicted_units", "gap_units", "se_units", "check_yield", "gated", "fails"]  # fmt: skip
+    c = cal.classes[cols].rename(
+        columns={
+            "observed_units": f"observed {unit}",
+            "predicted_units": f"predicted {unit}",
+            "gap_units": f"gap {unit}",
+            "se_units": f"se {unit}",
+        }
+    )
+    out = (
+        f"Rule (`response.CALIBRATION_RULE`): {response.CALIBRATION_RULE}\n\n"
+        + md_table(c, 3)
+        + f"\nJoint χ² {cal.chi2:.2f} on {cal.df} df (p = {cal.p:.3f}). "
+        + ("**Passed.**\n" if cal.passed else f"**Failed:** {'; '.join(cal.failures)}.\n")
+    )
+    if len(cal.fine):
+        out += "\nFiner bins (reported, not gated):\n\n" + md_table(cal.fine[cols[:8]], 3)
+    return out
+
+
+def study_sections(
+    st,
+    crop_note: str = "",
+    economics: pd.DataFrame | None = None,
+    unit: str = "%",
+    cal=None,
+    plaus: pd.DataFrame | None = None,
+    yield_unit: str = "bu/A",
+) -> dict:
+    """Report sections for a `response.Study`: weights, the response form, its calibration, moderators,
+    pressure classes and the plausibility of the economics by class."""
     from pipeline.fit import response
 
     mod = st.moderation
     w = st.weights
     s = {}
     s["Weights: moderated sampling variances"] = (
-        "Each trial unit's error MSE (as a squared CV, MSE / check²) is moderated toward the crop's by its "
+        "Each trial unit's error MSE (as a squared CV, MSE / the unit's mean yield²) is moderated toward the crop's by its "
         "error df (empirical Bayes, as limma: s̃² = (d₀ s₀² + d s²) / (d₀ + d); `prepare.moderation`). "
         f"Here s₀ = CV {mod.cv:.3f} and d₀ = "
         + (f"{mod.d0:.1f}" if np.isfinite(mod.d0) else "∞")
         + f" error df over {len(mod.units)} units ({int(mod.units['df_imputed'].sum())} means-only units, "
         "df imputed as (n_check − 1) × rows: a lower bound). A small d₀ says the units' true variances differ "
         "a lot, so each unit keeps most of its own MSE; it guards against a lucky small MSE on few df.\n\n"
-        "The same form with V₀ from each unit's own MSE, the pooled CV for every unit, and the moderated MSE "
-        "(ML AIC comparable across rows of a table: V₀ is data; leave-trial-out log score against `own`):\n\n"
+        "The same (linear) form with V₀ from each unit's own MSE, the pooled CV for every unit, and the "
+        "moderated MSE, the delta method evaluated at the unit's mean yield (published) or at each row's own "
+        "treated and check means (the D16 step 2 choice); ML AIC and the leave-trial-out log score against "
+        "`own`, and the calibration by pressure class (gap = observed − predicted mean benefit, each class's "
+        "environments counted once; `response.CALIBRATION_RULE`):\n\n"
         + md_table(w)
-        + "\n**Chosen: moderated** (fixed beforehand: one rule for every crop, which also gives the means-only "
-        "units an explicit df). The pooled CV is far worse on every crop: the trials' noise really differs, "
-        "so equal weights misdescribe it.\n"
+        + "\n**Chosen: moderated, at the unit's mean yield.** At each row's own means the weight is a function "
+        "of the estimate it weights: a check lowered by disease (or by chance) raises both the row's benefit "
+        "and its variance (through C² and T / C), so the trials with the largest losses get the least weight, "
+        "and the fit falls below the trials' benefits wherever disease is moderate or high (the calibration "
+        "column). The likelihood (AIC, log score) prefers those weights precisely because they explain the "
+        "large benefits as noise, so it cannot judge this choice; calibration can. Evaluated at the unit's "
+        "mean yield, the weight is the same for every row of a unit and barely moved by any one treatment. "
+        "The pooled CV (every trial the same CV) misdescribes the trials' real differences in noise and "
+        "inflates the field SD.\n"
     )
     f = st.forms
     s["Response form"] = (
@@ -382,8 +446,36 @@ def study_sections(st, crop_note: str = "", economics: pd.DataFrame | None = Non
         "trials' mean benefit (≈ 1 when calibrated).\n\n"
         + md_table(f.drop(columns=["reml"]), 4)
         + f"\nRule ({'response.RULE'}): {response.RULE}\n\n**Chosen: {st.chosen}.**\n"
+        + "\nEach form's calibration by class (gap ± SE, percentage points of benefit):\n\n"
+        + md_table(
+            pd.DataFrame(
+                [
+                    {
+                        "form": k,
+                        **{
+                            r["class"]: f"{100 * r['gap']:+.1f} ± {100 * r['se']:.1f}"
+                            for _, r in c.classes.iterrows()
+                        },
+                        "p": c.p,
+                        "passed": c.passed,
+                    }
+                    for k, c in st.calibrations.items()
+                ]
+            ),
+            3,
+        )
         + "".join(f"- {n}\n" for n in st.notes)
     )
+    if cal is not None:
+        s["Calibration of the published form"] = calibration_text(cal, yield_unit)
+    if plaus is not None:
+        s["Plausibility at the default inputs"] = (
+            "Per pressure class, at the default yield, price and costs: programs priced and expected to pay "
+            "(net > 0), the predicted benefit (median over programs; min, max), in proportion and in "
+            f"{yield_unit} at the default yield, the break-even benefit (median cost / revenue), against the "
+            f"trials' observed mean benefit in the class (proportion; {yield_unit} at the default yield and in "
+            "the trials at their own yields).\n\n" + md_table(plaus, 3)
+        )
     m = st.moderators
     if not m.empty:
         s["Moderators"] = (

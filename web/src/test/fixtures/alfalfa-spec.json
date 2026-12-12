@@ -1,12 +1,12 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "parameters_version": "2026-12-12-15b487b",
+  "parameters_version": "2026-12-12-8864136",
   "yield_units": "dry ton/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
-  "field_sd": 0.05049904297733069,
-  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0448; posterior median 0.0457, 95% interval 0.0203\u20130.0860.",
+  "field_sd": 0.05123005553215716,
+  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0454; posterior median 0.0466, 95% interval 0.0234\u20130.0860.",
   "model": "benefit = b0 + b_40 \u00b7 [interval = 40] + b_def \u00b7 (1 \u2212 \u03b8) \u00b7 defoliation + b_rfq \u00b7 (\u03b8_rfq \u2212 1) \u00b7 RFQ (defoliation in %, RFQ untreated; interval_unlabelled evaluated at 0)",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
@@ -18,6 +18,7 @@
       "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with a program intercept and defoliation slope (pooling removes the legacy odd signs, L25); coefficients and field SD from its posterior, REML as the check.",
       "The suspect 2016 Arlington cut-3 check plot's unit is left out (DI32); trials without a labelled cutting interval have their own term, evaluated at 0 (D15, DI33).",
       "No program pays at the default inputs (L26).",
+      "Calibration by pressure class fails narrowly: the low class's environments gain 1.8% against 3.7% predicted and the moderate class's 7.9% against 4.4% (joint p = 0.03). No form tried fixes it (a step in defoliation would, but the API's form has no class terms); published by override, recorded in the checks. No program pays in any class either way.",
       "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
     ],
@@ -25,8 +26,13 @@
     "rows": 258,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "alfalfa-foliar, exported 2026-12-12",
-    "pipeline_commit": "88d29b2ce1592623d09011eb9be1f8201c8b6a48",
+    "pipeline_commit": "cbe0ce27e539a5b114b57ce6b58ffb5600544983-dirty",
     "checks": [
+      {
+        "name": "calibration by pressure class (response.CALIBRATION_RULE)",
+        "result": "flagged",
+        "detail": "Low (under 5% defoliation): observed 0.018, predicted 0.037, gap -0.019 (SE 0.009, 25 environments); Moderate (5\u201315%): observed 0.079, predicted 0.044, gap +0.035 (SE 0.023, 14 environments); High (15% or more): observed 0.028, predicted 0.034, gap -0.006 (SE 0.029, 4 environments, not gated); joint \u03c7\u00b2 p = 0.034; FAILED (Low (under 5% defoliation): gap -0.0193 (SE 0.0093); joint \u03c7\u00b2 6.74 on 2 df, p = 0.034), published by override"
+      },
       {
         "name": "the Bayesian model is the published REML model",
         "result": "passed",
@@ -35,12 +41,12 @@
       {
         "name": "posterior means within 0.5 REML SE of REML",
         "result": "passed",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.23 over 16 program terms"
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.40 over 16 program terms"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0010 (\u2264 1.01), min ESS 1057 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0016 (\u2264 1.01), min ESS 997 (\u2265 400), divergences 0"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",
