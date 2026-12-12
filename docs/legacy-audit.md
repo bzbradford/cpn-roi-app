@@ -6,13 +6,15 @@ First pass 2026-12-08, from reading the code. Second pass the same day, after th
 
 ## Calculation
 
-### L1. "95% confidence interval" is actually ±1 SE on both coefficients at once (fixed, pending covariance)
+### L1. "95% confidence interval" is actually ±1 SE on both coefficients at once (fixed)
 
 `app/src/module_crop.R` `calc_benefit` (corn, soybean) computes the low/high yield benefit with `b0 - b0_se, b1 - b1_se` and `b0 + b0_se, b1 + b1_se`. The README and the plot call these 95% confidence intervals. Moving both coefficients a full SE together is neither a 95% interval nor the ~68% interval of one coefficient, and it ignores their covariance. The original soybean API (`soybean-api/auxiliar.R`) did it properly: delta-method SE, then ±1.96 SE. The original corn v2 app used `b_0_lower/upper` columns from `fung_models_df.rds` (definition to check). Alfalfa (`module_alfalfa.R`) already uses delta method + 1.96 SE with a covariance matrix.
 
 Fixed: `cpn_roi.roi.economics` gives a delta-method interval at a stated level (95% by default) for all crops; the parity test confirms the legacy construction. Corn and soybean still need the b0–b1 covariance from the original analysis; until then `b0_b1_cov` is null (taken as 0) and the parameter files say so.
 
 *Second pass:* recoverable by refitting from the analysis datasets, and not negligible: corn corr(b0, b1) is −0.43 to −0.64 per program; soybean cov = −0.004142 (corr −0.70) for the n = 80 OLS that gave b0 and the SEs.
+
+*Published (2026-12-12, D18; `params/<crop>.json`, versions 2026-12-12-e12c130, -2f64f50, -84ec1b8):* every program's full coefficient covariance (the posterior covariance of β + u_p) is in the parameter files, and the interval uses it.
 
 ### L2. Breakeven probability comes from 10,000 unseeded random draws (fixed)
 
@@ -25,6 +27,8 @@ Corn and soybean: uncertainty in the mean response only (parameter SEs). Alfalfa
 *Second pass:* corn residual SDs from a refit are 0.047–0.111 (proportional yield benefit, per program). The soybean pooled fit's residual SD is 0.184, but its rows are program means per environment, heteroscedastic and clustered by environment, so it is not a field-level SD as it stands (L24).
 
 *Meta-analytic refit (2026-12-12, D16):* the field SD is now the heterogeneity only (trial and residual), with each row's sampling error modelled as known: corn 0.034, soybean 0.056, alfalfa 0.048 (D14 fits, which counted plot noise as field variation: 0.088, 0.139, 0.090). The program-level variance enters through each program's coefficient covariance, not the field SD.
+
+*Published (2026-12-12, D18; `params/<crop>.json`, versions 2026-12-12-e12c130, -2f64f50, -84ec1b8):* the field SD is the posterior root-mean-square of the field-level SD (corn 0.034, soybean 0.059, alfalfa 0.051), so it carries the uncertainty in the heterogeneity itself; `probability_basis` is `field` for every crop. Against the exact posterior predictive, the closed-form chance to break even is within 0.003 (corn), 0.034 (soybean) and 0.010 (alfalfa); for chances under 5% it is about half the exact value (soybean, alfalfa), because the predictive's tails are heavier than a normal's when the field SD is uncertain (a Student-t closed form would close most of the gap; D9). The UI shows extremes as "<1%".
 
 ### L4. The corn and soybean probability ignores the yield-benefit floor inconsistently (open)
 
@@ -41,6 +45,8 @@ All 8 rows of `soybean-programs.csv` have `b0 = 0.0733, b1 = 0.55, b0_se = 0.029
 *Refit (2026-12-11, D14; `pipeline/build/soybean/report.md`):* the legacy dataset has no disease index for the environments with almost no white mold, so the n = 80 fit never saw zero disease. With them in, the intercept is about 0 (mixed model: −0.023, 95% −0.071 to 0.026) and their mean yield benefit is −1%: the legacy 7% gain at zero disease was an extrapolation. Answered by the refit; the slope is L28.
 
 *D16 step 2 (2026-12-12):* soybean is now fitted through the origin (b0 = 0): with moderated weights the linear form's intercept is −0.031 (−0.062 to 0.000), and the two forms tie on leave-trial-out cross-validation, so the simpler wins (`pipeline/fit/response.py`). Program variation moves to the slope.
+
+*Published (2026-12-12, D18; `params/<crop>.json`, versions 2026-12-12-e12c130, -2f64f50, -84ec1b8):* the soybean form fixes the intercept at 0; the file says so (`form.fixed_at_zero`).
 
 ### L6. Soybean `theta`: named "proportional disease reduction", used as the proportion remaining (answered; rename planned)
 
@@ -86,13 +92,15 @@ Plausibly deliberate (applied in-furrow at planting, no sprayer pass), and "Xywa
 
 *Second pass:* the coefficients are a 2019–2025 refit (about 1,560 rows, 212 trials), reproduced to 7 decimals for 9 of 17 programs and closely for the rest (`docs/source-data.md`). The script run and merged file are missing. The default costs match neither the manuscript's cost survey nor anything in the corn folder: still unknown.
 
-### L12. Severity inputs reach beyond the data (ranges known; flags planned)
+### L12. Severity inputs reach beyond the data (flagged in the API)
 
 Corn and soybean custom sliders go to 50%. A linear model extrapolated past the observed severities can give confident nonsense. Need the observed range per crop; the API should flag (or refuse) values outside it.
 
 *Second pass:* corn untreated severity 0–89.45% (median 8.2, p90 42.7, p95 64.8; per program the maximum ranges from 58% to 89%), so 50% is inside the data overall, though thin. Soybean DIX: L7. Alfalfa (78 fitting rows): untreated defoliation 0.5–38.75% (30-day cuttings 0.5–15%, 40-day 6.25–38.75%), untreated RFQ 135–233, untreated yield 0.57–2.15 dry t/ac per cutting. Alfalfa defoliation above ~39% and RFQ outside 135–233 are extrapolation, and so is high defoliation on a 30-day cutting. The ranges should be computed by the pipeline per program and published in the parameter files.
 
 *D16 step 2 (2026-12-12):* computed per program and input (min, 5th percentile, median, 95th percentile, max, trials) in `fit.json`'s `programs[].observed_ranges`; the publish step carries them into the parameter files.
+
+*Published (2026-12-12, D18; `params/<crop>.json`, versions 2026-12-12-e12c130, -2f64f50, -84ec1b8):* published per program (`observed_ranges`), and every ROI result flags an input outside its program's trials (`flags[]`, kind `outside_observed_range`). Yield is flagged too: at soybean's default 40 bu/A two programs are flagged (their trials' minimum is 50.8). Open: whether to flag yield at all (the benefit is proportional) or change the default yield.
 
 ## Alfalfa
 
@@ -157,6 +165,8 @@ This may be the honest answer (fungicide on a single alfalfa cutting rarely pays
 
 *D16 step 2:* with the provisional pressure classes (defoliation < 5, 5–15, ≥ 15%; the last thin and from 40-day cuttings only), no program pays in any class at the defaults (1 t × $150); at 2 t × $300 Priaxor reaches about breakeven in the high class only.
 
+*Published (2026-12-12, D18; `params/<crop>.json`, versions 2026-12-12-e12c130, -2f64f50, -84ec1b8):* at the defaults no program pays in any class (best: Headline, −$21.93 / −$21.04 / −$17.87 per acre at low / moderate / high; chance to break even at most 2%).
+
 *Meta-analytic refit (2026-12-12, D16; `pipeline/build/alfalfa/report.md`):* with each row's sampling error known, the residual heterogeneity is 0.023 (from 0.081) and the field SD 0.048 (from 0.090). At the defaults the chance to break even is under 0.5%. At the best observed inputs with 2 t/acre × $300/t, Priaxor (+$28), Headline (+$10) and Quadris (+$1.8) pay and Aproach (−$6) does not; the D14 fit had all four paying. The suspect check plot (DI32) moves the intercept by only −0.004 now, because its inflated MSE takes its weight away.
 
 ### L28. Soybean: the within-trial slope is steeper than the between-trial slope (decided for now)
@@ -166,6 +176,8 @@ Refit (2026-12-11): with a trial random intercept the yield benefit's slope on t
 *Meta-analytic refit (2026-12-12, D16):* slope 0.94, shared by every program (program slope variance 0), intercept −0.030 (−0.060 to 0.001); residual heterogeneity 0 and field SD 0.056 (D14: 0.139). The within/between split is 1.02 vs 0.36. With every MSE replaced by the crop's pooled CV the slope is 1.23: the weights matter here (moderated MSEs are being tested). Cobra R1, Endura at Sporecaster and fluazinam R1 fb Miravis Neo R3 have intercept intervals below 0.
 
 *D16 step 2:* with moderated weights the slope through the origin is 0.925 on all trials and 0.776 on trials up to DIX 40: the D15 cap stays. Why the pooled CV raised the slope: a trial's CV rises with white mold (r = 0.63), and the two Michigan trials above DIX 40 carry 3% of the weight with their own MSEs and 15% with the pooled CV; their own MSEs describe them, so the pooled fit cross-validates much worse.
+
+*Published (2026-12-12, D18; `params/<crop>.json`, versions 2026-12-12-e12c130, -2f64f50, -84ec1b8):* the custom DIX range stops at 40.
 
 Decided (maintainer, 2026-12-11, until the original analyst says otherwise): publish the mixed-model fit as it is and cap the custom disease range near DIX 40, where the slope rests on more than two trials (L7, L12, Q6).
 
@@ -208,6 +220,8 @@ For the pipeline: define the trial types and timings that count, one row per tri
 
 *Refit (2026-12-11, D14; `pipeline/build/corn/report.md`):* the 2025 generic, additive and tank-mix treatments are left out; branded products applied alone in those trials stay (moving the intercept from 0.024 to 0.028); mycotoxin trials stay. A trial × program random intercept has variance 0, so a program's repeated rows in one trial need nothing beyond the trial intercept. Zeros: θ by the ratio of sums keeps them (D14).
 
+*Published (2026-12-12, D18):* 19 corn programs published (ids 1–19 as the legacy; new: 20 Xyway LFR fb Lucento, 13 trials; 21 Xyway LFR fb Trivapro, 5 trials, thin). Programs under 10 trials carry `thin` and the results say so.
+
 ### L21. Soybean: the app's yield model mixes two fits (open)
 
 b0 = 0.0733 and both SEs come from the June 2025 pooled OLS (n = 80; slope 0.616), but b1 = 0.55 matches no saved fit (the final notebook hard-codes 0.0737 / 0.5526). The published model is WLS on n = 69: α = 0.082 (SE 0.031), β = 0.559 (SE 0.216). θ also changed between notebook versions and the paper (Cobra V4/V5: 0.823 / 0.859 / 0.74). And the notebooks' program relabelling merges distinct programs (Cobra V4/V5 fb Domark R3 into Cobra V4/V5, inflating its n; Oxidate 5.0 and Phostrol + Topsin into Oxidate 2.0). Proposal: refit in the pipeline from the clean dataset with correct program labels, and treat the published fit as the citable reference to compare against.
@@ -226,6 +240,8 @@ The legacy alfalfa parameters reproduce exactly (`docs/source-data.md`), and the
 Decide the filters, rate handling, the residual variance definition and a minimum sample for the pipeline's refit.
 
 *Refit (2026-12-11, D14; `pipeline/build/alfalfa/report.md`):* the legacy fit is 78 rows from **3 trials** (17 trial × cut × interval × variety units), not 17 trials; the severity filter cost only 6 rows; the legacy dataset lacks defoliation for 72 rows of those trials (mostly low-disease 30-day cuttings), which the clean data have. The refit uses 258 rows, 13 trials, 2013–2020 (all WI), plots pooled by fungicide only (insecticide partners ignored, insecticide-only plots as checks; D14); four programs publish (Headline, Priaxor, Quadris, Aproach with 6–12 fl oz pooled), Fontelis and Aproach + Fontelis fall below the thresholds. The field SD (trial and residual variance) is 0.090.
+
+*Published (2026-12-12, D18):* 4 alfalfa programs published; Aproach (5 trials), Priaxor (7) and Quadris (6) are thin.
 
 ### L23. Original corn Monte Carlo used the wrong program's coefficients (kept, historical)
 

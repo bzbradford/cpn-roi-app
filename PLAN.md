@@ -11,11 +11,12 @@
 - **D16 step 2** (`pipeline/fit/response.py`; D17): moderated sampling variances; forms chosen by leave-trial-out CV (corn, alfalfa linear; soybean through the origin; the pressure-class step loses everywhere); no moderator adopted (corn region × slope open, Q7); provisional pressure classes (Q6) and per-program observed ranges in `fit.json`. Findings: L5, L7, L12, L26, L28, L30; new questions C26, C27 (DI37).
 - **D16 step 3** (`pipeline/fit/bayes.py`, NumPyro, `bayes` group): corn REML = posterior, and the API's closed form matches the posterior predictive; soybean and alfalfa REML boundary zeros make it too narrow (chance to break even off by up to 0.05, tiny chances several-fold). Hence D18.
 
-*Running / next.*
-- Step 5 (sub-agent): `pipeline/publish.py` (posterior summaries → `params/`, D18), schema, core and service (form, class input, range and thin flags, null costs), API/MCP, `bin/types`, minimal web fixes.
-- Then: the web app's pressure classes, flags and small-chance display.
+- **D16 step 5, publishing** (`pipeline/publish.py`, D18): `params/<crop>.json` are now the refit (versions 2026-12-12-e12c130, -2f64f50, -84ec1b8), the legacy files moved to `pipeline/legacy/params/` for the parity tests. One schema for all crops: the response form as data, full covariance, field SD, pressure classes, observed ranges, data summary, nullable default costs. The API takes a pressure class or a severity and flags out-of-range inputs and thin programs. Soybean was published with `--allow-disagreement` (Cobra R1's slope: posterior 0.817 vs REML 0.875, 0.57 SE, over the 0.5 limit; recorded as `flagged`). Results at the defaults: no corn program pays below the high class (11 of 19 at high); soybean pays mainly at moderate-or-high; no alfalfa program pays in any class.
 
-*Loose ends* (from session 6, still open): the trial teams' answers (`trial-data/questions.md`); soybean Cadet label-rate units; default costs for the two new corn Xyway programs; outside the fits Q4, Q5, the first deploy. Resolved in session 7: corn's run time, the duplicated helpers, `model.alternatives` in the core.
+*Running / next.*
+- The web app (sub-agent): pressure classes, flags, left-out programs, null costs, "<1%", what-if ranges, the methods page.
+
+*Loose ends* (from session 6, still open): the trial teams' answers (`trial-data/questions.md`); soybean Cadet label-rate units; outside the fits Q4, Q5, the first deploy. Resolved in session 7: corn's run time, the duplicated helpers, `model.alternatives` in the core, the Xyway default costs (derived, Q8d).
 
 ## Open questions
 
@@ -24,6 +25,8 @@
 - **Q6. Disease severity inputs.** Direction set by D16: a few disease-pressure classes in the app, a continuous input in the API. Provisional classes from the fits (D17; `fit.json` `pressure_classes`): corn < 1 / 1–5 / 5–20 / ≥ 20% severity; soybean DIX < 5 / 5–20 (thin) / ≥ 20; alfalfa defoliation < 5 / 5–15 / ≥ 15% (thin, 40-day cuttings only); labels none or trace / low / moderate / high. Open: the classes' names, cut points and wording for each crop (with the project lead; L7, L12, L28, L30). (a), the intercept, is answered by the refits: about 0 without disease for soybean (L5) and corn (L30).
 
 - **Q7. Corn region × slope (DI37, C27).** The response per point of disease difference is 0.200 in northern trials and 0.052 in southern ones (ΔAIC −27.8), but it cross-validates only weakly (13.4 ± 12.9) and runs against the extension view that fungicides pay under heavy southern rust; later rating in the South may explain it. Not adopted; needs the project lead and the southern trial teams.
+
+- **Q8. Publishing choices to review (D18).** (a) Soybean's default class is "low", which rests on 3 trials. (b) Yield flags: the default 40 bu/A soybean yield is below two programs' trials (minimum 50.8); flag yield at all, or change the default? (c) The posterior-vs-REML limit (0.5 SE) and soybean's override. (d) Derived default costs: corn's Xyway combinations priced at the legacy 15.2 fl oz Xyway (the Lucento trials used 5.9–8.35), fluazinam R1 fb Miravis Neo at 16 + 16 fl oz (trials 12 + 13.7); Cobra V4/V5 fb Domark, Heads Up and Heads Up fb Domark have no default cost. (e) A Student-t closed form would match the posterior predictive's tails for small chances (D9).
 
 ## Waiting on others
 
@@ -79,7 +82,7 @@ Answers needed from the original analyst (the merged 2019–2025 corn dataset an
 - [x] MCP endpoint over the same operations.
 - [x] Input validation with explicit ranges (the parameter files' UI ranges).
 - [x] Sweep: the calculation across values of one input (`POST /v1/roi/{crop}/sweep`, MCP `sweep_roi`), for what-if questions and the sensitivity chart.
-- [ ] Flags for inputs outside the observed trial data, once the ranges are known (L12).
+- [x] Flags for inputs outside the observed trial data (L12): per program, in every result (`flags[]`).
 - [x] Dockerfile.
 - [ ] Cloudflare Containers deploy test (needs the CPN account: setup steps and cost in `docs/deploy.md`); set `CPN_ROI_ALLOWED_HOSTS` there.
 - [ ] Rate limiting at the edge (Cloudflare) rather than in the app.
@@ -115,8 +118,8 @@ Answers needed from the original analyst (the merged 2019–2025 corn dataset an
   - [x] Meta-analytic model in the core (D16): known sampling covariance, heterogeneity estimated; refit all crops (`fit/meta.py`, metafor as the test oracle).
   - [x] Response by disease-pressure class or monotone shape; moderators (disease, region, year, timing) (D16, D17, L30; region open, Q7).
   - [x] Bayesian hierarchical model as a comparison (D16, D18; `fit/bayes.py`).
-  - [ ] Publish step: `fit.json` → `params/<crop>.json` as a new version with provenance (export checksums), and the schema changes (b0–b1 covariance, field SD, observed ranges, pressure classes, alfalfa's θ_rfq and terms); then `bin/types`.
-  - [ ] Pressure classes and ranges from the data (Q6, D16); flag inputs outside the observed ranges (L12).
+  - [x] Publish step: `fit.json` + the posterior → `params/<crop>.json` as a new version with provenance (export checksums, commit, seed, checks), the new schema; `bin/types` (D18).
+  - [x] Pressure classes and ranges from the data (Q6 provisional, D16, D17); flag inputs outside the observed ranges (L12).
   - [ ] **Per-program behaviour checks** before publishing (automated, in the pipeline's validation): sweep every program across every input's range, other inputs at their defaults and presets, and report (a) any term whose sign runs against the agronomic expectation or the other programs (benefit falling as disease rises, L9; L25), with its interval; (b) yield loss predicted anywhere in the observed ranges (L19); (c) rank changes across each input and what drives them (intercept vs slope); (d) programs that pay nowhere, or everywhere, in the ranges (L26); (e) each program's n, trials, years and observed input ranges, flagging thin ones (L20, L22). Review the report with the original analyst; a published version records the checks it passed.
   - [ ] Compare with the legacy parameters (parity report) and write up what changed and why.
 - [x] **Trial summaries** (D16; `pipeline.summaries`, `reports/trial-summaries/`): a Quarto report generated by the pipeline from the cleaned data. A chapter per crop system and disease: coverage (years, states, trials, programs), disease pressure, yield response by program and pressure class, data quality (excluded rows and why).
