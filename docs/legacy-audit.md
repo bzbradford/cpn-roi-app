@@ -100,7 +100,7 @@ Corn and soybean custom sliders go to 50%. A linear model extrapolated past the 
 
 *D16 step 2 (2026-12-12):* computed per program and input (min, 5th percentile, median, 95th percentile, max, trials) in `fit.json`'s `programs[].observed_ranges`; the publish step carries them into the parameter files.
 
-*Published (2026-12-12, D18; `params/<crop>.json`, versions 2026-12-12-e12c130, -2f64f50, -84ec1b8):* published per program (`observed_ranges`), and every ROI result flags an input outside its program's trials (`flags[]`, kind `outside_observed_range`). Yield is flagged too: at soybean's default 40 bu/A two programs are flagged (their trials' minimum is 50.8). Open: whether to flag yield at all (the benefit is proportional) or change the default yield.
+*Published (2026-12-12, D18; `params/<crop>.json`, versions 2026-12-12-e12c130, -2f64f50, -84ec1b8):* published per program (`observed_ranges`), and every ROI result flags an input outside its program's trials (`flags[]`, kind `outside_observed_range`). Yield is flagged too: at soybean's default 40 bu/A two programs are flagged (their trials' minimum is 50.8). Open: whether to flag yield at all (the benefit is proportional) or change the default yield. The web app shows the flags as tags in the table and cards, marks in the ranking chart and a caution in the answer; the what-if view dashes a program's line outside its trials and shades values beyond every program's.
 
 ## Alfalfa
 

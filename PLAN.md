@@ -13,8 +13,10 @@
 
 - **D16 step 5, publishing** (`pipeline/publish.py`, D18): `params/<crop>.json` are now the refit (versions 2026-12-12-e12c130, -2f64f50, -84ec1b8), the legacy files moved to `pipeline/legacy/params/` for the parity tests. One schema for all crops: the response form as data, full covariance, field SD, pressure classes, observed ranges, data summary, nullable default costs. The API takes a pressure class or a severity and flags out-of-range inputs and thin programs. Soybean was published with `--allow-disagreement` (Cobra R1's slope: posterior 0.817 vs REML 0.875, 0.57 SE, over the 0.5 limit; recorded as `flagged`). Results at the defaults: no corn program pays below the high class (11 of 19 at high); soybean pays mainly at moderate-or-high; no alfalfa program pays in any class.
 
+- **The web app** for the refit: a disease-pressure choice (classes plus a custom value); caveat marks (thin, outside the trials) in the chart, table, cards and the answer; programs left out listed; costs without a default prompt for one; the what-if view marks each program's trial range and the classes; About rewritten for the refit (no simulation wording). Checked in headless Chromium at 1280 and 390 px; not checked: the iframe embed, axe, touch tooltips.
+
 *Running / next.*
-- The web app (sub-agent): pressure classes, flags, left-out programs, null costs, "<1%", what-if ranges, the methods page.
+- API gaps the web worked around (sub-agent): class short names, scale wording, a cost-basis enum, thresholds and totals in the crop spec, at-planting placement, a per-class summary in the ROI response (replacing the web's second call).
 
 *Loose ends* (from session 6, still open): the trial teams' answers (`trial-data/questions.md`); soybean Cadet label-rate units; outside the fits Q4, Q5, the first deploy. Resolved in session 7: corn's run time, the duplicated helpers, `model.alternatives` in the core, the Xyway default costs (derived, Q8d).
 
@@ -100,12 +102,12 @@ Answers needed from the original analyst (the merged 2019–2025 corn dataset an
 - [x] Cost table: the Total column aligned with the product cost input.
 - [x] The UI edit notes ("Yield Preserved", "Not Profitable", tooltips; the point-size legend is gone with the point sizes).
 - [x] Preset inputs (disease severity): preset buttons plus a Custom choice that opens the box and slider.
-- [ ] Disease-pressure classes instead of the severity slider (D16, Q6), once the fits publish them.
+- [x] Disease-pressure classes instead of the severity slider (D16, Q6 provisional), with a custom value; the answer says at which class programs would pay when none does.
 - [x] Iframe embed mode (`lib/embed.ts`: header dropped, height posted to the parent).
 - [~] Accessibility: axe finds no violations on any results view or About (checked by hand with axe-core in a browser, not yet in CI).
 - [~] Component tests: a first set documents the general behaviour (`web/src/components/*.test.ts`: presets and Custom, program checkboxes and costs, the answer, the table's checked/unchecked order, reset, the calculator call). **Make the suite complete once the design settles (Q4):** every component's states (loading, errors, empty, phone layouts), the what-if view, CSV download, embed mode.
 - [ ] Playwright e2e against fixture-backed API routes, and axe in CI.
-- [ ] Mark what-if values outside the trials' observed range once it's known (L12): the sweep runs over the whole input range, so corn severity's realistic values (presets 1 and 5) take a tenth of the chart and alfalfa defoliation runs past the observed 38.75%. Consider sweep ranges from the data or the presets.
+- [~] Mark what-if values outside the trials' observed range (L12): done (dashed outside a program's trials, shading beyond every program's, class marks). Open: the sweep runs over the whole input range, so corn severity's realistic values (presets 1 and 5) take a tenth of the chart and alfalfa defoliation runs past the observed 38.75%. Consider sweep ranges from the data or the presets.
 - [ ] Production routing: the web build and `/api` on one host (a Worker serving the static build and forwarding `/api/*` to the API container, stripping the prefix).
 
 ### Phase 4: pipeline
