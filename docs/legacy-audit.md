@@ -187,7 +187,7 @@ Decided (maintainer, 2026-12-11, until the original analyst says otherwise): pub
 
 The legacy app names the program "Aproach fb Fontelis" (6 + 16 fl oz/a) and charges it two applications. Nothing in the data says "fb". Every raw cut file (2015–2016 Arlington, the upload tool's one-row-per-plot-per-cut format) records it as fungicide `Aproach+Fontelis` at rate `6+14`, in the same field as the single products, with one application date per cut, the same date as every other treatment's spray for that cut. The upload tool's own product list has `Aproach+Fontelis` as one entry, and the original analyst's dataset (`alfalfa_250109.csv`) keeps the name `Aproach+Fontelis`. So the trials most likely sprayed both products in one pass before each cut, and "fb" was introduced by the legacy app. If so, it is one application per cut, and the rate is 6 + 14, not 6 + 16. A9 asks the trial team to confirm. Not published by the refit (3 trials), so it matters only if it returns.
 
-### L30. Corn: plot noise read as field variation, and a step-shaped response (in progress, D16)
+### L30. Corn: plot noise read as field variation, and a step-shaped response (resolved, D16, D19)
 
 The first corn refit (D14) gives an intercept of 0.028 that carries 90–98% of every program's benefit at the presets, four cheap programs that pay at any severity, and a chance to break even of 0.41–0.56 for every program at both presets. Two causes, from exploratory fits (`pipeline/fit/explore/corn_meta.py`: the published model's 1660 rows, programs pooled):
 
@@ -202,7 +202,7 @@ The first corn refit (D14) gives an intercept of 0.028 that carries 90–98% of 
 
 *D16 step 3 (2026-12-12; `pipeline/fit/bayes.py`):* a Bayesian fit of the same model agrees with REML for corn to the third decimal, and the closed-form chance to break even is within 0.002 of the posterior predictive. Trial effects look heavier-tailed than normal (Student-t ν ≈ 8; the chance to break even about 0.02 lower).
 
-Corn is not published from the D14 fit. Next: the publish step (D16 step 5).
+*Calibration (2026-12-12, D19):* the first D16 publication under-predicted its own data: observed benefit by class (each trial once) 0.7 / 2.0 / 5.2 / 5.7% (< 1, 1–5, 5–20, ≥ 20%), predicted 1.1 / 1.2 / 1.7 / 3.5%, so no program paid below 20% severity. Causes: sampling variances at each row's own means (a check lowered by disease raises both the benefit and its variance, so the GLS weights put noisy high-loss trials at 1/20–1/100 of precise ones; trial benefit correlated 0.43 with log sampling SD), and a linear form through a saturating response. With variances at the trial unit's mean yield and a severity level plus a saturating disease difference, predicted 0.9 / 2.3 / 3.2 / 5.3% (calibration p 0.58; in bu/A at the trials' yields 1.9 / 4.8 / 6.0 / 10.4 vs observed 1.1 / 4.1 / 6.6 / 9.7). Programs expected to pay at 180 bu × $5: 0 / 4 / 11 / 17 of 19. Resolved for publishing; region × slope stays open (Q7).
 
 ## Source analyses (second pass)
 
