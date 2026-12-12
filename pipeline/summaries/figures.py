@@ -83,6 +83,16 @@ def trials_by_year(trials: pd.DataFrame, path: Path) -> str:
     return save(fig, path)
 
 
+def sqrt_axis(ax: plt.Axes, xmax: float) -> None:
+    """A square-root x scale for severities (0 to 100): most trials sit at low severity, and a square
+    root spreads them out while keeping 0 on the axis (a log scale can't). Ticks at round values."""
+    ax.set_xscale("function", functions=(lambda v: np.sqrt(np.clip(v, 0, None)), np.square))
+    top = max(xmax, 1) * 1.05
+    ticks = [t for t in (0, 1, 2, 5, 10, 20, 30, 50, 75, 100) if t <= top]
+    ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
+    ax.set_xlim(0, top)
+
+
 def strip(
     df: pd.DataFrame,
     cat: str,
@@ -97,9 +107,11 @@ def strip(
     count: str = "trial_id",
     count_label: str = "trial",
     dot: str = "comparison",
+    sqrt: bool = False,
 ) -> str:
     """One row per category: every value as a dot (jittered vertically), the median as a dark bar.
-    Values outside `clip` are drawn at its edge as open circles. Dashed lines at `cuts`."""
+    Values outside `clip` are drawn at its edge as open circles. Dashed lines at `cuts`. `sqrt`: the
+    x axis on a square-root scale (`sqrt_axis`, for severities)."""
     df = df.dropna(subset=[value])
     if order is None:
         order = list(df.groupby(cat, observed=True)[value].median().sort_values().index)
@@ -130,6 +142,8 @@ def strip(
         ax.axvline(0, color=INK, linewidth=0.8)
     if clip:
         ax.set_xlim(clip[0] - 0.03 * (clip[1] - clip[0]), clip[1] + 0.03 * (clip[1] - clip[0]))
+    if sqrt:
+        sqrt_axis(ax, float(df[value].max()))
     ax.set_xlabel(xlabel)
     ax.tick_params(axis="y", length=0)
     note = f"Dots: one per {dot}; dark bar: median."
@@ -143,7 +157,7 @@ def benefit_vs_severity(
     d: pd.DataFrame, path: Path, *, xlabel: str, cuts: tuple[float, ...], clip: tuple[float, float]
 ) -> str:
     """Every comparison's benefit (% of untreated yield) against the untreated severity, with its 95%
-    sampling interval (vertical line). x on a scale linear to 1 and logarithmic above."""
+    sampling interval (vertical line). x on a square-root scale (`sqrt_axis`)."""
     d = d.dropna(subset=["benefit_pct", "severity_check"])
     lo, hi = clip
     fig, ax = plt.subplots(figsize=(WIDTH, 3.8))
@@ -173,10 +187,7 @@ def benefit_vs_severity(
     ax.axhline(0, color=INK, linewidth=0.8)
     for c in cuts:
         ax.axvline(c, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)))
-    ax.set_xscale("symlog", linthresh=1, linscale=0.5)
-    ticks = [t for t in (0, 1, 2, 5, 10, 20, 50, 100) if t <= max(x.max(), 1) * 1.05]
-    ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
-    ax.set_xlim(-0.1, max(x.max(), 1) * 1.1)
+    sqrt_axis(ax, float(x.max()))
     ax.set_ylim(lo - 0.03 * (hi - lo), hi + 0.03 * (hi - lo))
     ax.grid(axis="y", visible=True)
     ax.set_xlabel(xlabel)

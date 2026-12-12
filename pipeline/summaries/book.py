@@ -196,7 +196,7 @@ class Chapter:
                 [[k, r.checks, r.trials, pct(r.checks / len(rated))] for k, r in cls.iterrows()],
             ),
         )
-        kw = {"xlabel": s.severity_short, "cuts": s.cuts, "dot": "untreated check"}
+        kw = {"xlabel": s.severity_short, "cuts": s.cuts, "dot": "untreated check", "sqrt": True}
         years = sorted(rated["year"].unique())
         rated = rated.assign(year_label=rated["year"].astype(str))
         self.add(
@@ -408,7 +408,7 @@ class Chapter:
                 ],
             ),
             "The same comparisons against the untreated pressure itself, each with its sampling interval. "
-            "The pressure axis stretches the low end (linear up to 1, then logarithmic) so the many "
+            "The pressure axis is on a square-root scale, here and in the pressure charts above, so the many "
             "low-pressure checks spread out.\n",
             figure(
                 F.benefit_vs_severity(
