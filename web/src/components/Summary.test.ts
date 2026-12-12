@@ -19,7 +19,7 @@ it('answers for the checked programs, with the inputs behind the answer', () => 
   renderInApp(Summary, { result, spec, checked: result.results, noneChecked: false })
   const s = summarize(result)!
   expect(screen.getByText(s.headline)).toBeInTheDocument()
-  expect(screen.getByText('180 bu/acre · $5.00/bu · low disease pressure (1–5%)')).toBeInTheDocument()
+  expect(screen.getByText('180 bu/acre · $5.00/bu · moderate disease pressure (5–20%)')).toBeInTheDocument()
   expect(screen.getByText(formatSignedDollars(s.best.net_benefit))).toBeInTheDocument()
 })
 

@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "version": "2026-12-12-fe9e7e8",
+  "version": "2026-12-12-a4d4af9",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019–2025",
@@ -43,7 +43,7 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
       "fitted": "2026-12-12",
       "published": "2026-12-12",
-      "pipeline_commit": "305521baf3ebefd626cfbdccbe2df19c8a29b639",
+      "pipeline_commit": "2fe54fe60627fe74e7003d35d8e5d457cbe61cf2",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -189,7 +189,7 @@
       "description": "Untreated severity 20% or more: 59 trials. Results at 41.5%, the mean untreated severity of those trials (41.5 unrounded)."
     }
   ],
-  "default_pressure_class": "low",
+  "default_pressure_class": "moderate",
   "thin_below": 10,
   "class_thin_below": 5,
   "inputs": {
@@ -214,7 +214,7 @@
     "severity": {
       "label": "Disease severity",
       "unit": "%",
-      "default": 2.7,
+      "default": 10.7,
       "min": 0,
       "max": 50,
       "step": 0.1,

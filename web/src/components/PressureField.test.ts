@@ -16,7 +16,7 @@ it('offers the pressure classes and a custom value, starting at the default clas
   renderInApp(PressureField, { crop, id: 'corn-severity' })
   const group = screen.getByRole('radiogroup', { name: 'Disease pressure' })
   expect(group).toBeInTheDocument()
-  expect(screen.getByRole('radio', { name: /^Low 1–5%/ })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('radio', { name: /^Moderate 5–20%/ })).toHaveAttribute('aria-checked', 'true')
   expect(screen.queryByRole('textbox')).toBeNull()
 
   await fireEvent.click(screen.getByRole('radio', { name: /^High 20% or more/ }))

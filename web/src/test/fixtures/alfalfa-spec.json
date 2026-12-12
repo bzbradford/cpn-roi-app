@@ -26,7 +26,7 @@
     "rows": 258,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "alfalfa-foliar, exported 2026-12-12",
-    "pipeline_commit": "305521baf3ebefd626cfbdccbe2df19c8a29b639",
+    "pipeline_commit": "2fe54fe60627fe74e7003d35d8e5d457cbe61cf2",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",

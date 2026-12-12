@@ -18,7 +18,7 @@ it('writes a header and one row per program, with the inputs on each row', () =>
   expect(first[header.indexOf('expected_net_benefit_usd_per_acre')]).toBe(String(r.net_benefit))
   expect(first[header.indexOf('input_yield')]).toBe('180')
   expect(first[header.indexOf('breakeven_probability')]).toBe(String(r.breakeven_probability))
-  expect(first[header.indexOf('pressure_class')]).toBe('low')
+  expect(first[header.indexOf('pressure_class')]).toBe('moderate')
   expect(first[header.indexOf('trials')]).toBe(String(r.trials))
   expect(first.at(-1)).toBe(result.parameters_version)
 })

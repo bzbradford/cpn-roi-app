@@ -55,7 +55,9 @@ describe('summarize', () => {
 })
 
 it('describes the inputs behind a result, the disease pressure by its class', () => {
-  expect(describeInputs(base, corn as CropSpec)).toBe('180 bu/acre · $5.00/bu · low disease pressure (1–5%)')
+  expect(describeInputs(base, corn as CropSpec)).toBe(
+    '180 bu/acre · $5.00/bu · moderate disease pressure (5–20%)',
+  )
   const custom: RoiResponse = {
     ...base,
     severity_given_as: 'value',

@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "parameters_version": "2026-12-12-fe9e7e8",
+  "parameters_version": "2026-12-12-a4d4af9",
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
@@ -26,7 +26,7 @@
     "rows": 1656,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "corn-foliar, exported 2026-12-12",
-    "pipeline_commit": "305521baf3ebefd626cfbdccbe2df19c8a29b639",
+    "pipeline_commit": "2fe54fe60627fe74e7003d35d8e5d457cbe61cf2",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -127,7 +127,7 @@
       "description": "Untreated severity 20% or more: 59 trials. Results at 41.5%, the mean untreated severity of those trials (41.5 unrounded)."
     }
   ],
-  "default_pressure_class": "low",
+  "default_pressure_class": "moderate",
   "thin_below": 10,
   "class_thin_below": 5,
   "inputs": {
@@ -156,7 +156,7 @@
     "severity": {
       "label": "Disease severity",
       "unit": "%",
-      "default": 2.7,
+      "default": 10.7,
       "min": 0.0,
       "max": 50.0,
       "step": 0.1,
