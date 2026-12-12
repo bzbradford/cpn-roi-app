@@ -1,0 +1,941 @@
+"""A Bayesian hierarchical model beside the REML meta-analytic model (D16 step 3): a comparison, never
+published, never in the API (D9: the API stays closed-form).
+
+    uv run --group bayes python -m pipeline.fit.bayes corn          # or soybean, alfalfa, all
+    → pipeline/build/<crop>/bayes.json, bayes.md
+
+The model is `meta.py`'s, with priors: the same rows, design, programs, trial groups and known sampling
+covariance V₀,
+
+    y = X β + Σ_terms X_j u_{p,j} + Σ_g v_g + e + ε,   ε ~ N(0, V₀),  e ~ N(0, σ_r² I),
+    u_{p,j} ~ N(0, τ_j²) (diagonal G, as every crop's committed fit),  v_g ~ N(0, σ_g²),
+
+with the likelihood in the rotated form `meta` uses (each V₀ block turned to its eigenvectors, so the
+rows are independent with variance λ + σ_r²: exact, not an approximation). Random effects are
+non-centred. Sampled by NUTS (NumPyro), 4 chains, seeded.
+
+Priors (weakly informative, on the benefit scale; r_j = the 95th percentile of |x_j| over the rows, 1 for
+the intercept and indicator columns):
+  - fixed effects: N(0, 0.1) for the intercept and indicators, N(0, 0.5 / r_j) for a continuous term
+    (a 50% benefit at the observed range's end is one prior SD);
+  - program SD on term j: half-normal(0.05 / r_j) (programs differing by 5 points at the range's end);
+  - trial and residual heterogeneity SDs: half-normal(0.1).
+`--sensitivity` refits with every SD prior's scale halved and doubled (fixed-effect priors unchanged).
+
+What is compared, per crop (`bayes.md`): REML β and posterior β; the heterogeneity SDs (REML point vs
+posterior median and 95% interval, the ones REML puts at 0 especially); the programs' coefficients; and at
+the crop's preset inputs with the app's default yield, price and costs, for each program, the API's
+closed form (D8, D9: delta-method interval of the mean, the chance to break even as a normal tail with
+√(se² + field SD²)) against the posterior: the mean's credible interval, the posterior predictive of a
+new field's net return (a new trial effect and residual; the program's own deviation kept) and its
+chance to break even, Σ_draws Φ((m_s − c / R) / f_s) / S (exact given the draws), and a normal matched
+to the predictive's first two moments (to split the shape error from the scale error). θ (disease
+control) is held at its point estimate in both, as the API does.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy import linalg, optimize
+from scipy.special import ndtr
+from scipy.stats import kurtosis, norm
+
+from pipeline.fit.meta import MetaFit, SamplingCov, fit_meta
+
+ROOT = Path(__file__).resolve().parents[2]
+BUILD = ROOT / "pipeline" / "build"
+Z95 = float(norm.ppf(0.975))
+VERSION = "pipeline.fit.bayes 1"
+CROPS = ("corn", "soybean", "alfalfa")
+
+# prior scales (see the docstring)
+FIXED_LEVEL = 0.1
+FIXED_RANGE = 0.5
+PROGRAM_SD = 0.05
+HETEROGENEITY_SD = 0.1
+NU_PRIOR = (2.0, 0.1)  # Gamma(2, rate 0.1) on the Student-t degrees of freedom (Juárez and Steel 2010)
+T_GRID = 128  # quantile points of the t's mixing distribution in the predictive
+
+
+# ── the data the model sees ──
+
+
+@dataclass
+class Problem:
+    """One crop's rows, as `fit_meta` takes them."""
+
+    design: pd.DataFrame  # fixed-effect columns
+    y: np.ndarray
+    programs: np.ndarray  # labels per row
+    random: list[str]  # columns with program deviations (diagonal G)
+    groups: dict[str, np.ndarray]  # random-intercept groupings
+    sampling: SamplingCov
+
+    @property
+    def fixed(self) -> list[str]:
+        return list(self.design.columns)
+
+
+def range_of(x: np.ndarray) -> float:
+    """r_j: 1 for a constant or 0/1 column, else the 95th percentile of |x|."""
+    x = np.asarray(x, float)
+    if np.all(np.isin(x, (0.0, 1.0))):
+        return 1.0
+    return float(np.percentile(np.abs(x), 95)) or 1.0
+
+
+@dataclass
+class Priors:
+    beta: np.ndarray  # SD per fixed column
+    program: np.ndarray  # half-normal scale per random term
+    groups: np.ndarray  # half-normal scale per grouping
+    resid: float
+    nu: tuple[float, float] | None = None  # Gamma(shape, rate) for Student-t group effects; None: normal
+
+    def to_dict(self, prob: Problem) -> dict:
+        return {
+            "group_effects": "normal"
+            if self.nu is None
+            else f"Student-t, nu ~ Gamma({self.nu[0]:g}, rate {self.nu[1]:g})",
+            "beta_normal_sd": dict(zip(prob.fixed, self.beta.tolist(), strict=True)),
+            "program_sd_halfnormal": dict(zip(prob.random, self.program.tolist(), strict=True)),
+            "group_sd_halfnormal": dict(zip(prob.groups, self.groups.tolist(), strict=True)),
+            "residual_sd_halfnormal": self.resid,
+        }
+
+
+def default_priors(prob: Problem, sd_scale: float = 1.0, robust: bool = False) -> Priors:
+    r = {c: range_of(prob.design[c].to_numpy()) for c in prob.fixed}
+    level = {c: r[c] == 1.0 for c in prob.fixed}
+    beta = np.array([FIXED_LEVEL if level[c] else FIXED_RANGE / r[c] for c in prob.fixed])
+    program = np.array([sd_scale * PROGRAM_SD / r[c] for c in prob.random])
+    groups = np.full(len(prob.groups), sd_scale * HETEROGENEITY_SD)
+    return Priors(beta, program, groups, sd_scale * HETEROGENEITY_SD, NU_PRIOR if robust else None)
+
+
+@dataclass
+class Arrays:
+    """The model's inputs as arrays: V₀ blocks padded to one size and rotated to their eigenvectors."""
+
+    X: np.ndarray
+    prog: np.ndarray
+    prog_levels: list[str]
+    ri: np.ndarray
+    group_codes: list[np.ndarray]
+    group_levels: list[np.ndarray]
+    idx: np.ndarray  # blocks × width: row positions (n = padding)
+    Qt: np.ndarray  # blocks × width × width: Qᵀ of each block
+    yr: np.ndarray  # rotated responses
+    lam: np.ndarray  # eigenvalues (1 in padding)
+    mask: np.ndarray  # real entries
+
+
+def arrays(prob: Problem) -> Arrays:
+    n = len(prob.y)
+    levels, prog = np.unique(np.asarray(prob.programs).astype(str), return_inverse=True)
+    gcodes, glevels = [], []
+    for labels in prob.groups.values():
+        lv, codes = np.unique(np.asarray(labels).astype(str), return_inverse=True)
+        gcodes.append(codes)
+        glevels.append(lv)
+    blocks, covs = prob.sampling.blocks, prob.sampling.covs
+    width = max(len(b) for b in blocks)
+    B = len(blocks)
+    idx = np.full((B, width), n)
+    Qt = np.zeros((B, width, width))
+    yr = np.zeros((B, width))
+    lam = np.ones((B, width))
+    mask = np.zeros((B, width), bool)
+    for k, (b, c) in enumerate(zip(blocks, covs, strict=True)):
+        ev, Q = linalg.eigh(c)
+        m = len(b)
+        idx[k, :m] = b
+        Qt[k, :m, :m] = Q.T
+        yr[k, :m] = Q.T @ prob.y[b]
+        lam[k, :m] = np.clip(ev, 1e-14, None)
+        mask[k, :m] = True
+    X = prob.design.to_numpy(float)
+    ri = np.array([prob.fixed.index(c) for c in prob.random], int)
+    return Arrays(X, prog, list(levels), ri, gcodes, glevels, idx, Qt, yr, lam, mask)
+
+
+# ── the model and the sampler ──
+
+
+def _model(a: Arrays, pri: Priors):
+    import jax.numpy as jnp
+    import numpyro
+    import numpyro.distributions as dist
+
+    P, q = len(a.prog_levels), len(a.ri)
+    X = jnp.asarray(a.X)
+    beta = numpyro.sample("beta", dist.Normal(0.0, jnp.asarray(pri.beta)))
+    mu = X @ beta
+    if q:
+        sd_prog = numpyro.sample("sd_program", dist.HalfNormal(jnp.asarray(pri.program)))
+        z_u = numpyro.sample("z_program", dist.Normal(0.0, 1.0).expand([P, q]).to_event(2))
+        u = z_u * sd_prog
+        numpyro.deterministic("u_program", u)
+        mu = mu + jnp.sum(X[:, a.ri] * u[a.prog], axis=1)
+    for g, (codes, levels) in enumerate(zip(a.group_codes, a.group_levels, strict=True)):
+        sd_g = numpyro.sample(f"sd_group_{g}", dist.HalfNormal(float(pri.groups[g])))
+        if pri.nu is None:
+            base = dist.Normal(0.0, 1.0)
+        else:
+            nu = numpyro.sample(f"nu_group_{g}", dist.Gamma(pri.nu[0], pri.nu[1]))
+            base = dist.StudentT(nu, 0.0, 1.0)
+        z_g = numpyro.sample(f"z_group_{g}", base.expand([len(levels)]).to_event(1))
+        v_g = numpyro.deterministic(f"v_group_{g}", sd_g * z_g)
+        mu = mu + v_g[codes]
+    sd_r = numpyro.sample("sd_resid", dist.HalfNormal(pri.resid))
+    mu_pad = jnp.concatenate([mu, jnp.zeros(1)])
+    mr = jnp.einsum("bij,bj->bi", jnp.asarray(a.Qt), mu_pad[a.idx])
+    sd = jnp.sqrt(jnp.asarray(a.lam) + sd_r**2)
+    with numpyro.handlers.mask(mask=jnp.asarray(a.mask)):
+        numpyro.sample("y", dist.Normal(mr, sd), obs=jnp.asarray(a.yr))
+
+
+@dataclass
+class Posterior:
+    """Draws by chain (chains × draws × …) of the quantities reported, and the run's facts."""
+
+    beta: np.ndarray
+    sd_program: np.ndarray
+    u_program: np.ndarray  # chains × draws × programs × terms
+    sd_groups: np.ndarray  # chains × draws × groupings
+    sd_resid: np.ndarray
+    group_effects: list[np.ndarray]  # per grouping: chains × draws × levels
+    divergences: int
+    seconds: float
+    settings: dict = field(default_factory=dict)
+    nu: np.ndarray | None = None  # chains × draws × groupings: Student-t degrees of freedom
+
+    @property
+    def field_sd(self) -> np.ndarray:
+        """√(Σ σ_g² + σ_r²): the scale of a new field's deviation (its SD when the effects are normal)."""
+        return np.sqrt((self.sd_groups**2).sum(-1) + self.sd_resid**2)
+
+    def field_sds(self) -> np.ndarray:
+        """Per flattened draw, the SDs of the normal components whose equal mixture is a new field's
+        deviation: one (the field SD) when the effects are normal; with Student-t group effects (scale
+        mixtures of normals, σ²/W, W ~ Gamma(nu/2, rate nu/2)), `T_GRID` midpoint quantiles of each W."""
+        sg2, sr2 = self.flat(self.sd_groups) ** 2, self.flat(self.sd_resid) ** 2
+        if self.nu is None:
+            return np.sqrt(sg2.sum(-1) + sr2)[:, None]
+        from scipy.stats import gamma
+
+        nu = self.flat(self.nu)
+        u = (np.arange(T_GRID) + 0.5) / T_GRID
+        var = np.repeat(sr2[:, None], T_GRID, 1)
+        for g in range(nu.shape[1]):
+            # the groupings' W at the same quantiles: exact for one grouping (every crop has the trial only)
+            w = gamma.ppf(u[None, :], nu[:, g : g + 1] / 2, scale=2 / nu[:, g : g + 1])
+            var = var + sg2[:, g : g + 1] / w
+        return np.sqrt(var)
+
+    def flat(self, x: np.ndarray) -> np.ndarray:
+        return x.reshape(-1, *x.shape[2:])
+
+
+def sample(
+    prob: Problem,
+    pri: Priors,
+    seed: int = 20261212,
+    chains: int = 4,
+    warmup: int = 1000,
+    draws: int = 1000,
+    target_accept: float = 0.9,
+    progress: bool = False,
+) -> Posterior:
+    import jax
+    from numpyro.infer import MCMC, NUTS
+
+    jax.config.update("jax_enable_x64", True)
+    a = arrays(prob)
+    method = "parallel" if jax.local_device_count() >= chains else "sequential"
+    mcmc = MCMC(
+        NUTS(_model, target_accept_prob=target_accept),
+        num_warmup=warmup,
+        num_samples=draws,
+        num_chains=chains,
+        chain_method=method,
+        progress_bar=progress,
+    )
+    t0 = time.perf_counter()
+    mcmc.run(jax.random.PRNGKey(seed), a, pri, extra_fields=("diverging",))
+    secs = time.perf_counter() - t0
+    s = {k: np.asarray(v) for k, v in mcmc.get_samples(group_by_chain=True).items()}
+    div = int(np.asarray(mcmc.get_extra_fields()["diverging"]).sum())
+    C, D = s["beta"].shape[:2]
+    q, P = len(a.ri), len(a.prog_levels)
+    g = len(a.group_codes)
+    return Posterior(
+        beta=s["beta"],
+        sd_program=s["sd_program"] if q else np.zeros((C, D, 0)),
+        u_program=s["u_program"] if q else np.zeros((C, D, P, 0)),
+        sd_groups=np.stack([s[f"sd_group_{i}"] for i in range(g)], -1) if g else np.zeros((C, D, 0)),
+        sd_resid=s["sd_resid"],
+        group_effects=[s[f"v_group_{i}"] for i in range(g)],
+        nu=np.stack([s[f"nu_group_{i}"] for i in range(g)], -1) if pri.nu is not None and g else None,
+        divergences=div,
+        seconds=secs,
+        settings={
+            "seed": seed,
+            "chains": chains,
+            "warmup": warmup,
+            "draws": draws,
+            "target_accept": target_accept,
+            "chain_method": method,
+        },
+    )
+
+
+def coefficients(post: Posterior, prob: Problem, program: str) -> np.ndarray:
+    """Draws (chains × draws × fixed) of a program's coefficients, β + u_p on the random terms."""
+    levels = sorted(set(np.asarray(prob.programs).astype(str)))
+    i = levels.index(program)
+    b = post.beta.copy()
+    ri = [prob.fixed.index(c) for c in prob.random]
+    b[..., ri] += post.u_program[..., i, :]
+    return b
+
+
+def diagnostics(named: dict[str, np.ndarray]) -> pd.DataFrame:
+    """Split R-hat and effective sample size per scalar (each array chains × draws × …)."""
+    from numpyro.diagnostics import effective_sample_size, split_gelman_rubin
+
+    out = []
+    for name, x in named.items():
+        x = np.asarray(x, float)
+        flat = x.reshape(x.shape[0], x.shape[1], -1)
+        for j in range(flat.shape[-1]):
+            v = flat[:, :, j]
+            if np.ptp(v) == 0:
+                continue
+            label = name if flat.shape[-1] == 1 else f"{name}[{j}]"
+            out.append(
+                {
+                    "quantity": label,
+                    "rhat": float(split_gelman_rubin(v)),
+                    "ess": float(effective_sample_size(v)),
+                }
+            )
+    return pd.DataFrame(out)
+
+
+# ── the predictive and the closed form ──
+
+
+def mixture_quantile(p: float, means: np.ndarray, sds: np.ndarray) -> float:
+    """The p-quantile of the equal-weight mixture of N(means_s, sds_s²): exact given the draws."""
+    means, sds = np.asarray(means, float), np.asarray(sds, float)
+    lo = float((means - 12 * sds).min())
+    hi = float((means + 12 * sds).max())
+    return float(optimize.brentq(lambda t: ndtr((t - means) / sds).mean() - p, lo, hi, xtol=1e-9))
+
+
+def predictive(means: np.ndarray, sds: np.ndarray, threshold: float) -> dict:
+    """A new field's benefit, given draws of its program's mean and field SD: mean, SD, 95% interval and
+    P(benefit ≥ threshold), each exact for the mixture; and the moment-matched normal's P. `sds` is one
+    SD per draw, or draws × components (`Posterior.field_sds`), equal weights within a draw."""
+    means, sds = np.asarray(means, float), np.asarray(sds, float)
+    if sds.ndim == 2:
+        means, sds = np.broadcast_to(means[:, None], sds.shape).ravel(), sds.ravel()
+    m = float(means.mean())
+    v = float(means.var() + (sds**2).mean())
+    return {
+        "mean": m,
+        "sd": float(np.sqrt(v)),
+        "lo95": mixture_quantile(0.025, means, sds),
+        "hi95": mixture_quantile(0.975, means, sds),
+        "p": float(norm.sf((threshold - means) / sds).mean()),
+        "p_normal": float(norm.sf(threshold, m, np.sqrt(v))),
+    }
+
+
+def closed_form(fit: MetaFit, program: str, x: np.ndarray, threshold: float) -> dict:
+    """The API's numbers (D8, D9) from the REML fit: mean, its delta-method SE, the predictive SD
+    √(se² + field SD²), its 95% interval and the normal tail above the threshold."""
+    m, se = fit.predict(program, x)
+    m, se = float(m[0]), float(se[0])
+    sd = float(np.sqrt(se**2 + fit.field_sd**2))
+    return {
+        "mean": m,
+        "se": se,
+        "sd": sd,
+        "lo95": m - Z95 * sd,
+        "hi95": m + Z95 * sd,
+        "p": float(norm.sf(threshold, m, sd)),
+    }
+
+
+# ── the crops ──
+
+
+@dataclass
+class Crop:
+    name: str
+    prob: Problem
+    design: dict  # program → callable(inputs) → x (fixed columns)
+    costs: dict[str, float]  # program → total cost per acre
+    revenue: float  # yield × price at the defaults
+    points: dict[str, dict[str, float]]  # named input sets
+    notes: list[str] = field(default_factory=list)
+    variance: str = "own"  # the MSE behind V₀
+
+
+def _linear_crop(name: str, module, variance: str = "own") -> Crop:
+    from pipeline.fit import prepare
+    from pipeline.fit.theta import fit_theta
+
+    loaded = module.load_rows()
+    kept = prepare.responses(loaded[0])
+    data = prepare.describe(kept, inputs=("severity_check", "yield_check", "disease_diff", "yield_benefit"))
+    rows = kept[kept["published"].isin(list(data.index[data["publish"]]))].reset_index(drop=True)
+    X = pd.DataFrame({"intercept": 1.0, "disease_diff": rows["disease_diff"].to_numpy()})
+    prob = Problem(
+        design=X,
+        y=rows["yield_benefit"].to_numpy(float),
+        programs=rows["published"].to_numpy(),
+        random=["intercept", "disease_diff"],
+        groups={"trial": rows["trial_id"].to_numpy()},
+        sampling=_sampling(rows, variance),
+    )
+    theta = fit_theta(rows, program="published").table["theta"]
+    params = json.loads((ROOT / "params" / f"{name}.json").read_text())
+    inp = params["inputs"]
+    legacy = {p["name"]: p for p in params["programs"]}
+    costs = {
+        mine: legacy[lname]["default_cost"]
+        + legacy[lname]["applications"] * inp["application_cost"]["default"]
+        for lname, mine in module.LEGACY_APP.items()
+        if mine in set(prob.programs)
+    }
+    unit = inp["severity"]["unit"]
+    points = {f"{k} ({v:g} {unit})": {"severity": float(v)} for k, v in inp["severity"]["presets"].items()}
+
+    def design(p: str, inputs: dict[str, float]) -> np.ndarray:
+        return np.array([1.0, (1.0 - float(theta[p])) * inputs["severity"] / 100.0])
+
+    return Crop(
+        name,
+        prob,
+        dict.fromkeys(costs, design),
+        costs,
+        inp["yield"]["default"] * inp["price"]["default"],
+        points,
+        notes=[
+            "θ from `theta.fit_theta` (point estimate, as the API uses it); costs: params' default product cost + passes × application cost."
+        ],
+    )
+
+
+def _alfalfa(variance: str = "own") -> Crop:
+    from pipeline import ingest
+    from pipeline.fit import alfalfa, prepare
+
+    raw = ingest.load("alfalfa")
+    kinds, labels = alfalfa.product_tables()
+    rows, _ = prepare.assign(raw, lambda r: alfalfa.classify(r, kinds, labels))
+    m = alfalfa.model_frame(rows).reset_index(drop=True)
+    by_program, _ = prepare.assign(raw, lambda r: alfalfa.program_of(r, kinds, labels))
+    data = prepare.describe(m, inputs=("severity_check", "rfq_check", "yield_check"))
+    X = alfalfa.design_matrix(m)
+    prob = Problem(
+        design=X,
+        y=m["yield_benefit"].to_numpy(float),
+        programs=m["published"].to_numpy(),
+        random=list(alfalfa.RANDOM),
+        groups={"trial": m["trial_id"].to_numpy()},
+        sampling=_sampling(m, variance),
+    )
+    th_def = alfalfa.theta_for(by_program, "severity").table["theta"]
+    th_rfq = alfalfa.theta_for(by_program, "rfq").table["theta"]
+    params = json.loads((ROOT / "params" / "alfalfa.json").read_text())
+    app = {k: v["default"] for k, v in params["inputs"].items()}
+    legacy = {p["name"]: p for p in params["programs"]}
+    back = {v: k for k, v in alfalfa.LEGACY_NAMES.items()}
+    published = [p for p in sorted(set(prob.programs)) if bool(data.loc[p, "publish"])]
+    costs = {}
+    for p in published:
+        lp = legacy.get(p) or legacy.get(back.get(p, ""))
+        if lp is not None:
+            costs[p] = lp["default_cost"] + app["application_cost"]
+    defaults = {k: float(app[k]) for k in ("rfq", "defoliation", "cutting_interval")}
+    best = {"defoliation": float(m["severity_check"].max()), "rfq": defaults["rfq"], "cutting_interval": 40.0}
+    points = {
+        f"defaults (defoliation {defaults['defoliation']:g}%, RFQ {defaults['rfq']:g}, 30-day)": defaults,
+        f"most favourable observed (defoliation {best['defoliation']:g}%, 40-day)": best,
+    }
+
+    def design(p: str, inputs: dict[str, float]) -> np.ndarray:
+        return alfalfa.design(float(th_def[p]), float(th_rfq[p]), inputs)[0]
+
+    return Crop(
+        "alfalfa",
+        prob,
+        dict.fromkeys(costs, design),
+        costs,
+        app["yield"] * app["price"],
+        points,
+        notes=[
+            "θ (defoliation, RFQ) from `alfalfa.theta_for` (point estimates); costs: params' default product cost + one application."
+        ],
+    )
+
+
+def _sampling(rows: pd.DataFrame, variance: str) -> SamplingCov:
+    """V₀ as the crop fits build it: each unit's own MSE by default (the committed fits'), or `pooled` /
+    `moderated` where `prepare.benefit_sampling_cov` offers them."""
+    from pipeline.fit import prepare
+
+    if variance == "own":
+        return prepare.benefit_sampling_cov(rows)
+    return prepare.benefit_sampling_cov(rows, variance=variance)
+
+
+def load(crop: str, variance: str = "own") -> Crop:
+    if crop == "corn":
+        from pipeline.fit import corn
+
+        out = _linear_crop("corn", corn, variance)
+    elif crop == "soybean":
+        from pipeline.fit import soybean
+
+        out = _linear_crop("soybean", soybean, variance)
+    elif crop == "alfalfa":
+        out = _alfalfa(variance)
+    else:
+        raise ValueError(f"unknown crop {crop!r}")
+    out.variance = variance
+    return out
+
+
+def reml(prob: Problem) -> MetaFit:
+    return fit_meta(
+        prob.design, prob.y, prob.programs, prob.random, prob.sampling, prob.groups, cov="diagonal"
+    )
+
+
+# ── the comparison ──
+
+
+def _q(x: np.ndarray) -> dict:
+    x = np.asarray(x, float).ravel()
+    return {
+        "mean": float(x.mean()),
+        "sd": float(x.std()),
+        "q2.5": float(np.quantile(x, 0.025)),
+        "median": float(np.median(x)),
+        "q97.5": float(np.quantile(x, 0.975)),
+    }
+
+
+def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
+    prob = crop.prob
+    fixed = pd.DataFrame(
+        [
+            {
+                "term": t,
+                "reml": fit.beta[t],
+                "reml_se": float(np.sqrt(fit.cov_beta.loc[t, t])),
+                **_q(post.beta[..., j]),
+            }
+            for j, t in enumerate(prob.fixed)
+        ]
+    )
+    sds = []
+    G = fit.program_cov.to_numpy()
+    for j, t in enumerate(prob.random):
+        sds.append(
+            {
+                "component": f"program: {t}",
+                "reml": float(np.sqrt(max(G[j, j], 0))),
+                **_q(post.sd_program[..., j]),
+            }
+        )
+    for j, g in enumerate(prob.groups):
+        sds.append({"component": g, "reml": float(np.sqrt(fit.group_var[g])), **_q(post.sd_groups[..., j])})
+    sds.append({"component": "residual", "reml": float(np.sqrt(max(fit.sigma2, 0))), **_q(post.sd_resid)})
+    sds.append({"component": "field SD", "reml": fit.field_sd, **_q(post.field_sd)})
+    if post.nu is not None:
+        for j, g in enumerate(prob.groups):
+            sds.append({"component": f"{g}: t degrees of freedom nu", "reml": np.nan, **_q(post.nu[..., j])})
+    sds = pd.DataFrame(sds)
+    sds["reml_at_boundary"] = sds["reml"] < 1e-4 * fit.sampling_sd
+
+    coefs = []
+    for p in fit.programs:
+        draws = coefficients(post, prob, p)
+        for j, t in enumerate(prob.fixed):
+            if t not in prob.random:
+                continue
+            coefs.append(
+                {
+                    "program": p,
+                    "term": t,
+                    "reml": float(fit.coefficients.loc[p, t]),
+                    "reml_se": float(np.sqrt(fit.coefficient_cov[p].loc[t, t])),
+                    "post_mean": float(draws[..., j].mean()),
+                    "post_sd": float(draws[..., j].std()),
+                }
+            )
+    coefs = pd.DataFrame(coefs)
+
+    econ, means_named = [], {}
+    fsd = post.field_sds()
+    R = crop.revenue
+    for p, cost in crop.costs.items():
+        draws = post.flat(coefficients(post, prob, p))
+        for label, inputs in crop.points.items():
+            x = crop.design[p](p, inputs)
+            thr = cost / R
+            cf = closed_form(fit, p, x, thr)
+            ms = draws @ x
+            means_named[f"mean benefit: {p} @ {label}"] = (coefficients(post, prob, p) @ x)[..., None]
+            pr = predictive(ms, fsd, thr)
+            econ.append(
+                {
+                    "program": p,
+                    "point": label,
+                    "cost": cost,
+                    "reml_net": R * cf["mean"] - cost,
+                    "reml_net_lo95": R * (cf["mean"] - Z95 * cf["se"]) - cost,
+                    "reml_net_hi95": R * (cf["mean"] + Z95 * cf["se"]) - cost,
+                    "reml_field_lo95": R * cf["lo95"] - cost,
+                    "reml_field_hi95": R * cf["hi95"] - cost,
+                    "reml_p": cf["p"],
+                    "bayes_net": R * float(ms.mean()) - cost,
+                    "bayes_net_lo95": R * float(np.quantile(ms, 0.025)) - cost,
+                    "bayes_net_hi95": R * float(np.quantile(ms, 0.975)) - cost,
+                    "bayes_field_lo95": R * pr["lo95"] - cost,
+                    "bayes_field_hi95": R * pr["hi95"] - cost,
+                    "bayes_p": pr["p"],
+                    "bayes_p_normal": pr["p_normal"],
+                    # the REML mean with the posterior predictive's variance: a closed form the publish step
+                    # could use (REML β + u_p, posterior Var(x·coef) + E[field SD²])
+                    "hybrid_p": float(norm.sf(thr, cf["mean"], pr["sd"])),
+                    "reml_pred_sd": R * cf["sd"],
+                    "bayes_pred_sd": R * pr["sd"],
+                }
+            )
+    econ = pd.DataFrame(econ)
+
+    named = {"beta": post.beta, "sd_resid": post.sd_resid, "field_sd": post.field_sd}
+    if prob.random:
+        named["sd_program"] = post.sd_program
+    if prob.groups:
+        named["sd_groups"] = post.sd_groups
+    if post.nu is not None:
+        named["nu"] = post.nu
+    for p in fit.programs:
+        named[f"coef: {p}"] = coefficients(post, prob, p)
+    named.update(means_named)
+    diag = diagnostics(named)
+
+    # pointers to the tails the normal model can't see: excess kurtosis of the rotated rows' residuals
+    # (given the posterior-mean effects, standardized by √(λ + σ_r²)) and of the trial effects' posterior means
+    a = arrays(prob)
+    mu = a.X @ post.flat(post.beta).mean(0)
+    u = post.flat(post.u_program).mean(0)
+    if len(a.ri):
+        mu = mu + (a.X[:, a.ri] * u[a.prog]).sum(1)
+    for codes, eff in zip(a.group_codes, post.group_effects, strict=True):
+        mu = mu + post.flat(eff).mean(0)[codes]
+    sr2 = float((post.flat(post.sd_resid) ** 2).mean())
+    resid = a.yr - np.einsum("bij,bj->bi", a.Qt, np.r_[mu, 0.0][a.idx])
+    std = (resid / np.sqrt(a.lam + sr2))[a.mask]
+    tails = {"rows": float(kurtosis(std))}
+    for g, eff in zip(prob.groups, post.group_effects, strict=True):
+        tails[f"{g} effects"] = float(kurtosis(post.flat(eff).mean(0)))
+    return {
+        "fixed": fixed,
+        "sds": sds,
+        "coefficients": coefs,
+        "economics": econ,
+        "diagnostics": diag,
+        "excess_kurtosis": tails,
+    }
+
+
+def summary_text(crop: Crop, fit: MetaFit, cmp: dict, post: Posterior) -> dict:
+    e = cmp["economics"]
+    d = cmp["diagnostics"]
+    return {
+        "max_rhat": float(d["rhat"].max()),
+        "min_ess": float(d["ess"].min()),
+        "divergences": post.divergences,
+        "draws": int(post.beta.shape[0] * post.beta.shape[1]),
+        "seconds": post.seconds,
+        "max_abs_dp": float((e["bayes_p"] - e["reml_p"]).abs().max()) if len(e) else None,
+        "mean_abs_dp": float((e["bayes_p"] - e["reml_p"]).abs().mean()) if len(e) else None,
+        "max_abs_dp_shape": float((e["bayes_p"] - e["bayes_p_normal"]).abs().max()) if len(e) else None,
+        "max_abs_dp_hybrid": float((e["bayes_p"] - e["hybrid_p"]).abs().max()) if len(e) else None,
+        "pred_sd_ratio_median": float((e["bayes_pred_sd"] / e["reml_pred_sd"]).median()) if len(e) else None,
+        "field_sd_reml": fit.field_sd,
+        "field_sd_posterior_median": float(np.median(post.field_sd)),
+        "field_sd_posterior_rms": float(np.sqrt((post.field_sd**2).mean())),
+    }
+
+
+# ── the run ──
+
+
+def run(
+    crop_name: str,
+    sensitivity: bool = True,
+    seed: int = 20261212,
+    warmup: int = 1000,
+    draws: int = 1000,
+    variance: str = "own",
+) -> Path:
+    from pipeline.fit.report import _clean, md_table
+
+    t0 = time.perf_counter()
+    crop = load(crop_name, variance)
+    prob = crop.prob
+    fit = reml(prob)
+    pri = default_priors(prob)
+    post = sample(prob, pri, seed=seed, warmup=warmup, draws=draws)
+    cmp = compare(crop, fit, post)
+    summ = summary_text(crop, fit, cmp, post)
+
+    sens = {}
+    if sensitivity:
+        for k in (0.5, 2.0):
+            ps = sample(prob, default_priors(prob, k), seed=seed + int(10 * k), warmup=warmup, draws=draws)
+            c = compare(crop, fit, ps)
+            sens[f"SD priors × {k:g}"] = {
+                "sds": c["sds"],
+                "economics": c["economics"],
+                "summary": summary_text(crop, fit, c, ps),
+            }
+    # heavier tails: Student-t trial effects (nu estimated), same priors otherwise
+    pr = default_priors(prob, robust=True)
+    pt = sample(prob, pr, seed=seed + 1, warmup=warmup, draws=2 * draws)  # nu mixes slower: twice the draws
+    ct = compare(crop, fit, pt)
+    robust = {
+        "priors": pr.to_dict(prob),
+        "sds": ct["sds"],
+        "economics": ct["economics"],
+        "summary": summary_text(crop, fit, ct, pt),
+    }
+    secs = time.perf_counter() - t0
+
+    out = BUILD / crop_name
+    out.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "crop": crop_name,
+        "fitted": date.today().isoformat(),
+        "version": VERSION,
+        "purpose": "comparison with the REML meta-analytic fit (D16 step 3); not published",
+        "model": {
+            "likelihood": "meta.py's: rows with known sampling covariance V0 (eigen-rotated per trial unit) + residual heterogeneity",
+            "fixed": prob.fixed,
+            "random": prob.random,
+            "program_covariance": "diagonal",
+            "groups": list(prob.groups),
+            "n": len(prob.y),
+            "sampling_variance": variance,
+            "sampling_notes": list(prob.sampling.notes),
+            "programs": len(set(prob.programs)),
+            "priors": pri.to_dict(prob),
+        },
+        "sampler": {**post.settings, "seconds": post.seconds, "divergences": post.divergences},
+        "summary": summ,
+        "run_seconds": secs,
+        "fixed": cmp["fixed"],
+        "sds": cmp["sds"],
+        "coefficients": cmp["coefficients"],
+        "economics": cmp["economics"],
+        "economics_inputs": {"revenue": crop.revenue, "points": crop.points},
+        "diagnostics": cmp["diagnostics"],
+        "excess_kurtosis": cmp["excess_kurtosis"],
+        "sensitivity": {
+            k: {"sds": v["sds"], "summary": v["summary"], "economics": v["economics"]}
+            for k, v in sens.items()
+        },
+        "student_t": robust,
+        "notes": crop.notes,
+    }
+    (out / "bayes.json").write_text(json.dumps(_clean(payload), indent=1, allow_nan=False) + "\n")
+    (out / "bayes.md").write_text(markdown(crop, fit, cmp, post, pri, summ, sens, robust, secs, md_table))
+    return out
+
+
+def markdown(crop, fit, cmp, post, pri, summ, sens, robust, secs, md_table) -> str:
+    prob = crop.prob
+    e = cmp["economics"]
+    parts = [
+        f"# {crop.name.capitalize()}: Bayesian hierarchical model vs REML, {date.today().isoformat()}\n",
+        "A comparison for D16 step 3 (`pipeline/fit/bayes.py`; never published, the API stays closed-form). "
+        "Same rows, design, programs, trial groups and V₀ as the REML meta-analytic fit (`meta.py`, diagonal G), "
+        "refitted here on the same data so the two sides match.\n",
+        f"- V₀ from each unit's {'own MSE' if crop.variance == 'own' else crop.variance + ' MSE'}"
+        + "".join(f"; {n}" for n in prob.sampling.notes)
+        + ".\n",
+        f"- Rows {len(prob.y)}, programs {len(set(prob.programs))}, fixed terms {', '.join(prob.fixed)}; "
+        f"program deviations on {', '.join(prob.random)}.\n"
+        f"- NUTS: {post.settings['chains']} chains × {post.settings['draws']} draws ({post.settings['warmup']} warm-up), "
+        f"seed {post.settings['seed']}, target acceptance {post.settings['target_accept']}; {post.seconds:.0f} s sampling, "
+        f"{secs:.0f} s for the whole run with the sensitivity fits.\n"
+        f"- Convergence over {len(cmp['diagnostics'])} reported scalars: max split R-hat {summ['max_rhat']:.4f}, "
+        f"min ESS {summ['min_ess']:.0f}, divergences {post.divergences}.\n",
+        "## Priors\n",
+        md_table(
+            pd.DataFrame(
+                [
+                    {"parameter": f"β {t}", "prior": f"N(0, {s:.3g})"}
+                    for t, s in zip(prob.fixed, pri.beta, strict=True)
+                ]
+                + [
+                    {"parameter": f"program SD {t}", "prior": f"half-normal({s:.3g})"}
+                    for t, s in zip(prob.random, pri.program, strict=True)
+                ]
+                + [
+                    {"parameter": f"{g} SD", "prior": f"half-normal({s:.3g})"}
+                    for g, s in zip(prob.groups, pri.groups, strict=True)
+                ]
+                + [{"parameter": "residual SD", "prior": f"half-normal({pri.resid:.3g})"}]
+            )
+        ),
+        "## Fixed effects\n",
+        md_table(cmp["fixed"]),
+        "## Heterogeneity SDs\n",
+        "REML point estimate vs the posterior (`reml_at_boundary`: REML puts the component at 0). The field SD is "
+        "√(trial² + residual²), the SD the chance to break even uses.\n",
+        md_table(cmp["sds"]),
+        "### Prior sensitivity (SD priors' scales halved and doubled)\n",
+    ]
+    wide = cmp["sds"][["component", "reml"]].copy()
+    for name, v in [("SD priors × 1", {"sds": cmp["sds"]}), *sens.items()]:
+        k = name.removeprefix("SD priors ")
+        s = v["sds"].set_index("component")
+        wide[f"{k} median"] = wide["component"].map(s["median"])
+        wide[f"{k} 95% interval"] = wide["component"].map(
+            lambda c, s=s: f"{s.loc[c, 'q2.5']:.4f}–{s.loc[c, 'q97.5']:.4f}"
+        )
+    parts.append(md_table(wide))
+    for name, v in sens.items():
+        s = v["summary"]
+        parts.append(
+            f"- {name}: max |Δ chance to break even| vs REML {s['max_abs_dp']:.3f}; R-hat ≤ {s['max_rhat']:.4f}, "
+            f"ESS ≥ {s['min_ess']:.0f}, divergences {s['divergences']}.\n"
+        )
+    c = cmp["coefficients"]
+    parts += [
+        "## Program coefficients (β + u_p)\n",
+        md_table(c),
+        "## Economics: the API's closed form vs the posterior\n",
+        f"Net return per acre at the default yield × price (revenue ${crop.revenue:g}/acre) and each program's default "
+        "cost. `reml_net_lo95/hi95`: the API's 95% interval of the mean (delta method); `reml_field_lo95/hi95`: a new "
+        "field's normal interval, mean ± 1.96 √(se² + field SD²); `reml_p`: the API's chance to break even. "
+        "`bayes_*`: the posterior mean, credible interval of the mean, the posterior predictive interval for a new "
+        "field (exact mixture quantiles), its chance to break even, and `bayes_p_normal` a normal with the "
+        "predictive's mean and SD; `hybrid_p` the REML mean with that SD (a closed form a publish step could use).\n",
+        md_table(
+            e[
+                [
+                    "program",
+                    "point",
+                    "cost",
+                    "reml_net",
+                    "bayes_net",
+                    "reml_net_lo95",
+                    "bayes_net_lo95",
+                    "reml_net_hi95",
+                    "bayes_net_hi95",
+                    "reml_field_lo95",
+                    "bayes_field_lo95",
+                    "reml_field_hi95",
+                    "bayes_field_hi95",
+                    "reml_p",
+                    "bayes_p",
+                    "bayes_p_normal",
+                    "hybrid_p",
+                ]
+            ],
+            digits=3,
+        ),
+        f"- Chance to break even, posterior predictive − closed form: max |Δ| {summ['max_abs_dp']:.3f}, mean |Δ| "
+        f"{summ['mean_abs_dp']:.3f}; the moment-matched normal vs the exact mixture: max |Δ| {summ['max_abs_dp_shape']:.3f}; "
+        f"the hybrid vs the exact mixture: max |Δ| {summ['max_abs_dp_hybrid']:.3f}.\n"
+        f"- Predictive SD, posterior / closed form (median over programs and points): {summ['pred_sd_ratio_median']:.3f}. "
+        f"Field SD: REML {summ['field_sd_reml']:.4f}, posterior median {summ['field_sd_posterior_median']:.4f}, "
+        f"posterior RMS {summ['field_sd_posterior_rms']:.4f}.\n"
+        "- Excess kurtosis (0 for normal tails), a rough pointer since the model itself is normal: "
+        + "; ".join(f"{k} {v:.2f}" for k, v in cmp["excess_kurtosis"].items())
+        + " (rows: rotated residuals given the posterior-mean effects, standardized by √(λ + σ_r²); trial: the "
+        "trial effects' posterior means, which are shrunk).\n",
+        "## Heavier tails: Student-t trial effects\n",
+        "The same model with the trial effects Student-t, nu ~ Gamma(2, rate 0.1) (prior median ≈ 17), to see what "
+        "the normal model's tails hide. `field SD` here is the scale √(σ_t² + σ_r²), not an SD. The predictive "
+        "integrates the t exactly as a scale mixture of normals (midpoint quantiles of its mixing distribution).\n",
+        md_table(robust["sds"]),
+        md_table(
+            robust["economics"][
+                [
+                    "program",
+                    "point",
+                    "reml_p",
+                    "bayes_p",
+                    "reml_field_lo95",
+                    "bayes_field_lo95",
+                    "reml_field_hi95",
+                    "bayes_field_hi95",
+                ]
+            ]
+            .rename(
+                columns={
+                    "bayes_p": "t_p",
+                    "bayes_field_lo95": "t_field_lo95",
+                    "bayes_field_hi95": "t_field_hi95",
+                }
+            )
+            .assign(normal_p=e["bayes_p"].to_numpy()),
+            digits=3,
+        ),
+        f"- Chance to break even, t predictive − closed form: max |Δ| {robust['summary']['max_abs_dp']:.3f}, mean |Δ| "
+        f"{robust['summary']['mean_abs_dp']:.3f}; R-hat ≤ {robust['summary']['max_rhat']:.4f}, ESS ≥ "
+        f"{robust['summary']['min_ess']:.0f}, divergences {robust['summary']['divergences']}.\n",
+        "## Notes\n",
+        "".join(f"- {n}\n" for n in crop.notes),
+    ]
+    return "\n".join(parts)
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="python -m pipeline.fit.bayes", description=__doc__.splitlines()[0])
+    ap.add_argument("crop", choices=[*CROPS, "all"])
+    ap.add_argument("--no-sensitivity", action="store_true", help="skip the prior-sensitivity fits")
+    ap.add_argument("--seed", type=int, default=20261212)
+    ap.add_argument("--warmup", type=int, default=1000)
+    ap.add_argument("--draws", type=int, default=1000)
+    ap.add_argument(
+        "--variance",
+        choices=["own", "pooled", "moderated"],
+        default="own",
+        help="the MSE behind V0 (prepare)",
+    )
+    args = ap.parse_args(argv)
+    import numpyro
+
+    numpyro.set_host_device_count(4)
+    for c in CROPS if args.crop == "all" else (args.crop,):
+        t0 = time.perf_counter()
+        out = run(c, not args.no_sensitivity, args.seed, args.warmup, args.draws, args.variance)
+        print(f"{c}: {out / 'bayes.md'} ({time.perf_counter() - t0:.0f} s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
