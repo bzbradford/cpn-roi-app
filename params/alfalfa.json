@@ -43,7 +43,7 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`)",
       "fitted": "2026-12-12",
       "published": "2026-12-12",
-      "pipeline_commit": "cbe0ce27e539a5b114b57ce6b58ffb5600544983-dirty",
+      "pipeline_commit": "d7938b82667b1e764dbba14cff3fda455e63a284",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
