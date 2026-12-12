@@ -1,0 +1,33 @@
+# About this report {.unnumbered}
+
+The CPN Fungicide ROI Calculator estimates whether a fungicide program pays on a field from what the CPN fungicide trials measured. This report shows those trials as the calculator's pipeline receives them, after curation: where and when they ran, how much disease they had, and how much yield the treated plots gained over the untreated checks. It is meant for the trial teams and the project lead, to check that the data look as they should and to see what the calculator rests on.
+
+Everything here is description of the data, not the calculator's model: no smoothing, no pooling across trials beyond medians and means, no prediction. The calculator's estimates come from a separate fit and are reported with it.
+
+## How to read it
+
+There is a chapter per crop and disease system, each with the same sections:
+
+- **Coverage:** trials by year and state, and how many checks, comparisons, programs and plots.
+- **Disease pressure:** the untreated plots' disease rating, by year, state and disease. Each dot is one untreated check.
+- **Yield response:** the yield benefit of each treatment over its untreated check, by program and by disease pressure. Each dot is one comparison.
+- **Data quality:** plots left out and why, trials without plot data or without a disease rating, and the known problems still open.
+- **Trial list:** one line per trial.
+
+A few words used throughout:
+
+- A **trial** is one site in one year (for soybean, one environment). Some trials ran several hybrids or varieties, or several experiments side by side, each with its own untreated plots: each of those is a separate **untreated check**.
+- A **comparison** is one treatment against the untreated check it was planted with. Its **yield benefit** is the difference in mean yield, as a percentage of the check's yield.
+- The **sampling interval** of a comparison is the range its benefit could have moved by chance alone, given how much the trial's plots varied within a treatment (a 95% interval, from the trial's own error mean square and plot counts). It shows how much of the spread between trials is plot noise.
+- **Pressure classes** group the checks by their untreated disease rating. They are picked for this report to describe the data; the classes the calculator will offer growers are still to be decided.
+- **Programs** are grouped more coarsely here than the data record them (each chapter says how): rates, for instance, are pooled.
+
+## Where the data come from
+
+The trial data are curated in the trial-data project, one workbook per trial in a common template, and exported per system. The calculator's pipeline reads the export, takes plot means per treatment and check, and writes one row per comparison (the per-trial table this report starts from). Problems found on the way are listed in the trial-data project's `problems.md` (by DI number), and the questions for the trial teams in its `questions.md`.
+
+This edition was built from:
+
+{{< include _provenance.md >}}
+
+To rebuild it (from the repository): `uv run --group summaries python -m pipeline.summaries`.

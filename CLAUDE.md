@@ -67,6 +67,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - `web/`: the Svelte app (its own pnpm package). `src/lib/` pure TypeScript with Vitest tests: `api/client.ts` (openapi-fetch client and types; `api/schema.d.ts` is generated), `catalog.ts` (crop specs from the API), `inputs.ts` (input and cost rules, program selection, the ROI request), `compare.ts` (checked programs first, unchecked ones muted after them), `summary.ts` (the answer above the charts), `what-if.ts` (which input to vary), `csv.ts` (results download), `embed.ts` (iframe mode: no CPN header, height posted to the parent as `cpn-roi:resize`), `charts/` (ECharts setup, palette, pure option builders: `netBenefit.ts` ranking, `costBenefit.ts`, `whatIf.ts`), `format.ts`. Runes glue: `crop-state.svelte.ts` (one crop's choices), `roi-query.svelte.ts` (debounced, cancelling calls to the calculator and its sweep) and `what-if.svelte.ts` (the what-if view's choices). `src/components/` render state (component tests beside them, rendered through `src/test/render.ts`, which adds the app's providers); `src/app.css` Tailwind entry and design tokens. `openapi.json` and `src/test/fixtures/` (crop specs and ROI responses) are generated from the API by `bin/types`.
 - `bin/types`: regenerate the web app's API types and fixtures after any API change (`--check` in CI).
 - `trial-data/`: separate project (run `uv` from inside it): `curation/` (collect, adapters, schema, validator, export), `data/` (gitignored trial data per crop system), `exports/<system>/` (the hand-off). Nothing in the ROI code imports from it.
+- `pipeline/summaries/` + `reports/trial-summaries/`: the trial summaries (D16), a Quarto book describing the cleaned trial data, a chapter per crop system (coverage, disease pressure, observed yield response by program and pressure class, data quality, trial list); descriptive, not the fit. `data.py` tables (tested), `figures.py` matplotlib, `book.py` writes the chapters beside the static sources in `reports/trial-summaries/` and renders to `pipeline/build/summaries/book/` (gitignored). Needs Quarto and the `summaries` dependency group.
 - `pipeline/data/`: the ROI pipeline's input, per-system exports copied from `trial-data/exports/` by `bin/import-trial-data` (gitignored). The pipeline reads only this.
 - `bin/ci`: every check, Python then web.
 
@@ -86,6 +87,7 @@ bin/import-trial-data                            # copy trial-data/exports/<syst
 uv run python -m pipeline.ingest                 # pipeline/data/ → pipeline/build/<crop>/trials.csv (per-trial table)
 uv run python -m pipeline.legacy.compare_ingest  # that table vs the legacy per-trial datasets
 uv run python -m pipeline.fit.<crop>             # fit one crop → pipeline/build/<crop>/fit.json, report.md
+uv run --group summaries python -m pipeline.summaries [CROP ...]  # trial summaries (Quarto, ~25 s) → pipeline/build/summaries/book/index.html
 Rscript --vanilla pipeline/fit/oracle/lme4_fixture.R  # regenerate the lme4 oracle fixture for the mixed model
 bin/ci                                           # everything CI checks
 

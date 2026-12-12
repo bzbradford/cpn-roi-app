@@ -1,0 +1,246 @@
+"""The tables behind the trial summaries: pure pandas over the ingested table and the export."""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from itertools import pairwise
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+from pipeline import ingest
+from pipeline.ingest import UNIT
+
+REPO = Path(__file__).resolve().parents[2]
+PROBLEMS = REPO / "trial-data" / "problems.md"
+MIN_TRIALS = 5  # programs with fewer trials are listed, not plotted
+
+
+@dataclass(frozen=True)
+class System:
+    crop: str  # the ingest's crop key
+    title: str
+    severity: str  # what the untreated severity is, in words
+    severity_short: str  # axis label
+    unit: str  # the pressure classes' scale, in words
+    cuts: tuple[float, ...]  # pressure-class cut points on the untreated severity
+    class_note: str  # how the classes were chosen
+
+
+SYSTEMS = {
+    "corn": System(
+        "corn",
+        "Corn: foliar diseases",
+        "foliar disease severity on the untreated plots (% of leaf area; total foliar where the trial "
+        "rated it, otherwise the trial's main disease)",
+        "Untreated foliar severity (%)",
+        "% foliar severity",
+        (1, 5, 10, 20, 50),
+        "The classes are the ones used to look at the first corn fit (under 1%, 1–5, 5–10, 10–20, 20–50, "
+        "50% and over).",
+    ),
+    "soybean": System(
+        "soybean",
+        "Soybean: white mold",
+        "the white mold disease index (DIX, 0–100) on the untreated plots",
+        "Untreated white mold index (DIX)",
+        "white mold index, 0–100",
+        (1, 10, 30),
+        "The classes were picked from the spread of the untreated index: about a third of the checks "
+        "had essentially no white mold (under 1), a few had a little (1–10), and the rest split around "
+        "30, where the index of most diseased checks sits (10–30 and 30 and over).",
+    ),
+    "alfalfa": System(
+        "alfalfa",
+        "Alfalfa: foliar diseases",
+        "defoliation on the untreated plots at each cut (%)",
+        "Untreated defoliation (%)",
+        "% defoliation",
+        (1, 5, 10),
+        "The classes were picked from the spread of untreated defoliation: about a third of the cuts "
+        "had under 1%, a third 1–5%, and the rest 5–10% or 10% and over (few above 20%).",
+    ),
+}
+
+
+def class_labels(cuts: tuple[float, ...]) -> list[str]:
+    edges = [f"{c:g}" for c in cuts]
+    return [
+        f"under {edges[0]}",
+        *(f"{a}–{b}" for a, b in pairwise(edges)),
+        f"{edges[-1]}+",
+    ]
+
+
+def pressure_class(severity: pd.Series, cuts: tuple[float, ...]) -> pd.Series:
+    """Untreated severity → class label: [0, c1), [c1, c2), …, [c_last, ∞). Missing stays missing."""
+    bins = [-np.inf, *cuts, np.inf]
+    return pd.cut(severity, bins=bins, labels=class_labels(cuts), right=False)
+
+
+def unit_key(df: pd.DataFrame) -> pd.Series:
+    text = df[UNIT].apply(lambda c: c.map(lambda v: "" if pd.isna(v) else str(v)))
+    return text.agg("|".join, axis=1)
+
+
+# ── the rows ──
+
+
+def program_group(row: pd.Series, crop: str) -> str:
+    """The label rows are grouped by in the summaries. Corn: the products (rates and timings pooled);
+    soybean: products with the growth stage of each application; alfalfa: the fungicide applied before
+    the row's cut."""
+    if not isinstance(row["products"], str):
+        return "?"
+    products = row["products"].split(" fb ")
+    timing = str(row["timing"]).split(" fb ")
+    if crop == "soybean":
+        return " fb ".join(f"{p} @ {t}" for p, t in zip(products, timing, strict=False))
+    if crop == "alfalfa":
+        before = [p for p, t in zip(products, timing, strict=False) if t == f"before cut {row['harvest']}"]
+        return " + ".join(before) if before else "nothing before this cut"
+    return row["products"]
+
+
+def rows(crop: str, build: Path = ingest.BUILD) -> pd.DataFrame:
+    """The ingested table with each row's observed benefit (treated − untreated), its 95% sampling
+    interval from the trial's own error, the untreated severity class and the program group."""
+    d = ingest.load(crop, build)
+    sys_ = SYSTEMS[crop]
+    d["unit"] = unit_key(d)
+    d["benefit"] = d["yield_treated"] - d["yield_check"]
+    d["benefit_pct"] = 100 * d["benefit"] / d["yield_check"]
+    se = np.sqrt(d["yield_mse"] * (1 / d["yield_treated_n"] + 1 / d["yield_check_n"]))
+    df = d["yield_df"]
+    q = np.where(df.notna() & (df > 0), stats.t.ppf(0.975, df.fillna(1).clip(lower=1)), stats.norm.ppf(0.975))
+    d["half_width"] = q * se
+    d["half_width_pct"] = 100 * d["half_width"] / d["yield_check"]
+    d["pressure"] = pressure_class(d["severity_check"], sys_.cuts)
+    d["group"] = [program_group(r, crop) for _, r in d.iterrows()]
+    return d
+
+
+def units(d: pd.DataFrame) -> pd.DataFrame:
+    """One row per untreated check (trial × unit): year, state, untreated yield and severity, class."""
+    agg = {
+        c: (c, "first")
+        for c in ("trial_id", "year", "state", "harvest", "data_level", "severity_check", "yield_check")
+    }
+    u = d.groupby("unit", sort=False).agg(**agg, pressure=("pressure", "first"), rows=("trt", "size"))
+    return u.reset_index()
+
+
+# ── the export ──
+
+
+def export_tables(crop: str, data: Path = ingest.DATA) -> tuple[dict[str, pd.DataFrame], dict[str, Any]]:
+    return ingest.read_export(ingest.CROPS[crop].system, data)
+
+
+def plot_counts(d: pd.DataFrame, tables: dict[str, pd.DataFrame]) -> pd.Series:
+    """Plots per trial with a yield: kept plots from the export; for means-only trials, the sum of the
+    yield means' plot counts."""
+    crop = ingest.CROPS[d["crop"].iloc[0]]
+    plots = tables["plots"]
+    kept = plots[~plots["excluded"].eq("Yes")] if "excluded" in plots else plots
+    h = tables["harvests"]
+    with_yield = h[pd.to_numeric(h[crop.yield_column], errors="coerce").notna()][["trial_id", "plot"]]
+    n = kept.merge(with_yield.drop_duplicates(), on=["trial_id", "plot"]).groupby("trial_id").size()
+    means = tables.get("trial_means")
+    if means is not None and not means.empty:
+        m = means[means["measure"] == "yield_bu_a"]
+        n = pd.concat([n, pd.to_numeric(m["n"]).groupby(m["trial_id"]).sum()])
+    return n.groupby(level=0).sum().astype(int)
+
+
+def dominant_disease(crop: str, tables: dict[str, pd.DataFrame]) -> pd.Series:
+    """The disease most severe on the untreated plots, per trial (corn, from the trial's last rating of each
+    disease) or per trial and cut (alfalfa, index 'trial_id|harvest'); 'total foliar' ratings set aside."""
+    ratings, products = tables["ratings"], tables["products"]
+    treatments, pooled = tables["treatments"], {}
+    if ingest.CROPS[crop].fungicide_only:
+        treatments, pooled, _ = ingest.fungicide_only(treatments, products)
+    progs = ingest.programs(treatments, products)
+    plots = tables["plots"].copy()
+    plots["trt"] = [
+        pooled.get(k, k[1]) for k in zip(plots["trial_id"], plots["trt"].astype(str), strict=True)
+    ]
+    progs["trt"] = progs["trt"].astype(str)
+    plots = plots.merge(progs[["trial_id", "trt", "check"]], on=["trial_id", "trt"], how="left")
+    plots["check"] = plots["check"].eq(True)
+    if "disease" not in ratings:
+        return pd.Series(dtype=object)
+    named = ratings[ratings["disease"].notna() & (ratings["disease"] != "total foliar")]
+    if crop == "corn":
+        per = ingest.corn_severity(named, plots)
+        return per.groupby("trial_id")["source"].first()
+    r = named[named["measure"] == "severity_pct"].copy()
+    r["value"] = pd.to_numeric(r["value"], errors="coerce")
+    checks = plots.loc[plots["check"], ["trial_id", "plot"]]
+    r = r.merge(checks, on=["trial_id", "plot"])
+    means = r.groupby(["trial_id", "harvest", "disease"])["value"].mean().reset_index()
+    best = means.sort_values("value").groupby(["trial_id", "harvest"]).tail(1)
+    best["disease"] = best["disease"].where(best["value"] > 0, "none seen")
+    return best.set_index(best["trial_id"] + "|" + best["harvest"].astype(str))["disease"]
+
+
+def excluded_plots(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    p = tables["plots"]
+    if "excluded" not in p:
+        return p.iloc[0:0]
+    x = p[p["excluded"].eq("Yes")]
+    return (
+        x.groupby(["trial_id", "exclusion_reason"], dropna=False)["plot"]
+        .agg(lambda s: ", ".join(map(str, s)))
+        .reset_index()
+    )
+
+
+# ── summaries ──
+
+
+def benefit_summary(g: pd.DataFrame) -> dict[str, Any]:
+    b = g["benefit_pct"].dropna()
+    return {
+        "trials": g["trial_id"].nunique(),
+        "comparisons": len(b),
+        "mean": b.mean() if len(b) else np.nan,
+        "median": b.median() if len(b) else np.nan,
+        "positive": (b > 0).mean() if len(b) else np.nan,
+        "half_width": g["half_width_pct"].median(),
+        "mean_abs": g["benefit"].mean(),
+    }
+
+
+def by_group(d: pd.DataFrame, key: str) -> pd.DataFrame:
+    out = [{key: k, **benefit_summary(g)} for k, g in d.groupby(key, observed=True, dropna=False)]
+    return pd.DataFrame(out)
+
+
+def provenance(crop: str, build: Path = ingest.BUILD) -> dict[str, Any]:
+    return json.loads((build / crop / "ingest.json").read_text())
+
+
+# ── problems.md ──
+
+_ROW = re.compile(r"^\|\s*(DI\d+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|\s*$")
+
+
+def problems(crop: str, path: Path = PROBLEMS) -> pd.DataFrame:
+    """The index of trial-data/problems.md, for one crop (and those for all systems)."""
+    out = []
+    for line in path.read_text().splitlines():
+        m = _ROW.match(line)
+        if not m:
+            continue
+        pid, system, problem, kind, status, questions = (s.strip() for s in m.groups())
+        if system in (crop, "all"):
+            out.append(
+                {"id": pid, "problem": problem, "kind": kind, "status": status, "questions": questions}
+            )
+    return pd.DataFrame(out, columns=["id", "problem", "kind", "status", "questions"])

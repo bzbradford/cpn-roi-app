@@ -1,0 +1,26 @@
+# The trial summaries (D16). Rendered by `uv run --group summaries python -m pipeline.summaries`, which
+# copies this folder to pipeline/build/summaries/src/, writes the chapters beside it and renders the book to
+# pipeline/build/summaries/book/. Don't render this folder directly: the chapters aren't here.
+project:
+  type: book
+  output-dir: ../book
+
+book:
+  title: "What the fungicide trials show"
+  subtitle: "Trial summaries for the CPN Fungicide ROI Calculator"
+  author: "Crop Protection Network"
+  chapters:
+    - index.qmd
+    - corn-foliar.qmd
+    - soybean-white-mold.qmd
+    - alfalfa-foliar.qmd
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    fig-responsive: true
+    lang: en

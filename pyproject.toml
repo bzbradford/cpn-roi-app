@@ -20,6 +20,9 @@ dev = [
     "ruff>=0.12",
     "scipy>=1.18.1",
 ]
+summaries = [
+    "matplotlib>=3.11.2",
+]
 
 [build-system]
 requires = ["hatchling"]

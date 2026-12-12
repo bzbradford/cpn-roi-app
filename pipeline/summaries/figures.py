@@ -1,0 +1,188 @@
+"""The trial summaries' figures (matplotlib, static PNG). Colors are the web app's tokens (web/src/app.css)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib import font_manager
+
+BRAND = "#0b6623"
+INK = "#233b2d"
+MUTED = "#566359"
+LINE = "#dce2d7"
+MEANS = "#c86a12"  # series-2: means-only trials, set apart from plot-level ones
+
+_installed = {f.name for f in font_manager.fontManager.ttflist}
+FONTS = [f for f in ("Arial", "Liberation Sans", "DejaVu Sans") if f in _installed] or ["sans-serif"]
+
+plt.rcParams.update(
+    {
+        "font.family": FONTS,
+        "font.size": 9,
+        "text.color": INK,
+        "axes.labelcolor": INK,
+        "axes.edgecolor": LINE,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.grid": True,
+        "axes.axisbelow": True,
+        "axes.grid.axis": "x",
+        "grid.color": LINE,
+        "grid.linewidth": 0.8,
+        "xtick.color": MUTED,
+        "ytick.color": INK,
+        "legend.frameon": False,
+        "savefig.dpi": 160,
+        "savefig.bbox": "tight",
+    }
+)
+
+WIDTH = 7.5
+RNG_SEED = 20261212  # jitter only: the points' positions along the value axis are the data
+
+
+def plural(n: int, word: str) -> str:
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def save(fig: plt.Figure, path: Path) -> str:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path)
+    plt.close(fig)
+    return path.name
+
+
+def trials_by_year(trials: pd.DataFrame, path: Path) -> str:
+    """Bars: trials per year, plot-level and means-only stacked."""
+    t = trials.groupby(["year", "data_level"]).size().unstack(fill_value=0)
+    years = list(range(int(t.index.min()), int(t.index.max()) + 1))
+    t = t.reindex(years, fill_value=0)
+    fig, ax = plt.subplots(figsize=(WIDTH, 2.4))
+    bottom = np.zeros(len(t))
+    for level, color, label in (("plots", BRAND, "plot data"), ("means", MEANS, "trial means only")):
+        if level not in t:
+            continue
+        ax.bar(t.index, t[level], bottom=bottom, color=color, width=0.7, label=label, edgecolor="white")
+        bottom += t[level].to_numpy()
+    for x, n in zip(t.index, bottom, strict=True):
+        if n:
+            ax.text(x, n, f"{int(n)}", ha="center", va="bottom", fontsize=8, color=INK)
+    ax.set_xticks(years)
+    ax.set_ylabel("Trials")
+    ax.grid(axis="x", visible=False)
+    ax.grid(axis="y", visible=True)
+    if "means" in t:
+        ax.legend(loc="upper left")
+    ax.set_ylim(0, bottom.max() * 1.15)
+    return save(fig, path)
+
+
+def strip(
+    df: pd.DataFrame,
+    cat: str,
+    value: str,
+    path: Path,
+    *,
+    order: list[str] | None = None,
+    xlabel: str,
+    cuts: tuple[float, ...] = (),
+    clip: tuple[float, float] | None = None,
+    zero: bool = False,
+    count: str = "trial_id",
+    count_label: str = "trial",
+    dot: str = "comparison",
+) -> str:
+    """One row per category: every value as a dot (jittered vertically), the median as a dark bar.
+    Values outside `clip` are drawn at its edge as open circles. Dashed lines at `cuts`."""
+    df = df.dropna(subset=[value])
+    if order is None:
+        order = list(df.groupby(cat, observed=True)[value].median().sort_values().index)
+    order = [o for o in order if (df[cat] == o).any()]
+    rng = np.random.default_rng(RNG_SEED)
+    fig, ax = plt.subplots(figsize=(WIDTH, 0.8 + 0.32 * max(len(order), 3)))
+    outside = 0
+    for i, c in enumerate(order):
+        v = df.loc[df[cat] == c, value].to_numpy(float)
+        y = i + rng.uniform(-0.25, 0.25, len(v))
+        if clip:
+            lo, hi = clip
+            out = (v < lo) | (v > hi)
+            outside += int(out.sum())
+            ax.scatter(
+                np.clip(v[out], lo, hi), y[out], s=14, facecolors="none", edgecolors=BRAND, linewidths=0.8
+            )
+            v, y = v[~out], y[~out]
+        ax.scatter(v, y, s=12, color=BRAND, alpha=0.45, linewidths=0)
+        med = df.loc[df[cat] == c, value].median()
+        ax.plot([med, med], [i - 0.38, i + 0.38], color=INK, linewidth=2.2, solid_capstyle="butt")
+    labels = [f"{c}  ({plural(df.loc[df[cat] == c, count].nunique(), count_label)})" for c in order]
+    ax.set_yticks(range(len(order)), labels)
+    ax.set_ylim(len(order) - 0.5, -0.5)
+    for x in cuts:
+        ax.axvline(x, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)))
+    if zero:
+        ax.axvline(0, color=INK, linewidth=0.8)
+    if clip:
+        ax.set_xlim(clip[0] - 0.03 * (clip[1] - clip[0]), clip[1] + 0.03 * (clip[1] - clip[0]))
+    ax.set_xlabel(xlabel)
+    ax.tick_params(axis="y", length=0)
+    note = f"Dots: one per {dot}; dark bar: median."
+    if outside:
+        note += f" {outside} beyond the axis drawn at its edge as open circles."
+    ax.set_title(note, loc="left", fontsize=8, color=MUTED)
+    return save(fig, path)
+
+
+def benefit_vs_severity(
+    d: pd.DataFrame, path: Path, *, xlabel: str, cuts: tuple[float, ...], clip: tuple[float, float]
+) -> str:
+    """Every comparison's benefit (% of untreated yield) against the untreated severity, with its 95%
+    sampling interval (vertical line). x on a scale linear to 1 and logarithmic above."""
+    d = d.dropna(subset=["benefit_pct", "severity_check"])
+    lo, hi = clip
+    fig, ax = plt.subplots(figsize=(WIDTH, 3.8))
+    y = d["benefit_pct"].to_numpy(float)
+    x = d["severity_check"].to_numpy(float)
+    hw = d["half_width_pct"].to_numpy(float)
+    has = ~np.isnan(hw)
+    ax.vlines(
+        x[has],
+        np.clip(y[has] - hw[has], lo, hi),
+        np.clip(y[has] + hw[has], lo, hi),
+        color=BRAND,
+        alpha=0.12,
+        linewidth=0.8,
+    )
+    inside = (y >= lo) & (y <= hi)
+    ax.scatter(x[inside], y[inside], s=10, color=BRAND, alpha=0.55, linewidths=0, zorder=3)
+    ax.scatter(
+        x[~inside],
+        np.clip(y[~inside], lo, hi),
+        s=14,
+        facecolors="none",
+        edgecolors=BRAND,
+        linewidths=0.8,
+        zorder=3,
+    )
+    ax.axhline(0, color=INK, linewidth=0.8)
+    for c in cuts:
+        ax.axvline(c, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)))
+    ax.set_xscale("symlog", linthresh=1, linscale=0.5)
+    ticks = [t for t in (0, 1, 2, 5, 10, 20, 50, 100) if t <= max(x.max(), 1) * 1.05]
+    ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
+    ax.set_xlim(-0.1, max(x.max(), 1) * 1.1)
+    ax.set_ylim(lo - 0.03 * (hi - lo), hi + 0.03 * (hi - lo))
+    ax.grid(axis="y", visible=True)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel("Yield benefit (% of untreated)")
+    note = "Dots: one treatment compared with its untreated check; lines: its 95% sampling interval."
+    if (~inside).any():
+        note += f" {int((~inside).sum())} beyond the axis drawn at its edge as open circles."
+    ax.set_title(note, loc="left", fontsize=8, color=MUTED)
+    return save(fig, path)

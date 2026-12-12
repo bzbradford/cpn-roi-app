@@ -1,0 +1,13 @@
+/* CPN colors (web/src/app.css): green headings and links, quiet tables. */
+:root {
+  --cpn-green: #0b6623;
+  --cpn-green-dark: #084d1a;
+  --cpn-ink: #233b2d;
+  --cpn-line: #dce2d7;
+}
+body { color: var(--cpn-ink); font-family: Arial, "Liberation Sans", sans-serif; }
+h1, h2, h3, .title { color: var(--cpn-green-dark); font-family: "Roboto Condensed", Arial, sans-serif; }
+a { color: var(--cpn-green); }
+table { font-size: 0.85rem; }
+table td, table th { border-color: var(--cpn-line) !important; }
+.trial-list table { font-size: 0.78rem; }
