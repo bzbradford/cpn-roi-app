@@ -101,3 +101,5 @@ alfalfa_disease,stem rot,as recorded in 2015–16 trials; which stem rot is not 
 alfalfa_disease,total foliar,
 alfalfa_class,Conventional,
 alfalfa_class,Low Lignin,reduced-lignin varieties (e.g. HarvXtra)
+trial_mean_measure,yield_bu_a,"grain yield (bu/A), as for Harvests"
+trial_mean_measure,foliar_severity_pct,"foliar disease severity (%), all diseases together, as the trial summarised it"

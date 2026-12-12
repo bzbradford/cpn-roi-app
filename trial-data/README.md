@@ -50,15 +50,16 @@ A system is a crop and the pest problem its trials target; each has its own rati
 
 | Table | One row per | Key |
 | --- | --- | --- |
-| `trials.csv` | trial: the Trial sheet's fields | `trial_id` |
+| `trials.csv` | trial: the Trial sheet's fields, and `data_level` (`plots`, or `means` for legacy trials known only from their means) | `trial_id` |
 | `treatments.csv` | trial × treatment × application × product | `trial_id`, `trt`, `application`, `product` |
 | `plots.csv` | plot | `trial_id`, `plot` |
 | `harvests.csv` | plot × harvest, a column per harvest measure | `trial_id`, `plot`, `harvest` |
 | `ratings.csv` | plot × rating sheet × date × (cut) × subsample × (disease) × measure, long | `trial_id`, `plot`, `rating`, `date`, …, `measure` |
+| `trial_means.csv` | trial × treatment × measure, for the `means` trials: mean, plots behind it, the trial's MSE and p-value | `trial_id`, `trt`, `measure` |
 | `products.csv`, `ingredients.csv`, `label-rates.csv` | the product list the treatments name (copies of `curation/schema/`) | `product` |
 | `export.json` | the export | system, yield basis, template version, export date, a data dictionary (every column's label, type, range and vocabulary; every rating measure), each table's rows and SHA-256, and the SHA-256 of every clean workbook it was built from |
 
-Still to come: `trial_means.csv`, trial × treatment × measure for trials without plot data (DI1), flagged. Excluded plots stay in the tables with their flag: consumers decide. The export is reproducible: unchanged workbooks give byte-identical tables, and the date in `export.json` moves only when a table changes. Only `export.json` is committed, so a diff shows when an export changed.
+Excluded plots stay in the tables with their flag: consumers decide. The export is reproducible: unchanged workbooks give byte-identical tables, and the date in `export.json` moves only when a table changes. Only `export.json` is committed, so a diff shows when an export changed.
 
 Consumers record the export's date and checksums with whatever they derive from it (the ROI repo, in each parameter version's provenance).
 
@@ -73,6 +74,8 @@ uv run python -m curation.adapters.corn_upload   # corn upload-tool workbooks �
 uv run python -m curation.checks.corn_upload_parity  # clean corn vs the legacy tool's summaries
 uv run python -m curation.adapters.corn_uniform_2022  # corn 2022 uniform-trial workbook → data/corn-foliar/clean/
 uv run python -m curation.checks.corn_uniform_2022_parity  # vs its compiled sheet and the legacy fit input
+uv run python -m curation.adapters.corn_trial_means  # corn 2019–22 trials without plot data, from the ANOVA means (run after the plot-level adapters)
+uv run python -m curation.checks.corn_trial_means_parity
 uv run python -m curation.adapters.alfalfa_upload # alfalfa upload-tool workbooks → data/alfalfa-foliar/clean/
 uv run python -m curation.checks.alfalfa_upload_parity
 uv run python -m curation.adapters.soybean_environments  # soybean environment files → data/soybean-white-mold/clean/

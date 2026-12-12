@@ -97,6 +97,10 @@ One row per step: `date`, `step` (collected, adapted, corrected, validated), `so
 
 Source columns the template has no place for, keyed by plot, verbatim. Nothing in a raw file is dropped silently.
 
+### `trial_means` (curation only)
+
+For legacy trials whose plot data is lost (problem DI1): the trial's own analysis, one row per treatment × measure: `trt`, `measure` (`yield_bu_a`, `foliar_severity_pct`), `n` (plots behind the mean), `mean`, `mse` (the trial's ANOVA error mean square), `p_value`. Such a workbook has Trial and Treatments filled in and no plots; the export flags it (`data_level` = `means`) and writes the means to `trial_means.csv`. Collaborators never fill this in.
+
 ## Reference lists (committed, in `curation/schema/`)
 
 - `products.csv`: product, type (fungicide, insecticide, adjuvant), active ingredients, FRAC groups, and known aliases from the legacy data (`Headline_AMP`, `TopguardEQ_Lucento`, `Aproach Prima/Induce` …).

@@ -104,7 +104,8 @@ MYCOTOXINS = {
     "fumonisins": "fumonisin_ppm",
 }
 
-PLANTING = {"if": "in-furrow", "2x2": "2x2", "2x0": "2x0"}
+PLANTING = {"if": "in-furrow", "in furrow": "in-furrow", "in-furrow": "in-furrow", "2x2": "2x2", "2x0": "2x0"}
+STAGE_SPELLINGS = {"VT-R1": "VT/R1"}
 GENERIC_PREMIX = "azoxystrobin & propiconazole (generic)"
 GENERIC_PARTS = ("azoxystrobin (generic)", "propiconazole (generic)")
 
@@ -116,8 +117,8 @@ def parse_timing(text: Any) -> list[tuple[str | None, str | None, str]]:
         return []
     stages = set(system_spec(SYSTEM).lists["growth_stage"])
     out: list[tuple[str | None, str | None, str]] = []
-    for part in re.split(r"\s*(?:\+|\bfb\b|_fb_)\s*", str(text), flags=re.IGNORECASE):
-        part = part.strip()
+    for part in re.split(r"\s*(?:\+|\bfb\b|_fb_|\bthen\b)\s*", str(text), flags=re.IGNORECASE):
+        part = STAGE_SPELLINGS.get(part.strip(), part.strip())
         if not part:
             continue
         if part.lower() in PLANTING:

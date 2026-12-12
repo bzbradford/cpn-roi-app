@@ -36,6 +36,8 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **C17. 22_MS_1 (Washington) and 22_KS_1 (Shawnee).** *Open · DI20.* Mississippi's Tilt treatment 7 has no timing: V12, like treatments 2–6? Kansas has 12 yields below the plot data, without plots (231.7, 244.8, … 105.1): what are they?
 
+**C18. 2020 Tennessee and Ohio (20_TN_1, 20_OH_1).** *Open · DI24.* The ANOVA workbook has no county for either: Gibson County, TN, and Columbus, OH (which county)? The Tennessee hybrid is written DKC6208, DKC6209, … DKC6221 down the rows: was it DKC62-08 throughout?
+
 ## Corn: contributed trials and the upload tool
 
 **C7. 2024 GA uniform trial.** *Open · DI2.* There are two versions of the workbook. The one uploaded has 16 plots and 4 programs (check, Aproach Prima, Trivapro, Veltyma); the other has 48 plots and 8 programs (adding Absolute Maxx, Delaro, Delaro Complete and USF0115, each with Induce). Only half of the uploaded plots match the larger file. Which is correct, and what is USF0115?

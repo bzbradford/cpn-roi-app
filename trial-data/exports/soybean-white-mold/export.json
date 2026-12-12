@@ -33,139 +33,143 @@
       "rows": 558,
       "sha256": "516a224c908505485650d8bcbf2472597a776bd12575aea02095f552e7cac7c8"
     },
+    "trial_means.csv": {
+      "rows": 0,
+      "sha256": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b"
+    },
     "trials.csv": {
       "rows": 32,
-      "sha256": "64cc3bde0a0f46d70e615fa8afa45db5789a3168e29217d6b0b27a9364e6b357"
+      "sha256": "d57b02ffbff88a54fea7757babfba8b3e40dd780e9f16f7c5f44e5670b9fa52d"
     }
   },
   "sources": [
     {
       "file": "soybean-white-mold/clean/2017_WI_Hancock.xlsx",
-      "sha256": "7b37acc0836ac2453fc4fb03a5268e83017dbea9b92c20a0d69aff965fc75eb6"
+      "sha256": "c345e8c386e9af1a8c521f9414158381a44a84dcdb2effeed5f7c1057637727c"
     },
     {
       "file": "soybean-white-mold/clean/2017_WI_Hancock_2.xlsx",
-      "sha256": "6b4732576a683282c82d20398f4588831330ae59b11c06086e92236bf1d086e4"
+      "sha256": "fd9c973c1eb7ace79f4ab95b19620040ecf939fabc7677b004628f769e0b7d66"
     },
     {
       "file": "soybean-white-mold/clean/2018_WI_Hancock.xlsx",
-      "sha256": "29550a938c1aec435840ffe3d4711dec4690d974923a1212a3e1c955d2983895"
+      "sha256": "f55ae05c64e7dcf63eab1c74ef2f6c0330d206c4f39ebd231149efea66667c25"
     },
     {
       "file": "soybean-white-mold/clean/2019_IA_Kanawha.xlsx",
-      "sha256": "8805d0bb2a88922f787e5a747bc86c4dea065e41f7924726b8f7f2096e7da17a"
+      "sha256": "853365bf76888f944dab98e4ba4328c681d70d4a0f95107f9515f2c8a88c15d2"
     },
     {
       "file": "soybean-white-mold/clean/2019_IA_Nashua.xlsx",
-      "sha256": "6cbb77357fe8418d78240a27be94e51dbf995562c521677d8c7da93f93a5c750"
+      "sha256": "74cfc34ab20482249f4901d15deabdc5647bcc149fa9b4c0816b3a1e984e167d"
     },
     {
       "file": "soybean-white-mold/clean/2019_IL_Monmouth.xlsx",
-      "sha256": "566630ed4acf261d90316c0521f41334d825bfd98166219506e1d0f2f71317b1"
+      "sha256": "4c24368edc57590242b942bdd4381a2803c9d21c7ef0194fb09b375226e0e946"
     },
     {
       "file": "soybean-white-mold/clean/2019_MN_Stewertville.xlsx",
-      "sha256": "4efd15bfd71305beba3547fb8b3e3d43339391f8efdc0e6f38c675dedb9cd5e2"
+      "sha256": "f493e4ab8e6727b0d3f2c4846602bb246e18f97b058fd2cc014212b58d2b2008"
     },
     {
       "file": "soybean-white-mold/clean/2019_WI_Hancock.xlsx",
-      "sha256": "be9bae035df40a81e01dc917aa5e4f7e5caaece5c2ad06ce0d6230e5c7130653"
+      "sha256": "a6c45d3568d14f03526f5a6d809fd41e96a1e395bf49b2d3d05c6547dbebbe46"
     },
     {
       "file": "soybean-white-mold/clean/2020_IA_Larchwood.xlsx",
-      "sha256": "aa859cbda1c1a9b039f80a82e597cf8c094f9e158aa06cb743f7aa8d6ce2348b"
+      "sha256": "c05eeeb9bd7c62442eb3786f925e56491b5cefe5c17573d984da90bc37e97bf9"
     },
     {
       "file": "soybean-white-mold/clean/2020_IA_Nashua.xlsx",
-      "sha256": "237fc7ba67b5ed9d0540920241cbad52f1d9d536783e094d7139a67a6e852b2b"
+      "sha256": "c017cdce2bd874380b14e1381777416c3fe3afb7ef4799cf0de10f1cce614841"
     },
     {
       "file": "soybean-white-mold/clean/2020_IN_Tippecanoe.xlsx",
-      "sha256": "db75b129ec45243c10fd8b1559baf4d6a0da4e07cd476fd3e6fcc79688944ee8"
+      "sha256": "4f61654bf0293ea5ea4b21cdaa99b0e61ab9f8b111343e396e8e09c5a5f64462"
     },
     {
       "file": "soybean-white-mold/clean/2020_MI_Entrican.xlsx",
-      "sha256": "d53f9b36a838c8e9db2246a11beb7d82ff35a7641e129b18b0aa23411f19f989"
+      "sha256": "f7411899d3a9f903ea00f00a4e7760bf5aab6b035537c8e36b862dbde3f36662"
     },
     {
       "file": "soybean-white-mold/clean/2020_WI_Hancock.xlsx",
-      "sha256": "759ddc52edb4dc1fd388f0897942868eea6eb25350678f433c0111aa48af8df7"
+      "sha256": "85f52a0d284d34f05926da3d7032a95f8d6023e2126542fc1a450905ed2f7fb4"
     },
     {
       "file": "soybean-white-mold/clean/2021_IA_Inwood.xlsx",
-      "sha256": "a563621f32d6b60903e96420098274cb4e754649c392517004d20988a8c3f16e"
+      "sha256": "6397b242403cc1e753572f9fc9f281a4b7f9bfa9cfa8e83703e885a9d3e0dcc5"
     },
     {
       "file": "soybean-white-mold/clean/2021_IA_Larchwood.xlsx",
-      "sha256": "893cb45ba50bfe2bb296219b006fcd0496a57bce99430704a2ece48755a5f18e"
+      "sha256": "c5be5d4d65477a71e562cb8fc86f7bbfa82e1d1ef1b1344ae4ba0319fd1087ca"
     },
     {
       "file": "soybean-white-mold/clean/2021_IN_Porter.xlsx",
-      "sha256": "349facb12a3a9ed7878d239c54815691e4c3b4100a078bd92511d2eb8e819f02"
+      "sha256": "68660e06422ad4728ffc32342617bea01732de78bbd736c35c29399115722250"
     },
     {
       "file": "soybean-white-mold/clean/2021_MI_Entrican.xlsx",
-      "sha256": "0db15714d44619b0e11c472c102f76b4782045cc5ccff383d430324d8b887f2c"
+      "sha256": "b810b71ecdeb52bef46b7565fb708deb4ac81a1bd931aa8fc0abe7ea5748f959"
     },
     {
       "file": "soybean-white-mold/clean/2021_WI_Hancock.xlsx",
-      "sha256": "91474d1471948951f836f98795229b00443c336a8de5d25560aa1735be072c34"
+      "sha256": "f93f5a360bbfce6a567624520fde223ade1b674e0a5f8c9442dcca0c5b3a6f9e"
     },
     {
       "file": "soybean-white-mold/clean/2022_IA_Marcus.xlsx",
-      "sha256": "cd06ff37ddad264bb33735248180ccfe7bbace5535b6355a2659d6449cae037d"
+      "sha256": "36fa33968e2a4289461cc7b1f6f50aff2cd55ba57b6f8423ea49ecafa1e2a9b7"
     },
     {
       "file": "soybean-white-mold/clean/2022_IN_Wanatah.xlsx",
-      "sha256": "12d8e65edeb64c6194b26d8b20d1ca9394f750fd649bf8b1dd1978a0eadb349c"
+      "sha256": "b5ae8dbf06bf33bf80a621c85b3b0eff349479ee9743b45562f70fe16d4e1dfd"
     },
     {
       "file": "soybean-white-mold/clean/2022_MI_Entrican.xlsx",
-      "sha256": "6be33d420f6bf8cf4c4f6fd01b224746620531477211c69327967e1f51c00674"
+      "sha256": "c63a7ffcc357c227c0d7a968a323582be89f5c5b963a6ad06dce21a90c660753"
     },
     {
       "file": "soybean-white-mold/clean/2022_WI_Hancock.xlsx",
-      "sha256": "a02ba171bbaf2eae8458e771898c1ed8804f963686e503d2d6da380a3fe7d5aa"
+      "sha256": "e11974897fbda718c3e0aada7c492ac7a23922815d6e0c1267155a88d6bc4cac"
     },
     {
       "file": "soybean-white-mold/clean/2023_IA_Nashua.xlsx",
-      "sha256": "df386dc01f91cda9f789438d8a7e89a8aa357992c483dbe117cad424a3bc6cce"
+      "sha256": "d9c0675ade4b859903b8a8ffa8b2ac9b9bbd131a5ec9681f2a35028c188bbbb8"
     },
     {
       "file": "soybean-white-mold/clean/2023_IN_Wanatah.xlsx",
-      "sha256": "12d077988bfa2532ae928fdd940a36bfe3102f9e4e164f4e7d2383cacc1453e4"
+      "sha256": "e124852a83d6b32b11bbfdddac0809311b82d68926fb76f2323aac720951c110"
     },
     {
       "file": "soybean-white-mold/clean/2023_MI_Entrican.xlsx",
-      "sha256": "c346155603bea247d0d939397020c4ff4e1d037dda3ebd1375d0f9d9591c4e1b"
+      "sha256": "760c91e611fcd4a223a1997df76b3fe4183e8569b86a95bba9b0a2e747362d03"
     },
     {
       "file": "soybean-white-mold/clean/2023_ND_Oakes.xlsx",
-      "sha256": "c82034ac4ace8f75d68b3e5795973ccba70c01eca19164b350633ef9e0100c14"
+      "sha256": "33096c656daf2ed00e4e4fa438f77d0c624df31ed92a3c5b41f41cb7e671fa9b"
     },
     {
       "file": "soybean-white-mold/clean/2023_WI_Hancock.xlsx",
-      "sha256": "0e5f46a224f5114e4cf5d53ccd8a8c2f74a848c86426ad1939288d5810be4f36"
+      "sha256": "691f205799d6bd118cbb3680f1f52f84771ce3b95e7852924f7e006f72e81288"
     },
     {
       "file": "soybean-white-mold/clean/2024_IA_Nashua.xlsx",
-      "sha256": "a084a954f6ca0c0840d94e55c0deace8514161a8398a911bdc08ae629f0019a6"
+      "sha256": "29089a6d2b773f50ed58fc73be78a86b5bd4b421a4b230d845708669b62bef08"
     },
     {
       "file": "soybean-white-mold/clean/2024_MI_Entrican.xlsx",
-      "sha256": "6c9d7c5c61cff35ecf41a8987d48866dc5039e16e7896264177a3f4fb29e2e53"
+      "sha256": "9f10738a9639668996944c75720249efd596620131a885af6cdde1a28c5b487a"
     },
     {
       "file": "soybean-white-mold/clean/2024_ND_Oakes.xlsx",
-      "sha256": "ef4b65e734af22a27145e6745fd5c3ac06b3160dec6eb0cf5aaa82cca9fc79e9"
+      "sha256": "c334c65be193150d196f36f66bc527a9734890130817a9da0f62b9b91d0eef0c"
     },
     {
       "file": "soybean-white-mold/clean/2024_OH_Wooster.xlsx",
-      "sha256": "7a286a51c79639e09d41670648589155420033e8e951ed13519b971e308d3d88"
+      "sha256": "106369e8e631ca5de1a871ac6d11cd4cf6e3e650e67e4b091f960c48fefa6456"
     },
     {
       "file": "soybean-white-mold/clean/2024_WI_Hancock.xlsx",
-      "sha256": "5ce21a7448bd05f783c459f7bc5e120cc64a80dc72b5861210f926263da17241"
+      "sha256": "576e27e54f5bd580fc08d2023e9eee0e7f2f452b0a489e44cbbf407d42e54459"
     }
   ],
   "dictionary": {
@@ -411,6 +415,66 @@
         "type": "text",
         "description": "Filled in by curation: the trial's ID in earlier datasets",
         "table": "trials"
+      },
+      {
+        "id": "data_level",
+        "label": "Data level",
+        "type": "text",
+        "description": "plots: plot data in plots, harvests, ratings; means: only the trial's treatment means, in trial_means (legacy trials whose plot data is lost)",
+        "table": "trials"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "table": "trial_means"
+      },
+      {
+        "id": "measure",
+        "label": "Measure",
+        "type": "list",
+        "vocabulary": "trial_mean_measure",
+        "table": "trial_means"
+      },
+      {
+        "id": "n",
+        "label": "Plots",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "description": "plots (reps) behind the mean",
+        "table": "trial_means"
+      },
+      {
+        "id": "mean",
+        "label": "Mean",
+        "type": "number",
+        "table": "trial_means"
+      },
+      {
+        "id": "mse",
+        "label": "MSE",
+        "type": "number",
+        "min": 0,
+        "description": "the trial's ANOVA error mean square",
+        "table": "trial_means"
+      },
+      {
+        "id": "p_value",
+        "label": "P-value",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "description": "the trial's ANOVA F-test",
+        "table": "trial_means"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "trial_means"
       },
       {
         "id": "trt",
@@ -787,6 +851,10 @@
         "ON",
         "QC",
         "MB"
+      ],
+      "trial_mean_measure": [
+        "yield_bu_a",
+        "foliar_severity_pct"
       ],
       "growth_stage": [
         "planting",

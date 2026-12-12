@@ -21,6 +21,7 @@ from openpyxl import load_workbook
 
 from curation.schema import (
     CURATION_SHEETS,
+    TRIAL_MEANS,
     Column,
     Sheet,
     SystemSpec,
@@ -351,10 +352,16 @@ def load(path: Path, system: str | None = None) -> tuple[list[Issue], Record, di
             trial = ck.read_trial(wb[sheet.name], sheet)
         else:
             data[sheet.name] = ck.read_table(wb[sheet.name], sheet)
-    allowed = {s.name for s in spec.sheets} | {s.name for s in CURATION_SHEETS} | {"Readme", "Lists"}
+    allowed = (
+        {s.name for s in spec.sheets}
+        | {s.name for s in (*CURATION_SHEETS, TRIAL_MEANS)}
+        | {"Readme", "Lists"}
+    )
     for sheet in CURATION_SHEETS:
         if sheet.name in wb.sheetnames:
             ck.read_table(wb[sheet.name], sheet)
+    if TRIAL_MEANS.name in wb.sheetnames:
+        data[TRIAL_MEANS.name] = ck.read_table(wb[TRIAL_MEANS.name], TRIAL_MEANS)
     for name in wb.sheetnames:
         if name not in allowed:
             ck.warn(name, None, None, "sheet is not in the template")
@@ -364,7 +371,27 @@ def load(path: Path, system: str | None = None) -> tuple[list[Issue], Record, di
     for sheet in spec.sheets:
         if not sheet.vertical and sheet.name not in ("Treatments", "Plots"):
             ck.check_measured(sheet, data.get(sheet.name, []), plots)
-    if not data.get("Harvests") and not any(data.get(s.name) for s in spec.sheets if not s.required):
+    means = data.get(TRIAL_MEANS.name, [])
+    seen_means: dict[tuple[Any, Any], int] = {}
+    for r in means:
+        if r.get("trt") is not None and r["trt"] not in trts:
+            ck.err(TRIAL_MEANS.name, r["_row"], "Trt", f"trt {r['trt']} is not on the Treatments sheet")
+        key = (r.get("trt"), r.get("measure"))
+        if key in seen_means:
+            ck.err(TRIAL_MEANS.name, r["_row"], None, f"same trt and measure as row {seen_means[key]}")
+        seen_means.setdefault(key, r["_row"])
+    if means and data.get("Plots"):
+        ck.warn(
+            TRIAL_MEANS.name,
+            None,
+            None,
+            "trial means and plots: the means should be for trials without plots",
+        )
+    if (
+        not means
+        and not data.get("Harvests")
+        and not any(data.get(s.name) for s in spec.sheets if not s.required)
+    ):
         ck.warn("Harvests", None, None, "no harvests or ratings: is the workbook filled in?")
     wb.close()
     return ck.issues, trial, data

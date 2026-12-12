@@ -106,3 +106,26 @@ def test_errors_stop_the_export(tmp_path: Path) -> None:
     write(bad, tmp_path / "data/corn-foliar/clean/2025_IA_Boone.xlsx")
     with pytest.raises(SystemExit):
         export("corn-foliar", tmp_path / "data", tmp_path / "exports")
+
+
+def test_trial_means(tmp_path: Path) -> None:
+    ct = trial()
+    ct.plots, ct.harvests, ct.ratings = [], [], {}
+    ct.means = [
+        {"trt": 1, "measure": "yield_bu_a", "n": 4, "mean": 200.0, "mse": 50.0},
+        {"trt": 2, "measure": "yield_bu_a", "n": 4, "mean": 210.5, "mse": 50.0},
+    ]
+    write(ct, tmp_path / "data/corn-foliar/clean/2025_IA_Boone.xlsx")
+    export("corn-foliar", tmp_path / "data", tmp_path / "exports")
+    out = tmp_path / "exports/corn-foliar"
+    assert read(out / "trials.csv")[0]["data_level"] == "means"
+    assert [(m["trt"], m["mean"]) for m in read(out / "trial_means.csv")] == [("1", "200"), ("2", "210.5")]
+
+
+def test_trial_means_need_their_treatments(tmp_path: Path) -> None:
+    ct = trial()
+    ct.plots, ct.harvests, ct.ratings = [], [], {}
+    ct.means = [{"trt": 3, "measure": "yield_bu_a", "mean": 200.0}]
+    write(ct, tmp_path / "data/corn-foliar/clean/2025_IA_Boone.xlsx")
+    with pytest.raises(SystemExit):
+        export("corn-foliar", tmp_path / "data", tmp_path / "exports")

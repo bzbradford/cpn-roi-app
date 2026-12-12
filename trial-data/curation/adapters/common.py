@@ -9,7 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from curation.schema import CURATION_SHEETS, SCHEMA_DIR, Sheet, aliases, products, system_spec
+from curation.schema import CURATION_SHEETS, SCHEMA_DIR, TRIAL_MEANS, Sheet, aliases, products, system_spec
 from curation.template import build
 
 ROOT = Path(__file__).resolve().parent.parent.parent  # trial-data/
@@ -30,6 +30,7 @@ class CleanTrial:
     ratings: dict[str, list[Row]] = field(default_factory=dict)  # sheet name → rows
     provenance: list[Row] = field(default_factory=list)
     extras: list[Row] = field(default_factory=list)
+    means: list[Row] = field(default_factory=list)  # Trial means, for trials without plot data
 
     def note(self, description: str, step: str = "adapted", tool: str = "") -> None:
         self.provenance.append({"date": date.today(), "step": step, "tool": tool, "description": description})
@@ -68,6 +69,11 @@ def write(ct: CleanTrial, path: Path) -> None:
         for i, c in enumerate(sheet.columns, start=1):
             ws.cell(1, i, c.label)
         _fill_table(ws, sheet, rows)
+    if ct.means:
+        ws = wb.create_sheet(TRIAL_MEANS.name, index=wb.sheetnames.index("Provenance"))
+        for i, c in enumerate(TRIAL_MEANS.columns, start=1):
+            ws.cell(1, i, c.label)
+        _fill_table(ws, TRIAL_MEANS, ct.means)
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)
 
@@ -161,7 +167,7 @@ UNITS = [  # (pattern, unit), checked in order
 def split_parts(text: str) -> list[str]:
     return [
         p.strip()
-        for p in re.split(r"\s*(?:\+|&|\bfb\b|_fb_|/(?![Aa]\b))\s*", text, flags=re.IGNORECASE)
+        for p in re.split(r"\s*(?:\+|&|,|\bfb(?=\b|\d)|_fb_|/(?![Aa]\b))\s*", text, flags=re.IGNORECASE)
         if p.strip()
     ]
 

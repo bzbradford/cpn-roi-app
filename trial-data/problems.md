@@ -11,7 +11,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 
 | ID | System | Problem | Kind | Status | Questions |
 | --- | --- | --- | --- | --- | --- |
-| DI1 | corn | 2019–2022 plot data missing for 87 trials | data | open | C1 |
+| DI1 | corn | 2019–2022 plot data missing for 87 trials (means curated meanwhile) | data | open | C1 |
 | DI2 | corn | 2024 GA: two versions, half the trial uploaded | data | open | C7 |
 | DI3 | corn | 10 workbooks edited after receipt, changes unrecorded | data | open | C9 |
 | DI4 | corn | 3 trials dropped, reason unrecorded | data, analysis | open | C8 |
@@ -33,6 +33,8 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI20 | corn | 2022 uniform trials: source problems | data | worked around | C13–C17 |
 | DI21 | corn | 2022 uniform trials: legacy analysis errors | analysis | for the analysis | |
 | DI22 | all | products we can't identify or pin down | product | open | C2, C3, C5, C6, C10, C11, S4, S5, S7, A3, A4 |
+| DI23 | corn | ANOVA workbook: trial IDs on the wrong rows | data | worked around | |
+| DI24 | corn | ANOVA workbook: entry problems | data | worked around | C18 |
 
 ## Corn
 
@@ -41,7 +43,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Kind:** data · **Status:** open · **Questions:** C1
 - **Affects:** 87 of the 154 trials from 2019–22 in the legacy corn fit: the 2019–2021 uniform trials and the 2021–22 Xyway coordinated trials (`-Xy`, 13 of them from 2022).
 - **Found:** 67 have plot data (46 upload-tool files, and the 21 uniform trials of 2022 from the compiled workbook, DI20). For the rest we have only the coordinator's ANOVA workbook (treatment and check means, MSE, rep count) and, for one trial (2019 IA O'Brien), a SAS program with the plots as `datalines`.
-- **Done:** nothing yet. Plan: curate the trial means as their own export table (`trial_means`), flagged, so the analysis can patch them in where plot data is missing.
+- **Done:** the 87 trials are curated from the ANOVA workbook's means (`adapters/corn_trial_means.py`): Trial and Treatments as for any trial, and a Trial means sheet (treatment means of yield and foliar severity, plots behind each, MSE, p-value). The export flags them (`data_level` = `means`) and writes the means to `trial_means.csv`, so the analysis can use them where plot data is missing. All 760 legacy fit rows for them are reproduced (`checks/corn_trial_means_parity.py`); see DI23 and DI24 for what the workbook needed. Replace each with its plot data if it turns up.
 - **Settles it:** the per-trial plot files or SAS `datalines` from the trial coordinator.
 
 ### DI2. 2024 GA: two versions, half the trial uploaded
@@ -104,7 +106,28 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
   - Only the first untreated check (trt 1) is used; the protocol's second check (trt 7) is ignored, including in Virginia, where it is the VT experiment's own check.
   - All timings relabelled V10 and R1, whatever the trial recorded (V10–V12, VT, VT/R1, R1).
   - Ontario's rates were taken as the protocol's without comment (DI20).
+- **Cause:** the first two come from the coordinator's ANOVA workbook (`2019-2022_trial-means_anovas.xlsx`), which the legacy fit was built from: it labels the Boone-1 trial's rows 22_IA_1 too (DI23), gives the real 22_IA_1 rows Boone-1's rep count (4), and already has Lucento and Delaro Complete swapped at VT in both trials. `checks/corn_trial_means_parity.py` compares every workbook mean with the plots for the 21 trials that have both: these are the only differences.
 - **Done:** the clean data has none of these; the new analysis starts from it.
+
+### DI23. ANOVA workbook: trial IDs on the wrong rows
+
+- **Kind:** data · **Status:** worked around
+- **Affects:** `2019-2022_trial-means_anovas.xlsx`, sheet 'Compiled' (and the legacy fit built from it).
+- **Found and done** (each fix agrees with the legacy fit input, noted in Provenance):
+  - one 20_MO_1 row (Veltyma) is labelled 20_MO_2: read as 20_MO_1 (its check and MSE are 20_MO_1's);
+  - the Boone County trial of 2021 is labelled 21_MO_1, like the Knox County one: read as 21_MO_2;
+  - the 2022 Boone-1 trial (hybrid NK1082-5222A) is labelled 22_IA_1, like the Boone trial: read as 22_IA_0 (DI21).
+
+### DI24. ANOVA workbook: entry problems
+
+- **Kind:** data · **Status:** worked around · **Questions:** C18
+- **Found and done:**
+  - 20_TN_1 and 20_OH_1 have no county: Gibson (TN) and the town Columbus (OH) taken from the legacy fit input.
+  - 20_TN_1's hybrid runs DKC6208, DKC6209 … DKC6221 down the rows, a spreadsheet fill series (probably DKC62-08 throughout): left blank on the trial, each row's value in Source extras.
+  - Rep counts differ between treatments in six trials (e.g. 21_IN_2-Xy: 3, 4 and 6): each mean keeps its own; the check's is taken as the most common.
+  - 22_AR_1-Xy (Pulaski) gives four planting dates, by treatment: kept per row in Source extras.
+  - 22_AL_1-Xy has two treatments (Xyway LFR fb Topguard EQ, Topguard EQ) with no means: kept as treatments without means.
+  - Rates written '8.35, 5' and '10.5 fb5', timings 'in furrow then VT/R1' and 'VT-R1': read as two rates, two timings and VT/R1.
 
 ## Soybean
 

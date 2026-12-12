@@ -200,6 +200,21 @@ SOURCE_EXTRAS = Sheet(
     ),
 )
 CURATION_SHEETS = (PROVENANCE, SOURCE_EXTRAS)
+# For legacy trials whose plot data is lost: the treatment means of the trial's own analysis (DI1).
+TRIAL_MEANS = Sheet(
+    "Trial means",
+    description="One row per treatment × measure: the mean over its plots, from the trial's own analysis.",
+    required=False,
+    columns=(
+        Column("trt", "Trt", "integer", True, min=1, max=999),
+        Column("measure", "Measure", "list", True, list="trial_mean_measure"),
+        Column("n", "Plots", "integer", min=1, max=20, description="plots (reps) behind the mean"),
+        Column("mean", "Mean", "number", True),
+        Column("mse", "MSE", "number", min=0, description="the trial's ANOVA error mean square"),
+        Column("p_value", "P-value", "number", min=0, max=1, description="the trial's ANOVA F-test"),
+        Column("notes", "Notes"),
+    ),
+)
 
 TREATMENTS = Sheet(
     "Treatments",

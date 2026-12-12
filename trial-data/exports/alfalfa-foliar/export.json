@@ -33,107 +33,111 @@
       "rows": 358,
       "sha256": "b590b8d5f85a0773565c1869392ee26eb1a5e0f4a440e3282c097d1de585d7ba"
     },
+    "trial_means.csv": {
+      "rows": 0,
+      "sha256": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b"
+    },
     "trials.csv": {
       "rows": 24,
-      "sha256": "ae69e9940d527a6c57868bcac17275735c6d89a67942c7c1a7625a0436df2843"
+      "sha256": "2a1a9dff4baba3328465c317462de81332101b86e49a42dd65b6d5efa50e8d71"
     }
   },
   "sources": [
     {
       "file": "alfalfa-foliar/clean/2011_WI_Arlington.xlsx",
-      "sha256": "ed9fc2985f4d593df953ed29db24acbbdb14f19083785efe20bf87a5f97d5dd8"
+      "sha256": "e82206b07f43bfdde90ff49c0d79eab8cee6f39956a092edd21729f474d2abdc"
     },
     {
       "file": "alfalfa-foliar/clean/2011_WI_Monroe.xlsx",
-      "sha256": "5dfe6564af85db6a1f6886fc67dce552efaf483284de6c6dc7ccbb2fd20337f8"
+      "sha256": "4d63064e72248d39d1b1c8639f2c4b2dbdbaa2f83267fdf69aa930e907412086"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Arlington.xlsx",
-      "sha256": "3c2f58a3ab709f7b7c0adefcd195b1145f6e0621b56386217204c3a3c239408b"
+      "sha256": "006cdb84ca4be1879a7004118f0294f7013582ff0f362d123289738a50ac87d4"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Arlington_2.xlsx",
-      "sha256": "caa74b526c7f0d3945c0850408e21224f964f6e4ab78db50b5d42192720e0ade"
+      "sha256": "0b3a82861b9fdcbe8005f431fe8458245ca6e5703c99b7949741112dbe17fd55"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Tomah.xlsx",
-      "sha256": "8d3f6323b24c525444a1c08e78cc59e30e32e810f7b9f5986b8876d446a76d13"
+      "sha256": "46865988000f36e5caa218e2afb8f0c1ae1384fb7b02e41953ed545669a13853"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Waupaca.xlsx",
-      "sha256": "8d25c547c1a4f59daed56be9a43d833c07b1dc4fe2913d46e36dcc119f6ac036"
+      "sha256": "25660905c142d8d9e45d8113fd668c8446b1581b14791b90ad337535e78d0f62"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Arlington.xlsx",
-      "sha256": "7dd692f703c3e7e0730de3df368b1b771d43bd619f0edbe02c9976cd9b51e4e0"
+      "sha256": "ff177a5e47452095de2362a57fc3b7e1cefbb0d16af7b89fdf35c6b6743b39f6"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Arlington_2.xlsx",
-      "sha256": "55f046a96fda35c0c6640fefbb0249d14279ab6902bbc7eadbe54b11f717b3c1"
+      "sha256": "2dda8204ad7cc2ab3a595b211ab9a1ff1b61e2f0454c123bcd6baf195858aea6"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Monroe.xlsx",
-      "sha256": "b8b08130c88979704c4f6a69e76f3ff243b501d27f0119a57f628a8ae3f657a3"
+      "sha256": "fd2f89bc5e1751442d5698b0cc822cf8830c7e605349d1f23c40a1f5cd3b8f4d"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Waupaca.xlsx",
-      "sha256": "49437627a252e27a41935613a041cca255019a63dcd2f1246cd5c947f263295a"
+      "sha256": "d8c20ca1452e0ea21f03e63c46cb0e4d6d26e6ccd3c49f4bb9bf1ab245b2c35a"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_Arlington.xlsx",
-      "sha256": "7abc4691326c1565dce25ce244515f150e7a0772256830f1a4181cbd90358118"
+      "sha256": "23a94fa1f1dec91b3ad6db91c462173ad9d73234b6c6cab43dbd52e0f8aa754e"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_Arlington_2.xlsx",
-      "sha256": "0bd5d00034c1bf65bc545c466ab706d030e8bed636ab991754f1e3b53dea3e4f"
+      "sha256": "9b3b194d73ea9edc5e357d9c2cdc43857041a0adcd1af75b283247e4daf454f2"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_North-Waupaca.xlsx",
-      "sha256": "30534619dc1f546017f5fe13771e42bbd7b88900c85a434f69408409127af2a7"
+      "sha256": "8730f62900c23c519845c1789d102987583e5347634e757dbd538eff3355244f"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_South-Waupaca.xlsx",
-      "sha256": "de3d5f9c943d728f17459b64b5c8bf1056fe2d1429695e32dafeed4ade004e66"
+      "sha256": "1b79282f7df854f7e0c9ea8413e3c41b4b2c277e3b7bf78da356c75460be6827"
     },
     {
       "file": "alfalfa-foliar/clean/2015_WI_Arlington.xlsx",
-      "sha256": "1cf672548f7c8d4e1e9e2ee0486433be2562b3ac182191ef16f199fa75672465"
+      "sha256": "3c44a83ccee551ccd8686dd3d16b6434bf48b4e05fca1bfca9bf437d69232036"
     },
     {
       "file": "alfalfa-foliar/clean/2015_WI_Arlington_2.xlsx",
-      "sha256": "d6607b0f27f5d6e5c717a9d671e6795e8464fad1aa6674e60547fb372bfd6eb5"
+      "sha256": "2fb066ddfc91e3b94eea76dc14a49fda734127c8c329c3d54e862c0a4a7505a9"
     },
     {
       "file": "alfalfa-foliar/clean/2016_WI_Arlington.xlsx",
-      "sha256": "8bef81f5486bb0dd316a14b75cd35e07e16d5a18ae4cadb51d07b0820daf7773"
+      "sha256": "3aa462d19da20001916e913a9d7fb8ec134e278ed5a135fe6e470179cd977a99"
     },
     {
       "file": "alfalfa-foliar/clean/2016_WI_Arlington_2.xlsx",
-      "sha256": "b86ddaea330f7e59e72e0c86d375fe30edcea24fc97aeb9c9acfc7ebcfcf7bfd"
+      "sha256": "9c521ddf1a8f07e2b08fc88f413c71ef4dbee5a5a259e1ebf3356dc6c71e55e9"
     },
     {
       "file": "alfalfa-foliar/clean/2017_WI_Arlington.xlsx",
-      "sha256": "46a63c4dd346073b4adea1748df80027b3451b4020ea471c6e76a4bdc329538b"
+      "sha256": "877f89f24e634c208f4675142a50b7fa0d186d891979e10b7b08082fed684b6d"
     },
     {
       "file": "alfalfa-foliar/clean/2017_WI_Arlington_2.xlsx",
-      "sha256": "495fde8f1080201057e09f8fe9f8e6a96b2212f7f31d26b0bf9acf067f11b9e8"
+      "sha256": "fca515aa0a3dc14383ab12c90cfa2c9a55da904a96711574bc6fb40270e839e3"
     },
     {
       "file": "alfalfa-foliar/clean/2017_WI_Arlington_3.xlsx",
-      "sha256": "c1bda096c5db787e1122d7404341f24db0317fa85e0ff26ae80a7e49fe12f26c"
+      "sha256": "28dc1b0c31974fe696eb7b272522b3ccbbb98def57e3f3de807351148ec2c0a3"
     },
     {
       "file": "alfalfa-foliar/clean/2018_WI_Arlington.xlsx",
-      "sha256": "d6719d3a907755ad62f9bd69f2cb3e5536571c63c439523d75c8aa5edad8670e"
+      "sha256": "671471c5cba02c723c77ff69cb7644a51b4978b24eeaa35ce664caef145009f9"
     },
     {
       "file": "alfalfa-foliar/clean/2019_WI_Arlington.xlsx",
-      "sha256": "404ef20690353c2381340ed843cd6801658e2029044e7de85cc2aae27bf6aded"
+      "sha256": "4f1d95dd71db94a36c0587755c9ec4c265640b0132886892615c300a79c3296e"
     },
     {
       "file": "alfalfa-foliar/clean/2020_WI_Arlington.xlsx",
-      "sha256": "929898116d81f7054c98fa392e0857d1cb3e9908935031185b3898da6a6d77a0"
+      "sha256": "b5e4070390942220124611aa3840d2a3f31ecadb0ae7f7e03c4b38aba99466f2"
     }
   ],
   "dictionary": {
@@ -379,6 +383,66 @@
         "type": "text",
         "description": "Filled in by curation: the trial's ID in earlier datasets",
         "table": "trials"
+      },
+      {
+        "id": "data_level",
+        "label": "Data level",
+        "type": "text",
+        "description": "plots: plot data in plots, harvests, ratings; means: only the trial's treatment means, in trial_means (legacy trials whose plot data is lost)",
+        "table": "trials"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "table": "trial_means"
+      },
+      {
+        "id": "measure",
+        "label": "Measure",
+        "type": "list",
+        "vocabulary": "trial_mean_measure",
+        "table": "trial_means"
+      },
+      {
+        "id": "n",
+        "label": "Plots",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "description": "plots (reps) behind the mean",
+        "table": "trial_means"
+      },
+      {
+        "id": "mean",
+        "label": "Mean",
+        "type": "number",
+        "table": "trial_means"
+      },
+      {
+        "id": "mse",
+        "label": "MSE",
+        "type": "number",
+        "min": 0,
+        "description": "the trial's ANOVA error mean square",
+        "table": "trial_means"
+      },
+      {
+        "id": "p_value",
+        "label": "P-value",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "description": "the trial's ANOVA F-test",
+        "table": "trial_means"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "trial_means"
       },
       {
         "id": "trt",
@@ -741,6 +805,10 @@
       "alfalfa_class": [
         "Conventional",
         "Low Lignin"
+      ],
+      "trial_mean_measure": [
+        "yield_bu_a",
+        "foliar_severity_pct"
       ],
       "growth_stage": [
         "vegetative",

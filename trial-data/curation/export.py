@@ -31,7 +31,15 @@ from pathlib import Path
 from typing import Any
 
 from curation.adapters.common import DATA, ROOT
-from curation.schema import SCHEMA_DIR, TEMPLATE_VERSION, Column, SystemSpec, system_spec, systems
+from curation.schema import (
+    SCHEMA_DIR,
+    TEMPLATE_VERSION,
+    TRIAL_MEANS,
+    Column,
+    SystemSpec,
+    system_spec,
+    systems,
+)
 from curation.validate import load
 
 EXPORTS = ROOT / "exports"
@@ -90,7 +98,7 @@ class Export:
             c.id for c in self.ratings[0].columns if c.id in ("date", "growth_stage", "harvest", "subsample")
         ]
         self.columns: dict[str, list[str]] = {
-            "trials": [c.id for c in spec.sheet("Trial").columns],
+            "trials": [*(c.id for c in spec.sheet("Trial").columns), "data_level"],
             "treatments": ["trial_id", *(c.id for c in spec.sheet("Treatments").columns)],
             "plots": ["trial_id", *(c.id for c in spec.sheet("Plots").columns)],
             "harvests": ["trial_id", *(c.id for c in spec.sheet("Harvests").columns)],
@@ -104,12 +112,14 @@ class Export:
                 "value",
                 "notes",
             ],
+            "trial_means": ["trial_id", *(c.id for c in TRIAL_MEANS.columns)],
         }
         self.rows: dict[str, list[dict[str, Any]]] = {k: [] for k in self.columns}
 
     def add(self, trial: dict[str, Any], data: dict[str, list[dict[str, Any]]]) -> None:
         tid = trial["trial_id"]
-        self.rows["trials"].append(trial)
+        self.rows["trials"].append(trial | {"data_level": "means" if data.get(TRIAL_MEANS.name) else "plots"})
+        self.rows["trial_means"].extend({"trial_id": tid, **r} for r in data.get(TRIAL_MEANS.name, []))
         for table, sheet in (("treatments", "Treatments"), ("plots", "Plots"), ("harvests", "Harvests")):
             self.rows[table].extend({"trial_id": tid, **r} for r in data.get(sheet, []))
         for s in self.ratings:
@@ -129,6 +139,17 @@ class Export:
     def dictionary(self) -> dict[str, Any]:
         spec = self.spec
         cols = [describe(c, "trials") for c in spec.sheet("Trial").columns]
+        cols.append(
+            {
+                "id": "data_level",
+                "label": "Data level",
+                "type": "text",
+                "description": "plots: plot data in plots, harvests, ratings; means: only the trial's "
+                "treatment means, in trial_means (legacy trials whose plot data is lost)",
+                "table": "trials",
+            }
+        )
+        cols += [describe(c, "trial_means") for c in TRIAL_MEANS.columns]
         cols += [describe(c, "treatments") for c in spec.sheet("Treatments").columns]
         cols += [describe(c, "plots") for c in spec.sheet("Plots").columns]
         cols += [describe(c, "harvests") for c in spec.sheet("Harvests").columns]
