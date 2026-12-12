@@ -9,7 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from curation.schema import CURATION_SHEETS, Sheet, aliases, products, system_spec
+from curation.schema import CURATION_SHEETS, SCHEMA_DIR, Sheet, aliases, products, system_spec
 from curation.template import build
 
 ROOT = Path(__file__).resolve().parent.parent.parent  # trial-data/
@@ -143,4 +143,84 @@ def as_date(v: Any) -> date | None:
             return datetime.strptime(str(v), fmt).date()
         except ValueError:
             continue
+    return None
+
+
+# ── Rates and units ──
+
+UNITS = [  # (pattern, unit), checked in order
+    (r"fl\.?\s*oz", "fl oz/A"),
+    (r"qt", "qt/A"),
+    (r"pt|pint", "pt/A"),
+    (r"%", "% v/v"),
+    (r"oz", "fl oz/A"),  # the column is fl oz/ac; a bare 'oz' is read as fl oz
+    (r"lb", "lb/A"),
+]
+
+
+def split_parts(text: str) -> list[str]:
+    return [
+        p.strip()
+        for p in re.split(r"\s*(?:\+|&|\bfb\b|_fb_|/(?![Aa]\b))\s*", text, flags=re.IGNORECASE)
+        if p.strip()
+    ]
+
+
+def parse_rates(text: Any) -> list[tuple[float, str | None]] | None:
+    """'1 qt/A + 10.5 fl oz/A' → [(1, 'qt/A'), (10.5, 'fl oz/A')]; unit None when not written; None when unreadable."""
+    text = clean_value(text)
+    if text is None:
+        return []
+    if isinstance(text, int | float):
+        return [] if text == 0 else [(float(text), None)]
+    out = []
+    for part in split_parts(str(text)):
+        m = re.match(r"^(\d+(?:\.\d+)?|\.\d+)\s*(.*)$", part)
+        if not m:
+            return None
+        unit = next((u for pat, u in UNITS if re.search(pat, m[2], re.IGNORECASE)), None)
+        out.append((float(m[1]), unit))
+    if len(out) > 1 and out[-1][1] not in (None, "% v/v") and all(u is None for _, u in out[:-1]):
+        out = [(v, out[-1][1]) for v, _ in out]  # '10/5 fl oz/A': one unit for all
+    return out
+
+
+LIQUID_UNITS = {"fl oz/A", "pt/A", "qt/A", "gal/A", "L/ha", "fl oz/100 gal"}
+DRY_UNITS = {"oz/A", "lb/A"}
+
+
+def _label_units() -> dict[str, list[tuple[str, float | None, float | None, str]]]:
+    out: dict[str, list[tuple[str, float | None, float | None, str]]] = {}
+    with (SCHEMA_DIR / "label-rates.csv").open() as f:
+        for r in csv.DictReader(f):
+            lo = float(r["rate_min"]) if re.fullmatch(r"[\d.]+", r["rate_min"]) else None
+            hi = float(r["rate_max"]) if re.fullmatch(r"[\d.]+", r["rate_max"]) else None
+            out.setdefault(r["product"], []).append((r["crop"], lo, hi, r["rate_unit"]))
+    return out
+
+
+_LABEL_UNITS = _label_units()
+
+
+def unit_in_label_range(product: str, rate: float, crop: str) -> str | None:
+    """The label's unit when the rate lies in a label range for the product (this crop's ranges first)."""
+    rows = sorted(_LABEL_UNITS.get(product, []), key=lambda r: r[0] != crop)
+    for _, lo, hi, unit in rows:
+        if lo is not None and hi is not None and lo <= rate <= hi:
+            return unit
+    return None
+
+
+def is_liquid(product: str) -> bool | None:
+    """From the product's label rate units, else its formulation; None when unknown."""
+    units = {u for _, _, _, u in _LABEL_UNITS.get(product, [])}
+    if units & LIQUID_UNITS and not units & DRY_UNITS:
+        return True
+    if units & DRY_UNITS and not units & LIQUID_UNITS:
+        return False
+    form = products().get(product, {}).get("formulation", "").upper()
+    if re.match(r"(SC|EC|SE|SL|CS|ME|F\b|EW|OD)", form):
+        return True
+    if re.match(r"(WG|WDG|DF|WP|SP|G\b|WSB)", form):
+        return False
     return None

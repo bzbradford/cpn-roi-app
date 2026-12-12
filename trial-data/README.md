@@ -70,6 +70,8 @@ uv run python -m curation.adapters.corn_upload   # corn upload-tool workbooks �
 uv run python -m curation.checks.corn_upload_parity  # clean corn vs the legacy tool's summaries
 uv run python -m curation.adapters.alfalfa_upload # alfalfa upload-tool workbooks → data/alfalfa-foliar/clean/
 uv run python -m curation.checks.alfalfa_upload_parity
+uv run python -m curation.adapters.soybean_environments  # soybean environment files → data/soybean-white-mold/clean/
+uv run python -m curation.checks.soybean_environments_parity
 uv run pytest                            # tests
 uv run ruff format . && uv run ruff check --fix .
 ```

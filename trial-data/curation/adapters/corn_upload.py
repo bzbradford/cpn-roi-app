@@ -35,6 +35,7 @@ from curation.adapters.common import (
     as_date,
     clean_value,
     collected,
+    parse_rates,
     slug,
     treatment,
     write,
@@ -98,44 +99,9 @@ MYCOTOXINS = {
     "fumonisins": "fumonisin_ppm",
 }
 
-UNITS = [  # (pattern, unit), checked in order
-    (r"fl\.?\s*oz", "fl oz/A"),
-    (r"qt", "qt/A"),
-    (r"pt|pint", "pt/A"),
-    (r"%", "% v/v"),
-    (r"oz", "fl oz/A"),  # the column is fl oz/ac; a bare 'oz' is read as fl oz
-    (r"lb", "lb/A"),
-]
 PLANTING = {"if": "in-furrow", "2x2": "2x2", "2x0": "2x0"}
 GENERIC_PREMIX = "azoxystrobin & propiconazole (generic)"
 GENERIC_PARTS = ("azoxystrobin (generic)", "propiconazole (generic)")
-
-
-def split_parts(text: str) -> list[str]:
-    return [
-        p.strip()
-        for p in re.split(r"\s*(?:\+|\bfb\b|_fb_|/(?![Aa]\b))\s*", text, flags=re.IGNORECASE)
-        if p.strip()
-    ]
-
-
-def parse_rates(text: Any) -> list[tuple[float, str | None]] | None:
-    """'1 qt/A + 10.5 fl oz/A' → [(1, 'qt/A'), (10.5, 'fl oz/A')]; unit None when not written; None when unreadable."""
-    text = clean_value(text)
-    if text is None:
-        return []
-    if isinstance(text, int | float):
-        return [] if text == 0 else [(float(text), None)]
-    out = []
-    for part in split_parts(str(text)):
-        m = re.match(r"^(\d+(?:\.\d+)?|\.\d+)\s*(.*)$", part)
-        if not m:
-            return None
-        unit = next((u for pat, u in UNITS if re.search(pat, m[2], re.IGNORECASE)), None)
-        out.append((float(m[1]), unit))
-    if len(out) > 1 and out[-1][1] and all(u is None for _, u in out[:-1]):
-        out = [(v, out[-1][1]) for v, _ in out]  # '10/5 fl oz/A': one unit for all
-    return out
 
 
 def parse_timing(text: Any) -> list[tuple[str | None, str | None, str]]:

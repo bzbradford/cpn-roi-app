@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from curation.adapters.common import CleanTrial
-from curation.adapters.corn_upload import disease_name, parse_rates, parse_timing, treatment_rows
+from curation.adapters.common import CleanTrial, parse_rates
+from curation.adapters.corn_upload import disease_name, parse_timing, treatment_rows
 
 
 def test_rates_with_units_and_separators() -> None:

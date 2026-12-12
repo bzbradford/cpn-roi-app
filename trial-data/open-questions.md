@@ -62,6 +62,10 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **S7. "Domark + Badge"** (2020 IA Larchwood and Nashua): which Badge formulation (Badge X2 or another)?
 
+**S8. 2021 Indiana (Porter County): white mold severity scale.** Severities run 0 to 4, with no incidence or index recorded. What scale was used, and are incidence or the plant counts available?
+
+**S9. 2022 Iowa (Marcus): 'Cobra not applied'.** Twelve plots carry this note. Were they sprayed with the rest of their treatment (so they're effectively a different treatment), and should they be analysed as such?
+
 ## Alfalfa: foliar fungicide trials, 2011–2020 (Arlington and other WI sites)
 
 **A1. What a trial is.** The data comes as one file per site × year × cut (and variety). Were the cuts of a site-year one randomization (the same plots harvested repeatedly), and were varieties separate experiments or part of the same layout?
