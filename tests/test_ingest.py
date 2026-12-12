@@ -14,8 +14,8 @@ from pipeline.ingest import CROPS, anova_mse, ingest, load, write
 
 PRODUCTS = pd.DataFrame(
     {
-        "product": ["Nontreated", "Veltyma", "Headline AMP", "Warrior II"],
-        "type": ["", "fungicide", "fungicide", "insecticide"],
+        "product": ["Nontreated", "Veltyma", "Headline AMP", "Warrior II", "Headline"],
+        "type": ["", "fungicide", "fungicide", "insecticide", "fungicide"],
     }
 )
 
@@ -195,6 +195,69 @@ def test_no_fungicide_check_and_trial_means(tmp_path: Path) -> None:
     assert by.loc["M1", "check_program"] == "Nontreated"
     write(CROPS["corn"], rows, meta, report, tmp_path / "build")
     assert len(load("corn", tmp_path / "build")) == 2
+
+
+def alfalfa_export(root: Path, trts: list[tuple], yields: dict[str, list[float]]) -> Path:
+    """trts: treatment rows (trial_id, trt, application, product, rate, notes); yields: trt → per rep."""
+    t = pd.DataFrame(trts, columns=["trial_id", "trt", "application", "product", "rate", "notes"]).assign(
+        rate_unit="fl oz/A", growth_stage=None, method=None
+    )
+    plots = pd.DataFrame(
+        [
+            {"trial_id": tid, "plot": f"R{r + 1}-T{trt}", "rep": r + 1, "trt": trt, "alfalfa_class": "Conv"}
+            for tid, trt in t[["trial_id", "trt"]].drop_duplicates().itertuples(index=False)
+            for r in range(len(yields[f"{tid}/{trt}"]))
+        ]
+    )
+    v = [
+        yields[f"{a}/{b}"][r - 1]
+        for a, b, r in zip(plots["trial_id"], plots["trt"], plots["rep"], strict=True)
+    ]
+    harvests = plots[["trial_id", "plot"]].assign(harvest=1, dm_yield_t_a=v, rfq=150)
+    ratings = plots[["trial_id", "plot"]].assign(
+        rating="Foliar disease", harvest=1, disease="total foliar", measure="defoliation_pct", value=10
+    )
+    trials = pd.DataFrame([trial(tid) for tid in plots["trial_id"].unique()])
+    return export(
+        root,
+        "alfalfa-foliar",
+        {"trials": trials, "treatments": t, "plots": plots, "harvests": harvests, "ratings": ratings},
+    )
+
+
+def test_alfalfa_ignores_insecticides(tmp_path: Path) -> None:
+    cut = "before cut 1; legacy timing: Early"
+    trts = [
+        ("A", 1, None, "Nontreated", None, None),
+        ("A", 2, 1, "Headline", 6, cut),
+        ("A", 3, 1, "Headline", 6, cut),
+        ("A", 3, 1, "Warrior II", 1.92, cut),
+        ("A", 4, 1, "Warrior II", 1.92, cut),
+        ("A", 5, 1, "Headline", 6, cut),  # a repeat that never had an insecticide: stays apart (DI18)
+        ("B", 1, 1, "Headline", 6, cut),  # insecticide-only check, no untreated plots
+        ("B", 1, 1, "Warrior II", 1.92, cut),
+        ("B", 2, 1, "Warrior II", 1.92, cut),
+    ]
+    yields = {"A/1": [1.0, 1.2], "A/2": [1.4, 1.6], "A/3": [1.5, 1.9], "A/4": [1.1, 1.3], "A/5": [2.0, 2.0]}
+    yields |= {"B/1": [3.0, 3.2], "B/2": [2.0, 2.4]}
+    rows, _, report = ingest(CROPS["alfalfa"], alfalfa_export(tmp_path, trts, yields))
+    by = rows.set_index(["trial_id", "trt"])
+    assert sorted(by.index) == [("A", "2+3"), ("A", "5"), ("B", "1")]
+    pooled = by.loc[("A", "2+3")]
+    assert pooled["program"] == "Headline 6 fl oz/A @ before cut 1"
+    assert pooled["timing"] == "before cut 1"
+    assert pooled["yield_treated_n"] == 4 and pooled["yield_treated"] == pytest.approx(1.6)
+    # untreated and insecticide-only plots: one check
+    assert pooled["yield_check_n"] == 4 and pooled["yield_check"] == pytest.approx(1.15)
+    assert (rows["check_program"] == "Nontreated").all()
+    assert by.loc[("B", "1"), "yield_check"] == pytest.approx(2.2)
+    # MSE of value ~ treatment + rep over the pooled treatments (1+4, 2+3, 5)
+    y = np.array([1.0, 1.2, 1.4, 1.6, 1.5, 1.9, 1.1, 1.3, 2.0, 2.0])
+    g = np.array(["c", "c", "h", "h", "h", "h", "c", "c", "r", "r"])
+    rep = np.array([1, 2, 1, 2, 1, 2, 1, 2, 1, 2])
+    assert pooled["yield_mse"] == pytest.approx(anova_mse(y, g, rep)[0])
+    assert report.dropped["treatments without their insecticide: checks (kept)"] == 2
+    assert report.dropped["treatments without their insecticide: fungicide programs (kept)"] == 2
 
 
 def test_changed_tables_are_refused(tmp_path: Path) -> None:

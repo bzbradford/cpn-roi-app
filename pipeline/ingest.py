@@ -14,6 +14,11 @@ How a trial becomes rows (decided with the maintainer, 2026-12-11):
 - **Program.** Each treatment's applications in order, each as its products with rates, growth stage and
   method (plain foliar sprays carry no method). Different rates or methods are different programs; the
   fits decide what to pool, from `products` and `timing`, and say so.
+- **Alfalfa: fungicides only** (D14). Insecticides are treated as absent: an insecticide-only treatment is
+  an untreated check, and a treatment that loses an insecticide is pooled, plot by plot, with the trial's
+  treatment it now equals (e.g. "Headline + Warrior" with "Headline"; repeated treatments that never had
+  an insecticide stay apart, DI18), under one `trt` ("2+3"), before means and MSE. An application's
+  timing is the cut it preceded ("before cut 2", from the treatment notes).
 - **Means and error.** Arithmetic means and plot counts per treatment; the MSE and its degrees of freedom
   from an additive model, value ~ treatment + rep, fitted per unit and measure (rep as blocks; without
   reps, treatment alone). Excluded plots are left out and counted.
@@ -24,6 +29,13 @@ How a trial becomes rows (decided with the maintainer, 2026-12-11):
   defoliation (%) on the 'total foliar' row of each cut.
 - **Trials known only from their means** (corn 2019–22, `data_level` = means): the trial's own treatment
   means, plot counts and MSE (degrees of freedom unknown).
+
+The table: one row per trial × unit × treatment. `program` is the full label (rates, stages, non-broadcast
+methods); `products`, `timing`, `rates`, `methods` and `applications` are its parts, to pool on.
+`check_program` is the treatment it is compared with (untreated, or a unit's one treatment without a
+fungicide where it has no untreated plots). Per measure (`yield`, `severity`, alfalfa `rfq`): `_treated`,
+`_check`, their plot counts `_treated_n` and `_check_n`, the unit's `_mse` and its `_df` (blank for
+means-only trials). `severity_source` says which rating the severity came from (corn).
 """
 
 from __future__ import annotations
@@ -55,12 +67,15 @@ class Crop:
     yield_unit: str
     severity_unit: str
     extra: tuple[str, ...] = ()  # further harvest measures, e.g. alfalfa RFQ
+    fungicide_only: bool = False  # insecticides treated as absent (alfalfa, D14)
 
 
 CROPS = {
     "corn": Crop("corn", "corn-foliar", "yield_bu_a", "bu/A", "%"),
     "soybean": Crop("soybean", "soybean-white-mold", "yield_bu_a", "bu/A", "DIX (0–100)"),
-    "alfalfa": Crop("alfalfa", "alfalfa-foliar", "dm_yield_t_a", "T/A", "% defoliation", ("rfq",)),
+    "alfalfa": Crop(
+        "alfalfa", "alfalfa-foliar", "dm_yield_t_a", "T/A", "% defoliation", ("rfq",), fungicide_only=True
+    ),
 }
 
 MEASURE_STATS = ("treated", "treated_n", "check", "check_n", "mse", "df")
@@ -173,6 +188,46 @@ def programs(treatments: pd.DataFrame, products: pd.DataFrame) -> pd.DataFrame:
             }
         )
     return pd.DataFrame(out)
+
+
+def fungicide_only(
+    treatments: pd.DataFrame, products: pd.DataFrame
+) -> tuple[pd.DataFrame, dict[tuple[str, str], str], Counter[str]]:
+    """Alfalfa (D14): the treatments with insecticides treated as absent; the new `trt` of each pooled
+    treatment, (trial, trt) → "2+3"; counts. Within a trial, the treatments that lost an insecticide pool
+    with the others now equal to them and the first that never had one (an insecticide-only treatment with
+    the untreated check). Timing: the cut each application preceded, from its notes."""
+    kind = dict(zip(products["product"], products["type"], strict=True))
+    t = treatments.assign(trt=treatments["trt"].astype(str))
+    if "notes" in t:
+        t["growth_stage"] = t["growth_stage"].fillna(t["notes"].str.extract(r"(before cut \d+)")[0])
+    ins = t["product"].map(kind).eq("insecticide")
+    lost = set(zip(t.loc[ins, "trial_id"], t.loc[ins, "trt"], strict=True))
+    order = list(dict.fromkeys(zip(t["trial_id"], t["trt"], strict=True)))  # in order of appearance
+    t = t[~ins]
+    left = set(zip(t["trial_id"], t["trt"], strict=True))
+    gone = pd.DataFrame([k for k in order if k not in left], columns=["trial_id", "trt"])
+    t = pd.concat([t, gone.assign(product="Nontreated")], ignore_index=True)
+    label = programs(t, products).set_index(["trial_id", "trt"])["program"]
+    groups: dict[tuple[str, str], list[str]] = {}
+    for tid, trt in order:
+        groups.setdefault((tid, label[(tid, trt)]), []).append(trt)
+    new: dict[tuple[str, str], str] = {}
+    counts: Counter[str] = Counter()
+    for (tid, program), trts in groups.items():
+        had = [x for x in trts if (tid, x) in lost]
+        if not had:
+            continue
+        pure = [x for x in trts if (tid, x) not in lost][:1]
+        pooled = [x for x in trts if x in had or x in pure]
+        became = "checks" if program == "Nontreated" else "fungicide programs"
+        counts[f"treatments without their insecticide: {became}"] += len(had)
+        if len(pooled) > 1:
+            new |= {(tid, x): "+".join(pooled) for x in pooled}
+    key = list(zip(t["trial_id"], t["trt"], strict=True))
+    first = [k not in new or new[k].split("+")[0] == k[1] for k in key]  # one copy of a pooled treatment
+    t = t[first].assign(trt=[new.get(k, k[1]) for k, f in zip(key, first, strict=True) if f])
+    return t, new, counts
 
 
 # ── plot values per measure ──
@@ -324,10 +379,15 @@ def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any],
     tables, meta = read_export(crop.system, data)
     report = Report()
     trials = tables["trials"].set_index("trial_id")
-    progs = programs(tables["treatments"], tables["products"])
+    treatments, pooled = tables["treatments"], {}
+    if crop.fungicide_only:
+        treatments, pooled, counts = fungicide_only(treatments, tables["products"])
+        report.dropped.update({f"{k} (kept)": v for k, v in counts.items()})
+    progs = programs(treatments, tables["products"])
     is_check = progs.set_index(["trial_id", "trt"])["check"]
 
     plots = tables["plots"].copy()
+    plots["trt"] = [pooled.get(k, k[1]) for k in zip(plots["trial_id"], plots["trt"], strict=True)]
     for c in UNIT[1:]:
         if c not in plots:
             plots[c] = np.nan
@@ -362,6 +422,11 @@ def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any],
 
     means = tables.get("trial_means")
     if means is not None and not means.empty:
+        hit = [k for k in zip(means["trial_id"], means["trt"].astype(str), strict=True) if k in pooled]
+        if hit:  # treatment means can't be pooled plot by plot; nothing does this yet
+            raise ValueError(
+                f"{crop.crop}: trial means for treatments the fungicide-only rule pools: {hit[:5]}"
+            )
         rows = pd.concat([rows, from_trial_means(means, is_check, trials)], ignore_index=True)
 
     for _name, values in measures.items():
