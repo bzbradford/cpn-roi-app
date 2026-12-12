@@ -74,6 +74,10 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **C25. 2021 MI Ingham Xyway trial (21_MI_1-Xy, uploaded as 2021_MI_Foliar728): Xyway LFR rate.** *Open · DI35.* The plot workbook has Xyway LFR fb Topguard EQ at 15.2 + 5 fl oz/A; the ANOVA workbook has 10.5 fb 5, the Xyway protocol's rate for that program. Which was applied?
 
+**C26. 2025 AL Escambia: a low untreated yield.** *Open · DI37.* The untreated check averages 38.6 bu/A and the treatments gain 64–100% over it, the largest gains in the corn data. Is the check right (stand, lodging, a plot or entry error), and was disease the reason?
+
+**C27. When were the southern trials rated?** *Open · DI37.* In the ROI fit the yield response per point of disease is about a quarter as large in southern trials (AL, AR, KY, LA, MS, NC, TN, TX, VA) as in northern ones. One explanation is that southern trials are rated later in the season, when severity is higher for the same yield effect. At what growth stage was foliar disease rated in your trials, and on which leaves?
+
 ## Soybean: uniform white mold fungicide trials
 
 **S1. Original data for six environments.** *Open · DI6.* We have plot data for these only in the standardized environment files, not the original trial workbooks: 2017 WI Hancock (two trials, 17247 and 17250), 2018 WI Hancock, 2019 IA Kanawha and Nashua (a 2019 master list has their yields but no disease ratings), 2019 MN Stewartville, 2024 OH Wooster. Do the original workbooks exist?

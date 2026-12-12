@@ -40,6 +40,8 @@ All 8 rows of `soybean-programs.csv` have `b0 = 0.0733, b1 = 0.55, b0_se = 0.029
 
 *Refit (2026-12-11, D14; `pipeline/build/soybean/report.md`):* the legacy dataset has no disease index for the environments with almost no white mold, so the n = 80 fit never saw zero disease. With them in, the intercept is about 0 (mixed model: −0.023, 95% −0.071 to 0.026) and their mean yield benefit is −1%: the legacy 7% gain at zero disease was an extrapolation. Answered by the refit; the slope is L28.
 
+*D16 step 2 (2026-12-12):* soybean is now fitted through the origin (b0 = 0): with moderated weights the linear form's intercept is −0.031 (−0.062 to 0.000), and the two forms tie on leave-trial-out cross-validation, so the simpler wins (`pipeline/fit/response.py`). Program variation moves to the slope.
+
 ### L6. Soybean `theta`: named "proportional disease reduction", used as the proportion remaining (answered; rename planned)
 
 The original API calls it `proportional_disease_reduction`, but the formula uses `(1 - theta)` as the reduction, and the values only make sense that way (Endura R1 fb R3 = 0.35, the strongest program). `tau` is a copy of `theta` in every soybean row and unused. Name it for what it is once confirmed.
@@ -51,6 +53,8 @@ The original API calls it `proportional_disease_reduction`, but the formula uses
 The app offers Low 15% / High 30% (and a custom slider 0–50, default 5). `docs/about-soybean.md` describes disease index bands: low 0–20, moderate 21–40, high 41–60. The original API accepted 0–100. Need the variable (disease index vs incidence vs severity), its range in the trial data, and the presets.
 
 *Second pass:* the variable is the disease severity index (DIX, 0–100). Untreated DIX in the 80 regression rows: 1.4–82.4, median 29.5, IQR 22.6–37.2; by environment the median is 26.5 and only two exceed 40. The app's 15 / 30 presets sit inside the data; the paper's scenarios are 20 / 40 / 60. Presets remain the project lead's call. *2026-12-08:* the unit is now labelled `DIX` rather than `%`, and the description says it's an index; presets and range unchanged until the refit (D12, Q6).
+
+*D16 step 2 (2026-12-12, provisional, Q6):* pressure classes from the fit: none or trace (DIX < 5; 12 trials; representative 0.6), low (5–20; 3 trials, thin; 12.2), moderate or high (≥ 20; 10 trials; 40.1, median 31.6, pulled up by the two Michigan trials). The representative value of a class is the mean untreated DIX of its trials.
 
 ### L8. Soybean costs: Endura R1 fb R3 differs from the original API (verify)
 
@@ -87,6 +91,8 @@ Plausibly deliberate (applied in-furrow at planting, no sprayer pass), and "Xywa
 Corn and soybean custom sliders go to 50%. A linear model extrapolated past the observed severities can give confident nonsense. Need the observed range per crop; the API should flag (or refuse) values outside it.
 
 *Second pass:* corn untreated severity 0–89.45% (median 8.2, p90 42.7, p95 64.8; per program the maximum ranges from 58% to 89%), so 50% is inside the data overall, though thin. Soybean DIX: L7. Alfalfa (78 fitting rows): untreated defoliation 0.5–38.75% (30-day cuttings 0.5–15%, 40-day 6.25–38.75%), untreated RFQ 135–233, untreated yield 0.57–2.15 dry t/ac per cutting. Alfalfa defoliation above ~39% and RFQ outside 135–233 are extrapolation, and so is high defoliation on a 30-day cutting. The ranges should be computed by the pipeline per program and published in the parameter files.
+
+*D16 step 2 (2026-12-12):* computed per program and input (min, 5th percentile, median, 95th percentile, max, trials) in `fit.json`'s `programs[].observed_ranges`; the publish step carries them into the parameter files.
 
 ## Alfalfa
 
@@ -149,6 +155,8 @@ This may be the honest answer (fungicide on a single alfalfa cutting rarely pays
 
 *Refit (2026-12-11, D14; `pipeline/build/alfalfa/report.md`):* confirmed: at the defaults the expected net benefit is −$20 to −$28.50 per acre (chance to break even 2–8%), and still negative at the most favourable observed inputs; at 2 t/acre × $300/t all four programs pay (+$16 to +$49). Robust to every sensitivity fit. The UI should say so plainly.
 
+*D16 step 2:* with the provisional pressure classes (defoliation < 5, 5–15, ≥ 15%; the last thin and from 40-day cuttings only), no program pays in any class at the defaults (1 t × $150); at 2 t × $300 Priaxor reaches about breakeven in the high class only.
+
 *Meta-analytic refit (2026-12-12, D16; `pipeline/build/alfalfa/report.md`):* with each row's sampling error known, the residual heterogeneity is 0.023 (from 0.081) and the field SD 0.048 (from 0.090). At the defaults the chance to break even is under 0.5%. At the best observed inputs with 2 t/acre × $300/t, Priaxor (+$28), Headline (+$10) and Quadris (+$1.8) pay and Aproach (−$6) does not; the D14 fit had all four paying. The suspect check plot (DI32) moves the intercept by only −0.004 now, because its inflated MSE takes its weight away.
 
 ### L28. Soybean: the within-trial slope is steeper than the between-trial slope (decided for now)
@@ -156,6 +164,8 @@ This may be the honest answer (fungicide on a single alfalfa cutting rarely pays
 Refit (2026-12-11): with a trial random intercept the yield benefit's slope on the disease index difference is 1.41 (95% 1.18–1.64), against the legacy 0.55–0.62. Adding each trial's mean disease difference as a term separates the two: within trials 1.49 (1.26–1.71), between trials 0.52 (−0.06 to 1.10); the legacy slope is essentially the between-trial one. Two Michigan trials (2022, 2023; untreated DIX 78–82) drive the steep slope: without trials above DIX 40 it is 0.99 (SE 0.09); per-trial slopes run from −0.6 to 2.56 (median 0.95). At the DIX 15 preset the refit's benefits are much lower than the legacy (Endura R3 3.8% vs 11.7%); at 60 they are similar.
 
 *Meta-analytic refit (2026-12-12, D16):* slope 0.94, shared by every program (program slope variance 0), intercept −0.030 (−0.060 to 0.001); residual heterogeneity 0 and field SD 0.056 (D14: 0.139). The within/between split is 1.02 vs 0.36. With every MSE replaced by the crop's pooled CV the slope is 1.23: the weights matter here (moderated MSEs are being tested). Cobra R1, Endura at Sporecaster and fluazinam R1 fb Miravis Neo R3 have intercept intervals below 0.
+
+*D16 step 2:* with moderated weights the slope through the origin is 0.925 on all trials and 0.776 on trials up to DIX 40: the D15 cap stays. Why the pooled CV raised the slope: a trial's CV rises with white mold (r = 0.63), and the two Michigan trials above DIX 40 carry 3% of the weight with their own MSEs and 15% with the pooled CV; their own MSEs describe them, so the pooled fit cross-validates much worse.
 
 Decided (maintainer, 2026-12-11, until the original analyst says otherwise): publish the mixed-model fit as it is and cap the custom disease range near DIX 40, where the slope rests on more than two trials (L7, L12, Q6).
 
@@ -176,7 +186,11 @@ The first corn refit (D14) gives an intercept of 0.028 that carries 90–98% of 
 
 *Meta-analytic refit (2026-12-12, D16 step 1; `pipeline/fit/meta.py`, `pipeline/build/corn/report.md`):* β = 0.011 (0.004–0.018) + 0.135 × disease difference; trial SD 0.031, residual 0.014, field SD 0.034 (D14: 0.088); a row's median sampling SD is 0.045, so heterogeneity is about a fifth of a row's variance. At the 1% and 5% presets (180 bu/A × $5) no program is expected to pay; chances to break even 0.13–0.43 (D14: 0.41–0.56). Four programs (Delaro Complete, Proline, Xyway LFR, Xyway LFR fb Topguard EQ) pay nowhere over 0–50% severity.
 
-Corn is not published from the D14 fit. Next (D16): the meta-analytic model in the core, response by disease-pressure class (or monotone), moderators (disease, region, year, timing), a Bayesian hierarchical model to compare.
+*D16 step 2 (2026-12-12; `pipeline/fit/response.py`, `pipeline/build/corn/report.md`):* the step does not survive the comparison. Within the meta model and on leave-trial-out cross-validation, the linear disease-difference form beats a monotone step in untreated severity (−44 ± 30 log score, +99 AIC), because the disease difference carries the within-trial contrast between programs; a hinge never levels off. The over-50% trials (16) are a mix (northern leaf blight in Ontario, southern rust in MS and KY, gray leaf spot in MI, 5 means-only), unbiased on average with four large misses. Moderated weights (each trial unit's MSE shrunk toward the crop's pooled CV by its error df) cross-validate best for corn. No moderator is adopted: disease, timing and trial type don't cross-validate; region × slope (North 0.200, South 0.052, ΔAIC −27.8) does weakly and needs the trial teams (DI37, C27). Provisional classes (Q6): none or trace (< 1%), low (1–5), moderate (5–20), high (≥ 20); at 180 bu × $5 no program pays below 20%, and 11 of 17 pay in the high class. Unweighted, the noisier 5–50% trials show larger benefits than the precise ones the fit follows, so the moderate and high predictions may be conservative.
+
+*D16 step 3 (2026-12-12; `pipeline/fit/bayes.py`):* a Bayesian fit of the same model agrees with REML for corn to the third decimal, and the closed-form chance to break even is within 0.002 of the posterior predictive. Trial effects look heavier-tailed than normal (Student-t ν ≈ 8; the chance to break even about 0.02 lower).
+
+Corn is not published from the D14 fit. Next: the publish step (D16 step 5).
 
 ## Source analyses (second pass)
 

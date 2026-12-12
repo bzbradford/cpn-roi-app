@@ -47,6 +47,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI34 | corn | gaps found by the ROI fit (no severity, unknown timings, off-label and missing rates) | data | open | C2, C15, C17 |
 | DI35 | corn | 21_MI_1-Xy is the upload-tool trial 2021_MI_Foliar728: in the legacy fit twice | data, analysis | worked around | C25 |
 | DI36 | alfalfa | 3 trials and one cut named in the analyst's trial list, with no data anywhere | data | open | A10 |
+| DI37 | corn | found by the D16 fits: a low check (2025 AL Escambia) and a weaker response in the South | data, analysis | open | C26, C27 |
 
 ## Corn
 
@@ -222,6 +223,13 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Not matches:** the other upload-tool trials that share a county and year with a means-only trial (e.g. 21_KY_Xyway1 and 21_KY_1-Xy, 21_IN_Xyway1 and 21_IN_2-Xy, 21_LA_Xyway1/2/4 and 21_LA_1-Xy, 22_LA_Xyway1 and 22_LA_1-Xy, 2021_MI_Foliar705/726 and 21_MI_1) differ in treatments, hybrid or every mean: separate trials at the same station.
 - **Done:** curated once, from the plots (`2021_MI_Ingham_3`, legacy ID 2021_MI_Foliar728, trial type coordinated, noted in its Provenance); `corn_trial_means.py` skips 21_MI_1-Xy (`corn_upload.ANOVA_IDS`), and `checks/corn_trial_means_parity.py` checks the workbook's means against these plots. The rate stays as the plots give it (15.2 + 5).
 - **Settles it:** the Michigan team's rate (C25).
+
+### DI37. Corn: things the D16 fits and trial summaries found
+
+- **Kind:** data, analysis · **Status:** open · **Questions:** C26, C27
+- **Found** (2026-12-12, the trial summaries and `pipeline/build/corn/report.md`): 2025 AL Escambia's untreated check averages 38.6 bu/A, and its treatments gain 64–100% (C26). The yield response per point of disease difference is 0.200 in northern trials and 0.052 in southern ones (ΔAIC −27.8, but a cross-validated gain of only 13.4 ± 12.9 log-score units, carried by a few trials); the rating time is one possible cause (C27).
+- **Done:** kept in the fit as recorded; the region term is reported, not adopted.
+- **Settles it:** the trial teams' answers.
 
 ## Soybean
 
