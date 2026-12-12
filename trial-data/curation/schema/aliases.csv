@@ -30,6 +30,7 @@ Fungicide,,Not a product: a header row read as data
 fungicide,,Not a product: a header row read as data
 Generic azoxystrobin,azoxystrobin (generic),
 Generic azoxystrobin + propiconazole,azoxystrobin & propiconazole (generic),
+Headlin AMP,Headline AMP,a typo (2019 VA)
 HEADLINE AMP,Headline AMP,
 Headline Amp,Headline AMP,
 Headline AMP + Proline,Headline AMP + Proline,
@@ -57,11 +58,13 @@ Priaxor + generic propiconazole,Priaxor + propiconazole (generic),
 Priaxor FBVeltyma,Priaxor fb Veltyma,
 Priaxor_fb_Veltyma,Priaxor fb Veltyma,
 QST713 HICFU 150FS,QST 713 HICFU 150FS,
+QUILT XCEL,Quilt Xcel,
 QuiltExcel,Quilt Xcel,
 QuiltXce,Quilt Xcel,
 QUILTXCEL,Quilt Xcel,
 QuiltXcel,Quilt Xcel,
 QultXcel,Quilt Xcel,
+Revyte,Revytek,a typo (2019 IL Champaign)
 Revytech,Revytek,
 REVYTEK,Revytek,
 Stratego YLD + NIS,Stratego YLD + nonionic surfactant,
@@ -80,6 +83,7 @@ TrivaPro,Trivapro,
 Trivapro/Induce,Trivapro + Induce,
 TrivaproA&B,Trivapro,The old co-pack: Trivapro A (100-1471) + Trivapro B (= Quilt Xcel); the current Trivapro is a premix (100-1613)
 TrivaproA+B,Trivapro,The old co-pack: Trivapro A (100-1471) + Trivapro B (= Quilt Xcel); the current Trivapro is a premix (100-1613)
+TrivaproAB,Trivapro,The old co-pack: Trivapro A (100-1471) + Trivapro B (= Quilt Xcel); the current Trivapro is a premix (100-1613)
 TrivaproTrivapro,Trivapro fb Trivapro,
 USF0115/Induce,USF0115 + Induce,
 USF0728,Delaro,USF 0728 325 SC is the code name on Delaro's EPA label (264-1055); both verification passes found it
@@ -92,6 +96,7 @@ Xyway LFR+Lucento,Xyway LFR fb Lucento,"in-furrow at planting, then foliar; the 
 Xyway3D,Xyway 3D,
 Xyway3D_Lucento,Xyway 3D fb Lucento,'_' marks a sequence: confirmed by the two timings in the trial data
 XywayLFR,Xyway LFR,
+XywayLFR Lucento,Xyway LFR fb Lucento,"in-furrow at planting, then foliar; the legacy name joins them with a space"
 XywayLFR+Tilt,Xyway LFR fb Tilt,"in-furrow at planting, then foliar; the legacy name joins them with '+'"
 XywayLFR+TopguardEQ,Xyway LFR fb Topguard EQ,"in-furrow at planting, then foliar; the legacy name joins them with '+'"
 XywayLFR2X2,Xyway LFR,'2X2': placed 2 inches beside and below the seed instead of in-furrow? Record as the application method

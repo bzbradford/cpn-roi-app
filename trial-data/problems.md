@@ -11,7 +11,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 
 | ID | System | Problem | Kind | Status | Questions |
 | --- | --- | --- | --- | --- | --- |
-| DI1 | corn | 2019–2022 plot data missing for 87 trials (means curated meanwhile) | data | open | C1 |
+| DI1 | corn | 2019–2022 plot data missing for 43 trials, 2021–22 (means curated meanwhile; 2019–20 found) | data | open | C1 |
 | DI2 | corn | 2024 GA: two versions, half the trial uploaded | data | open | C7 |
 | DI3 | corn | 10 workbooks edited after receipt, changes unrecorded | data | open | C9 |
 | DI4 | corn | 3 trials dropped, reason unrecorded | data, analysis | open | C8 |
@@ -36,15 +36,25 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI23 | corn | ANOVA workbook: trial IDs on the wrong rows | data | worked around | |
 | DI24 | corn | ANOVA workbook: entry problems | data | worked around | C18 |
 | DI25 | soybean | environment 12 has no treatments | data | resolved | S10 |
+| DI26 | corn | 2019 AL Baldwin: two plantings in one block, the later one partly copied | data | worked around | C19 |
+| DI27 | corn | 2020 MO: Knox missing from the ANOVA workbook and without a check; dates split by treatment | data | open | C22 |
+| DI28 | corn | ANOVA workbook pools experiments the plots keep apart (2019 TN, 2020 AR, 2020 ON) | analysis | for the analysis | C23 |
+| DI29 | corn | 2019–20 uniform trials: repeated treatments and extra checks | data, analysis | worked around | C20, C21 |
+| DI30 | corn | 2019–20 uniform trials: entry errors in the plot and ANOVA workbooks | data | worked around | C21, C24 |
+| DI31 | soybean | trials whose responses look wrong (found by the fit) | data | open | S11 |
+| DI32 | alfalfa | a check plot ten times its neighbours (2016 Arlington, cut 3) | data | worked around | A7 |
+| DI33 | alfalfa | what the 30- and 40-day cutting intervals are | data | open | A8 |
+| DI34 | corn | gaps found by the ROI fit (no severity, unknown timings, off-label and missing rates) | data | open | C2, C15, C17 |
 
 ## Corn
 
 ### DI1. 2019–2022: most uniform-trial plot data is missing
 
 - **Kind:** data · **Status:** open · **Questions:** C1
-- **Affects:** 87 of the 154 trials from 2019–22 in the legacy corn fit: the 2019–2021 uniform trials and the 2021–22 Xyway coordinated trials (`-Xy`, 13 of them from 2022).
+- **Affects:** 87 of the 154 trials from 2019–22 (43 since the 2019–20 plots were found, below) in the legacy corn fit: the 2019–2021 uniform trials and the 2021–22 Xyway coordinated trials (`-Xy`, 13 of them from 2022).
 - **Found:** 67 have plot data (46 upload-tool files, and the 21 uniform trials of 2022 from the compiled workbook, DI20). For the rest we have only the coordinator's ANOVA workbook (treatment and check means, MSE, rep count) and, for one trial (2019 IA O'Brien), a SAS program with the plots as `datalines`.
-- **Done:** the 87 trials are curated from the ANOVA workbook's means (`adapters/corn_trial_means.py`): Trial and Treatments as for any trial, and a Trial means sheet (treatment means of yield and foliar severity, plots behind each, MSE, p-value). The export flags them (`data_level` = `means`) and writes the means to `trial_means.csv`, so the analysis can use them where plot data is missing. All 760 legacy fit rows for them are reproduced (`checks/corn_trial_means_parity.py`); see DI23 and DI24 for what the workbook needed. Replace each with its plot data if it turns up.
+- **Done:** the 87 trials (now 43) are curated from the ANOVA workbook's means (`adapters/corn_trial_means.py`): Trial and Treatments as for any trial, and a Trial means sheet (treatment means of yield and foliar severity, plots behind each, MSE, p-value). The export flags them (`data_level` = `means`) and writes the means to `trial_means.csv`, so the analysis can use them where plot data is missing. All 760 legacy fit rows for them are reproduced (`checks/corn_trial_means_parity.py`); see DI23 and DI24 for what the workbook needed. Replace each with its plot data if it turns up.
+- **2026-12-11, partly settled:** the maintainer found the coordinator's 2019 and 2020 uniform-trial plot workbooks (one sheet per state; collected as `raw/coordinator/2019_uniform-trials_plots.xlsx` and `2020_uniform-trials_plots.xlsx`). They hold the plots of all 44 means-only trials of 2019–20, now curated from them (`adapters/corn_uniform_2019_2020.py`, same trial IDs, replacing the means-only workbooks), plus two trials the ANOVA workbook lacks (2019 AL Baldwin's May planting, DI26; 2020 MO Knox, DI27). The workbook's means are the coordinator's mixed-model LS-means (SAS `GLIMMIX`, random reps), which `checks/corn_uniform_2019_2020_parity.py` refits: matching each workbook row to the plots of its own products: 32 of the 44 trials reproduce every workbook mean and the MSE, 3 every mean but not the MSE, 9 every mean within 1 bu/A (four of them through a row that matches only another product's plots: 19_IL_4, 19_ON_1, 20_AR_1, 20_MO_1, explained in DI29 and DI30); none differ by more. Every difference is explained in DI28–DI30 (pooled experiments and entries, slips in the workbook). 2019 AL Baldwin matches exactly once its two plantings are read apart (DI26); the tracker's "Issues" beside Alabama is the legend of its colour code, not a status. Still means-only: the 43 trials of 2021 (uniform and Xyway) and 2022 (Xyway).
 - **Settles it:** the per-trial plot files or SAS `datalines` from the trial coordinator.
 
 ### DI2. 2024 GA: two versions, half the trial uploaded
@@ -129,6 +139,78 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
   - 22_AR_1-Xy (Pulaski) gives four planting dates, by treatment: kept per row in Source extras.
   - 22_AL_1-Xy has two treatments (Xyway LFR fb Topguard EQ, Topguard EQ) with no means: kept as treatments without means.
   - Rates written '8.35, 5' and '10.5 fb5', timings 'in furrow then VT/R1' and 'VT-R1': read as two rates, two timings and VT/R1.
+- **2026-12-11:** the 2019–20 plot workbooks settle part of it: the 2020 Tennessee sheet has DKC6208 on every plot (the trial's hybrid now), no county for Tennessee or Ohio either (Gibson and the town Columbus kept, from the legacy fit input). The ANOVA workbook also swaps the planting dates of the two 2019 Indiana trials (the plot sheet: Tippecanoe 2019-06-04, Knox 2019-05-28).
+
+### DI26. 2019 AL Baldwin: two plantings in one block, the later one partly copied
+
+- **Kind:** data · **Status:** worked around · **Questions:** C19
+- **Affects:** the Alabama sheet of `2019_uniform-trials_plots.xlsx` (36 rows); 19_AL_1.
+- **Found:** the rows are two plantings. Planted 2019-03-19 (rows 18–37): five treatments × 4 reps (check, Trivapro and Headline AMP at R1 and R3), which reproduce the ANOVA workbook's 19_AL_1 exactly. Planted 2019-05-01 (rows 2–17): check, Trivapro R1, Delaro R1, Headline AMP R1, × 4 reps, which the workbook doesn't have; four of its plots repeat another plot's number and yield (Headline AMP 107, 205 and 410 are the March check's 107, 205 and 410; this planting's check 410 is the same plot again). Pooled, the two disagree with the workbook (2 of 5 means).
+- **Done:** two trials: 2019_AL_Baldwin (March, legacy 19_AL_1) and 2019_AL_Baldwin_2 (May, no legacy ID), the four copied plots kept but excluded, with the reason.
+- **Settles it:** whether the May planting was a trial, and its real plots 107, 205 and 410.
+
+### DI27. 2020 MO: Knox missing from the ANOVA workbook and without a check; dates split by treatment
+
+- **Kind:** data · **Status:** open · **Questions:** C22
+- **Affects:** 2020_MO_Knox (new: 85 plots, 17 treatments × 5 reps) and 2020_MO_Boone (20_MO_1).
+- **Found:** the Missouri sheet holds a Knox County trial the ANOVA workbook and the legacy fit lack. It has no untreated check: where Boone has the check, Knox has Aproach Prima at VT/R1 (and no Xyway treatments), so no treatment can be compared with a check (the ROI ingest drops it). In both trials the planting and harvest dates split by treatment, not by plot or rep: the first ten treatments in the sheet's order 2020-06-04 and 2020-10-19, the rest 2020-06-17 and 2020-11-09 (the ANOVA workbook gives Boone 2020-06-17).
+- **Done:** Knox curated as written (the ROI ingest drops it: no check); the planting date left blank in both trials, the two dates noted in Provenance (harvest dates are per plot in Harvests).
+- **Settles it:** Knox's check (or whether Aproach Prima stood in for it), and the two trials' planting dates.
+
+### DI28. ANOVA workbook pools experiments the plots keep apart
+
+- **Kind:** analysis · **Status:** for the analysis · **Questions:** C23
+- **Affects:** 19_TN_1, 20_AR_1, 20_ON_1 in the ANOVA workbook and the legacy fit.
+- **Found:** three trials are two experiments in the plot workbooks, each with its own untreated check, which the coordinator analysed as one trial of 4 reps (each mean then has 8 plots, reported as 4; the MSE is the pooled model's):
+  - 2019 TN Gibson: two experiments with plots numbered from 101, harvested 2019-09-13 (Headline AMP and Trivapro at V10 and R1, Trivapro at both) and 2019-09-16 (Aproach Prima, Trivapro, Topguard EQ, Stratego YLD, Quadris). Both have a check and Trivapro at V10 and R1: the workbook's means pool them.
+  - 2020 AR Jefferson: two blocks of the same 19 treatments × 4 reps under repeated headers, with the same plot numbers and different yields; the second block has the Xyway plots as untreated, and its header row is garbled ('#VALUE!', the hybrid's name as a header). The first block also gives four plot numbers to two check plots each.
+  - 2020 ON Ridgetown: two plantings (2020-05-05 and 2020-05-26), 15 treatments × 4 reps each, plots numbered range.plot (1.30–8.37 and 9.30–16.37).
+- **Done:** each is one trial with two experiments (the Plots sheet's Experiment column: `E1`/`E2`, `B1`/`B2` with plot IDs prefixed, `planted 2020-05-05`/`planted 2020-05-26`), so each treatment is compared with its own experiment's check. The parity check reproduces the workbook's pooled means exactly.
+
+### DI29. 2019–20 uniform trials: repeated treatments and extra checks
+
+- **Kind:** data, analysis · **Status:** worked around · **Questions:** C20, C21
+- **Affects:** six trials; what the ANOVA workbook did with each:
+  - 2019 IL Champaign (19_IL_5): 28 entries per rep, several repeated (Trivapro 14 VT three times, Miravis Neo 14 VT three times, Delaro 8 VT, Lucento 5 VT and Quilt Xcel twice, four untreated; entry 1 written 'Untreated'/'Control' in rep 1). Each rep lists its plots in entry order, so entries are told apart (trt = entry). The workbook has 19 rows, two of them listed twice, from an analysis of some of the entries; its means are within 1 bu/A of entries' LS-means but not all exactly.
+  - 2019 IL Warren (19_IL_4): Trivapro 14 R1 and Delaro 8 R1 twice per rep, with nothing to tell the two apart: one treatment each, two plots per rep. The workbook lists each twice with an eight-plot mean (Delaro's is the plots'; Trivapro's, 228.95, is not), so its model and MSE differ slightly.
+  - 2019 IL White (19_IL_3): two untreated plots per rep; the workbook's check is the first of each rep (by plot number), its analysis leaves the second out. Kept as two treatments, 'Nontreated' and 'None (second)'.
+  - 2019 IA Floyd (19_IA_3): a second check ('None 2'), left out of the workbook's analysis.
+  - 2019 MO Boone (19_MO_1): Delaro 8 R1 listed twice, as two runs of four plots: two treatments; the workbook pools them (8 plots, reported as 4). The protocol's Lucento is missing from the trial: one of the two may be it.
+  - 2020 IN Tippecanoe (20_IN_2): two runs of untreated plots (8): one check, as the workbook has it.
+- **Done:** as above, noted in each trial's Provenance. The ROI ingest pools the untreated treatments of an experiment into its check, so White and Floyd's checks there include the plots the workbook left out.
+
+### DI30. 2019–20 uniform trials: entry errors in the plot and ANOVA workbooks
+
+- **Kind:** data · **Status:** worked around · **Questions:** C21, C24
+- **Found and done in the plot workbooks** (each fix noted in Provenance as 'corrected'):
+  - 2019 IA Boone and Floyd: the sixth rep of each fungicide is labelled one unit above the protocol rate (Trivapro and Miravis Neo 14.7, Veltyma 9, Quilt Xcel 11.5): read as 13.7, 8, 10.5. With them pooled, Boone reproduces the workbook's means and MSE exactly.
+  - 2019 KY Caldwell: rep 1 gives the first timing as VT, reps 2–4 as R1: read as R1; one Veltyma plot at 8 fl oz/A read as 7.
+  - 2019 LA Franklin: Miravis Neo at 3.7 fl oz/A (also in the workbook): read as 13.7.
+  - 2019 MS Washington: plot 102 (rep 1) labelled None sits with Lucento VT/R1's other reps; only as Lucento do the workbook's Lucento and check means hold.
+  - 2019 IL White and Warren: one Aproach + Tilt plot each at '6.8' (the others '6.8 + 4'): read as 6.8 + 4.
+  - 2019 ON Chatham-Kent: the 'Replicate' column holds the treatment numbers; the rep is in the plot number (47xx–50xx). The trial was inoculated except for one check ('Checknoninoculated'), put in its own experiment so the treatments are compared with the inoculated check (as the workbook does). Rates are in L/ha (the header and the values say so).
+  - 2020 AR, IA O'Brien and Washington, KY Caldwell: the Xyway LFR fb Lucento timings run 'IF + VT/R1', 'IF + VT/R2' … 'IF + VT/R4' down the reps (a spreadsheet fill series): read as IF + VT/R1. In Arkansas the treatment is also named 'XywayLFR' at 8.35 alone: read as the protocol's trt 11 (Lucento 5 fl oz/A at VT/R1).
+  - 2020 IL St. Clair: no rates; the protocol's filled in. 2020 MS Washington: Tilt instead of Veltyma (the cooperator's note). 2020 ON: plot 8.3 is 8.30.
+  - Delaware 2019 and 2020: the 'Total foliar disease severity' column (0–10) is not a total of the ratings (GLS 45–85 in 2019): kept in Source extras. The workbook's severities are the GLS rating (2019) and GLS + Curvularia (2020).
+  - Mississippi: severities are percentages converted from a 0–9 score (the conversion table is beside the data); the 2020 header says '(0-9)'.
+  - Severities as 'Pmaydisear' (2019 Warren; *Phyllachora maydis*, tar spot, on the ear leaf?) and 'Rust' (2020 IA Boone) are kept in Source extras, not filed under a disease; 'Diplodia leaf streak' (2019 KY) added to the disease list.
+- **Found in the ANOVA workbook** (the plots are the source now; the legacy fit inherited these):
+  - 19_IA_1 (O'Brien): Veltyma 233.6 and 233.4; the plots, and the coordinator's own SAS program for the trial, give 233.16 and 233.88.
+  - 19_ON_1: Headline has Delaro's numbers (168.87; the plots give 158.8); the MSE (126.66) is not reproduced (89.23 from the plots).
+  - 19_SD_1: 'Headline' 174.66; the plots give 174.76.
+  - 20_MO_1: the workbook's Veltyma R3 and Xyway LFR fb Lucento rows both carry about Trivapro R3's value (117.21, Trivapro R3's plots 117.12); the plots give Veltyma R3 94.05 and Xyway LFR fb Lucento 134.12 (LS-mean 132.8). The other means are within 0.2 bu/A of the plots' LS-means. Unless the plot sheet's Veltyma R3 and Trivapro R3 labels are swapped (C24).
+  - 20_MS_1: the check mean (230.73) and MSE need a yield of about 236.8 for plot 101, blank in the plot sheet.
+  - 20_IA_3: Revytek 176.66; the plots give 176.645.
+
+### DI34. Corn: gaps found by the ROI fit
+
+- **Kind:** data · **Status:** open · **Questions:** C15, C17 and C2 where they apply
+- **Found** (ROI fit, 2026-12-11, `pipeline/build/corn/report.md`):
+  - No foliar severity, so out of the fit: 2020, 2021 and 2023 ND Cass; 2021 NE Clay; 2021 SD Brookings; 2022 IA Hancock and O'Brien; 2022 VA Suffolk (C15); 2023 KS Labette; 2024 OK Payne; 2025 ND Cass 1 and 2.
+  - Foliar timing '?': 2019 IL Champaign (Trivapro 14, Miravis Neo 14, Priaxor fb Veltyma), 2022 MS Washington Tilt (C17), 2025 IN Porter and Tippecanoe 3 (Revytek), 2025 MI Ingham 2 (Lucento + azoxystrobin).
+  - Rates outside the corn label: Revytek 7, Tilt 7, Topguard EQ 10 fl oz/A, Caramba 0.05 L/ha (C2); Ontario's L/ha rates against the US label (Proline 0.315, Miravis Neo 1.75 L/ha).
+  - Rates not recorded: Trivapro (3 rows), Veltyma, a Topguard EQ / Adastrio treatment. No corn label range for Aproach (2019 IL Aproach + Tilt).
+- **Done:** left out of, or counted in, the fit by reason.
 
 ## Soybean
 
@@ -187,6 +269,12 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Done:** rebuilt from its originals (`adapters/soybean_mi_2020.py`): each plot matched one to one to the 2020 MI yearly workbook's Field Data (rep, incidence, index, yield) for its treatment number; the 2019–2023 master file names each treatment's program and cross-environment code; other environments' plots with that code give the applications (products, rates, stages, method). The white mold ratings are now the workbook's class counts (they reproduce the file's incidence and index exactly), with moisture added. Treatment 5 is excluded, as the cooperator's note in the workbook asks ("Messed up Treatment 5 and included both Endura and Priaxor at R1 app"). The adapter refuses any trial without treated plots.
 - **Still odd:** the workbook's application dates are in 2023 (V3 2023-06-19 … R3 2023-08-05): kept in the trial notes, not used (S10).
 
+### DI31. Soybean trials whose responses look wrong (found by the fit)
+
+- **Kind:** data · **Status:** open · **Questions:** S11
+- **Found** (ROI fit, 2026-12-11, `pipeline/build/soybean/report.md`): 2022 IA Marcus loses 13% on average with no disease (and its 'Cobra not applied' plots, S9); 2022 WI Hancock gains 26% with almost no disease reduction, on a check yield of 36 bu/A; 2021 WI Hancock loses 6.5% despite a 27-point reduction in the disease index; 2020 IA Larchwood records incidence equal to the index on every plot.
+- **Done:** kept in the fit as recorded (none breaks a rule); the fit reports them.
+
 ## Alfalfa
 
 ### DI10. Rates pooled; rates and labels disagree
@@ -204,6 +292,18 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
   - 'Application Timing' (Early / Mid / Late) is the cut's place in the season, not a growth stage: kept in notes.
   - Rates have no units: taken from the label where the value lies in the label's range, else blank (18 rates; A2).
 - **Found (analysis):** 305 of 312 legacy rows reproduced; 3 have one plot fewer in the legacy count with the same mean, and 4 (2019–20 Priaxor) have no yield where the source has 1.3, 1.0, 0.9 and 1.0 T/A (A6).
+
+### DI32. Alfalfa: a check plot ten times its neighbours
+
+- **Kind:** data · **Status:** worked around · **Questions:** A7
+- **Found** (ROI fit): 2016 Arlington, cut 3, 30-day, DKA40-51RR, rep 2: an untreated plot at 4.50 T/A among 0.5–0.9 T/A. Not in the legacy fit's rows.
+- **Done:** the ROI fit leaves its unit (7 rows) out until the trial team answers (maintainer, 2026-12-11); kept in, every program's intercept drops by about 0.035 and the residual SD rises from 0.081 to 0.115.
+
+### DI33. Alfalfa: what the 30- and 40-day cutting intervals are
+
+- **Kind:** data · **Status:** open · **Questions:** A8
+- **Found** (ROI fit): only three trials (2015–17) label a cutting interval. In them both regimes had about the same days since the previous harvest (about 41 days in 2015–16, 36 in 2017); the 40-day plots were cut 8–11 days later. The other 10 trials label none.
+- **Done:** the fit gives unlabelled trials their own term, so the published intercept is the labelled 30-day cutting's (maintainer, 2026-12-11, until the answer). Counting them as 30-day would raise the intercept by about 0.037.
 
 ## All systems
 

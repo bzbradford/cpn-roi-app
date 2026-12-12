@@ -10,8 +10,10 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **C1. Plot-level data for the 2019–2022 uniform and Xyway trials.** *Open · DI1.* For about 90 of these trials we have only each trial's ANOVA summary (treatment and check means, MSE), not the plot data behind it. We'd like to start from plots for every trial. One trial (2019 IA O'Brien) came as a SAS program with its plot data typed in as `datalines`, so the others may exist in the same form. Do the plot data (spreadsheets or SAS files) still exist for these?
 
-- 2019: AL_1, AR_1, DE_1, IA_2–5, IL_2–5, IN_1–2, KY_1–2, LA_1, MI_1, MO_1, MS_1, ND_1, ON_1, SD_1, TN_1, VA_1
-- 2020: AR_1, DE_1, IA_1–3, IL_1, IN_1–2, KY_1, LA_1, MI_1, MO_1, MS_1, ND_1, NE_1, OH_1, ON_1, SD_1, TN_1
+*2026-12-11: 2019 and 2020 found (the coordinator's uniform-trial workbooks) and curated; still needed for 2021 uniform, 2021 Xyway and 2022 Xyway. The 2019–20 workbooks raise C19–C24.*
+
+- ~~2019: AL_1, AR_1, DE_1, IA_2–5, IL_2–5, IN_1–2, KY_1–2, LA_1, MI_1, MO_1, MS_1, ND_1, ON_1, SD_1, TN_1, VA_1~~ (found)
+- ~~2020: AR_1, DE_1, IA_1–3, IL_1, IN_1–2, KY_1, LA_1, MI_1, MO_1, MS_1, ND_1, NE_1, OH_1, ON_1, SD_1, TN_1~~ (found)
 - 2021 uniform: AL_1, AR_1, DE_1, IA_1, IN_1–2, KS_1, KY_1, LA_1, MI_1, MO_1–2, MS_1, ND_1, NE_1, ON_1–2, SD_1, TN_1
 - 2021 Xyway: AR_1, IA_1, IN_1, IN_2, KS_1, KY_1, LA_1, MI_1, MS_1, NE_1, SD_1, TN_1
 - 2022 Xyway: AL_1, AR_1, IA_1, IA_2, IN_1, IN_2, KY_1, LA_1, MI_1, MS_1, NE_1, VA_1
@@ -19,6 +21,8 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 **C2. Ontario trials: rate units.** *Open · DI22.* 19_ON_1 and 20_ON_1 record rates like 0.8 (Acapela) and "1.0 + .05" (Headline AMP + Caramba): litres per hectare? And was "Acapela(Approach)" in 20_ON_1 the Canadian Acapela at 10.9 (fl oz/A?)?
 
 **C3. 19_ON_1 "HeadlineAMP1/2caramba".** *Open · DI22.* Headline AMP plus half a rate of Caramba, tank-mixed at VT–R1?
+
+*2026-12-11: the 2019 plot workbook writes the rate column as 'Rate per acre (L/ha)' with values '0.6 L/ha' etc., so 2019 is L/ha (now recorded so); 2020 Ontario's rates (10.9, 13.6, 15 …) look like fl oz/A. Its Headline AMP + Caramba is '1.0 L/ha + .05 L/ha': with Caramba alone at 1.0 L/ha in the same trial, was the half rate 0.5 L/ha?*
 
 **C4. 2022 Xyway trials, "XywayLFR2X2".** *Open · DI16.* Timings are recorded as IF, 2x2 and 2x0. Was Xyway LFR placed in-furrow in some trials and 2×2 or 2×0 beside the row in others? Which trials used which?
 
@@ -37,6 +41,20 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 **C17. 22_MS_1 (Washington) and 22_KS_1 (Shawnee).** *Open · DI20.* Mississippi's Tilt treatment 7 has no timing: V12, like treatments 2–6? Kansas has 12 yields below the plot data, without plots (231.7, 244.8, … 105.1): what are they?
 
 **C18. 2020 Tennessee and Ohio (20_TN_1, 20_OH_1).** *Open · DI24.* The ANOVA workbook has no county for either: Gibson County, TN, and Columbus, OH (which county)? The Tennessee hybrid is written DKC6208, DKC6209, … DKC6221 down the rows: was it DKC62-08 throughout?
+
+*2026-12-11: the 2020 plot workbook has DKC6208 on every Tennessee plot, so the ANOVA workbook's sequence looks like an Excel fill; we now record DKC6208. Its Tennessee and Ohio sheets have no county either (the coordinator's tracker lists Ohio's as "???"), so the county questions stand.*
+
+**C19. 2019 AL Baldwin (19_AL_1): a second planting.** *Open · DI26.* The Alabama sheet has two plantings: 2019-03-19 (check, Trivapro and Headline AMP at R1 and R3; the trial analysed) and 2019-05-01 (check, Trivapro, Delaro and Headline AMP at R1). Was the May planting a trial of its own? Four of its plots repeat another plot's number and yield (Headline AMP 107, 205 and 410 have the March check's values; its check 410 is the same plot again): what are the real values?
+
+**C20. 2019 Illinois trials (19_IL_2–5).** *Open · DI29.* (a) The sheet's first row reads "Plant 5/24/19, Harvest 11/8/19, Hybrid PO306Q": which of the four trials does it describe, and what are the others' dates and hybrids? (b) Champaign has 28 entries per rep, with Trivapro 14 VT and Miravis Neo 14 VT three times each, Delaro 8 VT, Lucento 5 VT and Quilt Xcel 11 VT twice, and four untreated: how did the repeated entries differ (another protocol, adjuvant, sprayer)? (c) Warren has Trivapro 14 R1 and Delaro 8 R1 twice per rep: the same question, and which plots are which. (d) White has two untreated plots per rep; the analysis used the first: what was the second? (e) Warren's disease is written "Pmaydisear": tar spot (*Phyllachora maydis*) on the ear leaf?
+
+**C21. 2019–20 entries we corrected: please confirm.** *Open · DI29, DI30.* 2019 IA Boone and Floyd: the sixth rep's rates are one unit above the protocol's (Trivapro 14.7, Veltyma 9, Quilt Xcel 11.5); we read the protocol rates. 2019 KY Caldwell: the first timing is VT in rep 1 and R1 in reps 2–4; we read R1 (and one Veltyma at 8 as 7). 2019 LA Franklin: Miravis Neo at 3.7; we read 13.7. 2019 MS Washington: plot 102 is labelled None; we read it as Lucento VT/R1 (rep 1). 2019 MO Boone: Delaro 8 R1 is listed twice (two sets of four plots) and Lucento not at all: was one set Lucento? 2020 AR Jefferson: Xyway LFR at 8.35 with a second timing; we read Xyway LFR fb Lucento (the protocol's trt 11). 2019 SD Brookings: "Headline" at 10 fl oz/A: Headline or Headline AMP (the protocol's)?
+
+**C22. 2020 Missouri (20_MO_1 Boone, and Knox).** *Open · DI27.* The sheet has a Knox County trial the ANOVA workbook doesn't: was it left out on purpose? It has no untreated check; Aproach Prima VT/R1 is where Boone has the check: was it the check, mislabelled? In both trials the planting and harvest dates split by treatment (2020-06-04 and 10-19 for the first ten treatments, 06-17 and 11-09 for the rest): what were the dates?
+
+**C23. Trials run as two experiments.** *Open · DI28.* The analysis pooled each of these as one trial of 4 reps; the plots say two experiments, each with its own check. 2019 TN Gibson: two sets of plots numbered from 101 (harvested 2019-09-13 and 09-16), one with Headline AMP and Trivapro at V10 and R1, the other with Aproach Prima, Topguard EQ, Stratego YLD, Quadris and Trivapro: two trials side by side? 2020 AR Jefferson: two blocks with the same plot numbers and treatments and different yields (the second with the Xyway plots untreated): two fields, two years' files, or a corrected resubmission? 2020 ON Ridgetown: two plantings (May 5 and 26), as we read it?
+
+**C24. ANOVA workbook values the plots don't give.** *Open · DI30.* 19_IA_1 Veltyma 233.6 and 233.4 (plots and SAS program: 233.16 and 233.88); 19_ON_1 Headline 168.87, Delaro's value (plots: 158.8); 20_MO_1 Veltyma R3 and Xyway LFR fb Lucento both 117.21, about Trivapro R3's value (plots: Veltyma R3 94.05, Xyway LFR fb Lucento 134.12; are the plot sheet's Veltyma R3 and Trivapro R3 labels swapped?); 20_MS_1 check 230.73, which needs a yield of about 236.8 for plot 101, blank in the plot sheet: was there a yield for plot 101?
 
 ## Corn: contributed trials and the upload tool
 
@@ -81,6 +99,8 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **S10. 2020 Michigan (Entrican): application dates.** *Open · DI25.* The 2020 workbook's Trial Info gives the application dates as V3 2023-06-19, V5 2023-06-30, R1 2023-07-20 and R3 (early R4) 2023-08-05. Were these the 2020 dates with the year mistyped, or copied from a 2023 sheet?
 
+**S11. Responses that look wrong.** *Open · DI31.* 2022 IA Marcus: treated plots yield 13% less than untreated on average with no white mold. 2022 WI Hancock: 26% more with almost no disease reduction, untreated at 36 bu/A. 2021 WI Hancock: 6.5% less despite a 27-point lower disease index. 2020 IA Larchwood: incidence equals the index on every plot. Anything known about these trials (lodging, hail, stand, harvest problems, how the index was computed)?
+
 ## Alfalfa: foliar fungicide trials, 2011–2020 (Arlington and other WI sites)
 
 **A1. What a trial is.** *Open · DI18.* The data comes as one file per site × year × cut (and variety). Were the cuts of a site-year one randomization (the same plots harvested repeatedly), and were varieties separate experiments or part of the same layout?
@@ -94,6 +114,12 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 **A5. Treatments that look identical.** *Open · DI18.* Within one rep, these trials have two treatments with the same product and rate: 2014 Arlington (trial 14219: Aproach at 6 and at 12), 2016 Arlington (16213: Aproach at 6), 2017 Arlington (17218: Serenade ASO at 32; this trial also has 2 treatments in cut 2 and 4 in cut 3, and four untreated plots per rep). How did they differ (number of applications, timing, adjuvant)?
 
 **A6. 2019–2020 Priaxor yields.** *Open · DI18.* In trials 19208 and 20260 a few Priaxor plots have yields of exactly 1.3, 1.0, 0.9 and 1.0 T/A (Hybriforce-3430 and DKA40-51RR, cuts 2–4), which the earlier analysis treated as missing. Are these real or placeholders?
+
+**A7. 2016 Arlington, cut 3: a 4.50 T/A plot.** *Open · DI32.* The untreated plot in rep 2 (30-day cutting, DKA40-51RR) yields 4.50 T/A where the others yield 0.5–0.9. An entry error (0.45?), or a real value?
+
+**A8. 30- and 40-day cutting intervals.** *Open · DI33.* In 2015–2017 the two regimes had about the same days since the previous harvest; the 40-day plots were cut 8–11 days later. What did 30 and 40 days mean (days of regrowth, of disease development after the spray)? And the trials that don't say: which regime were they cut on?
+
+**A9. Aproach + Fontelis.** *Open · L29 (ROI audit).* 2015–2016 Arlington record `Aproach+Fontelis` at `6+14` before each cut, with one spray date. Were both products tank-mixed in one pass, or applied in sequence (Aproach, then Fontelis)? The earlier ROI app called it "Aproach fb Fontelis" at 6 + 16 fl oz/a.
 
 ## Costs
 

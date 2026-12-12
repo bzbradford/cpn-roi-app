@@ -105,9 +105,12 @@ alfalfa-foliar/raw/upload-tool/20260_Arl_cut4 DKA40-21HVXRR (HarvXtra RR).xlsx,1
 alfalfa-foliar/raw/upload-tool/20260_Arl_cut4 DKA40-51RR.xlsx,18806,359ef7b9fb5745114290c4846cc79f8a47850f28d22af4aaddfbe648c546a6ea,alf-upload
 alfalfa-foliar/raw/upload-tool/20260_Arl_cut4 Hybriforce-3430 (Hi-Gest).xlsx,18783,b03c6f4055e6befed01f1bcf16f9569ec2eeaaae20a50b0ff69054120b4a1e5d,alf-upload
 alfalfa-foliar/reference/alfalfa_250109_pipeline.csv,124114,c58c26caedb78fec580e7c7fd8c00fcad7e1b62ba4f1e9c68fb01fcb81a447b0,alf-pipeline-250109
+corn-foliar/raw/coordinator/2019-2020_trial-means_anovas_earlier.xlsx,331134,a52fec7adb0f69cfd85cfb35d48fd7539731395d29b9b3ed8a688a74fed7efed,corn-anova-2019-2020-earlier
 corn-foliar/raw/coordinator/2019-2022_trial-means_anovas.xlsx,2992747,a8846dd972cbf2d444eef03742227d87f01acee8bcb5ca2a7fd40f2807df1020,corn-anova-2019-2022
 corn-foliar/raw/coordinator/2019_IA-OBrien_anova-sas-with-plots.zip,2269,508d9b2746cec5c33a4555dea513f375367b70f4fdd32dc4fd53b867366f6eb8,corn-uft-2019-sas
 corn-foliar/raw/coordinator/2019_trial-means_checked.zip,384891,2719420f90c1330b7d25225d29017298e20791d18a422051c095558c1136f34b,corn-2019-checked
+corn-foliar/raw/coordinator/2019_uniform-trials_plots.xlsx,479242,d795c576b254304d7ddbd41fd376068f9a4d03c9bd9ef5e2ee7d2b36a78cc833,corn-uft-2019
+corn-foliar/raw/coordinator/2020_uniform-trials_plots.xlsx,669801,be5b2b12b5a9b66ed82152d05b085160508a9e00143384c6846e05089a7e341a,corn-uft-2020
 corn-foliar/raw/coordinator/2022_uniform-trials_plots.xlsx,805909,332411df0db7db88c58bb4b03e9d92817dd542ccc0d3629a83337f6504ef3636,corn-uft-2022
 corn-foliar/raw/upload-tool/2019-2022/19_KY_Xyway1.xlsx,23913,7f1be3dba9cd8ea09c12966a2009bb0e5ee5927129d29a05ceb35bc9f8fb4054,corn-upload-2019-2022
 corn-foliar/raw/upload-tool/2019-2022/19_WI_Foliar Rodeo.xlsx,39624,6e5afccfdcdf88371294867a91232a5c9f1d3bdbcfa7e096a606917cb6f83b71,corn-upload-2019-2022
@@ -253,10 +256,12 @@ corn-foliar/raw/upload-tool/2023-2025/24_ON_UFT.xlsx,15271,08d039381fcbf6e5ee579
 corn-foliar/raw/upload-tool/2023-2025/24_SD_UFT.xlsx,15740,047e074b6e938e9b8a18fec995505e59e6c5c4361bba1229e848505140d5bf44,corn-upload-2023-2025
 corn-foliar/raw/upload-tool/2023-2025/24_TN_UFT.xlsx,15530,69d6a2255db89b256b7d8a7e28f38767be525ace015a7828e63180ec6a274eea,corn-upload-2023-2025
 corn-foliar/raw/upload-tool/2023-2025/24_TX_UFT.xlsx,14976,7d1b702411d4d1282351f8fbaf84c4e0aef8e8948b45094d44f63a4e4cefbac3,corn-upload-2023-2025
+corn-foliar/reference/2019-2022_coordinator-tracker.xlsx,14513,0f123c8a9c3a2189ff56e8442280bbb078598bf6adeec2af29d3506e82141170,corn-tracker-2019-2022
 corn-foliar/reference/codebook.xlsx,1203340,8002d5eca061d7a42df8cf68e73b669aa427d982d812530f36eea10aeb06d94b,corn-codebook
 corn-foliar/reference/corn_2019-2022_nma-input_0224.csv,375291,aa49d293f96cbf44eac3dbe4ea2a035abe476b5717742f4119633e9042dfa213,corn-nma-2019-2022
 corn-foliar/reference/corn_2019-2022_old_corn_250410.parquet,61281,edf2676a22f36bf55a6b3076aad994ba003fd3341a06167ef547b0c43a4b975b,corn-old-2019-2022
 corn-foliar/reference/corn_2019-2024_fit-input.csv,674965,d8bd5c15a639f9de653dfd0c939d37f4d3cde738b7dec5013737b6d4542271ef,corn-fit-2019-2024
+corn-foliar/reference/corn_2023-2024_trial-means_250210.csv,77913,42dd40f62cdef17233b92b795a65720afee3536c4340c6c95cf1448e4df43f3c,corn-means-2023-2024
 corn-foliar/reference/old_corn_count_check.xlsx,182947,77b51493315386d6549ec481cfac564e9506c6f78ea0ef526f95b302e26492d8,corn-count-check
 corn-foliar/reference/treatment-master-list_2009-2016.xlsx,110577,4dbc4c6d46cbdbd5efb1a9b79ecaff3773702a8b2b20595dbb99a05a5cb4dc30,corn-treatment-list
 corn-foliar/reference/upload-tool-db/2019-2022/19_KY_Xyway1.parquet,18080,d08b91f94a837e71bbe5610b577c7adc82d2cf02b920dfe4b91cfa4f53713514,corn-upload-db-2019-2022

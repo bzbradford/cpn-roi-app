@@ -6,7 +6,9 @@
    plot count, check mean, MSE) should be one of the trial's means.
 2. Trials in the ANOVA workbook that also have plot data: each workbook mean should be the mean of a
    treatment's plots, with the workbook's rep count as its plot count. Differences are errors in the
-   workbook (or in the plot files), and the legacy fit inherited them.
+   workbook (or in the plot files), and the legacy fit inherited them. The 2019–2020 uniform trials are
+   left to checks/corn_uniform_2019_2020_parity.py, which refits the coordinator's mixed model (their
+   workbook means are LS-means where plots are missing).
 """
 
 from __future__ import annotations
@@ -19,8 +21,10 @@ from openpyxl import load_workbook
 
 from curation.adapters.common import DATA
 from curation.adapters.corn_trial_means import legacy_id, read
+from curation.adapters.corn_uniform_2019_2020 import TRIALS
 
 CORN = DATA / "corn-foliar"
+UNIFORM_2019_2020 = {t.legacy_id for t in TRIALS}
 TOL = 0.011  # the legacy files round to 0.01
 
 
@@ -64,7 +68,7 @@ def main() -> None:
                     differs.append(("n", path.stem, lid, r.fungicide, r.n_imperial_yield, list(hit["Plots"])))
                 else:
                     totals["legacy rows matched"] += 1
-        elif lid in workbook and "Harvests" in wb.sheetnames:
+        elif lid in workbook and "Harvests" in wb.sheetnames and lid not in UNIFORM_2019_2020:
             plots = _sheet(wb, "Plots")
             h = _sheet(wb, "Harvests").merge(plots[["Plot", "Trt"]], on="Plot")
             means = h.groupby("Trt")["Yield (bu/A)"].agg(["mean", "count"])

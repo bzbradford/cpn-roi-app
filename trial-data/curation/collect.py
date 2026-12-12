@@ -33,6 +33,10 @@ CORN = "meta-analysis-corn-fungicides"
 CORN_OLD = f"{CORN}/Corn Fungicide WI"
 CORN_NEW = f"{CORN}/New Corn Fungicide"
 COORD = f"{CORN_OLD}/Materials/from *"  # the trial coordinator's shares (folder named after them)
+# A later share (2026-12-11): the coordinator's 2019 and 2020 plot workbooks, an earlier ANOVA workbook, the
+# progress tracker. Its copy of the 2019–2022 ANOVA workbook ('META_…2019-20-21-22…xlsx') matches the one
+# collected from COORD byte for byte, so it is not collected.
+UFT1920 = "2019-corn-uft-data"
 SOY = "meta-analysis-soybean-white-mold"
 WM = f"{SOY}/White Mold Meta-Analysis Project/Raw Data"
 ALF = "meta-analysis-alfalfa-main"
@@ -100,6 +104,20 @@ RULES: list[Rule] = [
         expect=1,
     ),
     Rule(
+        "corn-uft-2019",
+        f"{UFT1920}/2019 Corn fungicide uniform trials dataset*.xlsx",
+        "corn-foliar/raw/coordinator",
+        "2019_uniform-trials_plots.xlsx",
+        expect=1,
+    ),
+    Rule(
+        "corn-uft-2020",
+        f"{UFT1920}/2020 Corn fungicide uniform* trials dataset*.xlsx",
+        "corn-foliar/raw/coordinator",
+        "2020_uniform-trials_plots.xlsx",
+        expect=1,
+    ),
+    Rule(
         "corn-uft-2019-sas",
         f"{COORD}/230731/Primary ANOVA SAS Code Files.zip",
         "corn-foliar/raw/coordinator",
@@ -112,6 +130,13 @@ RULES: list[Rule] = [
         f"{COORD}/230707/META_Corn fungicide trials_ANOVAs_*.xlsx",
         "corn-foliar/raw/coordinator",
         "2019-2022_trial-means_anovas.xlsx",
+        expect=1,
+    ),
+    Rule(
+        "corn-anova-2019-2020-earlier",
+        f"{UFT1920}/META_Corn fungicide trials_ANOVAs_Part 1 2019-2020.xlsx",
+        "corn-foliar/raw/coordinator",
+        "2019-2020_trial-means_anovas_earlier.xlsx",
         expect=1,
     ),
     Rule(
@@ -154,6 +179,20 @@ RULES: list[Rule] = [
         f"{CORN_OLD}/automation/old_corn_250410.parquet",
         "corn-foliar/reference",
         "corn_2019-2022_old_corn_250410.parquet",
+        expect=1,
+    ),
+    Rule(
+        "corn-tracker-2019-2022",
+        f"{UFT1920}/Tracking data and anova results 2019-2022.xlsx",
+        "corn-foliar/reference",
+        "2019-2022_coordinator-tracker.xlsx",
+        expect=1,
+    ),
+    Rule(
+        "corn-means-2023-2024",
+        f"{UFT1920}/corn2_raw_250210.csv",
+        "corn-foliar/reference",
+        "corn_2023-2024_trial-means_250210.csv",
         expect=1,
     ),
     Rule("corn-codebook", f"{CORN_OLD}/codebook.xlsx", "corn-foliar/reference", "codebook.xlsx", expect=1),

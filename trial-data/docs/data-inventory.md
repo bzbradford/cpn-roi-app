@@ -11,13 +11,15 @@ How the folder is organised, and the workflow, are in `../README.md`. Run `uv ru
 | Upload-tool workbooks 2023–2025 | `raw/upload-tool/2023-2025/` | plot | 86 workbooks (all 2023–24 trials in the legacy fit, plus 2025 and two 2025 mycotoxin trials) |
 | Upload-tool workbooks 2019–2022 | `raw/upload-tool/2019-2022/` | plot | 45 contributed trials (Xyway, MI/WI foliar), plus 3 dropped and 10 pre-edit originals |
 | 2022 uniform trials, compiled | `raw/coordinator/2022_uniform-trials_plots.xlsx` | plot | 21 trials (all 2022 uniform trials), one sheet per state as sent plus the coordinator's compiled sheet; named by county (`22-IA-Boone`), mapped to the analysis IDs (DI5) |
-| 2019 IA O'Brien | `raw/coordinator/2019_IA-OBrien_anova-sas-with-plots.zip` | plot | one trial, as SAS `datalines` |
+| 2019 and 2020 uniform trials | `raw/coordinator/2019_uniform-trials_plots.xlsx`, `2020_uniform-trials_plots.xlsx` | plot | the coordinator's restacking of the cooperators' plots, one sheet per state (2020 adds the protocol's treatment codes): every 2019–20 uniform trial of the ANOVA workbook (44), plus 2019 AL Baldwin's May planting and 2020 MO Knox (DI26, DI27); found by the maintainer 2026-12-11 |
+| 2019 IA O'Brien | `raw/coordinator/2019_IA-OBrien_anova-sas-with-plots.zip` | plot | one trial, as SAS `datalines` (the same plots as the 2019 workbook's) |
 | Coordinator's ANOVA workbook 2019–2022 | `raw/coordinator/2019-2022_trial-means_anovas.xlsx` | trial means | all uniform and Xyway trials 2019–22: treatment and check means, MSE, rep count |
 | 2019 checked effect sizes | `raw/coordinator/2019_trial-means_checked.zip` | trial means | 2019, with the 2019 SAS meta-analysis code |
+| Earlier ANOVA workbook 2019–2020 | `raw/coordinator/2019-2020_trial-means_anovas_earlier.xlsx` | trial means | an earlier version of the 2019–22 workbook's 2019–20 part; not converted (the plots supersede it) |
 
-Reference: the 2019–2024 fit input (`corn_2019-2024_fit-input.csv`, 190 trials), the 2019–22 NMA input, the upload tool's per-trial parquet exports, the analyst's codebook and count check, and the 2009–16 treatment master list (useful for product names and active ingredients).
+Reference: the 2019–2024 fit input (`corn_2019-2024_fit-input.csv`, 190 trials), the 2023–24 trial means the legacy pipeline derived from the upload-tool workbooks (`corn_2023-2024_trial-means_250210.csv`; we have those trials' plots), the coordinator's 2019–22 progress tracker (`2019-2022_coordinator-tracker.xlsx`: per state and year, which editing and analysis steps were done, in cell colours keyed to a legend "Issues", "Done", "Still running", "No data" written beside the first states; notes: Tennessee 2021 "Missing data", Arkansas 2021 "Missing PFDN", Ohio's county "???"), the 2019–22 NMA input, the upload tool's per-trial parquet exports, the analyst's codebook and count check, and the 2009–16 treatment master list (useful for product names and active ingredients).
 
-Not collected: the 2009–16 network meta-analysis dataset (an older study; the ROI never used it), the published Dryad datasets, analysis outputs.
+Not collected: the 2019–2022 ANOVA workbook's second copy in the 2026-12-11 share (identical to the one collected), the 2009–16 network meta-analysis dataset (an older study; the ROI never used it), the published Dryad datasets, analysis outputs.
 
 ## Soybean (`soybean-white-mold`)
 
@@ -50,12 +52,13 @@ Seven files in `costs/raw/`: the 2024–25 U.S. fungicide cost summaries (all pr
 | --- | --- | --- | --- |
 | corn-foliar | upload-tool workbooks 2019–2025 (`adapters/corn_upload.py`) | 129 of 131 | 2024 GA, both versions (DI2); the 10 pre-edit `originals/` (DI3) and 3 `dropped/` (DI4) wait on answers |
 | corn-foliar | 2022 uniform trials workbook, state sheets (`adapters/corn_uniform_2022.py`) | 21 of 21 | none (DI20) |
-| corn-foliar | coordinator's ANOVA workbook 2019–2022, trial means (`adapters/corn_trial_means.py`) | 87 trials without plot data (Trial means sheet) | the 20 with plot data, whose plots are the source (DI1) |
+| corn-foliar | 2019 and 2020 uniform-trial plot workbooks (`adapters/corn_uniform_2019_2020.py`) | 46: the 44 trials of these years first curated from their means (same trial IDs), 2019 AL Baldwin's May planting and 2020 MO Knox | none (DI26–DI30) |
+| corn-foliar | coordinator's ANOVA workbook 2019–2022, trial means (`adapters/corn_trial_means.py`) | 43 trials without plot data (Trial means sheet): the 2021 uniform trials and the 2021–22 Xyway trials | the 65 with plot data, whose plots are the source (DI1) |
 | alfalfa-foliar | upload-tool workbooks 2011–2020 (`adapters/alfalfa_upload.py`) | 24 site-year trials from all 105 files | none |
 | soybean-white-mold | standardised environment files 2017–2024 (`adapters/soybean_environments.py`) | 32 of 32 environments (environment 12 rebuilt from its yearly workbook and the master file, DI25) | the yearly workbooks are not converted: they are the originals of most environments, kept for checking (DI6) |
 
-Parity with the legacy datasets (`curation/checks/`): corn upload-tool trials 897 of 914 legacy treatment summaries reproduced (the rest are legacy pooling, DI16); corn 2022 uniform trials all 21 match the compiled sheet plot for plot and all 210 legacy treatment means are reproduced (with legacy errors in 12 of them, DI21); corn trial means: all 760 legacy fit rows for the means-only trials reproduced, and the workbook's means agree with the plots wherever both exist except 22_IA_1's rep count (DI21); alfalfa 305 of 312 (DI18); soybean all 316 (280 directly, 36 after the legacy pipeline's timing relabels, DI19).
+Parity with the legacy datasets (`curation/checks/`): corn upload-tool trials 897 of 914 legacy treatment summaries reproduced (the rest are legacy pooling, DI16); corn 2022 uniform trials all 21 match the compiled sheet plot for plot and all 210 legacy treatment means are reproduced (with legacy errors in 12 of them, DI21); corn trial means: all 277 legacy fit rows with a mean for the 43 means-only trials reproduced, and the workbook's 2022 means agree with the plots except 22_IA_1's rep count (DI21); corn 2019–20 uniform trials (`corn_uniform_2019_2020_parity.py`, which refits the coordinator's mixed model): of the 44 trials in the ANOVA workbook, 33 reproduce every workbook mean and the MSE, 4 every mean but not the MSE, 7 every mean within 1 bu/A but not all exactly; 545 of 574 workbook means and 419 of 483 legacy fit rows exact, the rest within 1 bu/A, each trial's difference explained (DI28–DI30); alfalfa 305 of 312 (DI18); soybean all 316 (280 directly, 36 after the legacy pipeline's timing relabels, DI19).
 
 ## Problems
 
-The problems found in the data and in the original analyses (DI1–DI25: what each affects, what we did, its status) are in `../problems.md`; the questions they raise for the trial teams, in `../questions.md`.
+The problems found in the data and in the original analyses (DI1–DI30: what each affects, what we did, its status) are in `../problems.md`; the questions they raise for the trial teams, in `../questions.md`.
