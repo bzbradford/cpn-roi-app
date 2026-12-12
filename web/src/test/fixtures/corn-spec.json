@@ -23,7 +23,7 @@
     ],
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "corn-foliar, exported 2026-12-12",
-    "pipeline_commit": "e7c1dd61b349cb4638682b99ae3e68773f9acf5d-dirty",
+    "pipeline_commit": "6d7a8cf01fc13617a545ae2e00d652f25a7f0169",
     "checks": [
       {
         "name": "the Bayesian model is the published REML model",
