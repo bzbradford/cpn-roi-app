@@ -1,0 +1,108 @@
+"""The export: a small clean trial in a temporary data folder → tables and export.json."""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from curation.adapters.common import CleanTrial, write
+from curation.export import export
+
+
+def trial() -> CleanTrial:
+    ct = CleanTrial(
+        "corn-foliar",
+        {
+            "trial_id": "2025_IA_Boone",
+            "year": 2025,
+            "state": "IA",
+            "county": "Boone",
+            "reps": 1,
+            "planting_date": date(2025, 5, 1),
+            "irrigated": "No",
+            "inoculated": "No",
+        },
+    )
+    ct.treatments = [
+        {"trt": 1, "product": "Nontreated"},
+        {
+            "trt": 2,
+            "application": 1,
+            "product": "Veltyma",
+            "rate": 7,
+            "rate_unit": "fl oz/A",
+            "growth_stage": "VT",
+        },
+    ]
+    ct.plots = [
+        {"plot": "101", "rep": 1, "trt": 1},
+        {"plot": "102", "rep": 1, "trt": 2, "notes": "hail, a, b"},
+    ]
+    ct.harvests = [{"plot": p, "harvest": 1, "yield_bu_a": y} for p, y in (("101", 200.0), ("102", 212.5))]
+    ct.ratings["Foliar disease"] = [
+        {"plot": "101", "date": date(2025, 8, 20), "disease": "tar spot", "ear": 12.0, "whole_plot": 8.0},
+        {"plot": "102", "date": date(2025, 8, 20), "disease": "tar spot", "ear": 3.5},
+    ]
+    ct.note("test trial")
+    return ct
+
+
+def read(path: Path) -> list[dict[str, str]]:
+    with path.open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+@pytest.fixture
+def exported(tmp_path: Path) -> tuple[Path, dict]:
+    write(trial(), tmp_path / "data/corn-foliar/clean/2025_IA_Boone.xlsx")
+    meta = export("corn-foliar", tmp_path / "data", tmp_path / "exports")
+    return tmp_path / "exports/corn-foliar", meta
+
+
+def test_tables(exported: tuple[Path, dict]) -> None:
+    out, meta = exported
+    trials = read(out / "trials.csv")
+    assert [(t["trial_id"], t["planting_date"], t["reps"]) for t in trials] == [
+        ("2025_IA_Boone", "2025-05-01", "1")
+    ]
+    assert [(r["trt"], r["product"], r["rate"]) for r in read(out / "treatments.csv")] == [
+        ("1", "Nontreated", ""),
+        ("2", "Veltyma", "7"),
+    ]
+    assert read(out / "plots.csv")[1]["notes"] == "hail, a, b"
+    assert [h["yield_bu_a"] for h in read(out / "harvests.csv")] == ["200", "212.5"]
+    ratings = [
+        (r["plot"], r["date"], r["disease"], r["measure"], r["value"]) for r in read(out / "ratings.csv")
+    ]
+    assert ratings == [
+        ("101", "2025-08-20", "tar spot", "ear", "12"),
+        ("101", "2025-08-20", "tar spot", "whole_plot", "8"),
+        ("102", "2025-08-20", "tar spot", "ear", "3.5"),
+    ]
+    assert meta["tables"]["ratings.csv"]["rows"] == 3
+    assert meta["sources"][0]["file"] == "corn-foliar/clean/2025_IA_Boone.xlsx"
+
+
+def test_checksums_and_stable_date(exported: tuple[Path, dict], tmp_path: Path) -> None:
+    out, meta = exported
+    for name, t in meta["tables"].items():
+        assert hashlib.sha256((out / name).read_bytes()).hexdigest() == t["sha256"]
+    first = (out / "export.json").read_text()
+    stored = json.loads(first)
+    stored["exported"] = "2000-01-01"
+    (out / "export.json").write_text(json.dumps(stored))
+    again = export("corn-foliar", tmp_path / "data", tmp_path / "exports")
+    assert again["exported"] == "2000-01-01"  # nothing changed, so the date stays
+
+
+def test_errors_stop_the_export(tmp_path: Path) -> None:
+    bad = trial()
+    bad.plots[1]["trt"] = 9  # no such treatment
+    write(bad, tmp_path / "data/corn-foliar/clean/2025_IA_Boone.xlsx")
+    with pytest.raises(SystemExit):
+        export("corn-foliar", tmp_path / "data", tmp_path / "exports")

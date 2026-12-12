@@ -1,0 +1,1352 @@
+{
+  "system": "corn-foliar",
+  "title": "Corn foliar fungicide trial",
+  "yield_basis": "Grain yield adjusted to 15.5% moisture",
+  "template_version": "0.1",
+  "exported": "2026-12-11",
+  "tables": {
+    "harvests.csv": {
+      "rows": 6134,
+      "sha256": "b30a17f68fb0137a22d47b842db7ff5e6b03f67e14583fb15e048ef6902925c9"
+    },
+    "ingredients.csv": {
+      "rows": 90,
+      "sha256": "dd05cb9988b8f983aaa218a2fe355b832f701701068b5329aac8e46881599072"
+    },
+    "label-rates.csv": {
+      "rows": 71,
+      "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
+    },
+    "plots.csv": {
+      "rows": 6134,
+      "sha256": "ab55837b379c41906ff9bac27c56a9d2d01ffbe9774b9033bfbc2985714b0366"
+    },
+    "products.csv": {
+      "rows": 82,
+      "sha256": "3baeb648ba8d4b884e106658082f73d9674d958ea4227465f0a9502a31b380da"
+    },
+    "ratings.csv": {
+      "rows": 10747,
+      "sha256": "f33127d1a22b988fa0adfc52e671fabb87eae7650e69bd1751976ce2c9a8cb18"
+    },
+    "treatments.csv": {
+      "rows": 1470,
+      "sha256": "09c225911d48cd815183f699e05857cf39d950896b14c14710a8d6f4f39f8194"
+    },
+    "trials.csv": {
+      "rows": 150,
+      "sha256": "90623a224eb3b6e65d6dc736dd5513658c21c8ed531d8bbc8b713aae301a61af"
+    }
+  },
+  "sources": [
+    {
+      "file": "corn-foliar/clean/2019_KY_Caldwell.xlsx",
+      "sha256": "c40875a2fb04b1eb0e8b64c13a06ed56c7ecddda9bf3c79bdb4bbf406e3bd622"
+    },
+    {
+      "file": "corn-foliar/clean/2019_WI_Columbia.xlsx",
+      "sha256": "474681e250a65cd0419abe0d90b74b4958c82c0da5f379c80e336ca9ae78bbb0"
+    },
+    {
+      "file": "corn-foliar/clean/2019_WI_Columbia_2.xlsx",
+      "sha256": "54291a29dae1de30fa932eccb63254e8fbbf36e545db9060ed3aa6d6e4a23c89"
+    },
+    {
+      "file": "corn-foliar/clean/2020_DE_Sussex.xlsx",
+      "sha256": "beb2435443ef47a218673d48f9d841007f7af7ec52606b5e3bcd754271ac4cfb"
+    },
+    {
+      "file": "corn-foliar/clean/2020_IN_Porter.xlsx",
+      "sha256": "40ce3e4759cea780419c2547af1cfc33d3983620348669ccd0d0c7136c83f0ba"
+    },
+    {
+      "file": "corn-foliar/clean/2020_IN_Tippecanoe.xlsx",
+      "sha256": "999bfa926936e3e72bfbc7bd01e217b164f9c894e1d69ec127caa4ce343c3fe3"
+    },
+    {
+      "file": "corn-foliar/clean/2020_KY_Caldwell.xlsx",
+      "sha256": "e7b0b0fe51b168fcb4e99dbe76ea6ca2f558f16afc89594e2adbd576b0dc3c7b"
+    },
+    {
+      "file": "corn-foliar/clean/2020_LA_Franklin.xlsx",
+      "sha256": "ca6dc2615c4463e802639e85a5ab13520eeb1c4a98c5924a2729fc4c606dcd8c"
+    },
+    {
+      "file": "corn-foliar/clean/2020_MI_Ingham.xlsx",
+      "sha256": "697518bb1a108482cef8760f59b344cd4201b0ab0068ba4c09d3f756bd782363"
+    },
+    {
+      "file": "corn-foliar/clean/2020_MI_Ingham_2.xlsx",
+      "sha256": "9aacfa2f77e4b0be32f1034625ed644396fe195a4415ca6997b8a0da2368fcf8"
+    },
+    {
+      "file": "corn-foliar/clean/2020_MI_Ingham_3.xlsx",
+      "sha256": "f6d469be5a914a90e1f715defe89397d0f565c8177644870385a48e88607737a"
+    },
+    {
+      "file": "corn-foliar/clean/2020_MI_Tarspot1.xlsx",
+      "sha256": "25348d8d5286e0f5dc64be576da11ba44543afb7b6e788e5f86dddcb0e98866d"
+    },
+    {
+      "file": "corn-foliar/clean/2020_MI_Van-Buren.xlsx",
+      "sha256": "d3a16e96547ffb9dc56c008de07d861cc07fbd7f5c2ab783cbe890879e3d896a"
+    },
+    {
+      "file": "corn-foliar/clean/2020_WI_Columbia.xlsx",
+      "sha256": "8c498b7486ebee98b6dc7790b69401c249b7bbbb2c4ce81f62e56db38a4e8f3b"
+    },
+    {
+      "file": "corn-foliar/clean/2020_WI_Columbia_2.xlsx",
+      "sha256": "efe1a3b9cedb5277205dc4ba8d2cdfeb9fa41f7636ecb1a0b9ccaa741ee91f91"
+    },
+    {
+      "file": "corn-foliar/clean/2021_AR_Jefferson.xlsx",
+      "sha256": "4242b464f6bcd8f881791f976dc56088e9e95a81e79258a7fe4d62332cdd9ef7"
+    },
+    {
+      "file": "corn-foliar/clean/2021_DE_Sussex.xlsx",
+      "sha256": "5a69e17528e5b0f86131fba545c8aaf92d1203aab9bb05dd2901972e742f023b"
+    },
+    {
+      "file": "corn-foliar/clean/2021_IA_Boone.xlsx",
+      "sha256": "74565dc341e7b9b28f06d312d0cb682e2eb61dfda4dc9e851b83a6b20f1e5b53"
+    },
+    {
+      "file": "corn-foliar/clean/2021_IA_Boone_2.xlsx",
+      "sha256": "186743fde6e1785410ad89fb2274fbee9bb545b74edba77005efc3203d1ca405"
+    },
+    {
+      "file": "corn-foliar/clean/2021_IN_Porter.xlsx",
+      "sha256": "8767909830495839de5c23f2ba7af13bf0b2a1e86455747e706de09deb4a5b76"
+    },
+    {
+      "file": "corn-foliar/clean/2021_IN_Porter_2.xlsx",
+      "sha256": "7802f7cf0e73025addce46a0af0e2dcf98a3839b8d4285814a779aad129f956b"
+    },
+    {
+      "file": "corn-foliar/clean/2021_IN_Tippecanoe.xlsx",
+      "sha256": "41affa0bf3a3a8382c10a6f64b8758e51fcd9f6f473b219bff8d8640484f5055"
+    },
+    {
+      "file": "corn-foliar/clean/2021_IN_Tippecanoe_2.xlsx",
+      "sha256": "2c6737114e830a5a30bac5320476262b44f77b842f0bae84bd17b62ba9044046"
+    },
+    {
+      "file": "corn-foliar/clean/2021_IN_Tippecanoe_3.xlsx",
+      "sha256": "d4650a2dd907a3fd92a95e9b2a9454deffa120edc0a2ebf0d1af99b3871b4422"
+    },
+    {
+      "file": "corn-foliar/clean/2021_IN_Whitley.xlsx",
+      "sha256": "66b92e1f18e953246ba7e7210c2c7b3d5a2eabaa4af6a61bdb76cecbff0b1648"
+    },
+    {
+      "file": "corn-foliar/clean/2021_KY_Caldwell.xlsx",
+      "sha256": "6006993f6ddbbad6742756b5a41a4db52ea45e9b193bb161d6a8c1ef6040559d"
+    },
+    {
+      "file": "corn-foliar/clean/2021_KY_Caldwell_2.xlsx",
+      "sha256": "736dfe0b98688f67151eac9e6af3c2c9f67150667d94380582f74ba335cfd1a1"
+    },
+    {
+      "file": "corn-foliar/clean/2021_LA_Franklin.xlsx",
+      "sha256": "9bb43f631b0996aca2d527e52618bc30d2fa91a52091788d04f8a1457245abf1"
+    },
+    {
+      "file": "corn-foliar/clean/2021_LA_Franklin_2.xlsx",
+      "sha256": "2c371ce7102b63d7e922dc56658f6ef3a471feb05980338264978dca4bcc06b0"
+    },
+    {
+      "file": "corn-foliar/clean/2021_LA_Franklin_3.xlsx",
+      "sha256": "7edffc12c367306f815c105817059c3d4ab71355a9ec449537bd9e5a269424fb"
+    },
+    {
+      "file": "corn-foliar/clean/2021_MI_Ingham.xlsx",
+      "sha256": "78886f9cb4017534c3c82f7cdea1615b9f00366664030fa14afecefacd687c8d"
+    },
+    {
+      "file": "corn-foliar/clean/2021_MI_Ingham_2.xlsx",
+      "sha256": "f73e07c186f1a7098ad06b13d7794584fdcfd9bacf60cb45019b6188a5f65053"
+    },
+    {
+      "file": "corn-foliar/clean/2021_MI_Ingham_3.xlsx",
+      "sha256": "367c41a986b1b6318fb3ecf6d873c4920be7dbb9d9cb8629bb784ce3e24ec99c"
+    },
+    {
+      "file": "corn-foliar/clean/2021_MI_Van-Buren.xlsx",
+      "sha256": "d590878f49b95030f9cce0c417187e99c19433f11babf4753561f7912bc49385"
+    },
+    {
+      "file": "corn-foliar/clean/2021_MI_Van-Buren_2.xlsx",
+      "sha256": "ce3c121a783a601ca237a15eb54ab9e9b6f34f196f4fbde18d7510dc7055daae"
+    },
+    {
+      "file": "corn-foliar/clean/2021_WI_Columbia.xlsx",
+      "sha256": "bd27c67ac64cc8865d0bf8c825d1ee33caa5056a4c05ef6e24225d55e038efab"
+    },
+    {
+      "file": "corn-foliar/clean/2021_WI_Columbia_2.xlsx",
+      "sha256": "9f109be5232a229b17849aade947063c8d2f78638573df6351bcfa5ae5683efd"
+    },
+    {
+      "file": "corn-foliar/clean/2021_WI_Columbia_3.xlsx",
+      "sha256": "822974be79f92898521ac4d817790afea20e6e7cf93df168034f05e19d6dd937"
+    },
+    {
+      "file": "corn-foliar/clean/2022_AL_Baldwin.xlsx",
+      "sha256": "039c7acdef01f64bdae9b438d3d17256ff4f590c4b729c8de7d140158c030664"
+    },
+    {
+      "file": "corn-foliar/clean/2022_AR_Jefferson.xlsx",
+      "sha256": "5692b5c4629168a712a789eded55b4d8dcb54bae54edde88b8cab3d51e16e6cd"
+    },
+    {
+      "file": "corn-foliar/clean/2022_IA_Boone.xlsx",
+      "sha256": "2c03beb7d03cd5a0955ef5c28f2caf9b42a15408e0caa82236d00e9c6703c952"
+    },
+    {
+      "file": "corn-foliar/clean/2022_IA_Boone_2.xlsx",
+      "sha256": "576d08ce9c9b00bd9cbdc9e0189c58a9dd2e2f8798712c7f32d7614a99957af7"
+    },
+    {
+      "file": "corn-foliar/clean/2022_IA_Boone_3.xlsx",
+      "sha256": "3f06c19d9420ad265e923a4c6ca4f7b084814a20e980ec8d979ab3120f8f10d2"
+    },
+    {
+      "file": "corn-foliar/clean/2022_IA_Floyd.xlsx",
+      "sha256": "01431e5069d7a256830bfa3cafdd4fc1dd0a81dbb2d3d09faa102bbd92068264"
+    },
+    {
+      "file": "corn-foliar/clean/2022_IA_Hancock.xlsx",
+      "sha256": "05b6287ba47dbd6329c0ae8101e1e2ccd725861b54ebdcd1741481a68197094d"
+    },
+    {
+      "file": "corn-foliar/clean/2022_IA_OBrien.xlsx",
+      "sha256": "da61864de2f48a5ab5e01f313689499300b59140e068cbade9120f15d2dab475"
+    },
+    {
+      "file": "corn-foliar/clean/2022_IA_Washington.xlsx",
+      "sha256": "43fe75c248f191fc48db104f02857165515fc89a44c00110c18060fb8485af3a"
+    },
+    {
+      "file": "corn-foliar/clean/2022_IN_Tippecanoe.xlsx",
+      "sha256": "f46e3be3b6db81d7f07e8cbcff44f2cf352710dab2e2876d787207994fe60660"
+    },
+    {
+      "file": "corn-foliar/clean/2022_KS_Shawnee.xlsx",
+      "sha256": "e20f0e09c0b708b5555a8908c3327c8e8ee0954a958b14d015325400b801bb0a"
+    },
+    {
+      "file": "corn-foliar/clean/2022_KY_Caldwell.xlsx",
+      "sha256": "6908135c804725e05e6b43417875553c4acb7b8d1ee35ff38b92b3c7c529ace7"
+    },
+    {
+      "file": "corn-foliar/clean/2022_LA_Franklin.xlsx",
+      "sha256": "648fe7a068cf0c093f47d4e67324d7e0dceb5938667fa4a97b85bd584f82c9c0"
+    },
+    {
+      "file": "corn-foliar/clean/2022_LA_Franklin_2.xlsx",
+      "sha256": "bb4328a0a9dc83e752d4127f17a8f0efedc3d31be39b8849e87aba775ad6f737"
+    },
+    {
+      "file": "corn-foliar/clean/2022_MI_Ingham.xlsx",
+      "sha256": "d26b142b777a1a92e284d3a483baad621b25a43d0962d615cee2e5a0348e71ec"
+    },
+    {
+      "file": "corn-foliar/clean/2022_MI_Ingham_2.xlsx",
+      "sha256": "c56c4d885a2f92218d6d3a18573a03b0860fcf755f46df06993061c380a64c95"
+    },
+    {
+      "file": "corn-foliar/clean/2022_MI_Van-Buren.xlsx",
+      "sha256": "0570784d7a8cabd7aa19302fea4e53774fcd14e11459d3620ddcc6f1c98baf2e"
+    },
+    {
+      "file": "corn-foliar/clean/2022_MS_Washington.xlsx",
+      "sha256": "1b49de65810cf13367a46879c8a56fc97f5b7241af130aac2fb774ce18ebd412"
+    },
+    {
+      "file": "corn-foliar/clean/2022_ND_Cass.xlsx",
+      "sha256": "764828e82437abc87b0c85d17038bc3d61f2b550a0acbfec7611f43081818957"
+    },
+    {
+      "file": "corn-foliar/clean/2022_NE_Clay.xlsx",
+      "sha256": "0a1b9b97616a20102a57958a1649729a91cd192e3e59ff1e5975799243ee62a8"
+    },
+    {
+      "file": "corn-foliar/clean/2022_ON_Chatham-Kent.xlsx",
+      "sha256": "70812610e00a95c63609009062b120553cb62a3e4e244277867d93d8b5f49a89"
+    },
+    {
+      "file": "corn-foliar/clean/2022_ON_Chatham-Kent_2.xlsx",
+      "sha256": "dcf6a59a44cc6e190d46c6befccbd0e67567ad2530e525fc6ac2e26bf1f882ab"
+    },
+    {
+      "file": "corn-foliar/clean/2022_TN_Gibson.xlsx",
+      "sha256": "9853ecb444a7c34898ef1e31cdb7e527736646da812600bd407b344d32573ad6"
+    },
+    {
+      "file": "corn-foliar/clean/2022_VA_Nottoway.xlsx",
+      "sha256": "cad763690a5c897b90336114c00c3bec5c2e7aca7eb1bc4344bfc4c17a723157"
+    },
+    {
+      "file": "corn-foliar/clean/2022_VA_Suffolk.xlsx",
+      "sha256": "35badb06c74009798615e601755efa8f1f4581812c1acd4c07b337df2e92be49"
+    },
+    {
+      "file": "corn-foliar/clean/2022_WI_Columbia.xlsx",
+      "sha256": "9d95c4bdea6030cdcc692bd55a1c02989396b4994526fb38b104f6f52e03e1de"
+    },
+    {
+      "file": "corn-foliar/clean/2022_WI_Columbia_2.xlsx",
+      "sha256": "2d5d8a612a2ea16ad67c8a2d3b74d7e320af014f15b00b58fae0fb634f1f4f48"
+    },
+    {
+      "file": "corn-foliar/clean/2022_WI_Columbia_3.xlsx",
+      "sha256": "e40b05918256f11feb21f7a4acd94e307650fb297d0041700bdce816694acefb"
+    },
+    {
+      "file": "corn-foliar/clean/2023_AR_Jefferson.xlsx",
+      "sha256": "64cec50d4a5dab341df2fc75ca53a0de2d21cf953e94149fa0182e18a438f581"
+    },
+    {
+      "file": "corn-foliar/clean/2023_DE_Sussex.xlsx",
+      "sha256": "ea12116c849e55b15b12d22023c08788db1971e2e880f3e00132ecf3bb21158e"
+    },
+    {
+      "file": "corn-foliar/clean/2023_IA_Boone.xlsx",
+      "sha256": "39fb2440f13ef58dec578fd0ceb9d1d5f02289de9d3fa4e96f9a56c886b144cd"
+    },
+    {
+      "file": "corn-foliar/clean/2023_IN_Knox.xlsx",
+      "sha256": "1316ee35e7a217736f138a9e1db2286f5110dbfbbfc700256f1ccd1d3336451a"
+    },
+    {
+      "file": "corn-foliar/clean/2023_IN_Tippacanoe.xlsx",
+      "sha256": "f39cf288bff37a9760dcca03ca427776a67b2e1b7cabceb3b2c1979b37c14fe2"
+    },
+    {
+      "file": "corn-foliar/clean/2023_KS_Labette.xlsx",
+      "sha256": "327105b0f3a2f7f89c0d0eff8a09d049a68b5fd368202e59b9446d19a57812f1"
+    },
+    {
+      "file": "corn-foliar/clean/2023_KS_Republic.xlsx",
+      "sha256": "1ef07fe3caa7e49965d112a3fd806fe7d53c9c3999d5cc8ef8e82af80e023c17"
+    },
+    {
+      "file": "corn-foliar/clean/2023_KS_Shwanee.xlsx",
+      "sha256": "41f466ddcd397bcd18ad3d8a63c4824e3fb0724c781fda493016c4428cd7ccc3"
+    },
+    {
+      "file": "corn-foliar/clean/2023_KY_Caldwell.xlsx",
+      "sha256": "278ffe68a5bca08fc406ab82267f5f436584df1a5f353568fdd9b1da7868dd51"
+    },
+    {
+      "file": "corn-foliar/clean/2023_MI_Ingham.xlsx",
+      "sha256": "004347bc20cfa830b3c38d58212ec92686b9c63e315054c15940b4aac6d91725"
+    },
+    {
+      "file": "corn-foliar/clean/2023_MO_Boone.xlsx",
+      "sha256": "8ed35926bba8b6976c94d28a6d50f1e7f13ac880da6cd58e925fcb16c6157aec"
+    },
+    {
+      "file": "corn-foliar/clean/2023_MS_Washington.xlsx",
+      "sha256": "2ccc905bb06e989a830d735a06f14e6ff8ccd349e33ee0f5f0d7c911e0737221"
+    },
+    {
+      "file": "corn-foliar/clean/2023_ND_Cass.xlsx",
+      "sha256": "da34853935658dfa297e838c346e16a72f28527ac4c166b04320f364b7980901"
+    },
+    {
+      "file": "corn-foliar/clean/2023_ON_Chatham-Kent.xlsx",
+      "sha256": "b72d243331110ad88ec005696b414fc332d6ead8fdefcf1fc39ea6d1b35a6013"
+    },
+    {
+      "file": "corn-foliar/clean/2023_ON_Chatham-Kent_2.xlsx",
+      "sha256": "747791b08f020a4e0ef6aee63db9b83bd41e3011ec515b79c32e7f996c4e8881"
+    },
+    {
+      "file": "corn-foliar/clean/2023_PA_Centre.xlsx",
+      "sha256": "96e91f1e38bed4f37817f4e0745c955f1cabf635d875fd603c6d58f077a67d53"
+    },
+    {
+      "file": "corn-foliar/clean/2023_TN_Gibson.xlsx",
+      "sha256": "a8553672a659a09528a2a9142d0888d504398c5208b81f06fb358c006d6d3f44"
+    },
+    {
+      "file": "corn-foliar/clean/2023_WI_Columbia.xlsx",
+      "sha256": "8228cfde27096a5eabde2b3f9bb98fc42ae9035fecd18daa5805051be6da0c32"
+    },
+    {
+      "file": "corn-foliar/clean/2024_AL_Baldwin.xlsx",
+      "sha256": "86f0a392c7d3b854e83088dd2e3288e91bb69038da15b04e21af4b89472fcb62"
+    },
+    {
+      "file": "corn-foliar/clean/2024_AR_Jefferson.xlsx",
+      "sha256": "c6ccb520c9b813b9e371609a773493c414d102e1847a08da3944aa756a9dad88"
+    },
+    {
+      "file": "corn-foliar/clean/2024_DE_Sussex.xlsx",
+      "sha256": "4aaf84fd587054c6e1938a32b5bc52407761954fdd01bb5d19c48a05bca01751"
+    },
+    {
+      "file": "corn-foliar/clean/2024_IA_Story.xlsx",
+      "sha256": "4df28b29773ec337e1a9cabaf009a101a3e469ff2cad3b81fabfb14c3504e26d"
+    },
+    {
+      "file": "corn-foliar/clean/2024_IN_Knox.xlsx",
+      "sha256": "94e7e42ccb5dfead9085925e283fbb2eb68fbbbd6838a39401295c26c082c077"
+    },
+    {
+      "file": "corn-foliar/clean/2024_IN_LaPorte.xlsx",
+      "sha256": "7cc528c58a8150ff91ec3bc0b8b8f58d0c46e1f6d3f4b4fc72771e78486360d6"
+    },
+    {
+      "file": "corn-foliar/clean/2024_IN_Tippecanoe.xlsx",
+      "sha256": "e3a3aa08ad448eb83f3059011cc5f40bb78d63a0fd86f134c516413cc0ebf650"
+    },
+    {
+      "file": "corn-foliar/clean/2024_KY_Caldwell.xlsx",
+      "sha256": "36679a14f9780689e0b37b030e19f83f214632661c6ffa87e3c9c11462f44a15"
+    },
+    {
+      "file": "corn-foliar/clean/2024_MI_Van-Buren.xlsx",
+      "sha256": "7fce1e7c5d982fdbed97f8deb9dfc2bcb5711072b0d2c4c6b64ed483a82594ef"
+    },
+    {
+      "file": "corn-foliar/clean/2024_MO_Atchison.xlsx",
+      "sha256": "9237ce520d00b38cbfb5c6c53f73c7cb0f8e08361dcecdd990be5b27b2829930"
+    },
+    {
+      "file": "corn-foliar/clean/2024_MS_Washington.xlsx",
+      "sha256": "6ce914f0c3829b2a9397a7af1f56c045fe187b6420c600ddebd8a0dca92b3996"
+    },
+    {
+      "file": "corn-foliar/clean/2024_NC_Rowan.xlsx",
+      "sha256": "931e1b52978494bad44856f4bfc2a8ba8c7392c985d403382ae0a401adab0145"
+    },
+    {
+      "file": "corn-foliar/clean/2024_NE_Clay.xlsx",
+      "sha256": "d1bded9546c7f638f5f4da5deac590dfd364acba19ac51ca31ede011ec1c7c19"
+    },
+    {
+      "file": "corn-foliar/clean/2024_OK_Payne.xlsx",
+      "sha256": "801f683f98b920f61c9d6be288b97e0ac13d6091528bc1af318bd68c6bb17eab"
+    },
+    {
+      "file": "corn-foliar/clean/2024_ON_Chatham-Kent.xlsx",
+      "sha256": "4b442d01a0ff15276db6d6d482e53926a3bc37af758c741fb0cc85d1d600f54b"
+    },
+    {
+      "file": "corn-foliar/clean/2024_SD_Brookings.xlsx",
+      "sha256": "99e6f627543806ed3dae3ce6c7952ece8d4bfa2c62fcce3c002ff9df1c199cde"
+    },
+    {
+      "file": "corn-foliar/clean/2024_TN_Milan.xlsx",
+      "sha256": "c47284b38133b71d79a48fce09499f6d7c010f0da1b8f698c9b06e464db66f25"
+    },
+    {
+      "file": "corn-foliar/clean/2024_TX_Randall.xlsx",
+      "sha256": "f8ef37547831117a8bed11b111ecd51eae97b313cb4cbdfdf8196d9e93711ba0"
+    },
+    {
+      "file": "corn-foliar/clean/2025_AL_Baldwin.xlsx",
+      "sha256": "b56d6986eeba05df5c66fbe652d9b16a8e317f5aa0ed83070755c9a738af0b21"
+    },
+    {
+      "file": "corn-foliar/clean/2025_AL_Escambia.xlsx",
+      "sha256": "add4c643e03c5f6af1a58721323f56f8042eb93f8ac6175be1dd918f6af43002"
+    },
+    {
+      "file": "corn-foliar/clean/2025_AR_Jefferson.xlsx",
+      "sha256": "38fe359a17b2487d600caf1d41c8b9b684c14a85f153c5a34379d98f4fdbca6b"
+    },
+    {
+      "file": "corn-foliar/clean/2025_AR_Jefferson_2.xlsx",
+      "sha256": "2fb69effc487b7c444ffc7af1037d1fcb1ca1b8508590fbf215cd3d9dc0aaf16"
+    },
+    {
+      "file": "corn-foliar/clean/2025_AR_Jefferson_3.xlsx",
+      "sha256": "e3efdcc9fd3235c2a0a8c8ca7093f275a9e8c452fd513635a91c5c05e325eb89"
+    },
+    {
+      "file": "corn-foliar/clean/2025_DE_Sussex.xlsx",
+      "sha256": "d80bd5dc49cf26b90db078c1bcdcc4511102d51045e804eeabdb6f497ecc1b5b"
+    },
+    {
+      "file": "corn-foliar/clean/2025_DE_Sussex_2.xlsx",
+      "sha256": "71158ceb7779e6abe8a3cb786fe847331f4786fa9c6e714f8ed88b21973c9c1b"
+    },
+    {
+      "file": "corn-foliar/clean/2025_DE_Sussex_3.xlsx",
+      "sha256": "22114856d6b83eb297fcf8472db213cc3cf2e725768af0ce3e6e9b4d928222d9"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IA_Boone.xlsx",
+      "sha256": "e200d46d5abf5b77d689e057ee6e5bd407bc3e36cf4af9f093771d522603381a"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IA_Boone2.xlsx",
+      "sha256": "5b81d823dfb7d2111043976773ec9f64e9605a0b8cfb4e6bc90961d3b6d5807b"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IA_Boone_2.xlsx",
+      "sha256": "1851aa8c00b2c80373ac38175438b25a529bd275e001e15f0d040cdb7532247b"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IA_Boone_3.xlsx",
+      "sha256": "e7dd8affc77b1b969b9760bbd4ea7a05e2af42da1b1899a3f3050a49787dc53f"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IL_Warren.xlsx",
+      "sha256": "1a7e8527de75263ef52a38836029c376982cdbf31823a074ad6c84622b817134"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IL_Warren_2.xlsx",
+      "sha256": "8e5b8e06267e29211abc46278c2067794465ed2fabfaf8145a1054066e6eeec0"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IN_Knox.xlsx",
+      "sha256": "540768bbb60f60b9e93c1629d0aae5d7783eeabf1ee4f3e02dd45d16cf8499ec"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IN_Porter.xlsx",
+      "sha256": "02ab28bde2ccea166191c8febfcdd77b1d6a74bcaf42fe652fac1cd519719ebc"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IN_Tippecanoe.xlsx",
+      "sha256": "4733cddc30b14e44e23614ee7f037641e37367e390bd5d24ab338259743234c3"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IN_Tippecanoe_2.xlsx",
+      "sha256": "c76584eac14228ccc5110a807d1cb5b8faa2f6361d8addc3d68ebc8df0204330"
+    },
+    {
+      "file": "corn-foliar/clean/2025_IN_Tippecanoe_3.xlsx",
+      "sha256": "814365372c4caea762d879229a83fe5433c7bf9458db2fd9149ddd727725741c"
+    },
+    {
+      "file": "corn-foliar/clean/2025_KS_Shawnee.xlsx",
+      "sha256": "3b535a32dcaa501a38fda797513d978ec799d18f01a7a0178cf986a8f7331be2"
+    },
+    {
+      "file": "corn-foliar/clean/2025_KS_Shawnee_2.xlsx",
+      "sha256": "f072ddc3ccc7761d075fd4d187a7cdfee8eb498a099edf4812c16bed7d290a72"
+    },
+    {
+      "file": "corn-foliar/clean/2025_KY_Caldwell.xlsx",
+      "sha256": "15a7d3e0e1245790fe3560bfe60b9ab8c5880575c2c7c67822af6b8b1f4a5277"
+    },
+    {
+      "file": "corn-foliar/clean/2025_KY_Caldwell_2.xlsx",
+      "sha256": "ff8207872373ffa86b0878172b5040e8ec34849c7c7d40959cb556eff2ee4d77"
+    },
+    {
+      "file": "corn-foliar/clean/2025_KY_Caldwell_3.xlsx",
+      "sha256": "d69027087dee5fc261a012710e5e9924c0aa3e208d613ef5952781ed3b79706b"
+    },
+    {
+      "file": "corn-foliar/clean/2025_LA_Franklin.xlsx",
+      "sha256": "006a811a87de50a42e464f3848531a1b8b4cc361c46aaeb4e21802e989a8d2a7"
+    },
+    {
+      "file": "corn-foliar/clean/2025_MI_Ingham.xlsx",
+      "sha256": "c21381abb1ee8ff9baffc741fdb6e63bdc92e0cc2979af72bfc6e0c3869b92a7"
+    },
+    {
+      "file": "corn-foliar/clean/2025_MI_Ingham_2.xlsx",
+      "sha256": "72508cfa5f78a9ca2ec8e37d41e9a8bc92c77a4c6baf7588fcf1efe3e4fcb18a"
+    },
+    {
+      "file": "corn-foliar/clean/2025_MN_Dakota.xlsx",
+      "sha256": "619280fdb07dc7f87d7e732e89d87e1d3a963c26057e9a18b30b4c24e8f3344c"
+    },
+    {
+      "file": "corn-foliar/clean/2025_MO_Boone.xlsx",
+      "sha256": "81b3d521c9695a4efaf28dafe8557fb5ccf0187d12a6e6a8670452c7fbb07f5f"
+    },
+    {
+      "file": "corn-foliar/clean/2025_MO_Boone_2.xlsx",
+      "sha256": "7649fa9e5b8a155b8379a08ea2d4ea8bc2e9ec41065a50472965f8147e4e8298"
+    },
+    {
+      "file": "corn-foliar/clean/2025_MO_Boone_3.xlsx",
+      "sha256": "9fe1a176041a22bffb8985c967e7ec80c903ac664ee46b7fd27ef34f933d8e42"
+    },
+    {
+      "file": "corn-foliar/clean/2025_MO_Gentry.xlsx",
+      "sha256": "ea553ec5528946db263eb5b9d81609a2da3fb19a4ed52b3318958d9d2be958e9"
+    },
+    {
+      "file": "corn-foliar/clean/2025_MS_Washington.xlsx",
+      "sha256": "174b22c90080bb2d6a6dfdda0f57f3d6e4cbec870c94e6d635d8a1336c1b4ac2"
+    },
+    {
+      "file": "corn-foliar/clean/2025_MS_Washington_2.xlsx",
+      "sha256": "ae5917488bf5e0fee06bbd3ebd8ce6ef6a7a834d07d89fe4b1aeddc206d0a028"
+    },
+    {
+      "file": "corn-foliar/clean/2025_NC_Rowan.xlsx",
+      "sha256": "a7328106bbd2fe94a0b55b6c46b86dc4da03827ec201536171aa78d125bdb38f"
+    },
+    {
+      "file": "corn-foliar/clean/2025_NC_Rowan_2.xlsx",
+      "sha256": "1ce16f8360bdeb9000839bbfb2c19f34b7257cb89c95dd9db559f680a7f8749e"
+    },
+    {
+      "file": "corn-foliar/clean/2025_ND_Cass1.xlsx",
+      "sha256": "f5f7289ea0b8b5e4a81e2cd3571ed68a5479aabfe7bd917a1d5c2b10a6dbb959"
+    },
+    {
+      "file": "corn-foliar/clean/2025_ND_Cass2.xlsx",
+      "sha256": "4c434602317f52a9de77deffeb6a8278e8325093fbf87a10a814c07133acd089"
+    },
+    {
+      "file": "corn-foliar/clean/2025_NE_Clay.xlsx",
+      "sha256": "9be251a704c35ad827661807a5e6ccbc879e73bdd7a787ffdb6d30b8df8a39c9"
+    },
+    {
+      "file": "corn-foliar/clean/2025_NE_Clay_2.xlsx",
+      "sha256": "87d18cf1c67a3186800316da53bf48265e0ff0dbe38054ccabd957d358312462"
+    },
+    {
+      "file": "corn-foliar/clean/2025_NE_Clay_3.xlsx",
+      "sha256": "ec8ca29da22eb7bf6100683e50a3edbab46ce40398d0eaa698be378a8135c878"
+    },
+    {
+      "file": "corn-foliar/clean/2025_TN_Gibson.xlsx",
+      "sha256": "bb8b9ecca1db8461fb018e2e3aa0f337af813ec18cd6c5437644c8cbdda0088e"
+    },
+    {
+      "file": "corn-foliar/clean/2025_TN_Gibson_2.xlsx",
+      "sha256": "8684c97f7513fb37d0c2d64cf2bf114acedaf908c806ed664e247c70f987203b"
+    },
+    {
+      "file": "corn-foliar/clean/2025_TX_Randall.xlsx",
+      "sha256": "66e3901a18fa814025806de3974751ba8829fdb437d02e18f37a81b2fd65d1b1"
+    },
+    {
+      "file": "corn-foliar/clean/2025_TX_Randall_2.xlsx",
+      "sha256": "af9c78f06691ad99efe3a62443a16d82f21e034ac351b4badfb99849ef050c79"
+    },
+    {
+      "file": "corn-foliar/clean/2025_VA_Suffolk.xlsx",
+      "sha256": "f036c1f765f0c1334b82984f9024bbb661fcc0a7cf2ab66b4e8f30b40d61d20e"
+    },
+    {
+      "file": "corn-foliar/clean/2025_WI_Columbia.xlsx",
+      "sha256": "e8545db958f5a81313c3c5e24cfbefa2dfdf6f3034b7cad282dc7c43518f8625"
+    },
+    {
+      "file": "corn-foliar/clean/2025_WI_Columbia_2.xlsx",
+      "sha256": "049640c6e74b29d0570455b8b492ce9489f46681da9926a4500c5ec41b1fec1a"
+    }
+  ],
+  "dictionary": {
+    "columns": [
+      {
+        "id": "template_version",
+        "label": "Template version",
+        "type": "text",
+        "description": "Filled in by the template",
+        "table": "trials"
+      },
+      {
+        "id": "system",
+        "label": "Trial system",
+        "type": "text",
+        "description": "Filled in by the template",
+        "table": "trials"
+      },
+      {
+        "id": "trial_id",
+        "label": "Trial ID",
+        "type": "text",
+        "description": "<year>_<state>_<site>, with _2, _3 … for further trials at the site, e.g. 2025_IA_SERF",
+        "table": "trials"
+      },
+      {
+        "id": "year",
+        "label": "Year",
+        "type": "integer",
+        "min": 1990,
+        "max": 2100,
+        "table": "trials"
+      },
+      {
+        "id": "state",
+        "label": "State or province",
+        "type": "list",
+        "vocabulary": "state",
+        "table": "trials"
+      },
+      {
+        "id": "county",
+        "label": "County",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "location",
+        "label": "Nearest town",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "site",
+        "label": "Site",
+        "type": "text",
+        "description": "Station or farm name, as you call it",
+        "table": "trials"
+      },
+      {
+        "id": "latitude",
+        "label": "Latitude",
+        "type": "number",
+        "min": -90,
+        "max": 90,
+        "description": "Decimal degrees",
+        "table": "trials"
+      },
+      {
+        "id": "longitude",
+        "label": "Longitude",
+        "type": "number",
+        "min": -180,
+        "max": 180,
+        "description": "Decimal degrees (negative west)",
+        "table": "trials"
+      },
+      {
+        "id": "organization",
+        "label": "Organization",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "contact",
+        "label": "Contact name",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "contact_email",
+        "label": "Contact email",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "trial_type",
+        "label": "Trial type",
+        "type": "list",
+        "vocabulary": "trial_type",
+        "table": "trials"
+      },
+      {
+        "id": "design",
+        "label": "Experimental design",
+        "type": "list",
+        "vocabulary": "design",
+        "table": "trials"
+      },
+      {
+        "id": "reps",
+        "label": "Replications",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "table": "trials"
+      },
+      {
+        "id": "plot_length_ft",
+        "label": "Plot length (ft)",
+        "type": "number",
+        "min": 1,
+        "max": 2000,
+        "table": "trials"
+      },
+      {
+        "id": "plot_width_ft",
+        "label": "Plot width (ft)",
+        "type": "number",
+        "min": 1,
+        "max": 200,
+        "table": "trials"
+      },
+      {
+        "id": "rows_per_plot",
+        "label": "Rows per plot",
+        "type": "integer",
+        "min": 1,
+        "max": 48,
+        "table": "trials"
+      },
+      {
+        "id": "row_spacing_in",
+        "label": "Row spacing (in)",
+        "type": "number",
+        "min": 1,
+        "max": 60,
+        "table": "trials"
+      },
+      {
+        "id": "harvested_rows",
+        "label": "Harvested rows",
+        "type": "integer",
+        "min": 1,
+        "max": 48,
+        "table": "trials"
+      },
+      {
+        "id": "planting_date",
+        "label": "Planting date",
+        "type": "date",
+        "table": "trials"
+      },
+      {
+        "id": "seeding_rate",
+        "label": "Seeding rate (seeds/A)",
+        "type": "number",
+        "min": 0,
+        "max": 2000000,
+        "table": "trials"
+      },
+      {
+        "id": "hybrid_variety",
+        "label": "Hybrid or variety",
+        "type": "text",
+        "description": "Leave blank if it varies by plot (Plots sheet)",
+        "table": "trials"
+      },
+      {
+        "id": "previous_crop",
+        "label": "Previous crop",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "tillage",
+        "label": "Tillage",
+        "type": "list",
+        "vocabulary": "tillage",
+        "table": "trials"
+      },
+      {
+        "id": "residue",
+        "label": "Residue",
+        "type": "list",
+        "vocabulary": "residue",
+        "table": "trials"
+      },
+      {
+        "id": "irrigated",
+        "label": "Irrigated",
+        "type": "list",
+        "vocabulary": "yes_no",
+        "table": "trials"
+      },
+      {
+        "id": "inoculated",
+        "label": "Inoculated",
+        "type": "list",
+        "vocabulary": "yes_no",
+        "table": "trials"
+      },
+      {
+        "id": "inoculum",
+        "label": "Inoculum",
+        "type": "text",
+        "description": "Pathogen and method, if inoculated",
+        "table": "trials"
+      },
+      {
+        "id": "soil_type",
+        "label": "Soil type",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "yield_basis",
+        "label": "Yield basis",
+        "type": "text",
+        "description": "Filled in by the template; change if different",
+        "table": "trials"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "description": "Weather events, hail, lodging, anything that affects how to read the data",
+        "table": "trials"
+      },
+      {
+        "id": "legacy_id",
+        "label": "Legacy trial ID",
+        "type": "text",
+        "description": "Filled in by curation: the trial's ID in earlier datasets",
+        "table": "trials"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "description": "Treatment number as in the protocol",
+        "table": "treatments"
+      },
+      {
+        "id": "trt_label",
+        "label": "Treatment name",
+        "type": "text",
+        "description": "The protocol's name for the treatment",
+        "table": "treatments"
+      },
+      {
+        "id": "application",
+        "label": "Application",
+        "type": "integer",
+        "min": 1,
+        "max": 10,
+        "description": "1, 2, 3 … in order",
+        "table": "treatments"
+      },
+      {
+        "id": "product",
+        "label": "Product",
+        "type": "list",
+        "table": "treatments"
+      },
+      {
+        "id": "rate",
+        "label": "Rate",
+        "type": "number",
+        "min": 0,
+        "max": 10000,
+        "table": "treatments"
+      },
+      {
+        "id": "rate_unit",
+        "label": "Rate unit",
+        "type": "list",
+        "vocabulary": "rate_unit",
+        "table": "treatments"
+      },
+      {
+        "id": "growth_stage",
+        "label": "Growth stage",
+        "type": "list",
+        "vocabulary": "growth_stage",
+        "table": "treatments"
+      },
+      {
+        "id": "application_date",
+        "label": "Application date",
+        "type": "date",
+        "table": "treatments"
+      },
+      {
+        "id": "method",
+        "label": "Method",
+        "type": "list",
+        "vocabulary": "method",
+        "table": "treatments"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "treatments"
+      },
+      {
+        "id": "plot",
+        "label": "Plot",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "rep",
+        "label": "Rep",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "table": "plots"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "table": "plots"
+      },
+      {
+        "id": "hybrid_variety",
+        "label": "Hybrid or variety",
+        "type": "text",
+        "description": "Only if it varies by plot",
+        "table": "plots"
+      },
+      {
+        "id": "excluded",
+        "label": "Excluded",
+        "type": "list",
+        "description": "Yes for plots you consider invalid",
+        "vocabulary": "yes_no",
+        "table": "plots"
+      },
+      {
+        "id": "exclusion_reason",
+        "label": "Reason excluded",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "plot",
+        "label": "Plot",
+        "type": "text",
+        "table": "harvests"
+      },
+      {
+        "id": "harvest",
+        "label": "Harvest",
+        "type": "integer",
+        "min": 1,
+        "max": 10,
+        "table": "harvests"
+      },
+      {
+        "id": "harvest_date",
+        "label": "Harvest date",
+        "type": "date",
+        "table": "harvests"
+      },
+      {
+        "id": "yield_bu_a",
+        "label": "Yield (bu/A)",
+        "type": "number",
+        "min": 0.0,
+        "max": 400.0,
+        "description": "grain yield at the trial's yield basis (trial sheet)",
+        "table": "harvests"
+      },
+      {
+        "id": "moisture_pct",
+        "label": "Harvest moisture (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 60.0,
+        "table": "harvests"
+      },
+      {
+        "id": "test_weight_lb_bu",
+        "label": "Test weight (lb/bu)",
+        "type": "number",
+        "min": 30.0,
+        "max": 70.0,
+        "table": "harvests"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "harvests"
+      },
+      {
+        "id": "date",
+        "label": "Rating date",
+        "type": "date",
+        "table": "ratings"
+      },
+      {
+        "id": "growth_stage",
+        "label": "Growth stage",
+        "type": "list",
+        "vocabulary": "growth_stage",
+        "table": "ratings"
+      },
+      {
+        "id": "subsample",
+        "label": "Sample",
+        "type": "integer",
+        "min": 1,
+        "max": 1000,
+        "description": "sample number, when subsamples are rated; blank for a plot-level value",
+        "table": "ratings"
+      },
+      {
+        "id": "disease",
+        "label": "Disease",
+        "type": "list",
+        "vocabulary": "corn_foliar_disease",
+        "table": "ratings"
+      }
+    ],
+    "rating_measures": [
+      {
+        "id": "ear_minus_2",
+        "label": "Ear leaf -2 (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "description": "two leaves below the ear leaf",
+        "table": "ratings",
+        "rating": "Foliar disease"
+      },
+      {
+        "id": "ear_minus_1",
+        "label": "Ear leaf -1 (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Foliar disease"
+      },
+      {
+        "id": "ear",
+        "label": "Ear leaf (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Foliar disease"
+      },
+      {
+        "id": "ear_plus_1",
+        "label": "Ear leaf +1 (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Foliar disease"
+      },
+      {
+        "id": "ear_plus_2",
+        "label": "Ear leaf +2 (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Foliar disease"
+      },
+      {
+        "id": "whole_plot",
+        "label": "Whole plot (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "description": "a single estimate for the plot, or a severity whose leaf position was not recorded",
+        "table": "ratings",
+        "rating": "Foliar disease"
+      },
+      {
+        "id": "fusarium_pct",
+        "label": "Fusarium ear rot (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Ear rot"
+      },
+      {
+        "id": "gibberella_pct",
+        "label": "Gibberella ear rot (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Ear rot"
+      },
+      {
+        "id": "diplodia_pct",
+        "label": "Diplodia ear rot (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Ear rot"
+      },
+      {
+        "id": "don_ppm",
+        "label": "DON (ppm)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Mycotoxins"
+      },
+      {
+        "id": "fumonisin_ppm",
+        "label": "Fumonisins (ppm)",
+        "type": "number",
+        "min": 0.0,
+        "max": 200.0,
+        "table": "ratings",
+        "rating": "Mycotoxins"
+      },
+      {
+        "id": "zearalenone_ppm",
+        "label": "Zearalenone (ppm)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Mycotoxins"
+      },
+      {
+        "id": "aflatoxin_ppb",
+        "label": "Aflatoxin (ppb)",
+        "type": "number",
+        "min": 0.0,
+        "max": 5000.0,
+        "table": "ratings",
+        "rating": "Mycotoxins"
+      }
+    ],
+    "vocabularies": {
+      "yes_no": [
+        "Yes",
+        "No"
+      ],
+      "rate_unit": [
+        "fl oz/A",
+        "oz/A",
+        "lb/A",
+        "pt/A",
+        "qt/A",
+        "gal/A",
+        "L/ha",
+        "% v/v",
+        "fl oz/cwt seed",
+        "g/cwt seed"
+      ],
+      "method": [
+        "ground",
+        "drop nozzle",
+        "360 Undercover",
+        "aerial",
+        "chemigation",
+        "in-furrow",
+        "2x2",
+        "2x0",
+        "banded",
+        "seed treatment"
+      ],
+      "trial_type": [
+        "uniform",
+        "coordinated",
+        "independent"
+      ],
+      "design": [
+        "RCBD",
+        "split plot",
+        "CRD",
+        "other"
+      ],
+      "residue": [
+        "high",
+        "low"
+      ],
+      "tillage": [
+        "no-till",
+        "reduced till",
+        "conventional till"
+      ],
+      "state": [
+        "AL",
+        "AR",
+        "AZ",
+        "CA",
+        "CO",
+        "DE",
+        "FL",
+        "GA",
+        "IA",
+        "ID",
+        "IL",
+        "IN",
+        "KS",
+        "KY",
+        "LA",
+        "MD",
+        "MI",
+        "MN",
+        "MO",
+        "MS",
+        "MT",
+        "NC",
+        "ND",
+        "NE",
+        "NJ",
+        "NY",
+        "OH",
+        "OK",
+        "PA",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "VA",
+        "WI",
+        "WV",
+        "WY",
+        "ON",
+        "QC",
+        "MB"
+      ],
+      "corn_foliar_disease": [
+        "tar spot",
+        "gray leaf spot",
+        "northern corn leaf blight",
+        "southern rust",
+        "common rust",
+        "northern corn leaf spot",
+        "eyespot",
+        "Physoderma brown spot",
+        "anthracnose leaf blight",
+        "bacterial leaf streak",
+        "Goss's wilt",
+        "southern corn leaf blight",
+        "Curvularia leaf spot",
+        "Holcus leaf spot",
+        "Bizarro spot",
+        "Langston leaf spot",
+        "total foliar"
+      ],
+      "growth_stage": [
+        "planting",
+        "VE",
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6",
+        "V7",
+        "V8",
+        "V9",
+        "V10",
+        "V11",
+        "V12",
+        "V13",
+        "V14",
+        "V15",
+        "V16",
+        "V17",
+        "V18",
+        "VT",
+        "VT/R1",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6"
+      ]
+    }
+  }
+}

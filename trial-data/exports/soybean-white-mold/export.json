@@ -1,0 +1,816 @@
+{
+  "system": "soybean-white-mold",
+  "title": "Soybean white mold fungicide trial",
+  "yield_basis": "Grain yield adjusted to 13% moisture",
+  "template_version": "0.1",
+  "exported": "2026-12-11",
+  "tables": {
+    "harvests.csv": {
+      "rows": 1693,
+      "sha256": "9f9ef63926ebefae1a537bd1d17362052514b235ab2242c7afea8b4c2e65aa36"
+    },
+    "ingredients.csv": {
+      "rows": 90,
+      "sha256": "dd05cb9988b8f983aaa218a2fe355b832f701701068b5329aac8e46881599072"
+    },
+    "label-rates.csv": {
+      "rows": 71,
+      "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
+    },
+    "plots.csv": {
+      "rows": 1693,
+      "sha256": "915f2961041707e2f66777e5d2f4bfd4f868d3d076b95d2c288d35e6fc38901c"
+    },
+    "products.csv": {
+      "rows": 82,
+      "sha256": "3baeb648ba8d4b884e106658082f73d9674d958ea4227465f0a9502a31b380da"
+    },
+    "ratings.csv": {
+      "rows": 4219,
+      "sha256": "21ed906ddf7b4abd0fbb17dcebd573fa8d554b7a246fc2d4c40c0201fe85f212"
+    },
+    "treatments.csv": {
+      "rows": 558,
+      "sha256": "516a224c908505485650d8bcbf2472597a776bd12575aea02095f552e7cac7c8"
+    },
+    "trials.csv": {
+      "rows": 32,
+      "sha256": "64cc3bde0a0f46d70e615fa8afa45db5789a3168e29217d6b0b27a9364e6b357"
+    }
+  },
+  "sources": [
+    {
+      "file": "soybean-white-mold/clean/2017_WI_Hancock.xlsx",
+      "sha256": "7b37acc0836ac2453fc4fb03a5268e83017dbea9b92c20a0d69aff965fc75eb6"
+    },
+    {
+      "file": "soybean-white-mold/clean/2017_WI_Hancock_2.xlsx",
+      "sha256": "6b4732576a683282c82d20398f4588831330ae59b11c06086e92236bf1d086e4"
+    },
+    {
+      "file": "soybean-white-mold/clean/2018_WI_Hancock.xlsx",
+      "sha256": "29550a938c1aec435840ffe3d4711dec4690d974923a1212a3e1c955d2983895"
+    },
+    {
+      "file": "soybean-white-mold/clean/2019_IA_Kanawha.xlsx",
+      "sha256": "8805d0bb2a88922f787e5a747bc86c4dea065e41f7924726b8f7f2096e7da17a"
+    },
+    {
+      "file": "soybean-white-mold/clean/2019_IA_Nashua.xlsx",
+      "sha256": "6cbb77357fe8418d78240a27be94e51dbf995562c521677d8c7da93f93a5c750"
+    },
+    {
+      "file": "soybean-white-mold/clean/2019_IL_Monmouth.xlsx",
+      "sha256": "566630ed4acf261d90316c0521f41334d825bfd98166219506e1d0f2f71317b1"
+    },
+    {
+      "file": "soybean-white-mold/clean/2019_MN_Stewertville.xlsx",
+      "sha256": "4efd15bfd71305beba3547fb8b3e3d43339391f8efdc0e6f38c675dedb9cd5e2"
+    },
+    {
+      "file": "soybean-white-mold/clean/2019_WI_Hancock.xlsx",
+      "sha256": "be9bae035df40a81e01dc917aa5e4f7e5caaece5c2ad06ce0d6230e5c7130653"
+    },
+    {
+      "file": "soybean-white-mold/clean/2020_IA_Larchwood.xlsx",
+      "sha256": "aa859cbda1c1a9b039f80a82e597cf8c094f9e158aa06cb743f7aa8d6ce2348b"
+    },
+    {
+      "file": "soybean-white-mold/clean/2020_IA_Nashua.xlsx",
+      "sha256": "237fc7ba67b5ed9d0540920241cbad52f1d9d536783e094d7139a67a6e852b2b"
+    },
+    {
+      "file": "soybean-white-mold/clean/2020_IN_Tippecanoe.xlsx",
+      "sha256": "db75b129ec45243c10fd8b1559baf4d6a0da4e07cd476fd3e6fcc79688944ee8"
+    },
+    {
+      "file": "soybean-white-mold/clean/2020_MI_Entrican.xlsx",
+      "sha256": "d53f9b36a838c8e9db2246a11beb7d82ff35a7641e129b18b0aa23411f19f989"
+    },
+    {
+      "file": "soybean-white-mold/clean/2020_WI_Hancock.xlsx",
+      "sha256": "759ddc52edb4dc1fd388f0897942868eea6eb25350678f433c0111aa48af8df7"
+    },
+    {
+      "file": "soybean-white-mold/clean/2021_IA_Inwood.xlsx",
+      "sha256": "a563621f32d6b60903e96420098274cb4e754649c392517004d20988a8c3f16e"
+    },
+    {
+      "file": "soybean-white-mold/clean/2021_IA_Larchwood.xlsx",
+      "sha256": "893cb45ba50bfe2bb296219b006fcd0496a57bce99430704a2ece48755a5f18e"
+    },
+    {
+      "file": "soybean-white-mold/clean/2021_IN_Porter.xlsx",
+      "sha256": "349facb12a3a9ed7878d239c54815691e4c3b4100a078bd92511d2eb8e819f02"
+    },
+    {
+      "file": "soybean-white-mold/clean/2021_MI_Entrican.xlsx",
+      "sha256": "0db15714d44619b0e11c472c102f76b4782045cc5ccff383d430324d8b887f2c"
+    },
+    {
+      "file": "soybean-white-mold/clean/2021_WI_Hancock.xlsx",
+      "sha256": "91474d1471948951f836f98795229b00443c336a8de5d25560aa1735be072c34"
+    },
+    {
+      "file": "soybean-white-mold/clean/2022_IA_Marcus.xlsx",
+      "sha256": "cd06ff37ddad264bb33735248180ccfe7bbace5535b6355a2659d6449cae037d"
+    },
+    {
+      "file": "soybean-white-mold/clean/2022_IN_Wanatah.xlsx",
+      "sha256": "12d8e65edeb64c6194b26d8b20d1ca9394f750fd649bf8b1dd1978a0eadb349c"
+    },
+    {
+      "file": "soybean-white-mold/clean/2022_MI_Entrican.xlsx",
+      "sha256": "6be33d420f6bf8cf4c4f6fd01b224746620531477211c69327967e1f51c00674"
+    },
+    {
+      "file": "soybean-white-mold/clean/2022_WI_Hancock.xlsx",
+      "sha256": "a02ba171bbaf2eae8458e771898c1ed8804f963686e503d2d6da380a3fe7d5aa"
+    },
+    {
+      "file": "soybean-white-mold/clean/2023_IA_Nashua.xlsx",
+      "sha256": "df386dc01f91cda9f789438d8a7e89a8aa357992c483dbe117cad424a3bc6cce"
+    },
+    {
+      "file": "soybean-white-mold/clean/2023_IN_Wanatah.xlsx",
+      "sha256": "12d077988bfa2532ae928fdd940a36bfe3102f9e4e164f4e7d2383cacc1453e4"
+    },
+    {
+      "file": "soybean-white-mold/clean/2023_MI_Entrican.xlsx",
+      "sha256": "c346155603bea247d0d939397020c4ff4e1d037dda3ebd1375d0f9d9591c4e1b"
+    },
+    {
+      "file": "soybean-white-mold/clean/2023_ND_Oakes.xlsx",
+      "sha256": "c82034ac4ace8f75d68b3e5795973ccba70c01eca19164b350633ef9e0100c14"
+    },
+    {
+      "file": "soybean-white-mold/clean/2023_WI_Hancock.xlsx",
+      "sha256": "0e5f46a224f5114e4cf5d53ccd8a8c2f74a848c86426ad1939288d5810be4f36"
+    },
+    {
+      "file": "soybean-white-mold/clean/2024_IA_Nashua.xlsx",
+      "sha256": "a084a954f6ca0c0840d94e55c0deace8514161a8398a911bdc08ae629f0019a6"
+    },
+    {
+      "file": "soybean-white-mold/clean/2024_MI_Entrican.xlsx",
+      "sha256": "6c9d7c5c61cff35ecf41a8987d48866dc5039e16e7896264177a3f4fb29e2e53"
+    },
+    {
+      "file": "soybean-white-mold/clean/2024_ND_Oakes.xlsx",
+      "sha256": "ef4b65e734af22a27145e6745fd5c3ac06b3160dec6eb0cf5aaa82cca9fc79e9"
+    },
+    {
+      "file": "soybean-white-mold/clean/2024_OH_Wooster.xlsx",
+      "sha256": "7a286a51c79639e09d41670648589155420033e8e951ed13519b971e308d3d88"
+    },
+    {
+      "file": "soybean-white-mold/clean/2024_WI_Hancock.xlsx",
+      "sha256": "5ce21a7448bd05f783c459f7bc5e120cc64a80dc72b5861210f926263da17241"
+    }
+  ],
+  "dictionary": {
+    "columns": [
+      {
+        "id": "template_version",
+        "label": "Template version",
+        "type": "text",
+        "description": "Filled in by the template",
+        "table": "trials"
+      },
+      {
+        "id": "system",
+        "label": "Trial system",
+        "type": "text",
+        "description": "Filled in by the template",
+        "table": "trials"
+      },
+      {
+        "id": "trial_id",
+        "label": "Trial ID",
+        "type": "text",
+        "description": "<year>_<state>_<site>, with _2, _3 … for further trials at the site, e.g. 2025_IA_SERF",
+        "table": "trials"
+      },
+      {
+        "id": "year",
+        "label": "Year",
+        "type": "integer",
+        "min": 1990,
+        "max": 2100,
+        "table": "trials"
+      },
+      {
+        "id": "state",
+        "label": "State or province",
+        "type": "list",
+        "vocabulary": "state",
+        "table": "trials"
+      },
+      {
+        "id": "county",
+        "label": "County",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "location",
+        "label": "Nearest town",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "site",
+        "label": "Site",
+        "type": "text",
+        "description": "Station or farm name, as you call it",
+        "table": "trials"
+      },
+      {
+        "id": "latitude",
+        "label": "Latitude",
+        "type": "number",
+        "min": -90,
+        "max": 90,
+        "description": "Decimal degrees",
+        "table": "trials"
+      },
+      {
+        "id": "longitude",
+        "label": "Longitude",
+        "type": "number",
+        "min": -180,
+        "max": 180,
+        "description": "Decimal degrees (negative west)",
+        "table": "trials"
+      },
+      {
+        "id": "organization",
+        "label": "Organization",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "contact",
+        "label": "Contact name",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "contact_email",
+        "label": "Contact email",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "trial_type",
+        "label": "Trial type",
+        "type": "list",
+        "vocabulary": "trial_type",
+        "table": "trials"
+      },
+      {
+        "id": "design",
+        "label": "Experimental design",
+        "type": "list",
+        "vocabulary": "design",
+        "table": "trials"
+      },
+      {
+        "id": "reps",
+        "label": "Replications",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "table": "trials"
+      },
+      {
+        "id": "plot_length_ft",
+        "label": "Plot length (ft)",
+        "type": "number",
+        "min": 1,
+        "max": 2000,
+        "table": "trials"
+      },
+      {
+        "id": "plot_width_ft",
+        "label": "Plot width (ft)",
+        "type": "number",
+        "min": 1,
+        "max": 200,
+        "table": "trials"
+      },
+      {
+        "id": "rows_per_plot",
+        "label": "Rows per plot",
+        "type": "integer",
+        "min": 1,
+        "max": 48,
+        "table": "trials"
+      },
+      {
+        "id": "row_spacing_in",
+        "label": "Row spacing (in)",
+        "type": "number",
+        "min": 1,
+        "max": 60,
+        "table": "trials"
+      },
+      {
+        "id": "harvested_rows",
+        "label": "Harvested rows",
+        "type": "integer",
+        "min": 1,
+        "max": 48,
+        "table": "trials"
+      },
+      {
+        "id": "planting_date",
+        "label": "Planting date",
+        "type": "date",
+        "table": "trials"
+      },
+      {
+        "id": "seeding_rate",
+        "label": "Seeding rate (seeds/A)",
+        "type": "number",
+        "min": 0,
+        "max": 2000000,
+        "table": "trials"
+      },
+      {
+        "id": "hybrid_variety",
+        "label": "Hybrid or variety",
+        "type": "text",
+        "description": "Leave blank if it varies by plot (Plots sheet)",
+        "table": "trials"
+      },
+      {
+        "id": "previous_crop",
+        "label": "Previous crop",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "tillage",
+        "label": "Tillage",
+        "type": "list",
+        "vocabulary": "tillage",
+        "table": "trials"
+      },
+      {
+        "id": "residue",
+        "label": "Residue",
+        "type": "list",
+        "vocabulary": "residue",
+        "table": "trials"
+      },
+      {
+        "id": "irrigated",
+        "label": "Irrigated",
+        "type": "list",
+        "vocabulary": "yes_no",
+        "table": "trials"
+      },
+      {
+        "id": "inoculated",
+        "label": "Inoculated",
+        "type": "list",
+        "vocabulary": "yes_no",
+        "table": "trials"
+      },
+      {
+        "id": "inoculum",
+        "label": "Inoculum",
+        "type": "text",
+        "description": "Pathogen and method, if inoculated",
+        "table": "trials"
+      },
+      {
+        "id": "soil_type",
+        "label": "Soil type",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "yield_basis",
+        "label": "Yield basis",
+        "type": "text",
+        "description": "Filled in by the template; change if different",
+        "table": "trials"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "description": "Weather events, hail, lodging, anything that affects how to read the data",
+        "table": "trials"
+      },
+      {
+        "id": "legacy_id",
+        "label": "Legacy trial ID",
+        "type": "text",
+        "description": "Filled in by curation: the trial's ID in earlier datasets",
+        "table": "trials"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "description": "Treatment number as in the protocol",
+        "table": "treatments"
+      },
+      {
+        "id": "trt_label",
+        "label": "Treatment name",
+        "type": "text",
+        "description": "The protocol's name for the treatment",
+        "table": "treatments"
+      },
+      {
+        "id": "application",
+        "label": "Application",
+        "type": "integer",
+        "min": 1,
+        "max": 10,
+        "description": "1, 2, 3 … in order",
+        "table": "treatments"
+      },
+      {
+        "id": "product",
+        "label": "Product",
+        "type": "list",
+        "table": "treatments"
+      },
+      {
+        "id": "rate",
+        "label": "Rate",
+        "type": "number",
+        "min": 0,
+        "max": 10000,
+        "table": "treatments"
+      },
+      {
+        "id": "rate_unit",
+        "label": "Rate unit",
+        "type": "list",
+        "vocabulary": "rate_unit",
+        "table": "treatments"
+      },
+      {
+        "id": "growth_stage",
+        "label": "Growth stage",
+        "type": "list",
+        "vocabulary": "growth_stage",
+        "table": "treatments"
+      },
+      {
+        "id": "application_date",
+        "label": "Application date",
+        "type": "date",
+        "table": "treatments"
+      },
+      {
+        "id": "method",
+        "label": "Method",
+        "type": "list",
+        "vocabulary": "method",
+        "table": "treatments"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "treatments"
+      },
+      {
+        "id": "plot",
+        "label": "Plot",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "rep",
+        "label": "Rep",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "table": "plots"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "table": "plots"
+      },
+      {
+        "id": "hybrid_variety",
+        "label": "Hybrid or variety",
+        "type": "text",
+        "description": "Only if it varies by plot",
+        "table": "plots"
+      },
+      {
+        "id": "excluded",
+        "label": "Excluded",
+        "type": "list",
+        "description": "Yes for plots you consider invalid",
+        "vocabulary": "yes_no",
+        "table": "plots"
+      },
+      {
+        "id": "exclusion_reason",
+        "label": "Reason excluded",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "plot",
+        "label": "Plot",
+        "type": "text",
+        "table": "harvests"
+      },
+      {
+        "id": "harvest",
+        "label": "Harvest",
+        "type": "integer",
+        "min": 1,
+        "max": 10,
+        "table": "harvests"
+      },
+      {
+        "id": "harvest_date",
+        "label": "Harvest date",
+        "type": "date",
+        "table": "harvests"
+      },
+      {
+        "id": "yield_bu_a",
+        "label": "Yield (bu/A)",
+        "type": "number",
+        "min": 0.0,
+        "max": 120.0,
+        "description": "grain yield at the trial's yield basis (trial sheet)",
+        "table": "harvests"
+      },
+      {
+        "id": "moisture_pct",
+        "label": "Harvest moisture (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 40.0,
+        "table": "harvests"
+      },
+      {
+        "id": "test_weight_lb_bu",
+        "label": "Test weight (lb/bu)",
+        "type": "number",
+        "min": 40.0,
+        "max": 70.0,
+        "table": "harvests"
+      },
+      {
+        "id": "sclerotia_lb_a",
+        "label": "Sclerotia in harvested seed (lb/A)",
+        "type": "number",
+        "min": 0.0,
+        "max": 500.0,
+        "table": "harvests"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "harvests"
+      },
+      {
+        "id": "date",
+        "label": "Rating date",
+        "type": "date",
+        "table": "ratings"
+      },
+      {
+        "id": "growth_stage",
+        "label": "Growth stage",
+        "type": "list",
+        "vocabulary": "growth_stage",
+        "table": "ratings"
+      },
+      {
+        "id": "subsample",
+        "label": "Section",
+        "type": "integer",
+        "min": 1,
+        "max": 1000,
+        "description": "section number, when subsamples are rated; blank for a plot-level value",
+        "table": "ratings"
+      }
+    ],
+    "rating_measures": [
+      {
+        "id": "plants_rated",
+        "label": "Plants rated",
+        "type": "integer",
+        "min": 0.0,
+        "max": 1000.0,
+        "description": "plants assessed in the plot or row section",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "class_0",
+        "label": "Class 0 (plants)",
+        "type": "integer",
+        "min": 0.0,
+        "max": 1000.0,
+        "description": "no white mold",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "class_1",
+        "label": "Class 1 (plants)",
+        "type": "integer",
+        "min": 0.0,
+        "max": 1000.0,
+        "description": "lateral branches only",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "class_2",
+        "label": "Class 2 (plants)",
+        "type": "integer",
+        "min": 0.0,
+        "max": 1000.0,
+        "description": "main stem, pod fill not affected",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "class_3",
+        "label": "Class 3 (plants)",
+        "type": "integer",
+        "min": 0.0,
+        "max": 1000.0,
+        "description": "main stem, poor pod fill or plant death",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "incidence_pct",
+        "label": "Incidence (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "description": "only when the class counts were not recorded",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "severity_0_3",
+        "label": "Severity (0-3)",
+        "type": "number",
+        "min": 0.0,
+        "max": 3.0,
+        "description": "mean class of the diseased plants; only when the counts were not recorded",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "index_0_100",
+        "label": "Disease index (0-100)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "description": "severity / 3 × incidence; only when the counts were not recorded",
+        "table": "ratings",
+        "rating": "White mold"
+      }
+    ],
+    "vocabularies": {
+      "yes_no": [
+        "Yes",
+        "No"
+      ],
+      "rate_unit": [
+        "fl oz/A",
+        "oz/A",
+        "lb/A",
+        "pt/A",
+        "qt/A",
+        "gal/A",
+        "L/ha",
+        "% v/v",
+        "fl oz/cwt seed",
+        "g/cwt seed"
+      ],
+      "method": [
+        "ground",
+        "drop nozzle",
+        "360 Undercover",
+        "aerial",
+        "chemigation",
+        "in-furrow",
+        "2x2",
+        "2x0",
+        "banded",
+        "seed treatment"
+      ],
+      "trial_type": [
+        "uniform",
+        "coordinated",
+        "independent"
+      ],
+      "design": [
+        "RCBD",
+        "split plot",
+        "CRD",
+        "other"
+      ],
+      "residue": [
+        "high",
+        "low"
+      ],
+      "tillage": [
+        "no-till",
+        "reduced till",
+        "conventional till"
+      ],
+      "state": [
+        "AL",
+        "AR",
+        "AZ",
+        "CA",
+        "CO",
+        "DE",
+        "FL",
+        "GA",
+        "IA",
+        "ID",
+        "IL",
+        "IN",
+        "KS",
+        "KY",
+        "LA",
+        "MD",
+        "MI",
+        "MN",
+        "MO",
+        "MS",
+        "MT",
+        "NC",
+        "ND",
+        "NE",
+        "NJ",
+        "NY",
+        "OH",
+        "OK",
+        "PA",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "VA",
+        "WI",
+        "WV",
+        "WY",
+        "ON",
+        "QC",
+        "MB"
+      ],
+      "growth_stage": [
+        "planting",
+        "VE",
+        "VC",
+        "V1",
+        "V2",
+        "V3",
+        "V2/V3",
+        "V4",
+        "V5",
+        "V4/V5",
+        "V6",
+        "V7",
+        "V8",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8"
+      ]
+    }
+  }
+}

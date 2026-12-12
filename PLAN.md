@@ -12,7 +12,7 @@
 
 **Session 4 (2026-12-11): trial data.** The legacy trial data is collected into `trial-data/`, a self-contained curation project to be spun off later (D13): `curation/collect.py` copied 464 files (raw workbooks, legacy derived datasets, old templates, cost surveys) into `trial-data/data/` (gitignored; backed up by the maintainer; `manifest.csv` committed). `trial-data/docs/data-inventory.md` maps coverage and the issues (DI1–DI14; the big one: about 110 corn trials from 2019–22 exist only as ANOVA means). `trial-data/docs/data-template.md` drafts the one-workbook-per-trial Excel template (wide entry sheets; long form only from the export). `trial-data/curation/schema/` holds the product lists, checked against labels (52 of 82 verified) and aliases for every legacy spelling. `trial-data/open-questions.md` went to the trial teams via the maintainer; record answers in the inventory and schema.
 
-Next on trial data: the remaining reference lists (protocols, growth stages, harvest measures), then the Excel template generator and validator; adapters (corn and alfalfa upload tool first, then soybean environment files, then the corn 2022 compiled workbook); the export and `bin/import-trial-data`.
+Since then (same day): the Excel templates, generator and validator (`trial-data/templates/`); adapters for every plot-level source, each checked against the legacy datasets (`trial-data/curation/checks/`): corn upload tool 129 trials, corn 2022 uniform workbook 21, alfalfa 24, soybean 32 (status and parity in the inventory, issues DI15–DI20, questions C13–C17, S8–S9, A6). `curation/export.py` writes one export per system (`trial-data/exports/<system>/`: trials, treatments, plots, harvests, ratings in long form, the product tables, `export.json` with a data dictionary and checksums); `bin/import-trial-data` verifies and copies it into `pipeline/data/`. Next on trial data: the corn 2019–22 trial means (DI1) as a `trial_means` table once the coordinator answers C1; then the pipeline's ingest of the exports.
 
 Next: merge `ui-review`; the maintainer's review of the design (Q4); the production Worker and first deploy (Phase 2/3); the refit when the raw data arrive (Phase 4).
 
@@ -96,9 +96,9 @@ Answers needed from the original analyst (the merged 2019–2025 corn dataset an
 - [ ] Per-trial table schema (one row per trial × program: treated/untreated yield and severity means, MSE, n, year, state, timing, trial type), validated on load; one importer per source (corn parquet/CSV, soybean clean CSV, alfalfa from_pipeline CSV). Q3.
 - [ ] **Refit from the raw data (D12)**, waiting on the raw data from the original analysis work:
   - [x] Collect the legacy trial data into `trial-data/data/` with a manifest; inventory and issues in `trial-data/docs/data-inventory.md` (D13).
-  - [ ] Data template: agree the spec (`trial-data/docs/data-template.md`), then generate the blank workbooks and the validator from `trial-data/curation/schema/`.
-  - [ ] Curation adapters per legacy format → `clean/` (corn and alfalfa upload tool, corn 2022 compiled, soybean environment files), checked against the legacy reference datasets.
-  - [ ] The export per system (`trial-data/README.md`), and `bin/import-trial-data` copying it into `pipeline/data/`.
+  - [x] Data template: the spec (`trial-data/docs/data-template.md`, draft v0.1), the blank workbooks and the validator generated from `trial-data/curation/schema/`.
+  - [x] Curation adapters per legacy format → `clean/` (corn and alfalfa upload tool, corn 2022 compiled, soybean environment files), checked against the legacy reference datasets.
+  - [x] The export per system (`trial-data/README.md`), and `bin/import-trial-data` copying it into `pipeline/data/`. Trial means (DI1) still to add.
   - [ ] Ingest of the exports → per-trial means and MSE, per crop; corn 2019–22 trial means patched in (DI1).
   - [ ] Fits per crop (θ/τ, yield response with covariance, residual variance, observed input ranges per program) with the audit's fixes (L1, L5, L9, L19–L25); slopes and other per-program terms with partial pooling across programs, so thin programs aren't drawn from noise (L9, L25); publish to `params/` as a new version with provenance. Q2.
   - [ ] Presets, custom ranges and labels from the refit data (Q6); flag inputs outside the observed ranges (L12).

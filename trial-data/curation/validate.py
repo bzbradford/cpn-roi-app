@@ -327,10 +327,17 @@ def system_of(wb: Any) -> str | None:
 
 
 def validate(path: Path, system: str | None = None) -> list[Issue]:
+    return load(path, system)[0]
+
+
+def load(path: Path, system: str | None = None) -> tuple[list[Issue], Record, dict[str, list[Record]]]:
+    """Read and check a trial workbook: its issues, the Trial fields, and each table's rows, typed
+    (column id → value; '_row' is the sheet row). The export reads workbooks through this."""
     wb = load_workbook(path, data_only=True, read_only=True)
     system = system or system_of(wb)
     if system not in systems():
-        return [Issue("error", "Trial", None, "Trial system", f"unknown or missing trial system {system!r}")]
+        issue = Issue("error", "Trial", None, "Trial system", f"unknown or missing trial system {system!r}")
+        return [issue], {}, {}
     spec = system_spec(system)
     curated = "Provenance" in wb.sheetnames
     ck = Checker(spec, curated)
@@ -360,7 +367,7 @@ def validate(path: Path, system: str | None = None) -> list[Issue]:
     if not data.get("Harvests") and not any(data.get(s.name) for s in spec.sheets if not s.required):
         ck.warn("Harvests", None, None, "no harvests or ratings: is the workbook filled in?")
     wb.close()
-    return ck.issues
+    return ck.issues, trial, data
 
 
 def main(argv: list[str]) -> int:

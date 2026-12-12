@@ -1,0 +1,753 @@
+{
+  "system": "alfalfa-foliar",
+  "title": "Alfalfa foliar fungicide trial",
+  "yield_basis": "Dry matter yield",
+  "template_version": "0.1",
+  "exported": "2026-12-11",
+  "tables": {
+    "harvests.csv": {
+      "rows": 2098,
+      "sha256": "6f17a8fea3a9e47d347ea6341a313dba50dd34296f70e39dbae670908b79186a"
+    },
+    "ingredients.csv": {
+      "rows": 90,
+      "sha256": "dd05cb9988b8f983aaa218a2fe355b832f701701068b5329aac8e46881599072"
+    },
+    "label-rates.csv": {
+      "rows": 71,
+      "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
+    },
+    "plots.csv": {
+      "rows": 784,
+      "sha256": "d7067ebacf446fc048221a4c342b8a2162cffb25094c9baab6502277ee7a2bab"
+    },
+    "products.csv": {
+      "rows": 82,
+      "sha256": "3baeb648ba8d4b884e106658082f73d9674d958ea4227465f0a9502a31b380da"
+    },
+    "ratings.csv": {
+      "rows": 4020,
+      "sha256": "bc04dd9a56b677a3c1d78709ba0a1cacfcc79959179f0896532b2b2e8b1beeb8"
+    },
+    "treatments.csv": {
+      "rows": 358,
+      "sha256": "b590b8d5f85a0773565c1869392ee26eb1a5e0f4a440e3282c097d1de585d7ba"
+    },
+    "trials.csv": {
+      "rows": 24,
+      "sha256": "ae69e9940d527a6c57868bcac17275735c6d89a67942c7c1a7625a0436df2843"
+    }
+  },
+  "sources": [
+    {
+      "file": "alfalfa-foliar/clean/2011_WI_Arlington.xlsx",
+      "sha256": "ed9fc2985f4d593df953ed29db24acbbdb14f19083785efe20bf87a5f97d5dd8"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2011_WI_Monroe.xlsx",
+      "sha256": "5dfe6564af85db6a1f6886fc67dce552efaf483284de6c6dc7ccbb2fd20337f8"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2012_WI_Arlington.xlsx",
+      "sha256": "3c2f58a3ab709f7b7c0adefcd195b1145f6e0621b56386217204c3a3c239408b"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2012_WI_Arlington_2.xlsx",
+      "sha256": "caa74b526c7f0d3945c0850408e21224f964f6e4ab78db50b5d42192720e0ade"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2012_WI_Tomah.xlsx",
+      "sha256": "8d3f6323b24c525444a1c08e78cc59e30e32e810f7b9f5986b8876d446a76d13"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2012_WI_Waupaca.xlsx",
+      "sha256": "8d25c547c1a4f59daed56be9a43d833c07b1dc4fe2913d46e36dcc119f6ac036"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2013_WI_Arlington.xlsx",
+      "sha256": "7dd692f703c3e7e0730de3df368b1b771d43bd619f0edbe02c9976cd9b51e4e0"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2013_WI_Arlington_2.xlsx",
+      "sha256": "55f046a96fda35c0c6640fefbb0249d14279ab6902bbc7eadbe54b11f717b3c1"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2013_WI_Monroe.xlsx",
+      "sha256": "b8b08130c88979704c4f6a69e76f3ff243b501d27f0119a57f628a8ae3f657a3"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2013_WI_Waupaca.xlsx",
+      "sha256": "49437627a252e27a41935613a041cca255019a63dcd2f1246cd5c947f263295a"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2014_WI_Arlington.xlsx",
+      "sha256": "7abc4691326c1565dce25ce244515f150e7a0772256830f1a4181cbd90358118"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2014_WI_Arlington_2.xlsx",
+      "sha256": "0bd5d00034c1bf65bc545c466ab706d030e8bed636ab991754f1e3b53dea3e4f"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2014_WI_North-Waupaca.xlsx",
+      "sha256": "30534619dc1f546017f5fe13771e42bbd7b88900c85a434f69408409127af2a7"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2014_WI_South-Waupaca.xlsx",
+      "sha256": "de3d5f9c943d728f17459b64b5c8bf1056fe2d1429695e32dafeed4ade004e66"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2015_WI_Arlington.xlsx",
+      "sha256": "1cf672548f7c8d4e1e9e2ee0486433be2562b3ac182191ef16f199fa75672465"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2015_WI_Arlington_2.xlsx",
+      "sha256": "d6607b0f27f5d6e5c717a9d671e6795e8464fad1aa6674e60547fb372bfd6eb5"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2016_WI_Arlington.xlsx",
+      "sha256": "8bef81f5486bb0dd316a14b75cd35e07e16d5a18ae4cadb51d07b0820daf7773"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2016_WI_Arlington_2.xlsx",
+      "sha256": "b86ddaea330f7e59e72e0c86d375fe30edcea24fc97aeb9c9acfc7ebcfcf7bfd"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2017_WI_Arlington.xlsx",
+      "sha256": "46a63c4dd346073b4adea1748df80027b3451b4020ea471c6e76a4bdc329538b"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2017_WI_Arlington_2.xlsx",
+      "sha256": "495fde8f1080201057e09f8fe9f8e6a96b2212f7f31d26b0bf9acf067f11b9e8"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2017_WI_Arlington_3.xlsx",
+      "sha256": "c1bda096c5db787e1122d7404341f24db0317fa85e0ff26ae80a7e49fe12f26c"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2018_WI_Arlington.xlsx",
+      "sha256": "d6719d3a907755ad62f9bd69f2cb3e5536571c63c439523d75c8aa5edad8670e"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2019_WI_Arlington.xlsx",
+      "sha256": "404ef20690353c2381340ed843cd6801658e2029044e7de85cc2aae27bf6aded"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2020_WI_Arlington.xlsx",
+      "sha256": "929898116d81f7054c98fa392e0857d1cb3e9908935031185b3898da6a6d77a0"
+    }
+  ],
+  "dictionary": {
+    "columns": [
+      {
+        "id": "template_version",
+        "label": "Template version",
+        "type": "text",
+        "description": "Filled in by the template",
+        "table": "trials"
+      },
+      {
+        "id": "system",
+        "label": "Trial system",
+        "type": "text",
+        "description": "Filled in by the template",
+        "table": "trials"
+      },
+      {
+        "id": "trial_id",
+        "label": "Trial ID",
+        "type": "text",
+        "description": "<year>_<state>_<site>, with _2, _3 … for further trials at the site, e.g. 2025_IA_SERF",
+        "table": "trials"
+      },
+      {
+        "id": "year",
+        "label": "Year",
+        "type": "integer",
+        "min": 1990,
+        "max": 2100,
+        "table": "trials"
+      },
+      {
+        "id": "state",
+        "label": "State or province",
+        "type": "list",
+        "vocabulary": "state",
+        "table": "trials"
+      },
+      {
+        "id": "county",
+        "label": "County",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "location",
+        "label": "Nearest town",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "site",
+        "label": "Site",
+        "type": "text",
+        "description": "Station or farm name, as you call it",
+        "table": "trials"
+      },
+      {
+        "id": "latitude",
+        "label": "Latitude",
+        "type": "number",
+        "min": -90,
+        "max": 90,
+        "description": "Decimal degrees",
+        "table": "trials"
+      },
+      {
+        "id": "longitude",
+        "label": "Longitude",
+        "type": "number",
+        "min": -180,
+        "max": 180,
+        "description": "Decimal degrees (negative west)",
+        "table": "trials"
+      },
+      {
+        "id": "organization",
+        "label": "Organization",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "contact",
+        "label": "Contact name",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "contact_email",
+        "label": "Contact email",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "trial_type",
+        "label": "Trial type",
+        "type": "list",
+        "vocabulary": "trial_type",
+        "table": "trials"
+      },
+      {
+        "id": "design",
+        "label": "Experimental design",
+        "type": "list",
+        "vocabulary": "design",
+        "table": "trials"
+      },
+      {
+        "id": "reps",
+        "label": "Replications",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "table": "trials"
+      },
+      {
+        "id": "plot_length_ft",
+        "label": "Plot length (ft)",
+        "type": "number",
+        "min": 1,
+        "max": 2000,
+        "table": "trials"
+      },
+      {
+        "id": "plot_width_ft",
+        "label": "Plot width (ft)",
+        "type": "number",
+        "min": 1,
+        "max": 200,
+        "table": "trials"
+      },
+      {
+        "id": "rows_per_plot",
+        "label": "Rows per plot",
+        "type": "integer",
+        "min": 1,
+        "max": 48,
+        "table": "trials"
+      },
+      {
+        "id": "row_spacing_in",
+        "label": "Row spacing (in)",
+        "type": "number",
+        "min": 1,
+        "max": 60,
+        "table": "trials"
+      },
+      {
+        "id": "harvested_rows",
+        "label": "Harvested rows",
+        "type": "integer",
+        "min": 1,
+        "max": 48,
+        "table": "trials"
+      },
+      {
+        "id": "planting_date",
+        "label": "Planting date",
+        "type": "date",
+        "table": "trials"
+      },
+      {
+        "id": "seeding_rate",
+        "label": "Seeding rate (seeds/A)",
+        "type": "number",
+        "min": 0,
+        "max": 2000000,
+        "table": "trials"
+      },
+      {
+        "id": "hybrid_variety",
+        "label": "Hybrid or variety",
+        "type": "text",
+        "description": "Leave blank if it varies by plot (Plots sheet)",
+        "table": "trials"
+      },
+      {
+        "id": "previous_crop",
+        "label": "Previous crop",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "tillage",
+        "label": "Tillage",
+        "type": "list",
+        "vocabulary": "tillage",
+        "table": "trials"
+      },
+      {
+        "id": "residue",
+        "label": "Residue",
+        "type": "list",
+        "vocabulary": "residue",
+        "table": "trials"
+      },
+      {
+        "id": "irrigated",
+        "label": "Irrigated",
+        "type": "list",
+        "vocabulary": "yes_no",
+        "table": "trials"
+      },
+      {
+        "id": "inoculated",
+        "label": "Inoculated",
+        "type": "list",
+        "vocabulary": "yes_no",
+        "table": "trials"
+      },
+      {
+        "id": "inoculum",
+        "label": "Inoculum",
+        "type": "text",
+        "description": "Pathogen and method, if inoculated",
+        "table": "trials"
+      },
+      {
+        "id": "soil_type",
+        "label": "Soil type",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "yield_basis",
+        "label": "Yield basis",
+        "type": "text",
+        "description": "Filled in by the template; change if different",
+        "table": "trials"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "description": "Weather events, hail, lodging, anything that affects how to read the data",
+        "table": "trials"
+      },
+      {
+        "id": "legacy_id",
+        "label": "Legacy trial ID",
+        "type": "text",
+        "description": "Filled in by curation: the trial's ID in earlier datasets",
+        "table": "trials"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "description": "Treatment number as in the protocol",
+        "table": "treatments"
+      },
+      {
+        "id": "trt_label",
+        "label": "Treatment name",
+        "type": "text",
+        "description": "The protocol's name for the treatment",
+        "table": "treatments"
+      },
+      {
+        "id": "application",
+        "label": "Application",
+        "type": "integer",
+        "min": 1,
+        "max": 10,
+        "description": "1, 2, 3 … in order",
+        "table": "treatments"
+      },
+      {
+        "id": "product",
+        "label": "Product",
+        "type": "list",
+        "table": "treatments"
+      },
+      {
+        "id": "rate",
+        "label": "Rate",
+        "type": "number",
+        "min": 0,
+        "max": 10000,
+        "table": "treatments"
+      },
+      {
+        "id": "rate_unit",
+        "label": "Rate unit",
+        "type": "list",
+        "vocabulary": "rate_unit",
+        "table": "treatments"
+      },
+      {
+        "id": "growth_stage",
+        "label": "Growth stage",
+        "type": "list",
+        "vocabulary": "growth_stage",
+        "table": "treatments"
+      },
+      {
+        "id": "application_date",
+        "label": "Application date",
+        "type": "date",
+        "table": "treatments"
+      },
+      {
+        "id": "method",
+        "label": "Method",
+        "type": "list",
+        "vocabulary": "method",
+        "table": "treatments"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "treatments"
+      },
+      {
+        "id": "plot",
+        "label": "Plot",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "rep",
+        "label": "Rep",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "table": "plots"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "table": "plots"
+      },
+      {
+        "id": "hybrid_variety",
+        "label": "Hybrid or variety",
+        "type": "text",
+        "description": "Only if it varies by plot",
+        "table": "plots"
+      },
+      {
+        "id": "cutting_interval_days",
+        "label": "Cutting interval (days)",
+        "type": "integer",
+        "min": 20,
+        "max": 60,
+        "description": "The plot's harvest schedule, where it is a factor of the design",
+        "table": "plots"
+      },
+      {
+        "id": "alfalfa_class",
+        "label": "Alfalfa class",
+        "type": "list",
+        "vocabulary": "alfalfa_class",
+        "table": "plots"
+      },
+      {
+        "id": "excluded",
+        "label": "Excluded",
+        "type": "list",
+        "description": "Yes for plots you consider invalid",
+        "vocabulary": "yes_no",
+        "table": "plots"
+      },
+      {
+        "id": "exclusion_reason",
+        "label": "Reason excluded",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "plot",
+        "label": "Plot",
+        "type": "text",
+        "table": "harvests"
+      },
+      {
+        "id": "harvest",
+        "label": "Harvest",
+        "type": "integer",
+        "min": 1,
+        "max": 10,
+        "table": "harvests"
+      },
+      {
+        "id": "harvest_date",
+        "label": "Harvest date",
+        "type": "date",
+        "table": "harvests"
+      },
+      {
+        "id": "dm_yield_t_a",
+        "label": "Dry matter yield (T/A)",
+        "type": "number",
+        "min": 0.0,
+        "max": 5.0,
+        "description": "per cut",
+        "table": "harvests"
+      },
+      {
+        "id": "rfq",
+        "label": "RFQ",
+        "type": "number",
+        "min": 0.0,
+        "max": 400.0,
+        "description": "relative forage quality",
+        "table": "harvests"
+      },
+      {
+        "id": "rfv",
+        "label": "RFV",
+        "type": "number",
+        "min": 0.0,
+        "max": 400.0,
+        "description": "relative feed value",
+        "table": "harvests"
+      },
+      {
+        "id": "days_since_last_harvest",
+        "label": "Days since last harvest",
+        "type": "integer",
+        "min": 0.0,
+        "max": 120.0,
+        "table": "harvests"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "harvests"
+      },
+      {
+        "id": "date",
+        "label": "Rating date",
+        "type": "date",
+        "table": "ratings"
+      },
+      {
+        "id": "growth_stage",
+        "label": "Growth stage",
+        "type": "list",
+        "vocabulary": "growth_stage",
+        "table": "ratings"
+      },
+      {
+        "id": "harvest",
+        "label": "Cut",
+        "type": "integer",
+        "min": 1,
+        "max": 10,
+        "table": "ratings"
+      },
+      {
+        "id": "subsample",
+        "label": "Sample",
+        "type": "integer",
+        "min": 1,
+        "max": 1000,
+        "description": "sample number, when subsamples are rated; blank for a plot-level value",
+        "table": "ratings"
+      },
+      {
+        "id": "disease",
+        "label": "Disease",
+        "type": "list",
+        "vocabulary": "alfalfa_disease",
+        "table": "ratings"
+      }
+    ],
+    "rating_measures": [
+      {
+        "id": "severity_pct",
+        "label": "Severity (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Foliar disease"
+      },
+      {
+        "id": "defoliation_pct",
+        "label": "Defoliation (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "table": "ratings",
+        "rating": "Foliar disease"
+      }
+    ],
+    "vocabularies": {
+      "yes_no": [
+        "Yes",
+        "No"
+      ],
+      "rate_unit": [
+        "fl oz/A",
+        "oz/A",
+        "lb/A",
+        "pt/A",
+        "qt/A",
+        "gal/A",
+        "L/ha",
+        "% v/v",
+        "fl oz/cwt seed",
+        "g/cwt seed"
+      ],
+      "method": [
+        "ground",
+        "drop nozzle",
+        "360 Undercover",
+        "aerial",
+        "chemigation",
+        "in-furrow",
+        "2x2",
+        "2x0",
+        "banded",
+        "seed treatment"
+      ],
+      "trial_type": [
+        "uniform",
+        "coordinated",
+        "independent"
+      ],
+      "design": [
+        "RCBD",
+        "split plot",
+        "CRD",
+        "other"
+      ],
+      "residue": [
+        "high",
+        "low"
+      ],
+      "tillage": [
+        "no-till",
+        "reduced till",
+        "conventional till"
+      ],
+      "state": [
+        "AL",
+        "AR",
+        "AZ",
+        "CA",
+        "CO",
+        "DE",
+        "FL",
+        "GA",
+        "IA",
+        "ID",
+        "IL",
+        "IN",
+        "KS",
+        "KY",
+        "LA",
+        "MD",
+        "MI",
+        "MN",
+        "MO",
+        "MS",
+        "MT",
+        "NC",
+        "ND",
+        "NE",
+        "NJ",
+        "NY",
+        "OH",
+        "OK",
+        "PA",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "VA",
+        "WI",
+        "WV",
+        "WY",
+        "ON",
+        "QC",
+        "MB"
+      ],
+      "alfalfa_disease": [
+        "common leaf spot",
+        "Lepto leaf spot",
+        "spring black stem",
+        "summer black stem",
+        "Stemphylium leaf spot",
+        "anthracnose",
+        "downy mildew",
+        "stem rot",
+        "total foliar"
+      ],
+      "alfalfa_class": [
+        "Conventional",
+        "Low Lignin"
+      ],
+      "growth_stage": [
+        "vegetative",
+        "bud",
+        "early bloom",
+        "full bloom"
+      ]
+    }
+  }
+}

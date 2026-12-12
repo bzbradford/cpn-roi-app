@@ -1,0 +1,229 @@
+"""Clean trial workbooks → one export per crop system: tidy CSV tables plus export.json.
+
+    uv run python -m curation.export [SYSTEM ...]
+
+Reads data/<system>/clean/*.xlsx through the validator (a workbook with errors stops the export) and
+writes exports/<system>/:
+
+- trials.csv       one row per trial: the Trial sheet's fields
+- treatments.csv   one row per trial × treatment × application × product
+- plots.csv        one row per plot
+- harvests.csv     one row per plot × harvest, a column per harvest measure
+- ratings.csv      long: one row per plot × rating sheet × date × subsample × disease × measure
+- products.csv, ingredients.csv, label-rates.csv   the product list the treatments refer to
+- export.json      what the export is: system, date, template version, a data dictionary, row counts and
+                   the SHA-256 of every table and of every clean workbook it was built from
+
+CSV: UTF-8, ISO dates, blank for missing, columns by id (the dictionary gives labels and units). Rows
+keep the workbooks' order, trials sorted by ID, so an unchanged input gives byte-identical tables; the
+export date only moves when a table changes.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import sys
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from curation.adapters.common import DATA, ROOT
+from curation.schema import SCHEMA_DIR, TEMPLATE_VERSION, Column, SystemSpec, system_spec, systems
+from curation.validate import load
+
+EXPORTS = ROOT / "exports"
+REFERENCE_TABLES = ("products.csv", "ingredients.csv", "label-rates.csv")
+FACTOR_TYPES = ("text", "list")  # rating columns that identify a rating (disease) rather than measure it
+
+
+def cell(v: Any) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, date):
+        return v.isoformat()
+    if isinstance(v, float):
+        return str(int(v)) if v.is_integer() else repr(v)
+    return str(v)
+
+
+def to_csv(columns: list[str], rows: list[dict[str, Any]]) -> bytes:
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(columns)
+    for r in rows:
+        w.writerow([cell(r.get(c)) for c in columns])
+    return out.getvalue().encode("utf-8")
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def describe(c: Column, table: str) -> dict[str, Any]:
+    d: dict[str, Any] = {"id": c.id, "label": c.label, "type": c.type}
+    for key in ("min", "max"):
+        if getattr(c, key) is not None:
+            d[key] = getattr(c, key)
+    if c.description:
+        d["description"] = c.description
+    if c.list and c.list != "product":
+        d["vocabulary"] = c.list
+    return d | {"table": table}
+
+
+class Export:
+    def __init__(self, spec: SystemSpec) -> None:
+        self.spec = spec
+        self.ratings = [s for s in spec.sheets if not s.required]
+        self.factors = list(
+            dict.fromkeys(
+                c.id
+                for s in self.ratings
+                for c in s.columns
+                if c.type in FACTOR_TYPES and c.id not in ("plot", "growth_stage", "notes")
+            )
+        )
+        rating_ids = [
+            c.id for c in self.ratings[0].columns if c.id in ("date", "growth_stage", "harvest", "subsample")
+        ]
+        self.columns: dict[str, list[str]] = {
+            "trials": [c.id for c in spec.sheet("Trial").columns],
+            "treatments": ["trial_id", *(c.id for c in spec.sheet("Treatments").columns)],
+            "plots": ["trial_id", *(c.id for c in spec.sheet("Plots").columns)],
+            "harvests": ["trial_id", *(c.id for c in spec.sheet("Harvests").columns)],
+            "ratings": [
+                "trial_id",
+                "plot",
+                "rating",
+                *rating_ids,
+                *self.factors,
+                "measure",
+                "value",
+                "notes",
+            ],
+        }
+        self.rows: dict[str, list[dict[str, Any]]] = {k: [] for k in self.columns}
+
+    def add(self, trial: dict[str, Any], data: dict[str, list[dict[str, Any]]]) -> None:
+        tid = trial["trial_id"]
+        self.rows["trials"].append(trial)
+        for table, sheet in (("treatments", "Treatments"), ("plots", "Plots"), ("harvests", "Harvests")):
+            self.rows[table].extend({"trial_id": tid, **r} for r in data.get(sheet, []))
+        for s in self.ratings:
+            measures = [
+                c
+                for c in s.columns
+                if c.type in ("integer", "number") and c.id not in ("harvest", "subsample")
+            ]
+            for r in data.get(s.name, []):
+                base = {k: v for k, v in r.items() if k in self.columns["ratings"]}
+                for m in measures:
+                    if r.get(m.id) is not None:
+                        self.rows["ratings"].append(
+                            {"trial_id": tid, **base, "rating": s.name, "measure": m.id, "value": r[m.id]}
+                        )
+
+    def dictionary(self) -> dict[str, Any]:
+        spec = self.spec
+        cols = [describe(c, "trials") for c in spec.sheet("Trial").columns]
+        cols += [describe(c, "treatments") for c in spec.sheet("Treatments").columns]
+        cols += [describe(c, "plots") for c in spec.sheet("Plots").columns]
+        cols += [describe(c, "harvests") for c in spec.sheet("Harvests").columns]
+        cols += list(
+            {
+                c.id: describe(c, "ratings")
+                for s in self.ratings
+                for c in s.columns
+                if c.id in self.columns["ratings"] and c.id not in ("plot", "notes")
+            }.values()
+        )
+        measures = [
+            describe(c, "ratings") | {"rating": s.name}
+            for s in self.ratings
+            for c in s.columns
+            if c.type in ("integer", "number") and c.id not in ("harvest", "subsample")
+        ]
+        return {
+            "columns": cols,
+            "rating_measures": measures,
+            "vocabularies": {
+                k: v
+                for k, v in spec.lists.items()
+                if k != "product" and any(c.get("vocabulary") == k for c in cols)
+            },
+        }
+
+
+def export(system: str, data_dir: Path = DATA, exports_dir: Path = EXPORTS) -> dict[str, Any]:
+    spec = system_spec(system)
+    files = sorted((data_dir / system / "clean").glob("*.xlsx"))
+    ex = Export(spec)
+    sources, errors = [], []
+    for path in files:
+        issues, trial, data = load(path, system)
+        bad = [i for i in issues if i.level == "error"]
+        if bad:
+            errors.append(f"{path.name}: {len(bad)} errors, e.g. {bad[0]}")
+            continue
+        data = {k: [{c: v for c, v in r.items() if c != "_row"} for r in rows] for k, rows in data.items()}
+        ex.add(trial, data)
+        sources.append({"file": path.relative_to(data_dir).as_posix(), "sha256": sha256(path.read_bytes())})
+    if errors:
+        raise SystemExit(f"{system}: workbooks with errors, nothing exported:\n  " + "\n  ".join(errors))
+    ex.rows["trials"].sort(key=lambda t: t["trial_id"])
+
+    out = exports_dir / system
+    out.mkdir(parents=True, exist_ok=True)
+    tables = {f"{name}.csv": to_csv(ex.columns[name], rows) for name, rows in ex.rows.items()}
+    for name in REFERENCE_TABLES:
+        tables[name] = (SCHEMA_DIR / name).read_bytes()
+    for name, data in tables.items():
+        (out / name).write_bytes(data)
+    stale = {p.name for p in out.glob("*.csv")} - set(tables)
+    for name in stale:
+        (out / name).unlink()
+
+    meta_path = out / "export.json"
+    meta = {
+        "system": system,
+        "title": spec.title,
+        "yield_basis": spec.yield_basis,
+        "template_version": TEMPLATE_VERSION,
+        "exported": date.today().isoformat(),
+        "tables": {
+            name: {"rows": len(list(csv.reader(io.StringIO(data.decode())))) - 1, "sha256": sha256(data)}
+            for name, data in sorted(tables.items())
+        },
+        "sources": sources,
+        "dictionary": ex.dictionary(),
+    }
+    if meta_path.exists():
+        old = json.loads(meta_path.read_text())
+        if {k: v for k, v in old.items() if k != "exported"} == {
+            k: v for k, v in meta.items() if k != "exported"
+        }:
+            meta["exported"] = old["exported"]  # nothing changed
+    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+    return meta
+
+
+def main(argv: list[str]) -> int:
+    for system in argv or systems():
+        if not (DATA / system / "clean").is_dir():
+            print(f"{system}: no clean data, skipped")
+            continue
+        meta = export(system)
+        counts = ", ".join(
+            f"{k.removesuffix('.csv')} {v['rows']}"
+            for k, v in meta["tables"].items()
+            if k not in REFERENCE_TABLES
+        )
+        print(f"{system}: {len(meta['sources'])} trials → exports/{system}/ ({counts})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

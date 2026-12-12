@@ -200,6 +200,8 @@ def convert(path: Path) -> CleanTrial:
     first = rows[0]
     env = int(num(first.get("Environment")) or path.stem.split("_")[1])
     trial_no = first.get("Trial")
+    if isinstance(trial_no, float) and trial_no.is_integer():
+        trial_no = int(trial_no)  # 17250.0 → 17250
     trial: Row = {
         "year": int(num(first["Year"])),
         "state": first.get("State"),

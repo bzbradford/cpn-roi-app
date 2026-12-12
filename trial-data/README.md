@@ -35,7 +35,7 @@ A system is a crop and the pest problem its trials target; each has its own rati
 
 | Path | In git | Contents |
 | --- | --- | --- |
-| `curation/` | yes | `collect.py`; `schema.py` (the template's definition) with `schema/` (products, aliases, protocols, growth stages, lists); `template.py` (generator); `validate.py` (curated files, those with a Provenance sheet, get warnings for required values the source never had); `adapters/` (one per legacy format); `checks/` (parity with legacy datasets); export to come |
+| `curation/` | yes | `collect.py`; `schema.py` (the template's definition) with `schema/` (products, aliases, protocols, growth stages, lists); `template.py` (generator); `validate.py` (curated files, those with a Provenance sheet, get warnings for required values the source never had); `adapters/` (one per legacy format); `checks/` (parity with legacy datasets); `export.py` |
 | `docs/data-template.md` | yes | The data template: the one-workbook-per-trial format (draft) |
 | `open-questions.md` | yes | Questions for trial coordinators and cooperators, to send around; answers go into the inventory and schema |
 | `docs/data-inventory.md` | yes | What we hold per system, coverage, and the data issues (DI#, never renumbered) |
@@ -43,19 +43,21 @@ A system is a crop and the pest problem its trials target; each has its own rati
 | `exports/<system>/` | `export.json` | The tables consumers read |
 | `templates/` | yes | Blank Excel templates for collaborators (generated) |
 
-## Exports (draft)
+## Exports
 
-One folder per system; tidy tables in CSV (UTF-8, ISO dates, blank for missing), keyed so they join without lookups:
+`uv run python -m curation.export [SYSTEM ...]` writes one folder per system from the clean workbooks (any workbook with validator errors stops it). Tidy tables in CSV (UTF-8, ISO dates, blank for missing, columns by id), keyed so they join without lookups:
 
 | Table | One row per | Key |
 | --- | --- | --- |
-| `trials.csv` | trial | `trial_id` |
+| `trials.csv` | trial: the Trial sheet's fields | `trial_id` |
 | `treatments.csv` | trial × treatment × application × product | `trial_id`, `trt`, `application`, `product` |
 | `plots.csv` | plot | `trial_id`, `plot` |
-| `harvests.csv` | plot × harvest | `trial_id`, `plot`, `harvest` |
-| `ratings.csv` | plot × rating × date × subsample × value column (long) | `trial_id`, `plot`, `rating`, `date`, `subsample`, `measure` |
-| `trial_means.csv` | trial × treatment × measure, for trials without plot data (DI1) | `trial_id`, `trt`, `measure` |
-| `export.json` | the export | system, export date, template version, row counts, the SHA-256 of every table and of every clean workbook it was built from |
+| `harvests.csv` | plot × harvest, a column per harvest measure | `trial_id`, `plot`, `harvest` |
+| `ratings.csv` | plot × rating sheet × date × (cut) × subsample × (disease) × measure, long | `trial_id`, `plot`, `rating`, `date`, …, `measure` |
+| `products.csv`, `ingredients.csv`, `label-rates.csv` | the product list the treatments name (copies of `curation/schema/`) | `product` |
+| `export.json` | the export | system, yield basis, template version, export date, a data dictionary (every column's label, type, range and vocabulary; every rating measure), each table's rows and SHA-256, and the SHA-256 of every clean workbook it was built from |
+
+Still to come: `trial_means.csv`, trial × treatment × measure for trials without plot data (DI1), flagged. Excluded plots stay in the tables with their flag: consumers decide. The export is reproducible: unchanged workbooks give byte-identical tables, and the date in `export.json` moves only when a table changes. Only `export.json` is committed, so a diff shows when an export changed.
 
 Consumers record the export's date and checksums with whatever they derive from it (the ROI repo, in each parameter version's provenance).
 
@@ -74,6 +76,7 @@ uv run python -m curation.adapters.alfalfa_upload # alfalfa upload-tool workbook
 uv run python -m curation.checks.alfalfa_upload_parity
 uv run python -m curation.adapters.soybean_environments  # soybean environment files → data/soybean-white-mold/clean/
 uv run python -m curation.checks.soybean_environments_parity
+uv run python -m curation.export         # clean workbooks → exports/<system>/ (then, in the ROI repo, bin/import-trial-data)
 uv run pytest                            # tests
 uv run ruff format . && uv run ruff check --fix .
 ```

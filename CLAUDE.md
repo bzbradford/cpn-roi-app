@@ -66,7 +66,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - `web/`: the Svelte app (its own pnpm package). `src/lib/` pure TypeScript with Vitest tests: `api/client.ts` (openapi-fetch client and types; `api/schema.d.ts` is generated), `catalog.ts` (crop specs from the API), `inputs.ts` (input and cost rules, program selection, the ROI request), `compare.ts` (checked programs first, unchecked ones muted after them), `summary.ts` (the answer above the charts), `what-if.ts` (which input to vary), `csv.ts` (results download), `embed.ts` (iframe mode: no CPN header, height posted to the parent as `cpn-roi:resize`), `charts/` (ECharts setup, palette, pure option builders: `netBenefit.ts` ranking, `costBenefit.ts`, `whatIf.ts`), `format.ts`. Runes glue: `crop-state.svelte.ts` (one crop's choices), `roi-query.svelte.ts` (debounced, cancelling calls to the calculator and its sweep) and `what-if.svelte.ts` (the what-if view's choices). `src/components/` render state (component tests beside them, rendered through `src/test/render.ts`, which adds the app's providers); `src/app.css` Tailwind entry and design tokens. `openapi.json` and `src/test/fixtures/` (crop specs and ROI responses) are generated from the API by `bin/types`.
 - `bin/types`: regenerate the web app's API types and fixtures after any API change (`--check` in CI).
 - `trial-data/`: separate project (run `uv` from inside it): `curation/` (collect, adapters, schema, validator, export), `data/` (gitignored trial data per crop system), `exports/<system>/` (the hand-off). Nothing in the ROI code imports from it.
-- `pipeline/data/`: the ROI pipeline's input, per-system exports copied from `trial-data/exports/` (gitignored). The pipeline reads only this.
+- `pipeline/data/`: the ROI pipeline's input, per-system exports copied from `trial-data/exports/` by `bin/import-trial-data` (gitignored). The pipeline reads only this.
 - `bin/ci`: every check, Python then web.
 
 ## Commands
@@ -81,6 +81,7 @@ uv run python -m pipeline.import_legacy          # rewrite params/ from the lega
 Rscript --vanilla pipeline/legacy/extract_legacy.R  # re-snapshot the legacy app and regenerate parity fixtures (slow: ~15 min; --snapshot-only skips the fixtures)
 bin/dev                                          # API (:8000 or next free) + web (:5173 or next free, proxying /api to it)
 bin/types                                        # after changing the API: web types and fixtures
+bin/import-trial-data                            # copy trial-data/exports/<system>/ into pipeline/data/ (checksums verified)
 bin/ci                                           # everything CI checks
 
 cd web
