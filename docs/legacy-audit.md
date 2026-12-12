@@ -36,6 +36,8 @@ All 8 rows of `soybean-programs.csv` have `b0 = 0.0733, b1 = 0.55, b0_se = 0.029
 
 *Second pass:* one pooled model is intended (the paper judged program-specific fits too variable) and the paper reports the intercept as significant, without an agronomic explanation. But the app's numbers mix two fits (L21). Still open: whether the intercept belongs in the benefit at low disease.
 
+*Refit (2026-12-11, D14; `pipeline/build/soybean/report.md`):* the legacy dataset has no disease index for the environments with almost no white mold, so the n = 80 fit never saw zero disease. With them in, the intercept is about 0 (mixed model: −0.023, 95% −0.071 to 0.026) and their mean yield benefit is −1%: the legacy 7% gain at zero disease was an extrapolation. Answered by the refit; the slope is L28.
+
 ### L6. Soybean `theta`: named "proportional disease reduction", used as the proportion remaining (answered; rename planned)
 
 The original API calls it `proportional_disease_reduction`, but the formula uses `(1 - theta)` as the reduction, and the values only make sense that way (Endura R1 fb R3 = 0.35, the strongest program). `tau` is a copy of `theta` in every soybean row and unused. Name it for what it is once confirmed.
@@ -64,9 +66,13 @@ It matters for the ranking: at the default inputs with 5% severity, Revytek (b1 
 
 For the refit: fit the programs together with partial pooling (program-level random intercepts and slopes, plus trial-level effects for L24), so a program's slope is pulled toward the common slope unless its own data say otherwise; report each program's n, trials, years and severity range beside its fit; and check every program's behaviour across the input ranges (PLAN, Phase 4: per-program behaviour checks). Constraining b1 ≥ 0 or dropping the term per program are fallbacks if pooling isn't adopted; decide with the original analyst.
 
+*Refit (2026-12-11, D14; `pipeline/build/corn/report.md`):* pooling removes the negative slopes (Delaro 0.149, Quilt Xcel 0.148, Revytek 0.153; each program's own data still say about 0, so the pooled slope comes from the other programs). Programs barely differ (program SD 0.005 on the intercept, 0.018 on the slope). The intercept (0.028) still carries 90–98% of every program's benefit at the 1% and 5% presets: L30.
+
 ### L10. Corn: Xyway LFR has `n_appl = 0` (verify)
 
 Plausibly deliberate (applied in-furrow at planting, no sprayer pass), and "Xyway LFR + Topguard EQ" has 1 (the foliar Topguard pass). Confirm, and record the reason in the parameter file.
+
+*Refit (2026-12-11, D14; `pipeline/build/corn/report.md`):* the fit derives `sprayer_passes` from the program (at-planting applications are not sprayer passes).
 
 ### L11. Corn: provenance gaps (partly answered)
 
@@ -120,6 +126,8 @@ Aproach (−0.034), Aproach fb Fontelis (−0.091) and Fontelis (−0.119) have 
 
 *Second pass:* the intercept is the predicted change on a 30-day cutting (the reference level of duration) with no disease or RFQ difference, and for these three programs the 30-day level rests on **one** trial (9 rows each, 4 parameters, 5 residual degrees of freedom). At 40 days Aproach's baseline is +0.015. A small-sample artefact, not evidence of a yield penalty. How to present (or whether to publish) programs this thin is part of L22.
 
+*Refit (2026-12-11, D14; `pipeline/build/alfalfa/report.md`):* intercepts pooled across programs: −0.043 (Aproach) to +0.006 (Priaxor) on a labelled 30-day cutting, every interval including 0. Small predicted losses remain at low defoliation on 30-day cuttings (worst −4%), none confident. What a 30-day cutting is: DI33.
+
 ### L25. Alfalfa: single programs whose terms run against the rest (open)
 
 Found sweeping each input per program (2026-12-09), at the defaults otherwise:
@@ -129,11 +137,36 @@ Found sweeping each input per program (2026-12-09), at the defaults otherwise:
 
 All of these sit on fits of 4 parameters to as few as 9 rows (L19, L22) and are probably noise. Treat with the same pooling as corn (L9) in the refit and check each program's behaviour across the input ranges.
 
+*Refit (2026-12-11, D14; `pipeline/build/alfalfa/report.md`):* gone under pooling: the 40-day, defoliation and RFQ terms are shared (the data give the defoliation slope no between-program variance), no sign runs against expectation and no ranking changes by 2 or more places across any input.
+
 ### L26. Alfalfa: no program pays at the default yield and price (open)
 
 At the defaults (1 dry ton/acre per cutting, $150/ton, $10 application), every program's expected net benefit is negative at every combination of RFQ, defoliation and cutting interval in the input ranges: the best is Priaxor at −$3.37 (50% defoliation, beyond the observed 38.75%, L12). Fontelis never pays anywhere in the input ranges, even at 2 t/acre and $300/ton with free application. Aproach, Fontelis and Aproach fb Fontelis predict a yield *loss* at the defaults (L19). Programs only pay at high yield × price (e.g. 2 t/acre at $300/ton: Priaxor up to +$80, Headline and Quadris up to about +$30).
 
 This may be the honest answer (fungicide on a single alfalfa cutting rarely pays), but check it against the original alfalfa app and paper, and decide whether the defaults (1 t/acre per cutting, $150/ton) represent a typical field. If the refit agrees, the UI should say plainly that no program is expected to pay at these inputs rather than leave the grower to infer it.
+
+*Refit (2026-12-11, D14; `pipeline/build/alfalfa/report.md`):* confirmed: at the defaults the expected net benefit is −$20 to −$28.50 per acre (chance to break even 2–8%), and still negative at the most favourable observed inputs; at 2 t/acre × $300/t all four programs pay (+$16 to +$49). Robust to every sensitivity fit. The UI should say so plainly.
+
+### L28. Soybean: the within-trial slope is steeper than the between-trial slope (decided for now)
+
+Refit (2026-12-11): with a trial random intercept the yield benefit's slope on the disease index difference is 1.41 (95% 1.18–1.64), against the legacy 0.55–0.62. Adding each trial's mean disease difference as a term separates the two: within trials 1.49 (1.26–1.71), between trials 0.52 (−0.06 to 1.10); the legacy slope is essentially the between-trial one. Two Michigan trials (2022, 2023; untreated DIX 78–82) drive the steep slope: without trials above DIX 40 it is 0.99 (SE 0.09); per-trial slopes run from −0.6 to 2.56 (median 0.95). At the DIX 15 preset the refit's benefits are much lower than the legacy (Endura R3 3.8% vs 11.7%); at 60 they are similar.
+
+Decided (maintainer, 2026-12-11, until the original analyst says otherwise): publish the mixed-model fit as it is and cap the custom disease range near DIX 40, where the slope rests on more than two trials (L7, L12, Q6).
+
+θ: the ratio-of-sums estimator weights trials by their untreated disease, so 2022 Michigan (Endura R3 θ 0.98 there) dominates the Endura programs (R1 fb R3: 0.60 pooled, 0.45 raw, legacy 0.35); the legacy beta fit on the same rows reproduces the legacy θs. The fits now report the mean of per-trial ratios beside it.
+
+### L29. Alfalfa: "Aproach fb Fontelis" looks like a tank mix (open, A9)
+
+The legacy app names the program "Aproach fb Fontelis" (6 + 16 fl oz/a) and charges it two applications. Nothing in the data says "fb". Every raw cut file (2015–2016 Arlington, the upload tool's one-row-per-plot-per-cut format) records it as fungicide `Aproach+Fontelis` at rate `6+14`, in the same field as the single products, with one application date per cut, the same date as every other treatment's spray for that cut. The upload tool's own product list has `Aproach+Fontelis` as one entry, and the original analyst's dataset (`alfalfa_250109.csv`) keeps the name `Aproach+Fontelis`. So the trials most likely sprayed both products in one pass before each cut, and "fb" was introduced by the legacy app. If so, it is one application per cut, and the rate is 6 + 14, not 6 + 16. A9 asks the trial team to confirm. Not published by the refit (3 trials), so it matters only if it returns.
+
+### L30. Corn: plot noise read as field variation, and a step-shaped response (open, D16)
+
+The first corn refit (D14) gives an intercept of 0.028 that carries 90–98% of every program's benefit at the presets, four cheap programs that pay at any severity, and a chance to break even of 0.41–0.56 for every program at both presets. Two causes, from exploratory fits (`pipeline/fit/explore/corn_meta.py`: the published model's 1660 rows, programs pooled):
+
+- **The field SD is mostly sampling error.** At low disease, the spread of observed benefits (SD 0.057–0.061) equals what the trials' plot error alone produces (0.057–0.062). A meta-analytic model with each row's known sampling variance (and the covariance of rows compared with one check) puts the residual heterogeneity at 0 and the true field-to-field SD at 0.047–0.049, against the D14 fit's 0.088 (at 180 bu/A and $5: $44 against $79 per acre). The same applies to soybean and alfalfa.
+- **The benefit is a step, not a line.** Weighted mean benefit by untreated severity class: under 1%, 0.5% ± 1.1 (26 trials); 1–5%, 3.1% ± 0.6; 5–10%, 3.9%; 10–20%, 3.1%; 20–50%, 4.5%; over 50%, −0.2% ± 0.9 (18 trials; unweighted +4.1%: unresolved). So there is no benefit without disease (no visible "plant health" effect), and a roughly flat 3–4% with any. The linear model's intercept is that step smeared over the range. A line through the origin, a squared term, and saturating or log curves in untreated severity all fit worse than the D14 form, whose disease difference also captures the within-trial link between disease and yield, which the app can't use directly.
+
+Corn is not published from the D14 fit. Next (D16): the meta-analytic model in the core, response by disease-pressure class (or monotone), moderators (disease, region, year, timing), a Bayesian hierarchical model to compare.
 
 ## Source analyses (second pass)
 
@@ -149,9 +182,13 @@ From the reconstructed 2019–2025 dataset (`docs/source-data.md`):
 
 For the pipeline: define the trial types and timings that count, one row per trial × program (or a model that accounts for repeats), explicit handling of zeros, and minimum data per program.
 
+*Refit (2026-12-11, D14; `pipeline/build/corn/report.md`):* the 2025 generic, additive and tank-mix treatments are left out; branded products applied alone in those trials stay (moving the intercept from 0.024 to 0.028); mycotoxin trials stay. A trial × program random intercept has variance 0, so a program's repeated rows in one trial need nothing beyond the trial intercept. Zeros: θ by the ratio of sums keeps them (D14).
+
 ### L21. Soybean: the app's yield model mixes two fits (open)
 
 b0 = 0.0733 and both SEs come from the June 2025 pooled OLS (n = 80; slope 0.616), but b1 = 0.55 matches no saved fit (the final notebook hard-codes 0.0737 / 0.5526). The published model is WLS on n = 69: α = 0.082 (SE 0.031), β = 0.559 (SE 0.216). θ also changed between notebook versions and the paper (Cobra V4/V5: 0.823 / 0.859 / 0.74). And the notebooks' program relabelling merges distinct programs (Cobra V4/V5 fb Domark R3 into Cobra V4/V5, inflating its n; Oxidate 5.0 and Phostrol + Topsin into Oxidate 2.0). Proposal: refit in the pipeline from the clean dataset with correct program labels, and treat the published fit as the citable reference to compare against.
+
+*Refit (2026-12-11, D14; `pipeline/build/soybean/report.md`):* done: program labels kept apart (Cobra V4/V5 fb Domark is its own program), 15 programs published under D14. The legacy pooled OLS reproduces exactly (0.0733 / 0.6163, cov −0.004142).
 
 ### L22. Alfalfa: the fit's filters and sample (open)
 
@@ -164,6 +201,8 @@ The legacy alfalfa parameters reproduce exactly (`docs/source-data.md`), and the
 
 Decide the filters, rate handling, the residual variance definition and a minimum sample for the pipeline's refit.
 
+*Refit (2026-12-11, D14; `pipeline/build/alfalfa/report.md`):* the legacy fit is 78 rows from **3 trials** (17 trial × cut × interval × variety units), not 17 trials; the severity filter cost only 6 rows; the legacy dataset lacks defoliation for 72 rows of those trials (mostly low-disease 30-day cuttings), which the clean data have. The refit uses 258 rows, 13 trials, 2013–2020 (all WI), plots pooled by fungicide only (insecticide partners ignored, insecticide-only plots as checks; D14); four programs publish (Headline, Priaxor, Quadris, Aproach with 6–12 fl oz pooled), Fontelis and Aproach + Fontelis fall below the thresholds. The field SD (trial and residual variance) is 0.090.
+
 ### L23. Original corn Monte Carlo used the wrong program's coefficients (kept, historical)
 
 `monte_carlo_calcs.R` uses the stale loop variable `fcide` instead of `fung`, so every program's simulated draws use the last program's b0, b1 and residual SD. It produced `master_mc_list.rds`, which the original corn app used for its breakeven probability (L3). The legacy CPN app and this rebuild don't use it (closed form, D9); recorded so nobody revives those draws.
@@ -171,6 +210,8 @@ Decide the filters, rate handling, the residual variance definition and a minimu
 ### L24. Standard errors ignore clustering (open)
 
 All three yield fits are OLS on rows that share trials or environments (soybean: 80 rows from 13 environments; corn: several timings per trial; alfalfa: cuts of the same trial). The SEs, intervals and probabilities are therefore too narrow. The pipeline's fits should use trial- or environment-level random effects or cluster-robust SEs, and say which.
+
+*Refit (2026-12-11):* every fit has a trial random intercept. Corn corr(b0, b1) is −0.14 to −0.31 per program. But the trial and residual variances also absorb each trial's own sampling error: L30.
 
 ### L27. The per-trial step: pooled treatments, a mixed model, one check (fixed in the ingest)
 
