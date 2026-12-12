@@ -28,6 +28,9 @@ pipeline/build/alfalfa/fit.json and report.md.
   their sampling errors are taken as independent across cuts (the trial intercept, and a trial × cut
   intercept in the sensitivity fits, carry what the cuts share). D14's mixed model on unweighted rows is
   kept as an alternative. Every registered-fungicide program enters the fit; only those meeting D14 publish.
+  V₀'s MSEs are moderated (`prepare.moderation`). D16 step 2 (`study`): the linear defoliation term against
+  a form through the origin, a hinge and monotone steps in untreated defoliation (the linear form stays),
+  cut and year as moderators (none adopted), pressure classes per trial × cut × interval (`CLASS_CUTS`).
 - **θ.** Defoliation: `fit_theta` (Σ treated / Σ check, trial-clustered SE, log-scale pooling). RFQ: the
   same estimator on RFQ, because the app evaluates the RFQ term as (θ_rfq − 1) · RFQ, i.e. it needs treated
   RFQ as a proportion of untreated; the legacy normal fit (mean θ·x, SD τ·x) targets the same proportion.
@@ -46,7 +49,7 @@ import numpy as np
 import pandas as pd
 
 from pipeline import ingest
-from pipeline.fit import checks, prepare, report, yield_model
+from pipeline.fit import checks, prepare, report, response, yield_model
 from pipeline.fit.lmm import LmmFit
 from pipeline.fit.meta import MetaFit
 from pipeline.fit.prepare import Skip
@@ -73,6 +76,21 @@ SUSPECT_UNITS = {
 }
 Z95 = checks.Z95
 LEGACY_NAMES = {"Aproach fb Fontelis": "Aproach + Fontelis"}  # legacy label → the data's (a tank mix)
+# D16 step 2: pressure classes on untreated defoliation (%), per cut (Q6, provisional). An environment is a
+# trial × cut × cutting interval: each cut is its own disease pressure.
+CLASS_CUTS = [5.0, 15.0]
+CLASS_LABELS = ["Low (under 5% defoliation)", "Moderate (5–15%)", "High (15% or more)"]
+ENVIRONMENT = ("trial_id", "harvest", "cutting_interval_days")
+FORM = {  # fit.json `model.form` (report.py docstring)
+    "name": "alfalfa_linear",
+    "expression": "benefit = b0 + b_40 · [interval = 40] + b_def · (1 − θ) · defoliation + b_rfq · (θ_rfq − 1)"
+    " · RFQ (defoliation in %, RFQ untreated; interval_unlabelled evaluated at 0)",
+    "terms": TERMS,
+    "nuisance": ["interval_unlabelled"],
+    "fixed_at_zero": [],
+    "severity_input": "defoliation",
+    "severity_unit": "% defoliation (untreated, on the day of cutting)",
+}
 
 
 # ── rows → programs ──
@@ -212,6 +230,44 @@ def fit(
 ols = yield_model.ols
 
 
+def study(m: pd.DataFrame) -> response.Study:
+    """Weights, the response form, moderators and pressure classes (D16 step 2; `response.study`): the
+    forms vary the defoliation term; duration_40, RFQ and the nuisance indicator stay in every one."""
+    extra = {c: m[c].to_numpy(float) for c in ("duration_40", "interval_unlabelled")} | {
+        "rfq": m["rfq_diff"].to_numpy(float)
+    }
+    S = prepare.benefit_sampling_cov(m, variance="moderated")
+    notes = []
+    _, cls, merged = response.monotone_step(m, CLASS_CUTS, S, extra=extra)
+    notes += [f"monotone step from {CLASS_CUTS}: {n}" for n in merged]
+    pos = m.loc[m["defoliation_diff"] > 0, "defoliation_diff"]
+    knots = np.round(np.quantile(pos, [0.5, 0.75, 0.9, 0.95]), 2)
+    prof = response.profile_knot(m, knots, S, dd="defoliation_diff", term="defoliation", extra=extra)
+    knot = float(prof.loc[prof["ml"].idxmin(), "knot"])
+    notes.append(
+        "hinge knot by ML profile over "
+        + ", ".join(f"{k:g} ({v:.1f})" for k, v in zip(prof["knot"], prof["ml"], strict=True))
+        + f": {knot:g}"
+    )
+    lab = ", ".join(f"{c:g}" for c in cls) or "none"
+    forms = {
+        "linear in defoliation": (response.linear_form("defoliation_diff", "defoliation"), 0),
+        "through the origin": (response.origin_form("defoliation_diff", "defoliation"), 0),
+        f"hinge: levels off at defoliation {knot:g}": (response.hinge_form(knot, "defoliation_diff", "defoliation"), 1),
+        f"step at {lab}% (monotone)": (response.step_form(cls), 0),
+        f"step at {lab}% + defoliation": (response.step_form(cls, plus="defoliation_diff"), 0),
+    }  # fmt: skip
+    ind = response.indicators
+    tests = {
+        "cut (intercept)": (ind(m["harvest"].astype(int).astype(str), "1", "cut: "), True),
+        "year (intercept, reported only)": (ind(m["year"].astype(int).astype(str), "2015", "year: "), False),
+    }
+    st = response.study(m, forms, "linear in defoliation", tests, CLASS_CUTS, CLASS_LABELS, extra=extra,
+                        by=ENVIRONMENT, program="published", random=None)  # fmt: skip
+    st.notes = notes + st.notes
+    return st
+
+
 def theta_for(df: pd.DataFrame, measure: str) -> ThetaFit:
     d = pd.DataFrame(
         {
@@ -284,6 +340,29 @@ def run() -> dict:
 
     def dsg(p: str, inputs: dict[str, float]) -> np.ndarray:
         return design(th_def.table.loc[p, "theta"], th_rfq.table.loc[p, "theta"], inputs)
+
+    # D16 step 2: weights, the response form, moderators, pressure classes, observed ranges
+    st = study(m)
+    if st.chosen != "linear in defoliation":
+        print(f"note: the selection rule chose {st.chosen}; the published fit is still the linear form")
+    preds = response.class_predictions(
+        lmm, dsg, st.classes, programs=published, inputs=defaults, severity_input="defoliation"
+    )
+    costs = {}
+    for p in published:
+        lp = legacy.get(p) or legacy.get({v: k for k, v in LEGACY_NAMES.items()}.get(p, ""))
+        if lp:
+            costs[p] = lp["default_cost"] + lp["applications"] * app_inputs["application_cost"]
+    class_econ = response.class_economics(preds, costs, app_inputs["yield"] * app_inputs["price"])
+    class_econ_2t = response.class_economics(preds, costs, 600.0)
+    econ_inputs = {
+        k: app_inputs[k] for k in ("yield", "price", "application_cost", "rfq", "cutting_interval")
+    }
+    econ_inputs["costs"] = "the legacy default product cost + the application cost"
+    ranges = response.observed_ranges(
+        m, {"defoliation": "severity_check", "rfq": "rfq_check", "yield": "yield_check"}
+    )
+    study_model, study_top = report.study_blocks(st, FORM, preds, class_econ, econ_inputs)
 
     sg = checks.signs(lmm, EXPECTED)
     sg = sg[sg["term"].isin(TERMS)]
@@ -370,6 +449,8 @@ def run() -> dict:
             "legacy_ols_on_our_rows": legacy_ours,
         },
         parity=par,
+        model_extra=study_model,
+        extra=study_top,
         alternatives={
             "D14: rows unweighted": d14,
             "D14 with inverse-variance weights": sens["D14 with inverse-variance weights"],
@@ -395,6 +476,7 @@ def run() -> dict:
         prog["published_terms"] = TERMS
         prog["published_covariance"] = lmm.coefficient_cov[p].loc[TERMS, TERMS].to_numpy().tolist()
         prog["rates"] = rates.get(p, {})
+        prog["observed_ranges"] = ranges.get(p)
     fit_json["excluded_units"] = [[*k, v] for k, v in SUSPECT_UNITS.items()]
 
     sections = build_report(
@@ -420,6 +502,15 @@ def run() -> dict:
         legacy_ours,
         par,
         published,
+    )
+    note = (
+        "**Alfalfa.** At the defaults (1 t/A × $150) no program pays in any class; at 2 t/A × $300, net $/A "
+        "(chance to break even):\n\n" + report.md_table(report.class_table(class_econ_2t), 3)
+    )
+    sections = report.insert_after(
+        sections,
+        "Model",
+        report.study_sections(st, note, report.class_table(class_econ), unit="% defoliation"),
     )
     out = report.write(CROP, fit_json, sections)
     return {"out": out, "fit": lmm, "published": published, "econ": econ}

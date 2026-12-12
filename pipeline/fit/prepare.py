@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Literal
 
 import numpy as np
 import pandas as pd
@@ -73,21 +74,123 @@ def pooled_cv2(df: pd.DataFrame) -> float:
     return float((u.loc[ok, "yield_mse"] / u.loc[ok, "yield_check"] ** 2).mean())
 
 
-def benefit_sampling_cov(df: pd.DataFrame, pooled: bool = False) -> SamplingCov:
+@dataclass(frozen=True)
+class Moderation:
+    """Empirical-Bayes moderation of the units' squared CVs (Smyth 2004, limma's `squeezeVar`): each unit's
+    s² = MSE / C² on d error df is taken as s₀² · χ²_d / d around its true σ², and the σ² as scaled
+    inverse-χ² with prior df d₀ around s₀² across units; the posterior mean of 1/σ² gives the moderated
+    s̃² = (d₀ s₀² + d s²) / (d₀ + d). d₀ and s₀² by the method of moments on log s²."""
+
+    s02: float  # prior squared CV (the units' typical CV²)
+    d0: float  # prior df: how many error df the prior is worth (∞: every unit gets s₀²)
+    units: pd.DataFrame  # per unit: s2, df, df_imputed, s2_moderated
+
+    @property
+    def cv(self) -> float:
+        return float(np.sqrt(self.s02))
+
+
+def _trigamma_inverse(x: float) -> float:
+    """y with trigamma(y) = x (Newton on 1/y, as limma's trigammaInverse)."""
+    from scipy.special import polygamma
+
+    if x > 1e7:
+        return 1 / np.sqrt(x)
+    if x < 1e-6:
+        return 1 / x
+    y = 0.5 + 1 / x
+    for _ in range(50):
+        tri = float(polygamma(1, y))
+        dif = tri * (1 - tri / x) / float(polygamma(2, y))
+        y += dif
+        if -dif / y < 1e-8:
+            break
+    return y
+
+
+def moderate(s2: np.ndarray, d: np.ndarray) -> tuple[float, float]:
+    """(s₀², d₀) from unit variances `s2` on `d` df (`Moderation`). d₀ = ∞ when the spread of log s² is no
+    more than the χ² sampling alone gives."""
+    from scipy.special import digamma, polygamma
+
+    s2, d = np.asarray(s2, float), np.asarray(d, float)
+    ok = np.isfinite(s2) & (s2 > 0) & np.isfinite(d) & (d > 0)
+    s2, d = s2[ok], d[ok]
+    e = np.log(s2) - digamma(d / 2) + np.log(d / 2)
+    emean = float(e.mean())
+    evar = float(((e - emean) ** 2).sum() / (len(e) - 1) - np.mean(polygamma(1, d / 2)))
+    if evar <= 0:
+        return float(np.exp(emean)), np.inf
+    d0 = 2 * _trigamma_inverse(evar)
+    s02 = float(np.exp(emean + digamma(d0 / 2) - np.log(d0 / 2)))
+    return s02, float(d0)
+
+
+def moderation(df: pd.DataFrame) -> Moderation:
+    """`Moderation` of the yield MSE over the trial units of `df` (on the CV² scale, MSE / check²). Units
+    without error df (the means-only trials) enter the posterior, not the prior, with df imputed as
+    (n_C − 1) · (treatments in the unit's rows): an RCBD's (r − 1)(t − 1) counting only the rows given,
+    so a lower bound."""
+    keys = [k for k in UNIT if k in df.columns]
+    d = df.reset_index(drop=True)
+    for c in ("yield_df", "yield_check_n"):
+        if c not in d:
+            d[c] = np.nan
+    g = d.groupby(keys, dropna=False, sort=False)
+    u = g.agg(mse=("yield_mse", "first"), check=("yield_check", "first"), n_c=("yield_check_n", "first"),
+              df=("yield_df", "first"), k=("yield_treated", "size"))  # fmt: skip
+    u["s2"] = u["mse"] / u["check"] ** 2
+    u["df_imputed"] = u["df"].isna() & u["s2"].notna()
+    u.loc[u["df_imputed"], "df"] = (u["n_c"] - 1).clip(lower=1) * u["k"]
+    prior = u[~u["df_imputed"] & u["s2"].notna() & (u["df"] > 0)]
+    if len(prior) < 3:  # nothing to estimate a prior from: every unit keeps its own MSE
+        u["s2_moderated"] = u["s2"]
+        return Moderation(float(u["s2"].mean()), 0.0, u.reset_index())
+    s02, d0 = moderate(prior["s2"].to_numpy(), prior["df"].to_numpy())
+    if np.isfinite(d0):
+        u["s2_moderated"] = (d0 * s02 + u["df"] * u["s2"]) / (d0 + u["df"])
+    else:
+        u["s2_moderated"] = s02
+    u.loc[u["s2"].isna(), "s2_moderated"] = s02
+    return Moderation(s02, d0, u.reset_index())
+
+
+Variance = Literal["own", "pooled", "moderated"]
+
+
+def benefit_sampling_cov(df: pd.DataFrame, pooled: bool = False, variance: Variance = "own") -> SamplingCov:
     """V₀, the sampling covariance of `yield_benefit` = T / C − 1 (delta method), block-diagonal by trial
     unit (`UNIT`): Var = MSE / (C² n_T) + a², and two rows of one unit share the check's error,
     Cov = a_i a_j, with a = √(MSE / n_C) · T / C² (`benefit_sampling_var` is the diagonal).
 
-    A row without an MSE or plot counts gets the crop's pooled CV (`pooled_cv2`, MSE = CV² · C²) and the
-    median plot counts, and is flagged `imputed`. With `pooled`, every row's MSE is the pooled CV's (a
-    sensitivity check on noisy MSEs from few error df)."""
+    `variance` says which MSE: `own`, the unit's (a row without an MSE or plot counts gets the crop's pooled
+    CV, `pooled_cv2`, MSE = CV² · C², and the median plot counts, flagged `imputed`); `pooled`, every row
+    the pooled CV's (`pooled=True` is the same); `moderated`, the unit's squared CV moderated toward the
+    crop's by its error df (`moderation`)."""
+    if pooled:
+        variance = "pooled"
     d = df.reset_index(drop=True)
     t, c = d["yield_treated"].to_numpy(float), d["yield_check"].to_numpy(float)
     mse = d["yield_mse"].to_numpy(float).copy()
     n_t, n_c = d["yield_treated_n"].to_numpy(float).copy(), d["yield_check_n"].to_numpy(float).copy()
     imputed = ~(np.isfinite(mse) & np.isfinite(n_t) & np.isfinite(n_c) & (mse > 0))
     notes = []
-    if imputed.any() or pooled:
+    pooled = variance == "pooled"
+    if variance == "moderated":
+        mod = moderation(d)
+        keys = [k for k in UNIT if k in d.columns]
+        s2m = d[keys].merge(mod.units[[*keys, "s2_moderated"]], on=keys, how="left")["s2_moderated"]
+        mse = s2m.to_numpy(float) * c**2
+        if not np.isfinite(mse).all():  # units without an MSE and no prior: the pooled CV
+            mse = np.where(np.isfinite(mse), mse, pooled_cv2(d) * c**2)
+        n_t[~np.isfinite(n_t)] = np.nanmedian(n_t)
+        n_c[~np.isfinite(n_c)] = np.nanmedian(n_c)
+        notes.append(
+            f"MSEs moderated toward the crop's CV {mod.cv:.3f} with prior df "
+            + (f"{mod.d0:.1f}" if np.isfinite(mod.d0) else "∞")
+            + " (empirical Bayes, prepare.moderation)"
+        )
+    elif imputed.any() or pooled:
         cv2 = pooled_cv2(d)
         fill = imputed | pooled
         mse[fill] = cv2 * c[fill] ** 2

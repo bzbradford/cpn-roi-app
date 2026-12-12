@@ -21,12 +21,40 @@ fit.json:
   - `alternatives`: other fits of the same rows (e.g. D14's unweighted mixed model), each a `summary`
     (`yield_model.summary`: β and SEs, program, group, residual, field and sampling SDs, REML, boundary)
     with every program's coefficients and covariance;
+  - `form` (D16 step 2), the response form the API evaluates:
+    - `name`: `linear_disease_diff` (corn, soybean): x = [1, (1 − θ) · S / 100] with S the untreated
+      severity in the crop's unit; or `alfalfa_linear`: x = [1, [interval = 40], (1 − θ) · defoliation,
+      (θ_rfq − 1) · RFQ, 0 for each `nuisance` term];
+    - `expression` (in words), `terms` (the coefficients' order, as `fixed`), `fixed_at_zero` (terms that
+      are exactly 0 with zero variance: soybean's form through the origin keeps the linear form's terms),
+      `nuisance` (alfalfa: evaluate at 0), `severity_input` and `severity_unit`;
+    - `chosen_by` (the rule, `response.RULE`), `comparison` (every form tried: fixed parameters, ML AIC,
+      the leave-trial-out log score, its differences from the current form and from the best with paired
+      SEs, the trial-mean RMSE and calibration, field SD, `chosen`), `notes` (monotone merges, the hinge's
+      knot profile);
+    For every form a program's benefit is x · coefficients, its SE √(xᵀ C x) with C the program's
+    `covariance`, and the chance to break even P(N(benefit, SE² + field_sd²) > cost / revenue) (D8, D9);
+  - `weights`: the V₀ used (`variance`: moderated), the method, the prior CV and df (`prior_df` null when
+    infinite), units and means-only units with imputed df, and `comparison` (own, pooled, moderated: β,
+    field SD, ML AIC, leave-trial-out log score);
+  - `moderators`: `rule`, `tests` (per moderator: askable, terms, LR, p, ΔAIC, leave-trial-out gain and SE,
+    trials unscored, field SD with it, heterogeneity explained, `adopted`), `adopted` (names), `estimates`
+    (per moderator, per term: coefficient and SE);
   - crop-specific fields (`model_extra`).
+- `pressure_classes` (D16 step 2, Q6 provisional): `basis` (how the representative severity is chosen),
+  `rule`, `classes` (per class: `id`, `label`, `lower` (included), `upper` (excluded; null for the last),
+  `representative_severity` (the S the class's prediction uses: the API evaluates `form` there),
+  `median_severity`, `trials` (environments: trials, or alfalfa trial × cut × interval), observed min and
+  max, `thin` (fewer than `thin_below`)), `predictions` (per program × class: severity, benefit, se,
+  field_sd; alfalfa at the default RFQ and cutting interval, `economics_inputs`), `economics` (net $/A, its
+  95% interval and the chance to break even at `economics_inputs`), `predictions_note`;
 - `theta`: μ, its SE and τ of the log-scale pooling, notes;
 - `programs`: per published program, its `coefficients` (β + u_p, named by `fixed`) and their full
   prediction-error `covariance` (rows and columns in `fixed` order: it carries the b0–b1 covariance),
   `coefficient_se`, θ and its SE (pooled and raw), the data behind it and observed input ranges,
-  `publish` and `thin` (D14), and the ingest programs pooled into it (`members`);
+  `publish` and `thin` (D14), the ingest programs pooled into it (`members`), and `observed_ranges` (per
+  input the app takes, over the program's rows: min, p05, median, p95, max, and its trials; L12: flag an
+  input outside min–max);
 - `excluded`: rows left out, by reason;
 - `checks`: flagged signs, predicted losses, rank changes;
 - `sensitivity`, `parity`: free-form, per crop.
@@ -216,7 +244,13 @@ def model_text(fit: LmmFit, d14: LmmFit | None = None) -> str:
         "benefit around its program's line, the plot noise left out (D16). The heterogeneity is "
         f"{fit.heterogeneity_share:.0%} of a typical row's variance around the line; the rest is sampling error.\n"
     )
-    if d14 is not None:
+    if d14 is not None and getattr(fit, "zero_fixed", None):
+        out += (
+            f"- **D14** (rows unweighted, with {', '.join(fit.zero_fixed)} estimated): field SD {d14.field_sd:.4f} "
+            f"(trial SD {np.sqrt(d14.group_var.get('trial', np.nan)):.4f}, residual {np.sqrt(d14.sigma2):.4f}), "
+            "sampling error included; its REML criterion is not comparable (other fixed terms).\n"
+        )
+    elif d14 is not None:
         out += (
             f"- **D14** (rows unweighted, the same rows and fixed terms): field SD {d14.field_sd:.4f} (trial SD "
             f"{np.sqrt(d14.group_var.get('trial', np.nan)):.4f}, residual {np.sqrt(d14.sigma2):.4f}), sampling "
@@ -252,4 +286,156 @@ def write(crop: str, fit_json: dict, sections: dict[str, str | pd.DataFrame]) ->
         parts.append(f"## {title}\n")
         parts.append(md_table(body) if isinstance(body, pd.DataFrame) else body.rstrip() + "\n")
     (out / "report.md").write_text("\n".join(parts))
+    return out
+
+
+# ── D16 step 2: weights, form, moderators, pressure classes ──
+
+
+def study_blocks(
+    st,
+    form: dict,
+    predictions: pd.DataFrame,
+    economics: pd.DataFrame | None = None,
+    economics_inputs: dict | None = None,
+) -> tuple[dict, dict]:
+    """(fields for fit.json's `model`, fields for its top level) from a `response.Study`; `form` is the
+    published form's description (module docstring: `model.form`)."""
+    from pipeline.fit import response
+
+    mod = st.moderation
+    model = {
+        "form": {
+            **form,
+            "chosen_by": response.RULE,
+            "comparison": st.forms,
+            "notes": st.notes,
+        },
+        "weights": {
+            "variance": "moderated",
+            "method": "each trial unit's MSE / check² moderated toward the crop's by its error df (empirical "
+            "Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as "
+            "(n_check − 1) × rows in the unit (prepare.moderation)",
+            "prior_cv": mod.cv,
+            "prior_df": mod.d0 if np.isfinite(mod.d0) else None,
+            "units": len(mod.units),
+            "units_df_imputed": int(mod.units["df_imputed"].sum()),
+            "comparison": st.weights,
+        },
+        "moderators": {
+            "rule": response.MODERATOR_RULE,
+            "tests": st.moderators,
+            "adopted": []
+            if st.moderators.empty
+            else st.moderators.loc[st.moderators["adopted"], "moderator"].tolist(),
+            "estimates": {k: v["estimates"] for k, v in st.moderator_detail.items()},
+        },
+    }
+    classes = st.classes.as_dict()
+    thin = response.THIN_CLASS
+    for c in classes["classes"]:
+        c["thin"] = c["trials"] < thin
+    top = {
+        "pressure_classes": {
+            **classes,
+            "thin_below": thin,
+            "predictions": predictions,
+            "predictions_note": "benefit (proportion) and its SE per program at the class's representative "
+            "severity, from the published coefficients (θ as known); the chance to break even uses "
+            "N(benefit, se² + field_sd²) (D8, D9). The API computes the same from the coefficients.",
+            "economics": economics,
+            "economics_inputs": economics_inputs or {},
+        }
+    }
+    return model, top
+
+
+def study_sections(st, crop_note: str = "", economics: pd.DataFrame | None = None, unit: str = "%") -> dict:
+    """Report sections for a `response.Study`: weights, the response form, moderators, pressure classes."""
+    from pipeline.fit import response
+
+    mod = st.moderation
+    w = st.weights
+    s = {}
+    s["Weights: moderated sampling variances"] = (
+        "Each trial unit's error MSE (as a squared CV, MSE / check²) is moderated toward the crop's by its "
+        "error df (empirical Bayes, as limma: s̃² = (d₀ s₀² + d s²) / (d₀ + d); `prepare.moderation`). "
+        f"Here s₀ = CV {mod.cv:.3f} and d₀ = "
+        + (f"{mod.d0:.1f}" if np.isfinite(mod.d0) else "∞")
+        + f" error df over {len(mod.units)} units ({int(mod.units['df_imputed'].sum())} means-only units, "
+        "df imputed as (n_check − 1) × rows: a lower bound). A small d₀ says the units' true variances differ "
+        "a lot, so each unit keeps most of its own MSE; it guards against a lucky small MSE on few df.\n\n"
+        "The same form with V₀ from each unit's own MSE, the pooled CV for every unit, and the moderated MSE "
+        "(ML AIC comparable across rows of a table: V₀ is data; leave-trial-out log score against `own`):\n\n"
+        + md_table(w)
+        + "\n**Chosen: moderated** (fixed beforehand: one rule for every crop, which also gives the means-only "
+        "units an explicit df). The pooled CV is far worse on every crop: the trials' noise really differs, "
+        "so equal weights misdescribe it.\n"
+    )
+    f = st.forms
+    s["Response form"] = (
+        "Forms compared on the same rows and V₀ (the meta-analytic model, program deviations on the form's "
+        "terms, trial intercept, residual heterogeneity). `loto`: leave-trial-out log predictive density of "
+        "each trial's benefits given the other trials (variance components fixed at the full fit; exact "
+        "for the Gaussian model, `response.loto`); `_se`: paired SE over trials; `aic_ml`: ML AIC (+2 per "
+        "parameter outside the design, the hinge's knot); `z2_mean`: mean squared standardised error of the "
+        "trials' mean benefit (≈ 1 when calibrated).\n\n"
+        + md_table(f.drop(columns=["reml"]), 4)
+        + f"\nRule ({'response.RULE'}): {response.RULE}\n\n**Chosen: {st.chosen}.**\n"
+        + "".join(f"- {n}\n" for n in st.notes)
+    )
+    m = st.moderators
+    if not m.empty:
+        s["Moderators"] = (
+            "Each moderator's columns added to the chosen form (treatment-coded; `:dd` a slope shift): "
+            "likelihood ratio and ΔAIC by ML, the leave-trial-out gain with its paired SE, the field SD with "
+            f"it (without: {m.attrs.get('base_field_sd', float('nan')):.4f}) and the share of the "
+            "heterogeneity it explains (negative: the estimate rose, noise). Rule: "
+            + response.MODERATOR_RULE
+            + "\n\n"
+            + md_table(m, 3)
+            + "\nEstimates (coefficient, SE):\n\n"
+            + "".join(
+                f"- **{k}**: "
+                + "; ".join(f"{t} {a:+.4f} ({b:.4f})" for t, (a, b) in v["estimates"].items())
+                + "\n"
+                for k, v in st.moderator_detail.items()
+            )
+        )
+    if crop_note:
+        s["What the selection found"] = crop_note
+    c = st.classes.as_dict()
+    tbl = pd.DataFrame(c["classes"])
+    s["Pressure classes"] = (
+        "Proposed (Q6, provisional until the maintainer and the project lead settle names and cut points). "
+        f"Representative severity: {c['basis']}. Under a form linear in severity the class prediction is the "
+        "average of the predictions over the class's environments. The API's continuous severity uses the "
+        f"same coefficients; a class is that severity at its representative value ({unit}).\n\n"
+        + md_table(tbl, 3)
+        + (
+            "\nNet return ($/A) and the chance to break even per class at the inputs below (`economics` in "
+            "fit.json):\n\n" + md_table(economics, 3)
+            if economics is not None
+            else ""
+        )
+    )
+    return s
+
+
+def class_table(econ: pd.DataFrame) -> pd.DataFrame:
+    """Program × class: net $/A with the chance to break even in brackets, for the report."""
+    e = econ.assign(cell=econ.apply(lambda r: f"{r['net']:+.2f} ({r['p_breakeven']:.2f})", axis=1))
+    order = list(dict.fromkeys(econ["class"]))
+    return e.pivot(index="program", columns="class", values="cell")[order].reset_index()
+
+
+def insert_after(sections: dict, key: str, new: dict) -> dict:
+    """`sections` with `new` inserted after `key` (at the end if absent)."""
+    out = {}
+    for k, v in sections.items():
+        out[k] = v
+        if k == key:
+            out.update(new)
+    for k, v in new.items():
+        out.setdefault(k, v)
     return out

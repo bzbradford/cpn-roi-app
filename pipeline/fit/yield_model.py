@@ -22,6 +22,9 @@ from pipeline.fit.lmm import LmmFit, fit_lmm
 from pipeline.fit.meta import MetaFit, SamplingCov, fit_meta
 
 Z95 = checks.Z95
+# V₀'s MSEs (D16 step 2): each trial unit's moderated toward the crop's CV by its error df (empirical
+# Bayes, `prepare.moderation`); `own` and `pooled` are the sensitivity fits.
+SAMPLING: prepare.Variance = "moderated"
 Model = Literal["meta", "lmm", "lmm_ivw"]
 MODEL_NAMES = {
     "meta": "meta-analytic (known sampling covariance, D16)",
@@ -42,12 +45,12 @@ def fit(
     program: str = "published",
 ) -> LmmFit:
     """The yield model on `rows` (in the order of `design`'s rows). `sampling` overrides V₀ (meta only;
-    default `prepare.benefit_sampling_cov(rows)`)."""
+    default `prepare.benefit_sampling_cov(rows, variance=SAMPLING)`)."""
     if len(design) != len(rows):
         raise ValueError("design and rows differ in length")
     y, progs = rows[response].to_numpy(), rows[program].to_numpy()
     if model == "meta":
-        v0 = sampling if sampling is not None else prepare.benefit_sampling_cov(rows)
+        v0 = sampling if sampling is not None else prepare.benefit_sampling_cov(rows, variance=SAMPLING)
         return fit_meta(design, y, progs, random, v0, groups, cov=cov)
     w = None
     if model == "lmm_ivw":
@@ -133,23 +136,28 @@ def make_design(theta: pd.Series):
 
 
 def beta_row(name: str, f: LmmFit) -> dict:
-    """`summary` with the linear form's names (b0, b1, prog_sd_b0, prog_sd_b1, prog_corr)."""
-    se = np.sqrt(np.diag(f.cov_beta.to_numpy()))
-    G = f.program_cov.to_numpy()
-    sd = np.sqrt(np.clip(np.diag(G), 0, None))
-    two = G.shape == (2, 2)
+    """`summary` with the linear form's names (b0, b1, prog_sd_b0, prog_sd_b1, prog_corr); a term the fit
+    lacks (a form through the origin) reads 0 with SE 0, a program SD it lacks NaN."""
+    G = f.program_cov
+    sd = {t: float(np.sqrt(max(G.loc[t, t], 0.0))) for t in f.random}
+    beta = f.beta.reindex(["intercept", "disease_diff"]).fillna(0.0)
+    var = np.diag(f.cov_beta.reindex(index=beta.index, columns=beta.index).fillna(0.0).to_numpy())
+    se = np.sqrt(var)
+    both = {"intercept", "disease_diff"} <= set(f.random)
+    corr = G.loc["intercept", "disease_diff"] / (sd["intercept"] * sd["disease_diff"]) if both and min(
+        sd["intercept"], sd["disease_diff"]) > 0 else np.nan  # fmt: skip
     return {
         "model": name,
         "kind": kind(f),
         "n": f.n,
         "programs": len(f.programs),
-        "b0": f.beta["intercept"],
+        "b0": beta["intercept"],
         "b0_se": se[0],
-        "b1": f.beta["disease_diff"],
+        "b1": beta["disease_diff"],
         "b1_se": se[1],
-        "prog_sd_b0": sd[0],
-        "prog_sd_b1": sd[1] if two else np.nan,
-        "prog_corr": G[0, 1] / (sd[0] * sd[1]) if two and sd.min() > 0 else np.nan,
+        "prog_sd_b0": sd.get("intercept", np.nan),
+        "prog_sd_b1": sd.get("disease_diff", np.nan),
+        "prog_corr": corr,
         "trial_sd": np.sqrt(f.group_var.get("trial", np.nan)),
         "resid_sd": np.sqrt(f.sigma2),
         "field_sd": f.field_sd,

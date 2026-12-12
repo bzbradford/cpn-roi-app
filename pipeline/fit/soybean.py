@@ -24,10 +24,13 @@ Programs (PLAN D14): products × growth stage per application, rates within the 
 - **Rows.** Rows without a white mold index (in either the treatment or its check) or a yield are left
   out; so are the 2022 IA Marcus treatments whose plots all say 'Cobra not applied' (S9).
 
-Model (D16): yield_benefit ~ 1 + disease_diff in the meta-analytic model (`pipeline.fit.meta`): each row's
-known sampling covariance from its trial's MSE and plot counts, rows of one trial unit sharing the check's
-error; program random intercept and slope (unstructured G; if at the boundary, diagonal, and both are
-reported), trial random intercept and residual heterogeneity by REML. D14's mixed model on unweighted rows
+Model (D16): yield_benefit ~ 0 + disease_diff, through the origin (D16 step 2: it ties with the linear
+form b0 + b1 · disease_diff on leave-trial-out score and AIC, and the rule takes the simpler; `study`), in
+the meta-analytic model (`pipeline.fit.meta`): each row's known sampling covariance from its trial's
+moderated MSE and plot counts, rows of one trial unit sharing the check's error; a program random slope,
+trial random intercept and residual heterogeneity by REML. Published in the linear form's terms with the
+intercept exactly 0 (`fit_origin`, `response.zero_terms`). The linear form (unstructured G; if at the
+boundary, diagonal) is the alternative, and the sensitivity fits use it. D14's mixed model on unweighted rows
 is kept as an alternative (fit.json `model.alternatives`, the Sensitivity section). DIX is
 0–100, so `disease_diff` is (check − treated) DIX / 100 and the app's benefit is
 b0 + b1 · (1 − θ) · DIX / 100 (cpn_roi.roi.severity_benefit takes severity as a proportion).
@@ -43,7 +46,7 @@ import numpy as np
 import pandas as pd
 
 from pipeline import ingest
-from pipeline.fit import checks, prepare, report, yield_model
+from pipeline.fit import checks, prepare, report, response, yield_model
 from pipeline.fit.lmm import LmmFit
 from pipeline.fit.prepare import Skip
 from pipeline.fit.theta import ThetaFit, fit_theta
@@ -58,6 +61,19 @@ LEGACY_CSV = (
 )
 
 LEFT_OUT_METHODS = {"drop nozzle", "360 Undercover"}  # D14
+# D16 step 2: pressure classes on untreated DIX (Q6, provisional). The about-soybean bands (low 0–20,
+# moderate 21–40, high 41–60) split at 20 and 40; the data have 12 trials below DIX 5 and 2 above 40 (both
+# 2022–23 Michigan, beyond the D15 cap), so: none or trace below 5, low 5–20, moderate or high from 20.
+CLASS_CUTS = [5.0, 20.0]
+CLASS_LABELS = ["None or trace (DIX under 5)", "Low (DIX 5–20)", "Moderate or high (DIX 20 or more)"]
+FORM = {  # fit.json `model.form` (report.py docstring)
+    "name": "linear_disease_diff",
+    "expression": "benefit = b1 · (1 − θ) · DIX / 100 (b0 fixed at 0: the form through the origin)",
+    "terms": ["intercept", "disease_diff"],
+    "fixed_at_zero": ["intercept"],
+    "severity_input": "severity",
+    "severity_unit": "DIX (0–100, untreated)",
+}
 PLAIN_METHODS = {"", "ground", "aerial", "foliar", "chemigation"}  # broadcast sprays: not in the name
 STAGE_ALIASES = {"V5": "V4/V5"}  # D14
 NOTE_STAGES = {  # an unknown stage the source settles, by its application note
@@ -262,6 +278,53 @@ def _choose(
 _beta_row = yield_model.beta_row
 
 
+def fit_origin(rows: pd.DataFrame, sampling=None) -> LmmFit:
+    """The published form (D16 step 2): b1 · disease_diff, program deviations on the slope, trial
+    intercept, residual heterogeneity; returned with the intercept as an exact 0 (`response.zero_terms`),
+    so it reads as the linear form."""
+    f = yield_model.fit(
+        rows, design_frame(rows)[["disease_diff"]], ["disease_diff"], {"trial": rows["trial_id"]}, "diagonal",
+        sampling=sampling,
+    )  # fmt: skip
+    return response.zero_terms(f, ["intercept"])
+
+
+def study(rows: pd.DataFrame) -> response.Study:
+    """Weights, the response form, moderators and pressure classes (D16 step 2; `response.study`)."""
+    S = prepare.benefit_sampling_cov(rows, variance="moderated")
+    notes = []
+    _, cls, merged = response.monotone_step(rows, CLASS_CUTS, S)
+    notes += [f"monotone step from {CLASS_CUTS}: {n}" for n in merged]
+    pos = rows.loc[rows["disease_diff"] > 0, "disease_diff"]
+    knots = np.round(np.quantile(pos, [0.5, 0.75, 0.9, 0.95, 0.99]), 3)
+    prof = response.profile_knot(rows, knots, S)
+    knot = float(prof.loc[prof["ml"].idxmin(), "knot"])
+    notes.append(
+        "hinge knot by ML profile over "
+        + ", ".join(f"{k:g} ({m:.1f})" for k, m in zip(prof["knot"], prof["ml"], strict=True))
+        + f": {knot:g}"
+    )
+    forms = {
+        "linear in disease_diff": (response.linear_form(), 0),
+        "through the origin": (response.origin_form(), 0),
+        f"hinge: levels off at disease_diff {knot:g}": (response.hinge_form(knot), 1),
+        f"step at DIX {', '.join(f'{c:g}' for c in cls)} (monotone)": (response.step_form(cls), 0),
+        f"step at DIX {', '.join(f'{c:g}' for c in cls)} + disease_diff": (
+            response.step_form(cls, plus="disease_diff"), 0),
+    }  # fmt: skip
+    ind = response.indicators
+    tests = {
+        "state (intercept)": (ind(rows["state"], "WI", "state: "), True),
+        "year (intercept, reported only)": (
+            ind(rows["year"].astype(int).astype(str), "2017", "year: "),
+            False,
+        ),
+    }
+    st = response.study(rows, forms, "linear in disease_diff", tests, CLASS_CUTS, CLASS_LABELS)
+    st.notes = notes + st.notes
+    return st
+
+
 # ── parity helpers ──
 
 LEGACY_APP = {  # params/soybean.json name → published name here
@@ -350,9 +413,9 @@ def program_table(fit: LmmFit, theta: ThetaFit, data: pd.DataFrame) -> pd.DataFr
                 "program": p,
                 "trials": int(data.loc[p, "trials"]),
                 "thin": bool(data.loc[p, "thin"]),
-                "b0 [95%]": _ci(b["intercept"], se0),
+                "b0 [95%]": _ci(b["intercept"], se0) if se0 > 0 else "0 (fixed)",
                 "b1 [95%]": _ci(b["disease_diff"], se1),
-                "corr(b0,b1)": c.iloc[0, 1] / (se0 * se1),
+                "corr(b0,b1)": c.iloc[0, 1] / (se0 * se1) if se0 > 0 else np.nan,
                 "theta [95%]": (
                     f"{th['theta']:.3f} [{np.exp(th['log_theta'] - Z95 * th['log_se']):.3f}, "
                     f"{np.exp(th['log_theta'] + Z95 * th['log_se']):.3f}]"
@@ -386,10 +449,15 @@ def run() -> Path:
     rows = kept[kept["published"].isin(published)].reset_index(drop=True)
     members = {p: sorted(g["program"].unique()) for p, g in kept.groupby("published")}
 
-    # the yield model (D16): unstructured first, diagonal at the boundary; D14's unweighted fit beside it
-    fit, cov, fit_un, fit_diag = _choose(rows, "meta", notes)
-    if yield_model.boundary(fit):
-        notes.append(f"Chosen fit still at a boundary: {'; '.join(yield_model.boundary(fit))}.")
+    # the yield model (D16): the form through the origin (D16 step 2, `study`); the linear form beside it
+    # (unstructured G first, diagonal at the boundary); D14's unweighted fit
+    lin, cov, fit_un, fit_diag = _choose(rows, "meta", notes)
+    if yield_model.boundary(lin):
+        notes.append(f"Linear form at a boundary: {'; '.join(yield_model.boundary(lin))}.")
+    fit = fit_origin(rows)
+    st = study(rows)
+    if st.chosen != "through the origin":
+        notes.append(f"The selection rule chose `{st.chosen}`; the published fit is still the origin form.")
     d14, cov14, _, _ = _choose(rows, "lmm")
 
     th = fit_theta(rows, program="published")
@@ -424,7 +492,12 @@ def run() -> Path:
 
     sens = pd.DataFrame(
         [
-            _beta_row("main (D16 meta-analytic): trial intercept, " + cov, fit),
+            _beta_row("main (D16: through the origin, moderated V0)", fit),
+            _beta_row("linear form (b0 + b1 · disease_diff), " + cov + " G", lin),
+            _beta_row(
+                "through the origin, V0 from each unit's own MSE",
+                fit_origin(rows, prepare.benefit_sampling_cov(rows, variance="own")),
+            ),
             _beta_row("unstructured G", fit_un),
             _beta_row("diagonal G", fit_diag),
             _beta_row(f"D14: rows unweighted, {cov14} G", d14),
@@ -445,7 +518,8 @@ def run() -> Path:
         {"step": "these rows, all trials, pooled OLS", **ols_all},
         {"step": "+ program random coefficients (no trial intercept)", **_ols_like(fit_notrial)},
         {"step": "+ trial random intercept (D14)", **_ols_like(d14)},
-        {"step": "+ known sampling covariance, heterogeneity estimated (D16, main)", **_ols_like(fit)},
+        {"step": "+ known sampling covariance, heterogeneity estimated (D16 step 1)", **_ols_like(lin)},
+        {"step": "through the origin (D16 step 2, main)", **_ols_like(fit)},
     ]
     bridge_df = pd.DataFrame(bridge)[["step", "n", "b0", "b0_se", "b1", "b1_se"]]
     mundlak = {
@@ -464,7 +538,7 @@ def run() -> Path:
             rows=("trt", "size"),
             mean_disease_diff=("disease_diff", "mean"),
             mean_benefit=("yield_benefit", "mean"),
-            trial_effect=("trial_id", lambda s: fit.group_effects["trial"][s.iloc[0]]),
+            trial_effect=("trial_id", lambda s: lin.group_effects["trial"][s.iloc[0]]),
         )
         .sort_values("check_dix")
         .reset_index()
@@ -527,6 +601,17 @@ def run() -> Path:
         on=["program", "point"],
     )
 
+    # pressure classes and observed ranges (D16 step 2)
+    preds = response.class_predictions(fit, design, st.classes)
+    class_econ = response.class_economics(preds, costs, revenue)
+    econ_inputs = {
+        "yield": inp["yield"]["default"], "price": inp["price"]["default"],
+        "application_cost": inp["application_cost"]["default"],
+        "costs": "the legacy default product cost + passes × application cost",
+    }  # fmt: skip
+    ranges = response.observed_ranges(rows, {"severity": "severity_check", "yield": "yield_check"})
+    study_model, study_top = report.study_blocks(st, FORM, preds, class_econ, econ_inputs)
+
     # outputs
     sensitivity = {
         "fits": sens,
@@ -555,8 +640,11 @@ def run() -> Path:
     excluded = left.reset_index()
     fj = report.payload(
         CROP, RESPONSE, fit, cov, th, data, members, excluded, checks_out, sensitivity, parity, notes,
-        model_extra={"covariance_choice": cov},
+        model_extra={"covariance_choice": cov, **study_model},
+        program_extra={p: {"observed_ranges": ranges.get(p)} for p in fit.programs},
+        extra=study_top,
         alternatives={
+            f"meta, linear form, {cov} G": lin,
             "meta, unstructured G": fit_un,
             "meta, diagonal G": fit_diag,
             f"D14: rows unweighted, {cov14} G": d14,
@@ -567,11 +655,69 @@ def run() -> Path:
 
     sections = _sections(
         kept, left, rows, data, fit, fit_un, fit_diag, cov, th, flagged, lo, rk, sens, bridge_df, mundlak,
-        trial_means, parity_df, benefit_cmp, leg, lb, notes, defaults, grid, d14, econ, revenue,
+        trial_means, parity_df, benefit_cmp, leg, lb, notes, defaults, grid, d14, econ, revenue, lin,
+    )  # fmt: skip
+    sections = report.insert_after(
+        sections, "The model", report.study_sections(st, _study_note(st, rows), report.class_table(class_econ),
+                                                     unit="DIX"),
     )  # fmt: skip
     out = report.write(CROP, fj, sections)
     kept.assign(in_fit=kept["published"].isin(published)).to_csv(out / "fit_rows.csv", index=False)
     return out
+
+
+def weight_shares(rows: pd.DataFrame) -> pd.DataFrame:
+    """Per trial: check DIX, CV, and its approximate share of the weight under the units' own MSEs and the
+    pooled CV (Σ over its rows of 1 / (sampling variance + field SD²), each fit's field SD, normalised)."""
+    out = rows.groupby("trial_id").agg(check_dix=("severity_check", "mean"), rows=("trt", "size"))
+    u = prepare.moderation(rows).units.groupby("trial_id")["s2"].mean()
+    out["cv"] = np.sqrt(u.reindex(out.index))
+    for v in ("own", "pooled", "moderated"):
+        S = prepare.benefit_sampling_cov(rows, variance=v)
+        f = fit_origin(rows, S)
+        w = 1 / (S.var + f.field_sd**2)
+        sh = pd.Series(w, index=rows["trial_id"]).groupby(level=0).sum()
+        out[f"share_{v}"] = (sh / sh.sum()).reindex(out.index)
+    return out.sort_values("check_dix").reset_index()
+
+
+def _study_note(st: response.Study, rows: pd.DataFrame) -> str:
+    """Soybean's findings: why the pooled CV steepens the slope, and the DIX 40 cap with the new weights."""
+    w = weight_shares(rows)
+    wt = st.weights.set_index("variance")
+    r = float(np.corrcoef(w["check_dix"], np.log(w["cv"]))[0, 1])
+    mi = w[w["check_dix"] > 40]
+    ts = rows.groupby("trial_id")["severity_check"].mean()
+    upto = rows[rows["trial_id"].map(ts) <= 40].reset_index(drop=True)
+    f40, fall = fit_origin(upto), fit_origin(rows)
+    lin40 = _fit(upto, "diagonal")
+    se = lambda f: float(np.sqrt(f.cov_beta.loc["disease_diff", "disease_diff"]))  # noqa: E731
+    return (
+        "**Soybean: why the pooled CV steepens the slope** (0.94 with the units' own MSEs, 1.23 with the pooled "
+        f"CV, linear form). The trials' CV rises with white mold (correlation of log CV with check DIX {r:.2f}): "
+        "heavy white mold leaves low, patchy yields. The two Michigan trials above DIX 40 have CVs "
+        f"{', '.join(f'{c:.2f}' for c in mi['cv'])} against a median {w['cv'].median():.2f}, so with their own "
+        f"MSEs they carry {mi['share_own'].sum():.1%} of the weight, and with the pooled CV, which treats them "
+        f"as precise as any trial, {mi['share_pooled'].sum():.1%}; they have the largest benefits, so the slope "
+        "rises. Their own MSEs are right: the pooled-CV fit is worse by "
+        f"{-wt.loc['pooled', 'loto_vs_own']:.0f} log-score units out of sample "
+        f"and {wt.loc['pooled', 'aic_ml'] - wt.loc['own', 'aic_ml']:.0f} AIC units. The moderated MSEs change "
+        f"little here (every unit has {int(st.moderation.units['df'].min())} or more error df); they "
+        "score slightly below the own MSEs (about 2 SE out of sample, 3 AIC units), a difference in the slope "
+        "of 0.006. Approximate weight shares (1 / (sampling variance + field SD²), summed over a trial's "
+        "rows):\n\n"
+        + report.md_table(w, 3)
+        + "\n**The DIX 40 cap (D15, L28), with the new weights.** Through the origin the slope is "
+        f"{fall.beta['disease_diff']:.3f} (SE {se(fall):.3f}) on every trial and {f40.beta['disease_diff']:.3f} "
+        f"(SE {se(f40):.3f}) on the trials up to DIX 40 (linear form there: {lin40.beta['disease_diff']:.3f}, "
+        f"intercept {lin40.beta['intercept']:.3f}). The two Michigan trials still pull it, by less than before "
+        "(their own MSEs down-weight them), so the cap stays: the custom range near DIX 40, where the slope "
+        "rests on more than two trials. The top class (DIX 20 or more) has its representative DIX at "
+        f"{st.classes.representative[-1]:.1f} because those two trials are in it; its median trial is at "
+        f"{st.classes.medians[-1]:.1f}.\n\n"
+        "**Moderators.** Only state could be asked (all six states are in the north-central region): nothing. "
+        "Year: nothing that would justify the user's input. None adopted.\n"
+    )
 
 
 def _ols_like(f: LmmFit) -> dict:
@@ -581,7 +727,7 @@ def _ols_like(f: LmmFit) -> dict:
 
 def _sections(
     kept, left, rows, data, fit, fit_un, fit_diag, cov, th, flagged, lo, rk, sens, bridge, mundlak,
-    trial_means, parity_df, benefit_cmp, leg, lb, notes, defaults, grid, d14, econ, revenue,
+    trial_means, parity_df, benefit_cmp, leg, lb, notes, defaults, grid, d14, econ, revenue, lin,
 ) -> dict:  # fmt: skip
     n_all = len(kept) + int(left["rows"].sum())
     rate = kept["rate_status"].value_counts()
@@ -618,30 +764,36 @@ def _sections(
         + "\nThe ingest programs pooled into each published one (rates, method labels) are `members` in "
         "fit.json and the rows are in fit_rows.csv.\n"
     )
-    G = fit.program_cov
-    se = np.sqrt(np.diag(fit.cov_beta.to_numpy()))
+    G = lin.program_cov
+    se = np.sqrt(np.diag(lin.cov_beta.to_numpy()))
+    se1 = float(np.sqrt(fit.cov_beta.loc["disease_diff", "disease_diff"]))
     s["The model"] = (
-        "yield_benefit = (treated − check) / check ~ 1 + disease_diff (= (check − treated) DIX / 100), "
-        "program random intercept and slope, trial random intercept, residual heterogeneity, each row with "
-        "its known sampling covariance: the meta-analytic model (D16, `pipeline.fit.meta`).\n\n"
+        "yield_benefit = (treated − check) / check ~ 0 + disease_diff (= (check − treated) DIX / 100): the "
+        "form **through the origin** (D16 step 2, chosen by the rule in Response form below), program random "
+        "slope, trial random intercept, residual heterogeneity, each row with its known sampling covariance "
+        "(moderated MSEs): the meta-analytic model (`pipeline.fit.meta`). fit.json carries it in the linear "
+        "form's terms with the intercept fixed at 0 (`model.form.fixed_at_zero`).\n\n"
         + "".join(f"- {n}\n" for n in notes)
-        + f"\n- Covariance published: **{cov}** G.\n"
-        f"- β: intercept {_ci(fit.beta['intercept'], se[0])}, disease_diff "
-        f"{_ci(fit.beta['disease_diff'], se[1])}; corr {fit.cov_beta.iloc[0, 1] / (se[0] * se[1]):+.2f}.\n"
-        f"- G (program): SD intercept {np.sqrt(G.iloc[0, 0]):.4f}, SD slope {np.sqrt(G.iloc[1, 1]):.4f}, "
-        f"covariance {G.iloc[0, 1]:.2e}.\n"
+        + f"- β: disease_diff {_ci(fit.beta['disease_diff'], se1)}; program SD of the slope "
+        f"{np.sqrt(fit.program_cov.iloc[0, 0]):.4f}.\n"
         + report.model_text(fit, d14)
-        + f"- n {fit.n}, REML criterion {fit.reml:.2f} (unstructured {fit_un.reml:.2f}, diagonal "
-        f"{fit_diag.reml:.2f}).\n\n"
+        + f"- n {fit.n}, REML criterion {fit.reml:.2f}.\n"
+        f"- **The linear form** ({cov} G; the alternative): intercept {_ci(lin.beta['intercept'], se[0])}, "
+        f"disease_diff {_ci(lin.beta['disease_diff'], se[1])}; corr "
+        f"{lin.cov_beta.iloc[0, 1] / (se[0] * se[1]):+.2f}; program SDs intercept {np.sqrt(G.iloc[0, 0]):.4f}, "
+        f"slope {np.sqrt(G.iloc[1, 1]):.4f}; field SD {lin.field_sd:.4f}. It and the origin form tie on both "
+        "criteria; the rule takes the simpler. The linear form's intercept (about −3%) would mean a yield loss "
+        "from any spray without white mold; the zero-disease trials average about −1% (L5), and only Cobra "
+        "(lactofen, known to injure soybean) has a reason for one. Through the origin, the benefit at DIX 30 "
+        "is about 2–3 points higher than the linear form's.\n\n"
         f"**What changed from D14.** The slope falls from {d14.beta['disease_diff']:.2f} to "
         f"{fit.beta['disease_diff']:.2f} and the field SD from {d14.field_sd:.3f} to {fit.field_sd:.3f}. The "
         "unweighted fit gave every row the same weight, so the noisy rows (high CV, few plots) and the high-DIX "
         "Michigan trials pulled the slope; weighting each row by its known sampling error, and letting the "
         "rows of a unit share their check's error, moves weight to the precise trials. The D14 residual "
-        f"({np.sqrt(d14.sigma2):.3f}) was mostly plot noise: the heterogeneity left after the sampling error is "
-        "the trial effect alone. With every MSE replaced by the pooled CV (Sensitivity) the slope is "
-        f"{sens.set_index('model').loc['sampling variance from the pooled CV', 'b1']:.2f}: part of the change "
-        "comes from which trials' MSEs are small, so the weights deserve the same scrutiny as the data.\n"
+        f"({np.sqrt(d14.sigma2):.3f}) was mostly plot noise. With every MSE replaced by the pooled CV "
+        f"(Sensitivity) the linear slope is "
+        f"{sens.set_index('model').loc['sampling variance from the pooled CV', 'b1']:.2f}: see Weights.\n"
     )
     s["Per-program coefficients and θ"] = (
         "b0, b1: β + the program's predicted deviation, 95% intervals from their prediction-error "
@@ -664,11 +816,9 @@ def _sections(
         + report._md_table(flagged)
         + "\nPredicted yield loss somewhere on the grid (`confident`: the whole interval below 0 somewhere):\n\n"
         + report._md_table(lo)
-        + f"\nAll predicted losses are at low DIX, where every program's benefit is about its intercept (common "
-        f"{_ci(fit.beta['intercept'], np.sqrt(fit.cov_beta.iloc[0, 0]))}). A program flagged `confident` has "
-        "its own intercept's interval below 0: a small yield loss without disease (Cobra, lactofen, is known "
-        "to injure soybean; the others share the common intercept). At the presets (DIX 15 and 30) the "
-        "slope outweighs it.\n"
+        + "\nThrough the origin no program predicts a loss (the benefit is 0 at DIX 0 and rises with it). In "
+        f"the linear form (intercept {_ci(lin.beta['intercept'], np.sqrt(lin.cov_beta.iloc[0, 0]))}) losses "
+        "were predicted at low DIX, Cobra's interval wholly below 0 (lactofen is known to injure soybean).\n"
         + "\nRank changes of 3 or more places between DIX 0 and the maximum (at DIX 0 the ranks follow "
         "intercepts within ±0.01 of each other, so they mean little):\n\n" + report._md_table(rk)
     )
@@ -683,8 +833,9 @@ def _sections(
     slopes = trial_means["within_slope"].dropna()
     zero = trial_means[trial_means["check_dix"] < 1]
     s["Why the intercept and slope differ from the legacy fit"] = (
-        "The legacy app has b0 0.0733 (SE 0.029), b1 0.55 (SE 0.204) (L21); this fit has "
-        f"b0 {fit.beta['intercept']:.3f}, b1 {fit.beta['disease_diff']:.3f}. Units are the same (the legacy "
+        "The legacy app has b0 0.0733 (SE 0.029), b1 0.55 (SE 0.204) (L21); the linear form here has "
+        f"b0 {lin.beta['intercept']:.3f}, b1 {lin.beta['disease_diff']:.3f} (published: through the origin, b1 "
+        f"{fit.beta['disease_diff']:.3f}). Units are the same (the legacy "
         "notebook's yield_benefit = effect / control and DIX_effsize = −effect / 100, as here), and the "
         "legacy OLS reproduces exactly from the legacy dataset (first row). Step by step:\n\n"
         + report._md_table(bridge)
@@ -717,7 +868,7 @@ def _sections(
         f"disease_diff) run from {slopes.min():.2f} to {slopes.max():.2f}, median {slopes.median():.2f}; the "
         "Michigan 2022 trial's is the largest.\n\n"
         f"**Which to believe.** For the intercept, this fit: the zero-disease trials measure it directly, "
-        f"and it is about 0 or a little below ({fit.beta['intercept']:.3f}), not 7% (L5). For the slope, the "
+        f"and it is about 0 or a little below ({lin.beta['intercept']:.3f}), not 7% (L5). For the slope, the "
         f"meta-analytic {fit.beta['disease_diff']:.2f} (D14's unweighted fit: {d14.beta['disease_diff']:.2f}) "
         "answers the app's question (a program's gain over no spray in the same field), freed of the check "
         "noise that attenuates a pooled slope, but read it with two caveats: (a) the within- and "

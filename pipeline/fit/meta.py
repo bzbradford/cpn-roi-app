@@ -32,6 +32,7 @@ Checked against metafor's `rma.mv` with the same V₀ (`tests/fixtures/fit/metaf
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Literal
 
 import numpy as np
 import pandas as pd
@@ -97,6 +98,25 @@ class MetaFit(LmmFit):
     sampling_sd_rms: float = float("nan")  # √(mean V₀ᵢᵢ)
     sampling_imputed: int = 0
     sampling_blocks: int = 0
+    method: str = "REML"  # the criterion in `reml`: REML, or ML (−2 log likelihood)
+    n_params: int = 0  # fixed effects + variance parameters (for AIC)
+    # what `predictive` needs: the model's pieces at the estimate
+    X: np.ndarray | None = None
+    y: np.ndarray | None = None
+    Z: sparse.csr_matrix | None = None
+    Lam: np.ndarray | None = None
+    V0: SamplingCov | None = None
+    group_labels: dict[str, np.ndarray] = field(default_factory=dict)
+
+    @property
+    def aic(self) -> float:
+        """−2 log L + 2k: meaningful for ML fits (and for REML fits with the same fixed effects)."""
+        return float(self.reml + 2 * self.n_params)
+
+    def marginal_cov(self) -> np.ndarray:
+        """V = Z Λ Λᵀ Zᵀ + V₀ + σ_r² I, the rows' marginal covariance (dense)."""
+        ZL = np.asarray(self.Z @ self.Lam)
+        return ZL @ ZL.T + self.V0.dense() + self.sigma2 * np.eye(self.n)
 
     @property
     def heterogeneity_share(self) -> float:
@@ -107,8 +127,11 @@ class MetaFit(LmmFit):
 
 
 class _Problem:
-    def __init__(self, X, y, programs, random_idx, groups, sampling: SamplingCov, cov, residual):
+    def __init__(
+        self, X, y, programs, random_idx, groups, sampling: SamplingCov, cov, residual, method="REML"
+    ):
         self.n, self.p = X.shape
+        self.method = method
         if sampling.n != self.n:
             raise ValueError(f"V0 has {sampling.n} rows, the data {self.n}")
         self.q = len(random_idx)
@@ -240,10 +263,15 @@ class _Problem:
         return A, M, L, sol, pwrss, logdet_R, logdet_M
 
     def reml(self, theta):
+        """The criterion minimised: −2 log restricted likelihood (REML) or −2 log likelihood (ML)."""
         try:
-            *_, pwrss, logdet_R, logdet_M = self.solve(theta)
+            _A, _M, L, _sol, pwrss, logdet_R, logdet_M = self.solve(theta)
         except (np.linalg.LinAlgError, linalg.LinAlgError, ValueError):
             return np.inf
+        if self.method == "ML":
+            # log|A| is the random-effects block of the factor of M; β at its GLS value
+            logdet_A = 2.0 * float(np.log(np.diag(L)[: self.m]).sum())
+            return logdet_R + logdet_A + pwrss + self.n * np.log(2.0 * np.pi)
         return logdet_R + logdet_M + pwrss + (self.n - self.p) * np.log(2.0 * np.pi)
 
 
@@ -256,8 +284,10 @@ def fit_meta(
     groups: dict[str, np.ndarray | pd.Series] | None = None,
     cov: Covariance = "unstructured",
     residual: bool = True,
+    method: Literal["REML", "ML"] = "REML",
 ) -> MetaFit:
-    """Fit the model. `design` holds the fixed-effect columns (an `intercept` column if wanted); `random`
+    """Fit the model by REML (default) or ML (`method`; for comparing fixed effects by AIC: `reml` then
+    holds −2 log likelihood and `n_params` counts β and the variance parameters). `design` holds the fixed-effect columns (an `intercept` column if wanted); `random`
     names the columns that vary by program; `sampling` is V₀ for the rows in order; `groups` maps each
     random-intercept grouping to its labels; `residual` adds the row-level heterogeneity σ_r²."""
     groups = groups or {}
@@ -273,7 +303,7 @@ def fit_meta(
         raise ValueError("the sampling covariance must be finite")
     progs = np.asarray(programs).astype(str)
     gmap = {k: np.asarray(v).astype(str) for k, v in groups.items()}
-    prob = _Problem(X, yv, progs, [fixed.index(c) for c in random], gmap, sampling, cov, residual)
+    prob = _Problem(X, yv, progs, [fixed.index(c) for c in random], gmap, sampling, cov, residual, method)
 
     # several starts (the SDs scaled), each a bounded quasi-Newton run; the best is polished by Nelder–Mead
     best = None
@@ -354,6 +384,7 @@ def fit_meta(
 
     fitted = X @ beta + prob.Z @ u_all
     v0 = sampling.var
+    n_params = p + prob.n_theta
     return MetaFit(
         fixed=fixed,
         random=list(random),
@@ -381,4 +412,12 @@ def fit_meta(
         sampling_sd_rms=float(np.sqrt(np.mean(v0))),
         sampling_imputed=int(np.asarray(sampling.imputed).sum()),
         sampling_blocks=len(sampling.blocks),
+        method=method,
+        n_params=n_params,
+        X=X,
+        y=yv,
+        Z=prob.Z,
+        Lam=LamD,
+        V0=sampling,
+        group_labels=gmap,
     )

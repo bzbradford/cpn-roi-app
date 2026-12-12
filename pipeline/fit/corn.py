@@ -30,12 +30,19 @@ Programs (PLAN D14): products × placement, label rates pooled.
   needs the disease difference. Means-only trials (2021–22, `data_level` = means) enter as they are; the
   ingest's pooled double checks stay.
 
-Model (D16): yield_benefit ~ 1 + disease_diff (D14's linear form, for now) in the meta-analytic model
+Model (D16): yield_benefit ~ 1 + disease_diff (D14's linear form, kept by D16 step 2's comparison) in the
+meta-analytic model
 (`pipeline.fit.meta`): each row's known sampling covariance from its trial unit's MSE and plot counts,
 rows compared with one check sharing its error; program random intercept and slope (unstructured G; if at
 the boundary, diagonal, and both are reported), trial random intercept and residual heterogeneity by
-REML. The means-only trials enter with the coordinator's MSE and plot counts (their error df is not
-known); a sensitivity fit leaves them out. D14's mixed model on unweighted rows is kept as an alternative
+REML. V₀'s MSEs are moderated toward the crop's CV by their error df (`prepare.moderation`); the
+means-only trials enter with the coordinator's MSE and plot counts, their df imputed; a sensitivity fit
+leaves them out. D16 step 2 (`study`, `response.study`): the moderated weights against each unit's own MSE
+and the pooled CV; the linear form against a form through the origin, a hinge, monotone steps in untreated
+severity and a step plus disease_diff, by leave-trial-out log score and ML AIC (`response.RULE`); moderators
+(main disease, region, foliar timing, trial type, data level, year; `response.MODERATOR_RULE`); the
+over-50% trials; pressure classes (`CLASS_CUTS`, provisional, Q6) with per-program predictions; observed
+input ranges per program (L12). D14's mixed model on unweighted rows is kept as an alternative
 (fit.json `model.alternatives`, the Sensitivity section). `fit` takes extra design columns, so the
 response's form can change without touching the core. Severity
 is percent of leaf area (0–100), so `disease_diff` is (check − treated) / 100 and the app's benefit is
@@ -52,9 +59,10 @@ import numpy as np
 import pandas as pd
 
 from pipeline import ingest
-from pipeline.fit import checks, prepare, report, yield_model
+from pipeline.fit import checks, prepare, report, response, yield_model
 from pipeline.fit.lmm import LmmFit
 from pipeline.fit.prepare import Skip
+from pipeline.fit.report import md_table
 from pipeline.fit.theta import ThetaFit, fit_theta, mean_of_ratios
 
 CROP = "corn"
@@ -78,8 +86,22 @@ UNIDENTIFIED = {"Revysol": "C5"}  # products named in the data that are no regis
 FL_OZ = {"fl oz/A": 1.0, "pt/A": 16.0, "qt/A": 32.0, "gal/A": 128.0, "L/ha": 33.814 / 2.47105}
 RATE_TOL = 0.03
 RESPONSE = "yield_benefit = (treated − check) / check yield"
+FORM = {  # fit.json `model.form`: what the API evaluates (report.py docstring)
+    "name": "linear_disease_diff",
+    "expression": "benefit = b0 + b1 · (1 − θ) · S / 100, S the untreated severity (% leaf area)",
+    "terms": ["intercept", "disease_diff"],
+    "fixed_at_zero": [],
+    "severity_input": "severity",
+    "severity_unit": "% leaf area (untreated)",
+}
 Z95 = checks.Z95
 TRIAL_KINDS = ("tank mix", "additive", "mycotoxin")
+# D16 step 2
+MAIN_DISEASES = ("gray leaf spot", "northern corn leaf blight", "southern rust", "tar spot")
+SOUTH = {"AL", "AR", "LA", "MS", "TN", "TX", "NC", "VA", "KY"}  # the southern states in the data
+CLASS_CUTS = [1.0, 5.0, 20.0]  # pressure classes on untreated severity (%), Q6 provisional
+CLASS_LABELS = ["None or trace (under 1%)", "Low (1–5%)", "Moderate (5–20%)", "High (20% or more)"]
+FINE_CUTS = [1.0, 5.0, 10.0, 20.0, 50.0]  # the exploratory classes (L30), for the monotone step
 
 
 # ── annotation from the export ──
@@ -167,6 +189,24 @@ def trial_kind(legacy_id: str) -> str:
     """'tank mix', 'additive', 'mycotoxin' from a 2025 trial's legacy ID ('2025_AR tank mix'), else ''."""
     s = legacy_id.lower()
     return next((k for k in TRIAL_KINDS if k in s), "")
+
+
+def dominant_disease(export: dict[str, pd.DataFrame]) -> pd.Series:
+    """Per trial, its main disease: the one with the highest mean rating on the untreated plots (whole
+    plot, foliar, 'total foliar' aside), as one of `MAIN_DISEASES` or 'other'. Trials without by-disease
+    ratings (the means-only ones) are absent: 'unknown' downstream."""
+    r = export["ratings"]
+    r = r[
+        (r["rating"] == "Foliar disease") & (r["measure"] == "whole_plot") & (r["disease"] != "total foliar")
+    ]
+    r = r.assign(value=pd.to_numeric(r["value"], errors="coerce"), plot=r["plot"].astype(str))
+    tr = export["treatments"]
+    checks_ = tr.loc[tr["product"] == "Nontreated", ["trial_id", "trt"]].drop_duplicates().astype(str)
+    plots = export["plots"].astype({"plot": str, "trt": str}).merge(checks_, on=["trial_id", "trt"])
+    r = r.merge(plots[["trial_id", "plot"]], on=["trial_id", "plot"])
+    m = r.groupby(["trial_id", "disease"])["value"].mean().unstack()
+    dom = m.idxmax(axis=1).dropna()
+    return dom.map(lambda d: d if d in MAIN_DISEASES else "other")
 
 
 # ── classification ──
@@ -350,6 +390,80 @@ def paired_timing(rows: pd.DataFrame) -> pd.DataFrame:
                 }
             )
     return pd.DataFrame(out)
+
+
+# ── D16 step 2: weights, form, moderators, pressure classes ──
+
+
+def add_moderators(rows: pd.DataFrame, export: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Adds `disease` (the trial's main disease, `dominant_disease`; 'unknown' without by-disease ratings)
+    and `region` (South: `SOUTH`; else North)."""
+    dom = dominant_disease(export)
+    return rows.assign(
+        disease=rows["trial_id"].map(dom).fillna("unknown"),
+        region=np.where(rows["state"].isin(SOUTH), "South", "North"),
+    )
+
+
+def moderator_tests(rows: pd.DataFrame) -> dict[str, tuple[dict[str, np.ndarray], bool]]:
+    """{name: (columns, askable)}: what a grower could tell the app (disease, region, timing) and what
+    they could not (trial type, data level, year)."""
+    dd = rows["disease_diff"].to_numpy()
+    ind = response.indicators
+    dis = ind(rows["disease"], "gray leaf spot", "disease: ")
+    south = ind(rows["region"], "North", "region: ")
+    timing = ind(rows["timing_group"].replace("", "other"), "VT–R1", "timing: ")
+    return {
+        "disease (intercept)": (dis, True),
+        "disease (intercept and slope)": (dis | {f"{k} × dd": v * dd for k, v in dis.items()}, True),
+        "region (intercept)": (south, True),
+        "region (intercept and slope)": (south | {f"{k} × dd": v * dd for k, v in south.items()}, True),
+        "foliar timing (intercept)": (timing, True),
+        "foliar timing (intercept and slope)": (
+            timing | {f"{k} × dd": v * dd for k, v in timing.items()},
+            True,
+        ),
+        "trial type (intercept)": (ind(rows["trial_type"].fillna("means-only"), "uniform", "type: "), False),
+        "data level (intercept)": (ind(rows["data_level"], "plots", "level: "), False),
+        "year (intercept, reported only)": (
+            ind(rows["year"].astype(int).astype(str), "2019", "year: "),
+            False,
+        ),
+    }
+
+
+def study(rows: pd.DataFrame) -> response.Study:
+    """Weights, the response form, moderators and pressure classes (D16 step 2; `response.study`)."""
+    S = prepare.benefit_sampling_cov(rows, variance="moderated")
+    notes = []
+    _, fine, merged = response.monotone_step(rows, FINE_CUTS, S)
+    _, cls, merged2 = response.monotone_step(rows, CLASS_CUTS, S)
+    notes += [f"monotone step from {FINE_CUTS}: {n}" for n in merged]
+    notes += [f"monotone step from {CLASS_CUTS}: {n}" for n in merged2]
+    pos = rows.loc[rows["disease_diff"] > 0, "disease_diff"]
+    knots = np.round(np.quantile(pos, [0.5, 0.75, 0.9, 0.95, 0.99]), 3)
+    prof = response.profile_knot(rows, knots, S)
+    knot = float(prof.loc[prof["ml"].idxmin(), "knot"])
+    notes.append(
+        "hinge knot by ML profile over "
+        + ", ".join(f"{k:g} ({m:.1f})" for k, m in zip(prof["knot"], prof["ml"], strict=True))
+        + f": {knot:g}" + (" (the largest tried: no levelling off)" if knot == knots.max() else "")
+    )  # fmt: skip
+    forms = {
+        "linear in disease_diff": (response.linear_form(), 0),
+        "through the origin": (response.origin_form(), 0),
+        f"hinge: levels off at disease_diff {knot:g}": (response.hinge_form(knot), 1),
+        f"step at {', '.join(f'{c:g}' for c in cls)}% (monotone)": (response.step_form(cls), 0),
+        f"step at {', '.join(f'{c:g}' for c in fine)}% (monotone, from {len(FINE_CUTS)} cuts)": (
+            response.step_form(fine), 0),
+        f"step at {', '.join(f'{c:g}' for c in cls)}% + disease_diff": (
+            response.step_form(cls, plus="disease_diff"), 0),
+    }  # fmt: skip
+    st = response.study(
+        rows, forms, "linear in disease_diff", moderator_tests(rows), CLASS_CUTS, CLASS_LABELS
+    )
+    st.notes = notes + st.notes
+    return st
 
 
 # ── parity helpers ──
@@ -586,6 +700,29 @@ def run() -> Path:
     mor = mean_of_ratios(rows, program="published")
     theta = th.table["theta"]
     design = make_design(theta)
+
+    # D16 step 2: weights, the response form, moderators, pressure classes
+    rows = add_moderators(rows, ingest.read_export(SYSTEM)[0])
+    st = study(rows)
+    if st.chosen != "linear in disease_diff":
+        notes.append(f"The selection rule chose `{st.chosen}`; the published fit is still the linear form.")
+    preds = response.class_predictions(main, design, st.classes)
+    inp = params["inputs"]
+    revenue = inp["yield"]["default"] * inp["price"]["default"]
+    legacy_p = {p["name"]: p for p in params["programs"]}
+    costs = {
+        mine: legacy_p[ln]["default_cost"] + legacy_p[ln]["applications"] * inp["application_cost"]["default"]
+        for ln, mine in LEGACY_APP.items()
+        if mine in main.programs
+    }
+    class_econ = response.class_economics(preds, costs, revenue)
+    econ_inputs = {
+        "yield": inp["yield"]["default"], "price": inp["price"]["default"],
+        "application_cost": inp["application_cost"]["default"],
+        "costs": "the legacy default product cost + passes × application cost (programs without one left out)",
+    }  # fmt: skip
+    ranges = response.observed_ranges(rows, {"severity": "severity_check", "yield": "yield_check"})
+    study_model, study_top = report.study_blocks(st, FORM, preds, class_econ, econ_inputs)
 
     # timing (foliar programs with one foliar application, D14)
     one = rows[rows["timing_group"].isin(TIMING_LEVELS)].reset_index(drop=True)
@@ -845,6 +982,7 @@ def run() -> Path:
             "sprayer_passes": p.count("(foliar)"),
             "timing_groups": rows.loc[rows["published"] == p, "timing_group"].value_counts().to_dict(),
             "legacy_name": next((k for k, v in LEGACY_APP.items() if v == p), None),
+            "observed_ranges": ranges.get(p),
         }
         for p in main.programs
     }  # fmt: skip
@@ -860,14 +998,95 @@ def run() -> Path:
             "covariance_choice": cov,
             "within_between": mundlak,
             "timing": timing,
+            **study_model,
         },
         program_extra=program_extra,
-        extra={"left_out_2025": out25, "trial_kinds_2025_in_fit": kinds},
+        extra={"left_out_2025": out25, "trial_kinds_2025_in_fit": kinds, **study_top},
     )  # fmt: skip
     sections = _sections(locals())
+    sections = report.insert_after(
+        sections,
+        "The model",
+        report.study_sections(st, _study_note(st, rows), report.class_table(class_econ)),
+    )
     out = report.write(CROP, fj, sections)
     kept.assign(in_fit=kept["published"].isin(published)).to_csv(out / "fit_rows.csv", index=False)
     return out
+
+
+def high_trials(st: response.Study, rows: pd.DataFrame, above: float = 50.0) -> pd.DataFrame:
+    """The trials with untreated severity above `above`: disease, region, data level, mean benefit and
+    disease difference, and the linear form's leave-trial-out error of the trial's mean benefit."""
+    lo = response.loto(st.form_fits["linear in disease_diff"]).per_trial.set_index("trial")
+    t = rows.groupby("trial_id").agg(
+        severity=("severity_check", "mean"), disease=("disease", "first"), state=("state", "first"),
+        data_level=("data_level", "first"), rows=("trt", "size"), mean_disease_diff=("disease_diff", "mean"),
+        mean_benefit=("yield_benefit", "mean"),
+    )  # fmt: skip
+    t = t.join(lo[["mean_error", "mean_se", "z2"]])
+    return t[t["severity"] >= above].sort_values("severity").reset_index()
+
+
+def _study_note(st: response.Study, rows: pd.DataFrame) -> str:
+    """Corn's findings on the over-50% trials and the moderators, for the report."""
+    hi = high_trials(st, rows)
+    lo = response.loto(st.form_fits["linear in disease_diff"]).per_trial.set_index("trial")
+    sev = rows.groupby("trial_id")["severity_check"].mean()
+    cls = pd.cut(sev, [0, 1, 5, 20, 50, 101], right=False)
+    by = lo.join(cls.rename("class")).groupby("class", observed=True).agg(
+        trials=("mean_error", "size"), mean_error=("mean_error", "mean"), z2=("z2", "mean"))  # fmt: skip
+    by.index = by.index.astype(str)
+    m = st.moderator_detail.get("region (intercept and slope)")
+    lin = st.form_fits["linear in disease_diff"]
+    reg = ""
+    if m is not None:
+        f = m["fit"]
+        b1n = f.beta["disease_diff"]
+        b1s = b1n + f.beta["region: South × dd"]
+        se = float(np.sqrt(f.cov_beta.loc["region: South × dd", "region: South × dd"]))
+        r = st.moderators.set_index("moderator").loc["region (intercept and slope)"]
+        reg = (
+            "**Region × disease slope, the strongest moderator.** With a southern intercept and slope shift "
+            f"(South: {', '.join(sorted(SOUTH))}), the slope is {b1n:.3f} in the North and {b1s:.3f} in the "
+            f"South (difference {b1s - b1n:+.3f}, SE {se:.3f}), against {lin.beta['disease_diff']:.3f} pooled: "
+            f"ΔAIC {r['d_aic']:.1f}, and it holds in AIC without the means-only trials, without the four high-severity "
+            "southern trials, without trials above 50% and without the southern-rust trials (ΔAIC −10 to −16 in "
+            "exploratory fits, the southern slope 0.05–0.10). The disease × slope test says the same in other "
+            "words (southern rust's slope shift −0.13). But out of sample it is weak: the leave-trial-out gain "
+            f"is {r['loto_gain']:.1f} ± {r['loto_gain_se']:.1f}, carried by a handful of trials (2020 MS Washington, 2020 ON Ridgetown for "
+            "it; 2022 ON Chatham-Kent 2 against). Not adopted by the rule. It matters: a southern grower at "
+            "high pressure would get roughly a third of the benefit the pooled slope gives, and it runs against "
+            "the extension view that fungicides pay under heavy southern rust. A measurement reading is as "
+            "likely as a biological one (southern trials rated later in the season, when severity is high but "
+            "yield is set). For the project lead and the trial teams before any adoption.\n\n"
+        )
+    return (
+        "**Corn: the over-50% trials.** Each trial's mean benefit predicted by the linear form from the other "
+        "trials (`mean_error` = observed − predicted; `z2` its squared standardised value, about 1 when the "
+        "model's uncertainty is right). By severity class:\n\n"
+        + md_table(by.reset_index(), 3)
+        + "\nThe errors average to about 0 when each trial is weighted as the model weighs it, but unweighted "
+        "the trials at 5–50% beat their predictions by about 3 points: there the noisier trials show larger "
+        "benefits than the precise ones, and the fit follows the precise ones. If precision is tied to the "
+        "benefit (better-run or lower-yielding trials), the moderate and high classes' predictions are on the "
+        "low side.\n\nThe trials at 50% or more:\n\n"
+        + md_table(hi, 3)
+        + "\nThey are not one thing: northern corn leaf blight in Ontario, southern rust in Mississippi and "
+        "Kentucky, gray leaf spot in Michigan, five means-only trials without by-disease ratings. The model "
+        "predicts their mean benefit with no bias on average but with errors two to four times its own "
+        "uncertainty in a few trials (2021 ON Chatham-Kent, means-only, +24 points; 2019 DE Sussex −13; 2020 "
+        "MS Washington −12; 2025 KY Caldwell 3 −9): heterogeneity a normal field SD does not carry, in the "
+        "trials where it matters most. No sign of data errors that a rule could catch (the means-only trials "
+        "are among the worst, but data level as a moderator explains nothing). The step forms' falling level "
+        "above 50% (the monotone fit merges it) is these few trials. The linear form keeps the >50% trials in "
+        "the high class.\n\n"
+        + reg
+        + "**Timing** (VT–R1 the reference): the other timings and at-planting programs about 0.5–1.5 points "
+        "lower (ΔAIC −6) but no leave-trial-out gain; the programs' coefficients already carry their timing "
+        "mix. **Disease** as an intercept explains nothing; tar spot and southern rust trials a little above "
+        "the rest. **Trial type** (means-only trials +2.5 points) and **year** (2024–25 above 2019) are "
+        "data-collection effects, not inputs.\n"
+    )
 
 
 def l9_table(f: LmmFit, ols_tbl: pd.DataFrame, legacy: dict, theta: pd.Series) -> pd.DataFrame:
@@ -1019,8 +1238,8 @@ def _sections(v: dict) -> dict:
     s["The model"] = (
         "yield_benefit = (treated − check) / check ~ 1 + disease_diff (= (check − treated severity) / 100), "
         "program random intercept and slope, trial random intercept, residual heterogeneity, each row with "
-        "its known sampling covariance: the meta-analytic model (D16, `pipeline.fit.meta`; D14's linear "
-        "form for now).\n\n"
+        "its known sampling covariance (moderated MSEs): the meta-analytic model (D16, `pipeline.fit.meta`). "
+        "The linear form is the one D16 step 2's comparison keeps (Response form, below).\n\n"
         + "".join(f"- {n}\n" for n in v["notes"])
         + f"- Covariance published: **{cov}** G. Unstructured: program SD of the intercept "
         f"{np.sqrt(un.program_cov.iloc[0, 0]):.4f}, of the slope {np.sqrt(un.program_cov.iloc[1, 1]):.4f}, "
@@ -1247,8 +1466,9 @@ def _sections(v: dict) -> dict:
         "check severity ≤ 20% (where the presets are: b0 "
         f"{sens.loc['trials with check severity ≤ 20%', 'b0']:.3f}, b1 "
         f"{sens.loc['trials with check severity ≤ 20%', 'b1']:.3f}, vs {main.beta['intercept']:.3f} and "
-        f"{main.beta['disease_diff']:.3f}) and cap the custom range; (c) a response by disease-pressure "
-        "class or a monotone shape (D16, next).\n"
+        f"{main.beta['disease_diff']:.3f}) and cap the custom range. D16 step 2 compared classes, monotone "
+        "steps and a hinge with the linear form: the linear form predicts held-out trials as well or better "
+        "(Response form), so it stays, intercept included.\n"
         "2. **The 2025 trials:** I kept the branded products applied alone in the tank-mix and additive "
         "trials, and the mycotoxin trials. Agree, or leave those trials out whole (sensitivity above)?\n"
         f"3. **{cov.capitalize()} G**"
@@ -1267,12 +1487,14 @@ def _sections(v: dict) -> dict:
         f"{pre['p_breakeven_field_d14'].min():.2f}–{pre['p_breakeven_field_d14'].max():.2f}). Median check "
         "severity in the fit is "
         f"{rows['severity_check'].median():.1f}%.\n"
-        "7. **The weights.** The meta-analytic weights come from each trial's MSE (some on few error df; "
-        "the means-only trials' from the coordinator). With every MSE replaced by the pooled CV the slope is "
+        "7. **The weights.** Each unit's MSE is now moderated toward the crop's CV by its error df (Weights); "
+        "with every MSE replaced by the pooled CV the slope is "
         f"{sens.loc['sampling variance from the pooled CV', 'b1']:.3f} and the field SD "
-        f"{sens.loc['sampling variance from the pooled CV', 'field_sd']:.3f}. Keep the trials' own MSEs?\n"
+        f"{sens.loc['sampling variance from the pooled CV', 'field_sd']:.3f}, and the fit is far worse. Agree?\n"
         "8. **New programs without a legacy cost:** `Xyway LFR (at planting) fb Lucento (foliar)` and "
-        "`... fb Trivapro (foliar)` (thin) need default costs.\n\n"
+        "`... fb Trivapro (foliar)` (thin) need default costs.\n"
+        "9. **Region × slope** (What the selection found): not adopted by the rule; worth the project lead's "
+        "and the southern trial teams' view before the classes are published.\n\n"
         "For the original analyst:\n\n"
         "1. Was a non-linear response (yield benefit levelling off with severity) considered for corn, and "
         "how was the intercept read in the paper?\n"
