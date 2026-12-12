@@ -21,7 +21,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - `docs/legacy-audit.md`: what we found checking the legacy code and data (L# IDs, never renumbered), and what we did about each. Check it before porting anything.
 - `docs/deploy.md`: the Cloudflare deployment (Worker + static assets + API container), account setup and cost.
 - `docs/source-data.md`: the trial data and original analyses per crop, where each legacy parameter comes from, and what's missing for a reproducible pipeline.
-- `trial-data/`: the trial-data curation project, self-contained (own `pyproject.toml`, README, docs) so it can move to its own repo later. Its `README.md` (workflow, export contract), `docs/data-inventory.md` (what we hold, data issues DI#) and `docs/data-template.md` (the one-workbook-per-trial format).
+- `trial-data/`: the trial-data curation project, self-contained (own `pyproject.toml`, README, docs) so it can move to its own repo later. Its `README.md` (workflow, export contract), `problems.md` (problems in the data and the original analyses, DI#), `questions.md` (for the trial teams), `docs/data-inventory.md` (what we hold) and `docs/data-template.md` (the one-workbook-per-trial format).
 - `tmp/`: gitignored reference material (legacy app, the original analysis repos, cost surveys, UI edit notes, the agent prototype) and the maintainer's private `tmp/TODO.md`. Read-only.
 
 ## Target architecture

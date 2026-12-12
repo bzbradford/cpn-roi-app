@@ -10,7 +10,7 @@ optionally renaming them. Originals are copied byte for byte. The script writes:
 - `data/sources.csv` (gitignored, backed up with the data): the legacy path each file came from. The legacy
   folder and file names include people's names, which stay out of git (README.md, "names").
 
-What each source is and what is missing is in `docs/data-inventory.md`.
+What each source is is in `docs/data-inventory.md`; what is wrong or missing, in `problems.md`.
 """
 
 from __future__ import annotations
