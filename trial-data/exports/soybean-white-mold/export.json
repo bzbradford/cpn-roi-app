@@ -3,7 +3,7 @@
   "title": "Soybean white mold fungicide trial",
   "yield_basis": "Grain yield adjusted to 13% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-11",
+  "exported": "2026-12-12",
   "tables": {
     "harvests.csv": {
       "rows": 1693,
@@ -39,7 +39,7 @@
     },
     "trials.csv": {
       "rows": 32,
-      "sha256": "251829741798f0c6a6d0f2da44b21badbfd7af1e9589d59926e7dceff9407618"
+      "sha256": "b59d88dbcd9ed714e85c1e1e0208cd8f550282e96de654fe55326bdf0be32e81"
     }
   },
   "sources": [
@@ -421,6 +421,13 @@
         "label": "Data level",
         "type": "text",
         "description": "plots: plot data in plots, harvests, ratings; means: only the trial's treatment means, in trial_means (legacy trials whose plot data is lost)",
+        "table": "trials"
+      },
+      {
+        "id": "source_files",
+        "label": "Source files",
+        "type": "text",
+        "description": "the raw files the trial was curated from, as paths under the trial data's data/ folder (data/manifest.csv gives each one's checksum), separated by '; ' in the order the trial's Provenance sheet names them; blank for a trial entered directly",
         "table": "trials"
       },
       {

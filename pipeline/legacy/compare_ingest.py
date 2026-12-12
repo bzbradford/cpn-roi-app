@@ -58,6 +58,10 @@ LEGACY = {
 }
 
 
+# Legacy corn trials that are another legacy trial again (trial-data DI35): curated once, under the other ID.
+LEGACY_DUPLICATES = {"21_MI_1-Xy": "2021_MI_Foliar728"}
+
+
 def legacy_key(crop: str, value: object) -> tuple[str, int | None]:
     """A legacy row's trial → (the clean trial's legacy ID, alfalfa cut)."""
     if crop == "soybean":
@@ -84,6 +88,9 @@ def compare(crop: str) -> Counter[str] | None:
             out["legacy row without a mean"] += 1
             continue
         lid, cut = legacy_key(crop, r[trial])
+        if crop == "corn" and lid in LEGACY_DUPLICATES:
+            out[f"legacy duplicate of another legacy trial ({LEGACY_DUPLICATES[lid]})"] += 1
+            continue
         ours = rows[rows["legacy"] == lid]
         if cut is not None:
             ours = ours[ours["harvest"] == cut]

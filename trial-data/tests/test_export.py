@@ -129,3 +129,26 @@ def test_trial_means_need_their_treatments(tmp_path: Path) -> None:
     write(ct, tmp_path / "data/corn-foliar/clean/2025_IA_Boone.xlsx")
     with pytest.raises(SystemExit):
         export("corn-foliar", tmp_path / "data", tmp_path / "exports")
+
+
+def test_source_files(tmp_path: Path) -> None:
+    ct = trial()
+    for name in ("a_cut1.xlsx", "a_cut2.xlsx", "a_cut1.xlsx"):  # one file named twice is listed once
+        ct.provenance.append(
+            {
+                "date": date(2025, 1, 1),
+                "step": "adapted",
+                "source": f"corn-foliar/raw/upload-tool/{name}",
+                "description": "converted",
+            }
+        )
+    write(ct, tmp_path / "data/corn-foliar/clean/2025_IA_Boone.xlsx")
+    export("corn-foliar", tmp_path / "data", tmp_path / "exports")
+    assert read(tmp_path / "exports/corn-foliar/trials.csv")[0]["source_files"] == (
+        "corn-foliar/raw/upload-tool/a_cut1.xlsx; corn-foliar/raw/upload-tool/a_cut2.xlsx"
+    )
+
+
+def test_no_source_files(exported: tuple[Path, dict]) -> None:
+    out, _ = exported
+    assert read(out / "trials.csv")[0]["source_files"] == ""  # missing is blank

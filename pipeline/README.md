@@ -31,7 +31,7 @@ The rules are in the module docstring. In brief:
   - Soybean: the white mold disease index (DIX).
   - Alfalfa: defoliation.
 - **Alfalfa only:** insecticides are treated as absent. Insecticide-only plots are checks, and a fungicide + insecticide plot pools with the fungicide alone (D14).
-- **Corn means-only trials:** 2021 uniform plus 2021–22 Xyway (43 trials) enter from the coordinator's means (`data_level = means`, no df).
+- **Corn means-only trials:** 2021 uniform plus 2021–22 Xyway (42 trials) enter from the coordinator's means (`data_level = means`, no df).
 
 ## Fits (`fit/`)
 
@@ -53,7 +53,7 @@ Each `<crop>.py` documents its rules in its docstring. Each report holds the dat
 
 - **Corn:**
   - *Programs:* products × placement. At planting, in-furrow, 2x2 and 2x0 pool. Foliar V10–R3 pools, with timing kept as `timing_group`. Label rates only, with 3% tolerance for rounded rates. The 2025 generic, additive and tank-mix treatments are left out (branded products alone in those trials stay).
-  - *Data and model:* 19 programs, 1660 rows, 216 trials. Program covariance diagonal (the unstructured one is singular).
+  - *Data and model:* 19 programs, 1656 rows, 215 trials. Program covariance diagonal (the unstructured one is singular).
 - **Soybean:**
   - *Programs:* products × growth stage per application. V4/V5 = V5. "Sporecaster" timing is its own stage. Drop-nozzle and 360 Undercover sprays are left out. Label rates pooled.
   - *Data and model:* 15 programs, 157 rows, 25 trials. Diagonal G.

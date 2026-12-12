@@ -57,6 +57,10 @@ SKIP = {
     "24_GA_UFT(1).xlsx": "2024 GA, a working copy: 12 plots without a product name, 5 stray yields (DI2, question C7)",
 }
 
+# Upload-tool trials that are also in the coordinator's ANOVA workbook under another ID (DI35): curated
+# once, from these plots; adapters/corn_trial_means.py skips the workbook's means for them.
+ANOVA_IDS = {"2021_MI_Foliar728": "21_MI_1-Xy"}
+
 COLUMNS = {
     "Year": "year",
     "State": "state",
@@ -196,10 +200,15 @@ def convert(path: Path) -> CleanTrial:
         "county": county,
         "legacy_id": legacy_id,
         "reps": max((int(r["rep"]) for r in rows if r.get("rep") is not None), default=None),
-        "trial_type": "coordinated" if "xyway" in legacy_id.lower() else None,
+        "trial_type": "coordinated" if "xyway" in legacy_id.lower() or legacy_id in ANOVA_IDS else None,
     }
     ct = CleanTrial(SYSTEM, trial)
     collected(ct, path, TOOL)
+    if legacy_id in ANOVA_IDS:
+        ct.note(
+            f"also {ANOVA_IDS[legacy_id]} in the coordinator's ANOVA workbook (the same plots: every treatment"
+            " mean agrees); curated once, from these plots (DI35)"
+        )
     if named_year and trial["year"] is not None:
         expected = 2000 + int(named_year[1]) % 100
         planted = as_date(single(rows, "planting_date")[0])

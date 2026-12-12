@@ -2,18 +2,12 @@
 
 ## Handoff
 
-**2026-12-11, end of session 5: first model fits.** Everything is committed, after a fresh-eyes review of the fitting code and the data path; its fixes are in (L30's numbers rechecked). `bin/ci` is green. Earlier sessions built the ROI core, the API, the web app (D11) and the trial data (`trial-data/`, D13).
+**2026-12-12, end of session 6: a search for missing trial data.** Everything is committed; `bin/ci` is green. This session only checked the legacy material for data we lacked; the plan from session 5 (first model fits, D14–D16) stands as below. Earlier sessions built the ROI core, the API, the web app (D11), the trial data (`trial-data/`, D13) and the first fits (`pipeline/build/<crop>/report.md`, findings in `pipeline/README.md`).
 
 *Done this session.*
-- **Fit decisions** settled: D14, and D15 for the calls pending the trial teams.
-- **2019–20 corn plot data** found by the maintainer. A new adapter replaces 44 means-only trials; all 44 match the coordinator's ANOVA within 1 bu/A (DI1, DI26–DI30).
-- **Alfalfa ingest** now treats insecticides as absent (D14).
-- **Shared fitting core** in `pipeline/fit/`, checked against lme4. A first fit per crop: `pipeline/build/<crop>/report.md`.
-- **What we learned** is in `pipeline/README.md` (methods and findings) and the audit:
-  - soybean: intercept about 0, slope question L28;
-  - alfalfa: L19, L22, L25, L26;
-  - corn: the D14 fit is not useful to a grower (L30).
-- **New problems and questions** for the trial teams: DI31–DI34, S11, A7–A9, C19–C24.
+- **The 2021–22 means-only corn trials** (C1) searched for in the upload-tool workbooks: one found. 21_MI_1-Xy is `2021_MI_Foliar728`, which the data and the legacy fit both held twice; now curated once, from the plots (DI35, C25). 42 means-only trials remain. The corn fit is 215 trials, 1656 rows (from 216 and 1660); coefficients barely move.
+- **Every data file in `tmp/`** checked against what was collected (`trial-data/docs/data-inventory.md`, "Checked, not collected"). Nothing with trial data was missing. The analyst's alfalfa trial list, now collected, names three trials and one cut with no data anywhere (DI36, A10).
+- **`trials.csv` in the exports** now has `source_files`: the raw files each trial was curated from (paths under `trial-data/data/`, as in its manifest).
 
 *Next: the statistical strategy (D16), in order.*
 1. Add a meta-analytic model to the core: known sampling covariance plus estimated heterogeneity. `pipeline/fit/explore/corn_meta.py` is the dense prototype.
@@ -24,7 +18,7 @@
 6. In parallel: the trial-summary report (Phase 4).
 
 *Loose ends.*
-- The trial teams' answers (`trial-data/questions.md`).
+- The trial teams' answers (`trial-data/questions.md`; new this session: C25, A10).
 - Soybean's Cadet label-rate units in `curation/schema/` (fl oz in the list vs pt in the data).
 - Default costs for the two new corn Xyway programs: the sum of their parts' legacy defaults, recorded as derived.
 - Corn's fit takes about 5 minutes; cap the BLAS threads or use sparse matrices.

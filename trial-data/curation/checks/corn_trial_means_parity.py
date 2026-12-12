@@ -8,7 +8,8 @@
    treatment's plots, with the workbook's rep count as its plot count. Differences are errors in the
    workbook (or in the plot files), and the legacy fit inherited them. The 2019–2020 uniform trials are
    left to checks/corn_uniform_2019_2020_parity.py, which refits the coordinator's mixed model (their
-   workbook means are LS-means where plots are missing).
+   workbook means are LS-means where plots are missing). Upload-tool trials also in the workbook under
+   another ID (corn_upload.ANOVA_IDS, DI35) are checked under their workbook ID.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from openpyxl import load_workbook
 from curation.adapters.common import DATA
 from curation.adapters.corn_trial_means import legacy_id, read
 from curation.adapters.corn_uniform_2019_2020 import TRIALS
+from curation.adapters.corn_upload import ANOVA_IDS
 
 CORN = DATA / "corn-foliar"
 UNIFORM_2019_2020 = {t.legacy_id for t in TRIALS}
@@ -44,6 +46,7 @@ def main() -> None:
         wb = load_workbook(path, read_only=True)
         trial = {str(r[0]).removesuffix(" *"): r[1] for r in wb["Trial"].iter_rows(values_only=True) if r[0]}
         lid = trial.get("Legacy trial ID")
+        lid = ANOVA_IDS.get(lid, lid)  # an upload-tool trial also in the ANOVA workbook (DI35)
         if "Trial means" in wb.sheetnames:
             m = _sheet(wb, "Trial means")
             y = m[m["Measure"] == "yield_bu_a"]

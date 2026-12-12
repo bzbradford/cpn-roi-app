@@ -29,7 +29,7 @@ from typing import Any
 from openpyxl import load_workbook
 
 from curation.adapters.common import DATA, CleanTrial, Row, as_date, clean_value, collected, slug, write
-from curation.adapters.corn_upload import num, treatment_rows
+from curation.adapters.corn_upload import ANOVA_IDS, num, treatment_rows
 from curation.validate import validate
 
 TOOL = "adapters/corn_trial_means.py"
@@ -301,6 +301,7 @@ def main(argv: list[str]) -> int:
             fixes.setdefault(lid, []).append(fix)
     existing = plot_level()
     with_plots = {legacy for legacy, means in existing.values() if not means}
+    with_plots |= {ANOVA_IDS[legacy] for legacy in with_plots if legacy in ANOVA_IDS}  # DI35
     mine = {legacy: tid for tid, (legacy, means) in existing.items() if means}
     taken = set(existing)
     totals: Counter[str] = Counter()

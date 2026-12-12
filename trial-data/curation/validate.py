@@ -333,7 +333,8 @@ def validate(path: Path, system: str | None = None) -> list[Issue]:
 
 def load(path: Path, system: str | None = None) -> tuple[list[Issue], Record, dict[str, list[Record]]]:
     """Read and check a trial workbook: its issues, the Trial fields, and each table's rows, typed
-    (column id → value; '_row' is the sheet row). The export reads workbooks through this."""
+    (column id → value; '_row' is the sheet row), the curation sheets' included. The export reads
+    workbooks through this."""
     wb = load_workbook(path, data_only=True, read_only=True)
     system = system or system_of(wb)
     if system not in systems():
@@ -359,7 +360,7 @@ def load(path: Path, system: str | None = None) -> tuple[list[Issue], Record, di
     )
     for sheet in CURATION_SHEETS:
         if sheet.name in wb.sheetnames:
-            ck.read_table(wb[sheet.name], sheet)
+            data[sheet.name] = ck.read_table(wb[sheet.name], sheet)
     if TRIAL_MEANS.name in wb.sheetnames:
         data[TRIAL_MEANS.name] = ck.read_table(wb[TRIAL_MEANS.name], TRIAL_MEANS)
     for name in wb.sheetnames:

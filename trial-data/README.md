@@ -52,7 +52,7 @@ A system is a crop and the pest problem its trials target; each has its own rati
 
 | Table | One row per | Key |
 | --- | --- | --- |
-| `trials.csv` | trial: the Trial sheet's fields, and `data_level` (`plots`, or `means` for legacy trials known only from their means) | `trial_id` |
+| `trials.csv` | trial: the Trial sheet's fields, `data_level` (`plots`, or `means` for legacy trials known only from their means) and `source_files` (the raw files the trial was curated from, paths under `data/` as in `data/manifest.csv`, `; `-separated, from its Provenance sheet) | `trial_id` |
 | `treatments.csv` | trial × treatment × application × product | `trial_id`, `trt`, `application`, `product` |
 | `plots.csv` | plot | `trial_id`, `plot` |
 | `harvests.csv` | plot × harvest, a column per harvest measure | `trial_id`, `plot`, `harvest` |

@@ -417,6 +417,14 @@ RULES: list[Rule] = [
     ),
     # ── Alfalfa ──────────────────────────────────────────────────────────────────────────────────
     Rule("alf-upload", f"{ALF}/1_data/raw_data/*.xlsx", "alfalfa-foliar/raw/upload-tool", expect=105),
+    # The analyst's 2024 list of trials and moderators: names 4 trial-cuts with no workbook anywhere (DI36).
+    Rule(
+        "alf-trial-list",
+        f"{ALF}/4_materials/AlfalfaResources/Moderators Alfalfa Meta-analysis.xlsx",
+        "alfalfa-foliar/reference",
+        "alfalfa_2011-2020_trial-list.xlsx",
+        expect=1,
+    ),
     Rule(
         "alf-pipeline-250109",
         f"{ALF}/1_data/from_pipeline/alfalfa_250109.csv",

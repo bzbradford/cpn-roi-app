@@ -11,7 +11,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 
 | ID | System | Problem | Kind | Status | Questions |
 | --- | --- | --- | --- | --- | --- |
-| DI1 | corn | 2019–2022 plot data missing for 43 trials, 2021–22 (means curated meanwhile; 2019–20 found) | data | open | C1 |
+| DI1 | corn | 2019–2022 plot data missing for 42 trials, 2021–22 (means curated meanwhile; 2019–20 found) | data | open | C1 |
 | DI2 | corn | 2024 GA: two versions, half the trial uploaded | data | open | C7 |
 | DI3 | corn | 10 workbooks edited after receipt, changes unrecorded | data | open | C9 |
 | DI4 | corn | 3 trials dropped, reason unrecorded | data, analysis | open | C8 |
@@ -45,6 +45,8 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI32 | alfalfa | a check plot ten times its neighbours (2016 Arlington, cut 3) | data | worked around | A7 |
 | DI33 | alfalfa | what the 30- and 40-day cutting intervals are | data | open | A8 |
 | DI34 | corn | gaps found by the ROI fit (no severity, unknown timings, off-label and missing rates) | data | open | C2, C15, C17 |
+| DI35 | corn | 21_MI_1-Xy is the upload-tool trial 2021_MI_Foliar728: in the legacy fit twice | data, analysis | worked around | C25 |
+| DI36 | alfalfa | 3 trials and one cut named in the analyst's trial list, with no data anywhere | data | open | A10 |
 
 ## Corn
 
@@ -55,6 +57,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Found:** 67 have plot data (46 upload-tool files, and the 21 uniform trials of 2022 from the compiled workbook, DI20). For the rest we have only the coordinator's ANOVA workbook (treatment and check means, MSE, rep count) and, for one trial (2019 IA O'Brien), a SAS program with the plots as `datalines`.
 - **Done:** the 87 trials (now 43) are curated from the ANOVA workbook's means (`adapters/corn_trial_means.py`): Trial and Treatments as for any trial, and a Trial means sheet (treatment means of yield and foliar severity, plots behind each, MSE, p-value). The export flags them (`data_level` = `means`) and writes the means to `trial_means.csv`, so the analysis can use them where plot data is missing. All 760 legacy fit rows for them are reproduced (`checks/corn_trial_means_parity.py`); see DI23 and DI24 for what the workbook needed. Replace each with its plot data if it turns up.
 - **2026-12-11, partly settled:** the maintainer found the coordinator's 2019 and 2020 uniform-trial plot workbooks (one sheet per state; collected as `raw/coordinator/2019_uniform-trials_plots.xlsx` and `2020_uniform-trials_plots.xlsx`). They hold the plots of all 44 means-only trials of 2019–20, now curated from them (`adapters/corn_uniform_2019_2020.py`, same trial IDs, replacing the means-only workbooks), plus two trials the ANOVA workbook lacks (2019 AL Baldwin's May planting, DI26; 2020 MO Knox, DI27). The workbook's means are the coordinator's mixed-model LS-means (SAS `GLIMMIX`, random reps), which `checks/corn_uniform_2019_2020_parity.py` refits: matching each workbook row to the plots of its own products: 32 of the 44 trials reproduce every workbook mean and the MSE, 3 every mean but not the MSE, 9 every mean within 1 bu/A (four of them through a row that matches only another product's plots: 19_IL_4, 19_ON_1, 20_AR_1, 20_MO_1, explained in DI29 and DI30); none differ by more. Every difference is explained in DI28–DI30 (pooled experiments and entries, slips in the workbook). 2019 AL Baldwin matches exactly once its two plantings are read apart (DI26); the tracker's "Issues" beside Alabama is the legend of its colour code, not a status. Still means-only: the 43 trials of 2021 (uniform and Xyway) and 2022 (Xyway).
+- **2026-12-12:** searched the upload-tool workbooks for the rest: one, 21_MI_1-Xy, is `2021_MI_Foliar728` (DI35), now curated from those plots only. Still means-only: 42 trials.
 - **Settles it:** the per-trial plot files or SAS `datalines` from the trial coordinator.
 
 ### DI2. 2024 GA: two versions, half the trial uploaded
@@ -212,6 +215,14 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
   - Rates not recorded: Trivapro (3 rows), Veltyma, a Topguard EQ / Adastrio treatment. No corn label range for Aproach (2019 IL Aproach + Tilt).
 - **Done:** left out of, or counted in, the fit by reason.
 
+### DI35. 21_MI_1-Xy is the upload-tool trial 2021_MI_Foliar728
+
+- **Kind:** data, analysis · **Status:** worked around · **Questions:** C25
+- **Found** (2026-12-12, searching the upload-tool workbooks for DI1's missing plots): the upload-tool workbook `2021_MI_Foliar728` (Ingham, 6 reps, planted 2021-05-13, DKC 55-85) holds the plots of 21_MI_1-Xy in the ANOVA workbook: the same five treatments, and every treatment mean is the same to 0.01 bu/A (check 277.09, Xyway LFR 273.01, Xyway LFR fb Topguard EQ 281.16, Topguard EQ 280.17, Veltyma 281.07). The legacy fit input has the trial twice (21_MI_1-Xy, 3 rows, and 2021_MI_Foliar728, 4 rows, same check mean and MSE 114.55), so the legacy analysis counted it twice. The two disagree on one rate: Xyway LFR fb Topguard EQ is 15.2 + 5 fl oz/A in the plots, 10.5 fb 5 (the Xyway protocol's) in the ANOVA workbook.
+- **Not matches:** the other upload-tool trials that share a county and year with a means-only trial (e.g. 21_KY_Xyway1 and 21_KY_1-Xy, 21_IN_Xyway1 and 21_IN_2-Xy, 21_LA_Xyway1/2/4 and 21_LA_1-Xy, 22_LA_Xyway1 and 22_LA_1-Xy, 2021_MI_Foliar705/726 and 21_MI_1) differ in treatments, hybrid or every mean: separate trials at the same station.
+- **Done:** curated once, from the plots (`2021_MI_Ingham_3`, legacy ID 2021_MI_Foliar728, trial type coordinated, noted in its Provenance); `corn_trial_means.py` skips 21_MI_1-Xy (`corn_upload.ANOVA_IDS`), and `checks/corn_trial_means_parity.py` checks the workbook's means against these plots. The rate stays as the plots give it (15.2 + 5).
+- **Settles it:** the Michigan team's rate (C25).
+
 ## Soybean
 
 ### DI6. Originals missing for six environments
@@ -304,6 +315,18 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Kind:** data · **Status:** open · **Questions:** A8
 - **Found** (ROI fit): only three trials (2015–17) label a cutting interval. In them both regimes had about the same days since the previous harvest (about 41 days in 2015–16, 36 in 2017); the 40-day plots were cut 8–11 days later. The other 10 trials label none.
 - **Done:** the fit gives unlabelled trials their own term, so the published intercept is the labelled 30-day cutting's (maintainer, 2026-12-11, until the answer). Counting them as 30-day would raise the intercept by about 0.037.
+
+### DI36. Alfalfa: trials named in the analyst's trial list, with no data
+
+- **Kind:** data · **Status:** open · **Questions:** A10
+- **Found** (2026-12-12, checking every file in the legacy folders against what was collected): the analyst's 2024 list of trials and moderators (`reference/alfalfa_2011-2020_trial-list.xlsx`, sheets 'Trial ID' and 'Raw list') names trial-cuts that have no workbook anywhere in the legacy material, and that the legacy pipeline never had:
+  - 17_Arl_Priaxor, cuts 1–4: Priaxor; varieties 55V50, HF3400 and the 55V50/HF3400 blend; one disease named per cut (spring black stem and leaf spot, common leaf spot, Leptosphaerulina leaf spot, common leaf spot with Stemphylium).
+  - 18_Arl_Priaxor, cuts 1–4: Priaxor; the same varieties; common leaf spot.
+  - 17219_ArlKoch, cuts 1–4 (the 'Raw list' sheet has 1–3): MBI106-12 (an experimental biological); common leaf spot, lower and upper canopy.
+  - 19208_Arl, cut 2: the trial's cuts 1, 3 and 4 are there.
+  The list also says "No Data from 2021". The two Priaxor trials look like the start of the variety series that continues as 19208 and 20260. Everything else in the list (fungicides, insecticides, varieties, diseases per trial-cut) agrees with the workbooks.
+- **Done:** nothing to curate; the list is collected as a reference.
+- **Settles it:** the workbooks, from the alfalfa team (A10).
 
 ## All systems
 

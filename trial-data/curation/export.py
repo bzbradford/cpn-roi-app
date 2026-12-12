@@ -5,7 +5,8 @@
 Reads data/<system>/clean/*.xlsx through the validator (a workbook with errors stops the export) and
 writes exports/<system>/:
 
-- trials.csv       one row per trial: the Trial sheet's fields
+- trials.csv       one row per trial: the Trial sheet's fields, its data level and the source files it
+                   was curated from (from its Provenance sheet)
 - treatments.csv   one row per trial × treatment × application × product
 - plots.csv        one row per plot
 - harvests.csv     one row per plot × harvest, a column per harvest measure
@@ -32,6 +33,7 @@ from typing import Any
 
 from curation.adapters.common import DATA, ROOT
 from curation.schema import (
+    PROVENANCE,
     SCHEMA_DIR,
     TEMPLATE_VERSION,
     TRIAL_MEANS,
@@ -98,7 +100,7 @@ class Export:
             c.id for c in self.ratings[0].columns if c.id in ("date", "growth_stage", "harvest", "subsample")
         ]
         self.columns: dict[str, list[str]] = {
-            "trials": [*(c.id for c in spec.sheet("Trial").columns), "data_level"],
+            "trials": [*(c.id for c in spec.sheet("Trial").columns), "data_level", "source_files"],
             "treatments": ["trial_id", *(c.id for c in spec.sheet("Treatments").columns)],
             "plots": ["trial_id", *(c.id for c in spec.sheet("Plots").columns)],
             "harvests": ["trial_id", *(c.id for c in spec.sheet("Harvests").columns)],
@@ -118,7 +120,14 @@ class Export:
 
     def add(self, trial: dict[str, Any], data: dict[str, list[dict[str, Any]]]) -> None:
         tid = trial["trial_id"]
-        self.rows["trials"].append(trial | {"data_level": "means" if data.get(TRIAL_MEANS.name) else "plots"})
+        sources = dict.fromkeys(r["source"] for r in data.get(PROVENANCE.name, []) if r.get("source"))
+        self.rows["trials"].append(
+            trial
+            | {
+                "data_level": "means" if data.get(TRIAL_MEANS.name) else "plots",
+                "source_files": "; ".join(sources) or None,
+            }
+        )
         self.rows["trial_means"].extend({"trial_id": tid, **r} for r in data.get(TRIAL_MEANS.name, []))
         for table, sheet in (("treatments", "Treatments"), ("plots", "Plots"), ("harvests", "Harvests")):
             self.rows[table].extend({"trial_id": tid, **r} for r in data.get(sheet, []))
@@ -146,6 +155,17 @@ class Export:
                 "type": "text",
                 "description": "plots: plot data in plots, harvests, ratings; means: only the trial's "
                 "treatment means, in trial_means (legacy trials whose plot data is lost)",
+                "table": "trials",
+            }
+        )
+        cols.append(
+            {
+                "id": "source_files",
+                "label": "Source files",
+                "type": "text",
+                "description": "the raw files the trial was curated from, as paths under the trial data's "
+                "data/ folder (data/manifest.csv gives each one's checksum), separated by '; ' in the "
+                "order the trial's Provenance sheet names them; blank for a trial entered directly",
                 "table": "trials",
             }
         )

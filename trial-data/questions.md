@@ -12,10 +12,12 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 *2026-12-11: 2019 and 2020 found (the coordinator's uniform-trial workbooks) and curated; still needed for 2021 uniform, 2021 Xyway and 2022 Xyway. The 2019–20 workbooks raise C19–C24.*
 
+*2026-12-12: searched the upload-tool workbooks (`user_input` sheets, 45 plus 3 dropped) against every means-only trial's yield means. One is a listed trial: `2021_MI_Foliar728` is 21_MI_1-Xy (Ingham, 6 reps, all five means exact; its Xyway LFR + Topguard EQ rate reads 15.2 + 5, the ANOVA workbook's 10.5 fb 5), so that trial was in the dataset twice (as in the legacy fit input); now curated once, from the plots (DI35). The others share a county and year with a listed trial but not its treatments or means (e.g. 21_IN_Xyway1 vs 21_IN_2-Xy, 22_LA_Xyway1 vs 22_LA_1-Xy): separate trials at the same site. The dropped 22_IN_Xyway2 (Porter, check and Xyway 2x0) does not match 22_IN_2-Xy's means either.*
+
 - ~~2019: AL_1, AR_1, DE_1, IA_2–5, IL_2–5, IN_1–2, KY_1–2, LA_1, MI_1, MO_1, MS_1, ND_1, ON_1, SD_1, TN_1, VA_1~~ (found)
 - ~~2020: AR_1, DE_1, IA_1–3, IL_1, IN_1–2, KY_1, LA_1, MI_1, MO_1, MS_1, ND_1, NE_1, OH_1, ON_1, SD_1, TN_1~~ (found)
 - 2021 uniform: AL_1, AR_1, DE_1, IA_1, IN_1–2, KS_1, KY_1, LA_1, MI_1, MO_1–2, MS_1, ND_1, NE_1, ON_1–2, SD_1, TN_1
-- 2021 Xyway: AR_1, IA_1, IN_1, IN_2, KS_1, KY_1, LA_1, MI_1, MS_1, NE_1, SD_1, TN_1
+- 2021 Xyway: AR_1, IA_1, IN_1, IN_2, KS_1, KY_1, LA_1, ~~MI_1~~ (found: `2021_MI_Foliar728`, DI35), MS_1, NE_1, SD_1, TN_1
 - 2022 Xyway: AL_1, AR_1, IA_1, IA_2, IN_1, IN_2, KY_1, LA_1, MI_1, MS_1, NE_1, VA_1
 
 **C2. Ontario trials: rate units.** *Open · DI22.* 19_ON_1 and 20_ON_1 record rates like 0.8 (Acapela) and "1.0 + .05" (Headline AMP + Caramba): litres per hectare? And was "Acapela(Approach)" in 20_ON_1 the Canadian Acapela at 10.9 (fl oz/A?)?
@@ -70,6 +72,8 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **C12. Planting dates in the wrong year.** *Open · DI17.* These trials give a planting date in another year than the trial: 21_IN_Xyway1 (Porter Co., planted 2023-05-27?), 2022_MI_Foliar014 (Ingham, 2021-05-24?), 2022_MI_Foliar027 (Van Buren, 2021-05-11?), 2023_TN (Gibson, 2024-04-17?). What are the right dates? (2023_KS2 gave its year as 2003; we've read that as 2023.)
 
+**C25. 2021 MI Ingham Xyway trial (21_MI_1-Xy, uploaded as 2021_MI_Foliar728): Xyway LFR rate.** *Open · DI35.* The plot workbook has Xyway LFR fb Topguard EQ at 15.2 + 5 fl oz/A; the ANOVA workbook has 10.5 fb 5, the Xyway protocol's rate for that program. Which was applied?
+
 ## Soybean: uniform white mold fungicide trials
 
 **S1. Original data for six environments.** *Open · DI6.* We have plot data for these only in the standardized environment files, not the original trial workbooks: 2017 WI Hancock (two trials, 17247 and 17250), 2018 WI Hancock, 2019 IA Kanawha and Nashua (a 2019 master list has their yields but no disease ratings), 2019 MN Stewartville, 2024 OH Wooster. Do the original workbooks exist?
@@ -120,6 +124,8 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 **A8. 30- and 40-day cutting intervals.** *Open · DI33.* In 2015–2017 the two regimes had about the same days since the previous harvest; the 40-day plots were cut 8–11 days later. What did 30 and 40 days mean (days of regrowth, of disease development after the spray)? And the trials that don't say: which regime were they cut on?
 
 **A9. Aproach + Fontelis.** *Open · L29 (ROI audit).* 2015–2016 Arlington record `Aproach+Fontelis` at `6+14` before each cut, with one spray date. Were both products tank-mixed in one pass, or applied in sequence (Aproach, then Fontelis)? The earlier ROI app called it "Aproach fb Fontelis" at 6 + 16 fl oz/a.
+
+**A10. Alfalfa trials without data: 2017 and 2018 Arlington Priaxor, 2017 Arlington MBI106-12, 2019 cut 2.** *Open · DI36.* The analyst's trial list names 17_Arl_Priaxor and 18_Arl_Priaxor (cuts 1–4, Priaxor on 55V50, HF3400 and their blend), 17219_ArlKoch (MBI106-12, cuts 1–4) and cut 2 of 19208_Arl, but we have no data for any of them. Do the workbooks exist? Was 19208's cut 2 harvested? And was there no trial in 2021, as the list says?
 
 ## Costs
 

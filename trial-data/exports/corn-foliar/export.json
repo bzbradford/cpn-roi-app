@@ -3,7 +3,7 @@
   "title": "Corn foliar fungicide trial",
   "yield_basis": "Grain yield adjusted to 15.5% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-11",
+  "exported": "2026-12-12",
   "tables": {
     "harvests.csv": {
       "rows": 8847,
@@ -30,16 +30,16 @@
       "sha256": "8cbaa3de2fe584839340edd49f690ce115b58b0ad8c50697a680bd8b3addede5"
     },
     "treatments.csv": {
-      "rows": 2450,
-      "sha256": "437079134af1f2650283682ffcceabc4a8dc960b9ccbeb240200659137e97f55"
+      "rows": 2444,
+      "sha256": "fd54cc65e18277bd684fa9139054075454186a6ee570c70a316d8853c438529a"
     },
     "trial_means.csv": {
-      "rows": 623,
-      "sha256": "55a9a0c1f793575eb51d8cad0565ce09844d0c13b5975b0861ebdd57cad18391"
+      "rows": 613,
+      "sha256": "408fa8d3c0b2d56d16259e7a0a3243958989c205a8f4a4ead56749a749c1fea9"
     },
     "trials.csv": {
-      "rows": 239,
-      "sha256": "1c5309cf981196cecf2cf8d21e8f4bc32c75b521055237f3656ae1c9ef5da64c"
+      "rows": 238,
+      "sha256": "6e8eeab18856fadcccc37a48651b55174ebe7ecaa2b0b065c3f67e13fc21a501"
     }
   },
   "sources": [
@@ -421,15 +421,11 @@
     },
     {
       "file": "corn-foliar/clean/2021_MI_Ingham_3.xlsx",
-      "sha256": "f74f72a5a2b4e4c96d1d2ad7006bde5a5ca1ad55082ae8be56ea6186914d02a7"
+      "sha256": "954fe3c30475de33b54241bbf74fc4d792f351551adb7ec047a66c9f2078e5e3"
     },
     {
       "file": "corn-foliar/clean/2021_MI_Ingham_4.xlsx",
       "sha256": "dfc30a5e3bcc167c8ca7e83d2f22a762584fe03fc0d8713796d8a8e3f908a24b"
-    },
-    {
-      "file": "corn-foliar/clean/2021_MI_Ingham_5.xlsx",
-      "sha256": "884e5e427c98de3d95e885ac884d7bb374a6265eb4b87fa78ebc7f7541487336"
     },
     {
       "file": "corn-foliar/clean/2021_MI_Van-Buren.xlsx",
@@ -1249,6 +1245,13 @@
         "label": "Data level",
         "type": "text",
         "description": "plots: plot data in plots, harvests, ratings; means: only the trial's treatment means, in trial_means (legacy trials whose plot data is lost)",
+        "table": "trials"
+      },
+      {
+        "id": "source_files",
+        "label": "Source files",
+        "type": "text",
+        "description": "the raw files the trial was curated from, as paths under the trial data's data/ folder (data/manifest.csv gives each one's checksum), separated by '; ' in the order the trial's Provenance sheet names them; blank for a trial entered directly",
         "table": "trials"
       },
       {
