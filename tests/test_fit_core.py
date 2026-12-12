@@ -1,0 +1,120 @@
+"""The fitting core's θ, preparation and checks (synthetic data; the mixed model is in test_fit_lmm)."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from pipeline.fit import checks, prepare
+from pipeline.fit.lmm import fit_lmm
+from pipeline.fit.theta import fit_theta, ratio_estimate
+
+
+def test_ratio_estimate_and_clustered_se():
+    r, se, k = ratio_estimate([1, 2, 3, 4], [2, 4, 6, 8], ["a", "a", "b", "c"])
+    assert (r, se, k) == (0.5, 0.0, 3)
+    r, se, k = ratio_estimate([1, 3], [2, 4], ["a", "b"])
+    assert r == pytest.approx(4 / 6)
+    d = np.array([1 - r * 2, 3 - r * 4])
+    assert se == pytest.approx(np.sqrt(2 * (d**2).sum() / 36))
+    assert np.isnan(ratio_estimate([1], [2], ["a"])[1])
+
+
+def test_theta_keeps_zeros_drops_zero_checks_and_pools():
+    rng = np.random.default_rng(1)
+    rows = []
+    for p, th in {"A": 0.3, "B": 0.5, "C": 0.7, "D": 0.5}.items():
+        for t in range(8 if p != "D" else 2):
+            c = rng.uniform(5, 40)
+            rows.append(
+                {
+                    "program": p,
+                    "trial_id": f"{p}{t}",
+                    "severity_check": c,
+                    "severity_treated": max(0.0, th * c + rng.normal(0, 2)),
+                }
+            )
+    rows += [
+        {"program": "A", "trial_id": "z", "severity_check": 0.0, "severity_treated": 1.0},
+        {"program": "A", "trial_id": "y", "severity_check": 10.0, "severity_treated": 0.0},
+    ]
+    f = fit_theta(pd.DataFrame(rows))
+    t = f.table
+    assert t.loc["A", "dropped_check_zero"] == 1 and t.loc["A", "treated_zero"] >= 1
+    assert t.loc["A", "theta"] == pytest.approx(0.3, abs=0.08)
+
+    # D (2 trials) is pulled toward μ in a larger share than A (8 trials plus two rows)
+    def pulled(p):
+        raw = np.log(t.loc[p, "theta_raw"])
+        return (raw - t.loc[p, "log_theta"]) / (raw - f.mu)
+
+    assert f.tau > 0
+    assert 0 < pulled("A") < pulled("D") < 1
+    assert (t["se"] > 0).all()
+
+
+def test_assign_counts_left_out_rows():
+    df = pd.DataFrame({"trial_id": ["a", "a", "b"], "program": ["x", "y", "z"], "timing": ["R3", "?", "R3"]})
+    kept, left = prepare.assign(df, lambda r: prepare.Skip("unknown stage") if r.timing == "?" else r.program)
+    assert list(kept["published"]) == ["x", "z"]
+    assert left.loc["unknown stage", "rows"] == 1
+
+
+def test_describe_flags_publishing_and_thin():
+    df = pd.DataFrame(
+        {
+            "published": ["A"] * 6 + ["B"] * 4,
+            "trial_id": [f"t{i}" for i in range(10)],
+            "year": [2020, 2021] * 3 + [2020] * 4,
+            "state": "IA",
+            "data_level": "plots",
+            "severity_check": np.arange(10.0),
+        }
+    )
+    d = prepare.describe(df, inputs=("severity_check",))
+    assert bool(d.loc["A", "publish"]) and bool(d.loc["A", "thin"]) and not bool(d.loc["B", "publish"])
+    assert d.loc["A", "severity_check_max"] == 5.0
+
+
+def test_checks_find_a_negative_slope():
+    rng = np.random.default_rng(3)
+    rows = []
+    for p, slope in {"A": 0.5, "B": 0.6, "C": 0.4, "N": -1.5}.items():
+        for t in range(30):
+            x = rng.uniform(0, 0.4)
+            rows.append(
+                {
+                    "program": p,
+                    "trial": f"t{t}",
+                    "x": x,
+                    "y": (0.2 if p == "N" else 0.02) + slope * x + rng.normal(0, 0.01),
+                }
+            )
+    d = pd.DataFrame(rows)
+    f = fit_lmm(
+        pd.DataFrame({"intercept": 1.0, "x": d.x}), d.y, d.program, ["intercept", "x"], {"trial": d.trial}
+    )
+    s = checks.signs(f, {"x": 1})
+    flagged = s[s.against_expected]
+    assert list(flagged.program) == ["N"] and bool(flagged.excludes_zero.item())
+    sw = checks.sweep(f, lambda p, i: np.array([1.0, i["x"]]), {"x": np.linspace(0, 0.4, 5)}, {"x": 0.1})
+    loss = checks.losses(sw)
+    assert set(loss.program) == {"N"} and loss["from"].item() > 0.1  # only at high x
+    r = checks.ranks(sw, min_change=3).set_index("program")
+    assert (r.loc["N", "rank_low"], r.loc["N", "rank_high"]) == (1, 4)
+
+
+def test_mean_of_ratios_counts_each_trial_once():
+    from pipeline.fit.theta import mean_of_ratios
+
+    df = pd.DataFrame(
+        {
+            "program": "A",
+            "trial_id": ["a", "b", "c"],
+            "severity_check": [80.0, 5.0, 0.0],
+            "severity_treated": [80.0, 1.0, 1.0],
+        }
+    )
+    m = mean_of_ratios(df).loc["A"]
+    assert m.trials == 2 and m.theta_mor == pytest.approx(0.6)  # (1.0 + 0.2) / 2; the zero check dropped

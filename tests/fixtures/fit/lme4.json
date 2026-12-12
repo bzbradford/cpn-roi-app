@@ -1,0 +1,2227 @@
+{
+  "unstructured": {
+    "formula": "y ~ x + (1 + x | program) + (1 | trial)",
+    "reml": -1147.84790181149,
+    "sigma2": 0.00238205812918616,
+    "fixef": {
+      "(Intercept)": 0.0511420692445718,
+      "x": 0.46441575350061
+    },
+    "vcov": [
+      [0.000135565201956914, 2.0119361537403e-05],
+      [2.0119361537403e-05, 0.00120048124917974]
+    ],
+    "varcorr": [
+      {
+        "grp": "trial",
+        "var1": "(Intercept)",
+        "vcov": 0.000555329685565246
+      },
+      {
+        "grp": "program",
+        "var1": "(Intercept)",
+        "vcov": 0.00145388687629148
+      },
+      {
+        "grp": "program",
+        "var1": "x",
+        "vcov": 0.00957667637941253
+      },
+      {
+        "grp": "program",
+        "var1": "(Intercept)",
+        "var2": "x",
+        "vcov": 0.00196505528514059
+      },
+      {
+        "grp": "Residual",
+        "vcov": 0.00238205812918616
+      }
+    ],
+    "singular": false,
+    "ranef": [
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T00",
+        "condval": -0.00703771055028454,
+        "condsd": 0.0145475269446299
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T01",
+        "condval": -0.0177066322731468,
+        "condsd": 0.0185218132974621
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T02",
+        "condval": -0.00225447885272256,
+        "condsd": 0.01664120205532
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T03",
+        "condval": -0.0283926423278905,
+        "condsd": 0.0143971176074836
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T04",
+        "condval": 0.00295750122032227,
+        "condsd": 0.0172799098209749
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T05",
+        "condval": 0.008684577589809,
+        "condsd": 0.0174459286586989
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T06",
+        "condval": -0.00498227999115667,
+        "condsd": 0.0145769248260538
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T07",
+        "condval": 0.0165363871214879,
+        "condsd": 0.0143667116802304
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T08",
+        "condval": -0.00650503552203131,
+        "condsd": 0.0183217365382559
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T09",
+        "condval": -0.00440642882605473,
+        "condsd": 0.0173880940700883
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T10",
+        "condval": 0.00636841504384853,
+        "condsd": 0.017267513126198
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T11",
+        "condval": -0.0145594306552174,
+        "condsd": 0.0163574681059387
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T12",
+        "condval": -0.0164558801052368,
+        "condsd": 0.0140445527815069
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T13",
+        "condval": 0.0265088706007658,
+        "condsd": 0.0173738603852169
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T14",
+        "condval": 0.0347541085787746,
+        "condsd": 0.0148429413963403
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T15",
+        "condval": 0.0144619978042733,
+        "condsd": 0.0164012893400684
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T16",
+        "condval": -0.000903958784543085,
+        "condsd": 0.0156970008558686
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T17",
+        "condval": 0.0122471211447845,
+        "condsd": 0.0156435132492849
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T18",
+        "condval": 0.000587133386291973,
+        "condsd": 0.018518748867786
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T19",
+        "condval": 0.0120736690727044,
+        "condsd": 0.0164322290160404
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T20",
+        "condval": -0.00844278471650708,
+        "condsd": 0.0149157363358827
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T21",
+        "condval": 0.000820632778452586,
+        "condsd": 0.0138244942765864
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T22",
+        "condval": 0.0182679944719816,
+        "condsd": 0.0144585258120929
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T23",
+        "condval": 0.0165299030823299,
+        "condsd": 0.0145495635493074
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T24",
+        "condval": -0.0162598130044681,
+        "condsd": 0.0149649337371545
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T25",
+        "condval": 0.0154639167677479,
+        "condsd": 0.0171895165592552
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T26",
+        "condval": -0.033844857145319,
+        "condsd": 0.0134247391874779
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T27",
+        "condval": -0.00375434278598695,
+        "condsd": 0.0156670618893619
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T28",
+        "condval": 0.00673410986030506,
+        "condsd": 0.0172798507603089
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T29",
+        "condval": -0.00833646408668425,
+        "condsd": 0.0138766660178845
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T30",
+        "condval": -0.0311955212558962,
+        "condsd": 0.0195888078751685
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T31",
+        "condval": 0.0291131725771495,
+        "condsd": 0.0172521916512152
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T32",
+        "condval": -0.0159233388679767,
+        "condsd": 0.0184252475416536
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T33",
+        "condval": 0.0018879674717759,
+        "condsd": 0.0196046657870908
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T34",
+        "condval": 0.022385166661375,
+        "condsd": 0.0135014331159614
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T35",
+        "condval": -0.0374365821465681,
+        "condsd": 0.014900376396522
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T36",
+        "condval": -0.0283362974682228,
+        "condsd": 0.0144258051535915
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T37",
+        "condval": 0.0015766725227055,
+        "condsd": 0.0172204049108998
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T38",
+        "condval": 0.000101888519424324,
+        "condsd": 0.0149891713611047
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T39",
+        "condval": -0.00148125273118521,
+        "condsd": 0.0143396584890572
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T40",
+        "condval": 0.0139854194968954,
+        "condsd": 0.0197260716443333
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T41",
+        "condval": 0.00382678719969381,
+        "condsd": 0.0183727963574675
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T42",
+        "condval": 0.00173866732357617,
+        "condsd": 0.0156037410296991
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T43",
+        "condval": -0.00203478589836242,
+        "condsd": 0.0182737698095021
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T44",
+        "condval": -0.00728536516018186,
+        "condsd": 0.0184494969663954
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T45",
+        "condval": -0.00633616856204492,
+        "condsd": 0.0149379750945664
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T46",
+        "condval": 0.00173809145272475,
+        "condsd": 0.0172664801187336
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T47",
+        "condval": 0.0211900478233172,
+        "condsd": 0.0162815371936391
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T48",
+        "condval": -0.0480809630682408,
+        "condsd": 0.0155158202230886
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T49",
+        "condval": 0.0188866034751806,
+        "condsd": 0.0171854323760709
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T50",
+        "condval": -0.0145549787569295,
+        "condsd": 0.017432911596063
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T51",
+        "condval": 0.00423151035609819,
+        "condsd": 0.0150590624067849
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T52",
+        "condval": -0.00696892708876865,
+        "condsd": 0.0172764578189096
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T53",
+        "condval": -0.0137043541601725,
+        "condsd": 0.0163796679822599
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T54",
+        "condval": 0.0146861716574096,
+        "condsd": 0.0149164959942671
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T55",
+        "condval": -0.000921243995846348,
+        "condsd": 0.0172128208713407
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T56",
+        "condval": -0.0285596707212778,
+        "condsd": 0.0150558855334874
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T57",
+        "condval": -0.0169052075212119,
+        "condsd": 0.0156450831625659
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T58",
+        "condval": 0.0185573043015892,
+        "condsd": 0.0162533084626812
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T59",
+        "condval": -0.0109371749733719,
+        "condsd": 0.0133047878635793
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T60",
+        "condval": 0.00343171409940331,
+        "condsd": 0.0138839831316231
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T61",
+        "condval": 0.0236405994888007,
+        "condsd": 0.0148430794018126
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T62",
+        "condval": 0.0130986572046005,
+        "condsd": 0.0149571437750989
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T63",
+        "condval": -0.01179917757986,
+        "condsd": 0.0158806021638854
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T64",
+        "condval": 0.0342682313063095,
+        "condsd": 0.0163026688754374
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T65",
+        "condval": -0.00579425953993529,
+        "condsd": 0.0184841158930046
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T66",
+        "condval": 0.0253989639895833,
+        "condsd": 0.0173016806044308
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T67",
+        "condval": 0.0120511638643135,
+        "condsd": 0.0164256530330943
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T68",
+        "condval": 0.00441051448246992,
+        "condsd": 0.0172861588186831
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T69",
+        "condval": -0.00110364467497867,
+        "condsd": 0.0142768258254668
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P00",
+        "condval": -0.0396957825992156,
+        "condsd": 0.0109353488598913
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P01",
+        "condval": 0.0057857177731531,
+        "condsd": 0.0139160227250718
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P02",
+        "condval": 0.0539613860085824,
+        "condsd": 0.0125884171115537
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P03",
+        "condval": 0.0769307270315933,
+        "condsd": 0.0123724411146007
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P04",
+        "condval": -0.0537088268224714,
+        "condsd": 0.0134058672117791
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P05",
+        "condval": 0.0271008722358365,
+        "condsd": 0.0106014469562018
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P06",
+        "condval": 0.0359712006497947,
+        "condsd": 0.0120896471710712
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P07",
+        "condval": -0.00842453446034011,
+        "condsd": 0.011623673606419
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P08",
+        "condval": -0.0279703508244191,
+        "condsd": 0.0129416194319702
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P09",
+        "condval": -0.0233788507245427,
+        "condsd": 0.0132629989387991
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P10",
+        "condval": 0.00640822683814327,
+        "condsd": 0.0150464091274445
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P11",
+        "condval": -0.0071301116825447,
+        "condsd": 0.013516602809977
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P12",
+        "condval": -0.0216638286959711,
+        "condsd": 0.0161385441392661
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P13",
+        "condval": -0.00286527164544963,
+        "condsd": 0.0165024285295203
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P14",
+        "condval": -0.0213205730821714,
+        "condsd": 0.0181008211566931
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P00",
+        "condval": -0.076690104173597,
+        "condsd": 0.0437146385609173
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P01",
+        "condval": 0.0497389296016323,
+        "condsd": 0.0510876949852603
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P02",
+        "condval": 0.0593819389002309,
+        "condsd": 0.0518097083565617
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P03",
+        "condval": 0.144071854594726,
+        "condsd": 0.0472902923908184
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P04",
+        "condval": -0.153093271066171,
+        "condsd": 0.0518126431915863
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P05",
+        "condval": -0.00843603055484466,
+        "condsd": 0.0464633489555129
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P06",
+        "condval": 0.0815183695612883,
+        "condsd": 0.0488673012144774
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P07",
+        "condval": -0.0115980216609749,
+        "condsd": 0.0564963607449689
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P08",
+        "condval": -0.106809212737033,
+        "condsd": 0.0535529995100219
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P09",
+        "condval": 0.0548409172252119,
+        "condsd": 0.0492207272945787
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P10",
+        "condval": 0.0371001594673884,
+        "condsd": 0.0505370422892039
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P11",
+        "condval": 0.0677038960152205,
+        "condsd": 0.0522961434411843
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P12",
+        "condval": -0.0845579840705699,
+        "condsd": 0.0615751868306612
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P13",
+        "condval": 0.0127241730562324,
+        "condsd": 0.0615323860741546
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P14",
+        "condval": -0.0658956141587778,
+        "condsd": 0.0618836097528483
+      }
+    ]
+  },
+  "diagonal": {
+    "formula": "y ~ x + d40 + ((1 | program) + (0 + x | program)) + (1 | trial)",
+    "reml": -1143.78519309639,
+    "sigma2": 0.00231826925296055,
+    "fixef": {
+      "(Intercept)": 0.045683882299945,
+      "x": 0.464258618844427,
+      "d40": 0.0132376183087045
+    },
+    "vcov": [
+      [0.00015791325882439, -0.000115764924833812, -1.09495915739284e-05],
+      [-0.000115764924833812, 0.00145193527002237, -3.02219052143664e-06],
+      [-1.09495915739284e-05, -3.02219052143664e-06, 2.89199209560969e-05]
+    ],
+    "varcorr": [
+      {
+        "grp": "trial",
+        "var1": "(Intercept)",
+        "vcov": 0.00059145172651518
+      },
+      {
+        "grp": "program",
+        "var1": "x",
+        "vcov": 0.0130013839440861
+      },
+      {
+        "grp": "program.1",
+        "var1": "(Intercept)",
+        "vcov": 0.00169800087812747
+      },
+      {
+        "grp": "Residual",
+        "vcov": 0.00231826925296055
+      }
+    ],
+    "singular": false,
+    "ranef": [
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T00",
+        "condval": -0.00671579381603605,
+        "condsd": 0.0147056554801618
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T01",
+        "condval": -0.0197025037231654,
+        "condsd": 0.0188532665080331
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T02",
+        "condval": -0.00257333046443367,
+        "condsd": 0.0167791532437397
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T03",
+        "condval": -0.0326442963494989,
+        "condsd": 0.0144860134032057
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T04",
+        "condval": 0.00212000277524054,
+        "condsd": 0.017508417777052
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T05",
+        "condval": 0.0119070703047142,
+        "condsd": 0.0176975297502105
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T06",
+        "condval": -0.0056238530383783,
+        "condsd": 0.0146785883513142
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T07",
+        "condval": 0.0188224189128207,
+        "condsd": 0.0144892104244357
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T08",
+        "condval": -0.00662681875285841,
+        "condsd": 0.0185731589074459
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T09",
+        "condval": -0.00716791720901281,
+        "condsd": 0.0176202832436719
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T10",
+        "condval": 0.00926215965882677,
+        "condsd": 0.0174894734708852
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T11",
+        "condval": -0.0188677334992744,
+        "condsd": 0.0165269835745966
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T12",
+        "condval": -0.015460478990235,
+        "condsd": 0.0141210795042245
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T13",
+        "condval": 0.0307701527376682,
+        "condsd": 0.0176087693766085
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T14",
+        "condval": 0.0385286357191132,
+        "condsd": 0.0149568877624751
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T15",
+        "condval": 0.0136514618447387,
+        "condsd": 0.0165408588549879
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T16",
+        "condval": -0.00406850741199704,
+        "condsd": 0.0158558953354324
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T17",
+        "condval": 0.0123859950586764,
+        "condsd": 0.0157632660985604
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T18",
+        "condval": 0.00148564593384155,
+        "condsd": 0.0187813817662516
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T19",
+        "condval": 0.0127563131937942,
+        "condsd": 0.0166111097014273
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T20",
+        "condval": -0.00595607681460925,
+        "condsd": 0.0150151615774696
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T21",
+        "condval": 1.51555192971114e-05,
+        "condsd": 0.0138693145509375
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T22",
+        "condval": 0.0168506276231191,
+        "condsd": 0.0145917570369169
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T23",
+        "condval": 0.0163343817524215,
+        "condsd": 0.014674719304017
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T24",
+        "condval": -0.0177935451391348,
+        "condsd": 0.015067384120712
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T25",
+        "condval": 0.0122680789230157,
+        "condsd": 0.0173869649942211
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T26",
+        "condval": -0.0353102678584582,
+        "condsd": 0.0135929959413243
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T27",
+        "condval": -0.00451939775915827,
+        "condsd": 0.0158250469405998
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T28",
+        "condval": 0.00742043228543847,
+        "condsd": 0.0174782552620284
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T29",
+        "condval": -0.00794087274149815,
+        "condsd": 0.0139307827662694
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T30",
+        "condval": -0.0345018518490921,
+        "condsd": 0.0199616437423771
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T31",
+        "condval": 0.0276647931054392,
+        "condsd": 0.0175308482848907
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T32",
+        "condval": -0.0158846333434669,
+        "condsd": 0.018678707867721
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T33",
+        "condval": 0.00108911035801471,
+        "condsd": 0.0199548516522688
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T34",
+        "condval": 0.0244109475442105,
+        "condsd": 0.0135396706782883
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T35",
+        "condval": -0.037299515005643,
+        "condsd": 0.015067958326264
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T36",
+        "condval": -0.028316608203062,
+        "condsd": 0.0144958528494789
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T37",
+        "condval": 0.00216072107067755,
+        "condsd": 0.0174251369834403
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T38",
+        "condval": -0.00180748971220487,
+        "condsd": 0.0151222676835939
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T39",
+        "condval": -0.00362120515225236,
+        "condsd": 0.0144068534833427
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T40",
+        "condval": 0.0126576617124126,
+        "condsd": 0.020097694808197
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T41",
+        "condval": 0.00513882597063592,
+        "condsd": 0.0186472828041835
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T42",
+        "condval": 0.000883439444638497,
+        "condsd": 0.0157308641984168
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T43",
+        "condval": -0.00224510352982027,
+        "condsd": 0.0185348079329646
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T44",
+        "condval": -0.0077293796178177,
+        "condsd": 0.0187417517505783
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T45",
+        "condval": -0.0063616140229586,
+        "condsd": 0.0150303894390263
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T46",
+        "condval": 0.000287491642891917,
+        "condsd": 0.0175285494485942
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T47",
+        "condval": 0.0210493133958127,
+        "condsd": 0.0164230157613577
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T48",
+        "condval": -0.0480266440185686,
+        "condsd": 0.0156900226601234
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T49",
+        "condval": 0.0168514078296087,
+        "condsd": 0.0173932144837247
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T50",
+        "condval": -0.0127936031434501,
+        "condsd": 0.0176630815673537
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T51",
+        "condval": 0.00683838343366339,
+        "condsd": 0.0151969257529608
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T52",
+        "condval": -0.00442247003954929,
+        "condsd": 0.0174575131173775
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T53",
+        "condval": -0.0156194806052536,
+        "condsd": 0.0165415391793682
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T54",
+        "condval": 0.0141209983115,
+        "condsd": 0.0150819209961243
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T55",
+        "condval": -0.0014212933684479,
+        "condsd": 0.0173976561314983
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T56",
+        "condval": -0.0289808329163992,
+        "condsd": 0.0151674890381793
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T57",
+        "condval": -0.0160713672698209,
+        "condsd": 0.0158876962992987
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T58",
+        "condval": 0.0187579902392912,
+        "condsd": 0.0164175476948531
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T59",
+        "condval": -0.0100625641830018,
+        "condsd": 0.0133735733936387
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T60",
+        "condval": 0.00621727272837664,
+        "condsd": 0.0139388741743004
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T61",
+        "condval": 0.024495970707326,
+        "condsd": 0.0149585963789538
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T62",
+        "condval": 0.0144903544945595,
+        "condsd": 0.0151370598317527
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T63",
+        "condval": -0.0128932846802233,
+        "condsd": 0.0160127956363047
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T64",
+        "condval": 0.0379220288271943,
+        "condsd": 0.0164708449470357
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T65",
+        "condval": -0.00766910112477136,
+        "condsd": 0.0187746586779791
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T66",
+        "condval": 0.0296218039410897,
+        "condsd": 0.017505863387708
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T67",
+        "condval": 0.0143475705417998,
+        "condsd": 0.0165909113943826
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T68",
+        "condval": 0.00829579518573826,
+        "condsd": 0.0174888371952849
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T69",
+        "condval": -0.00518097737405797,
+        "condsd": 0.0143247530820419
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P00",
+        "condval": -0.0654461150338869,
+        "condsd": 0.0515884747819816
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P01",
+        "condval": 0.0527823238643749,
+        "condsd": 0.0676924867471455
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P02",
+        "condval": 0.0276146749870925,
+        "condsd": 0.0657761065594085
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P03",
+        "condval": 0.122853489431245,
+        "condsd": 0.0575639966241236
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P04",
+        "condval": -0.149532465509767,
+        "condsd": 0.0672037954715067
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P05",
+        "condval": -0.0237566394802208,
+        "condsd": 0.0549365620707041
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P06",
+        "condval": 0.0835651601078063,
+        "condsd": 0.0603141696371057
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P07",
+        "condval": -0.0123883418326249,
+        "condsd": 0.0729009385130831
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P08",
+        "condval": -0.132938012400776,
+        "condsd": 0.0682624328458155
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P09",
+        "condval": 0.113291366916908,
+        "condsd": 0.0631792232061462
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P10",
+        "condval": 0.0498345558375656,
+        "condsd": 0.0656418495335715
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P11",
+        "condval": 0.10540219275022,
+        "condsd": 0.0659348587473713
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P12",
+        "condval": -0.11625167902547,
+        "condsd": 0.0809563133838652
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P13",
+        "condval": 0.0163702746657382,
+        "condsd": 0.0832665658128117
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P14",
+        "condval": -0.0714007852782664,
+        "condsd": 0.0900415607400422
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P00",
+        "condval": -0.042459542795635,
+        "condsd": 0.0126425017086903
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P01",
+        "condval": 0.00418771962160885,
+        "condsd": 0.0179659024337027
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P02",
+        "condval": 0.0596674755548441,
+        "condsd": 0.0153815247363041
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P03",
+        "condval": 0.0821151366754426,
+        "condsd": 0.0146368502952216
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P04",
+        "condval": -0.0521938799064781,
+        "condsd": 0.0168034170004939
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P05",
+        "condval": 0.030533047673476,
+        "condsd": 0.0121538940037765
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P06",
+        "condval": 0.0356794566651381,
+        "condsd": 0.0144665584711408
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P07",
+        "condval": -0.00858655014913676,
+        "condsd": 0.0141625341178269
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P08",
+        "condval": -0.0203126919971182,
+        "condsd": 0.0157183408673503
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P09",
+        "condval": -0.0371378934406092,
+        "condsd": 0.0166230930672447
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P10",
+        "condval": 0.00173923983617479,
+        "condsd": 0.0189759217078907
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P11",
+        "condval": -0.0160515772243813,
+        "condsd": 0.0163043097085914
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P12",
+        "condval": -0.0162276488794832,
+        "condsd": 0.0194056822035024
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P13",
+        "condval": -0.00266495147392351,
+        "condsd": 0.0205443156486099
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P14",
+        "condval": -0.0182873401599338,
+        "condsd": 0.0245747535800389
+      }
+    ]
+  },
+  "weighted": {
+    "formula": "y ~ x + (1 + x | program) + (1 | trial)",
+    "reml": -1130.70476418617,
+    "sigma2": 0.00287811725758469,
+    "fixef": {
+      "(Intercept)": 0.0491169581595366,
+      "x": 0.467786852659355
+    },
+    "vcov": [
+      [0.000147453416852729, -4.58048019001468e-06],
+      [-4.58048019001468e-06, 0.00129914333351973]
+    ],
+    "varcorr": [
+      {
+        "grp": "trial",
+        "var1": "(Intercept)",
+        "vcov": 0.000662409234928477
+      },
+      {
+        "grp": "program",
+        "var1": "(Intercept)",
+        "vcov": 0.00160704565635454
+      },
+      {
+        "grp": "program",
+        "var1": "x",
+        "vcov": 0.011016064728615
+      },
+      {
+        "grp": "program",
+        "var1": "(Intercept)",
+        "var2": "x",
+        "vcov": 0.00159421100469448
+      },
+      {
+        "grp": "Residual",
+        "vcov": 0.00287811725758469
+      }
+    ],
+    "singular": false,
+    "ranef": [
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T00",
+        "condval": -0.00822289027287679,
+        "condsd": 0.0146311177211198
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T01",
+        "condval": -0.0247519569986942,
+        "condsd": 0.0187587829355925
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T02",
+        "condval": -0.0065265650596946,
+        "condsd": 0.0162671951758711
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T03",
+        "condval": -0.0351685148804374,
+        "condsd": 0.0139480806936268
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T04",
+        "condval": -0.00033236550371758,
+        "condsd": 0.017306165627156
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T05",
+        "condval": 0.0113164962896644,
+        "condsd": 0.0185011597346662
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T06",
+        "condval": -0.00588953725295598,
+        "condsd": 0.0156591344565762
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T07",
+        "condval": 0.0215908966185186,
+        "condsd": 0.0154504808293083
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T08",
+        "condval": -0.000278595932751123,
+        "condsd": 0.0186247944643703
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T09",
+        "condval": 0.00210027039238587,
+        "condsd": 0.0185338102920039
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T10",
+        "condval": 0.00506654012470761,
+        "condsd": 0.0184055795175995
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T11",
+        "condval": -0.0235556879565958,
+        "condsd": 0.0167915611946753
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T12",
+        "condval": -0.0187551826764779,
+        "condsd": 0.0138440657519397
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T13",
+        "condval": 0.0310485797296141,
+        "condsd": 0.0183161814511617
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T14",
+        "condval": 0.0437037670142501,
+        "condsd": 0.0152200196260384
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T15",
+        "condval": 0.0171927075908897,
+        "condsd": 0.0168217056372776
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T16",
+        "condval": 0.00313711683451882,
+        "condsd": 0.0163002536029661
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T17",
+        "condval": 0.0175360945140739,
+        "condsd": 0.0155337217805994
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T18",
+        "condval": 0.00266822113135219,
+        "condsd": 0.0204004617459531
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T19",
+        "condval": 0.0157271611122091,
+        "condsd": 0.0173234660956663
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T20",
+        "condval": -0.0132671275571868,
+        "condsd": 0.0152752216660676
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T21",
+        "condval": -0.00408762193910296,
+        "condsd": 0.0139175765017905
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T22",
+        "condval": 0.0221845908261838,
+        "condsd": 0.0147741995012284
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T23",
+        "condval": 0.019997909259737,
+        "condsd": 0.0146031584810871
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T24",
+        "condval": -0.0131327671470001,
+        "condsd": 0.0146950954719542
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T25",
+        "condval": 0.0132581269815363,
+        "condsd": 0.0184077187063425
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T26",
+        "condval": -0.0380150155473452,
+        "condsd": 0.0142904971197435
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T27",
+        "condval": -0.00437247715716553,
+        "condsd": 0.0164728731216857
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T28",
+        "condval": 0.0104793608645033,
+        "condsd": 0.0171176283771528
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T29",
+        "condval": -0.0048489658722684,
+        "condsd": 0.013854700598085
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T30",
+        "condval": -0.033753946891126,
+        "condsd": 0.0210996852058132
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T31",
+        "condval": 0.0306968571503731,
+        "condsd": 0.0179479824175966
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T32",
+        "condval": -0.0153786538065016,
+        "condsd": 0.0196697013366833
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T33",
+        "condval": 0.00178409191737326,
+        "condsd": 0.022251965783065
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T34",
+        "condval": 0.0155808488641579,
+        "condsd": 0.0142312911482753
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T35",
+        "condval": -0.0408682385250891,
+        "condsd": 0.0148155549914927
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T36",
+        "condval": -0.0355028365324493,
+        "condsd": 0.0148649754431385
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T37",
+        "condval": 0.00631460106917005,
+        "condsd": 0.0183343392379624
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T38",
+        "condval": 0.00699110699182737,
+        "condsd": 0.0155450591435162
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T39",
+        "condval": -0.00465185275633345,
+        "condsd": 0.0138606895434495
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T40",
+        "condval": 0.017027881097697,
+        "condsd": 0.0198865577982397
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T41",
+        "condval": 0.0170077461940433,
+        "condsd": 0.0186707710755857
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T42",
+        "condval": -0.00301592094869001,
+        "condsd": 0.0152427347302821
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T43",
+        "condval": -0.00290172776002486,
+        "condsd": 0.0186902471962522
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T44",
+        "condval": -0.00629902822383697,
+        "condsd": 0.0204367745749999
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T45",
+        "condval": -0.00631783682187381,
+        "condsd": 0.0150663701807023
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T46",
+        "condval": -0.000794338087482925,
+        "condsd": 0.0167694607889678
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T47",
+        "condval": 0.02289887775785,
+        "condsd": 0.0161190394804012
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T48",
+        "condval": -0.0534939319500045,
+        "condsd": 0.0165469785256139
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T49",
+        "condval": 0.00704398521785932,
+        "condsd": 0.0195419956708466
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T50",
+        "condval": -0.00885313545046788,
+        "condsd": 0.0174836191468059
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T51",
+        "condval": 0.00880557456019626,
+        "condsd": 0.0152271478733303
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T52",
+        "condval": -0.0125865379490954,
+        "condsd": 0.0187719245188179
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T53",
+        "condval": -0.0134760987611125,
+        "condsd": 0.0169503358810956
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T54",
+        "condval": 0.0170192881063103,
+        "condsd": 0.0147270299789238
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T55",
+        "condval": 0.000383950924006905,
+        "condsd": 0.0176327911344281
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T56",
+        "condval": -0.0385314068265323,
+        "condsd": 0.0143782708214286
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T57",
+        "condval": -0.0156776038460009,
+        "condsd": 0.0161103758724078
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T58",
+        "condval": 0.0223946752757018,
+        "condsd": 0.0167220316852819
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T59",
+        "condval": -0.0134206632248924,
+        "condsd": 0.0131507783214
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T60",
+        "condval": -0.00177843110576708,
+        "condsd": 0.0139156980352692
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T61",
+        "condval": 0.0299909310691643,
+        "condsd": 0.0158344688300476
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T62",
+        "condval": 0.0156731309502257,
+        "condsd": 0.0162713320573993
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T63",
+        "condval": -0.0143604364943673,
+        "condsd": 0.0160772350210332
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T64",
+        "condval": 0.0298935125766541,
+        "condsd": 0.0171398203410024
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T65",
+        "condval": -0.00501186206750008,
+        "condsd": 0.019752368133907
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T66",
+        "condval": 0.0244506970902206,
+        "condsd": 0.018592756969052
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T67",
+        "condval": 0.0182900333926219,
+        "condsd": 0.0171721392269963
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T68",
+        "condval": 0.0043332596796284,
+        "condsd": 0.019022356993321
+      },
+      {
+        "grpvar": "trial",
+        "term": "(Intercept)",
+        "grp": "T69",
+        "condval": -0.00570912938580358,
+        "condsd": 0.0150146015838337
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P00",
+        "condval": -0.0386429635847381,
+        "condsd": 0.0114127890427436
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P01",
+        "condval": 0.00324477395034441,
+        "condsd": 0.0160056021878807
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P02",
+        "condval": 0.0543565286777493,
+        "condsd": 0.0137727957136283
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P03",
+        "condval": 0.0827410178169215,
+        "condsd": 0.0131439049870474
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P04",
+        "condval": -0.0511995180538771,
+        "condsd": 0.0146185627017069
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P05",
+        "condval": 0.0321602206695732,
+        "condsd": 0.0112027405907604
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P06",
+        "condval": 0.0417483286231809,
+        "condsd": 0.013138167364858
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P07",
+        "condval": -0.00561420095060763,
+        "condsd": 0.0124560077752954
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P08",
+        "condval": -0.0273429273663987,
+        "condsd": 0.0139137889943412
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P09",
+        "condval": -0.0292901958837069,
+        "condsd": 0.0145014199578314
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P10",
+        "condval": -0.00246175979631079,
+        "condsd": 0.0166707517115
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P11",
+        "condval": -0.0167872290666915,
+        "condsd": 0.0148157517572976
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P12",
+        "condval": -0.018802932630095,
+        "condsd": 0.0183106459798779
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P13",
+        "condval": -0.00389139510453096,
+        "condsd": 0.0183045575389777
+      },
+      {
+        "grpvar": "program",
+        "term": "(Intercept)",
+        "grp": "P14",
+        "condval": -0.0202177473008045,
+        "condsd": 0.0197795089277889
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P00",
+        "condval": -0.0687558016628654,
+        "condsd": 0.0461759225983634
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P01",
+        "condval": 0.0602783736069037,
+        "condsd": 0.0574908307197116
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P02",
+        "condval": 0.0344350651912129,
+        "condsd": 0.0567296624746946
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P03",
+        "condval": 0.148111607864653,
+        "condsd": 0.0511511025285583
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P04",
+        "condval": -0.164730940292014,
+        "condsd": 0.0588713943808941
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P05",
+        "condval": -0.0162535858674245,
+        "condsd": 0.0491979459956738
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P06",
+        "condval": 0.0694572352432609,
+        "condsd": 0.0544483577302409
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P07",
+        "condval": -0.0158401418686372,
+        "condsd": 0.0628705792699553
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P08",
+        "condval": -0.110293078539752,
+        "condsd": 0.060630014976336
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P09",
+        "condval": 0.0699839842671369,
+        "condsd": 0.0550528349982817
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P10",
+        "condval": 0.0524228765492537,
+        "condsd": 0.0579184095851836
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P11",
+        "condval": 0.0848771910993913,
+        "condsd": 0.0602115093644823
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P12",
+        "condval": -0.101571616864783,
+        "condsd": 0.0687956336724124
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P13",
+        "condval": 0.0166345834175712,
+        "condsd": 0.0703200541024214
+      },
+      {
+        "grpvar": "program",
+        "term": "x",
+        "grp": "P14",
+        "condval": -0.0587557521438831,
+        "condsd": 0.0716159500637712
+      }
+    ]
+  }
+}
