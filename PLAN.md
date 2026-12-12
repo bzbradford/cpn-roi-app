@@ -13,7 +13,9 @@
 - **The web app** for the refit: a disease-pressure choice (classes plus a custom value), caveat marks, left-out programs, costs without a default, "where would programs pay" in the answer, what-if range and class marks, About rewritten. Checked in headless Chromium at 1280 and 390 px; not checked: the iframe embed, axe, touch tooltips.
 - Resolved loose ends: corn's run time (BLAS capped; corn fit about 3 min), the duplicated helpers (`yield_model.py`), `model.alternatives` in the core, the Xyway default costs (derived).
 
-*What the tool now says* (default yield, price and cost): no corn program is expected to pay below the high pressure class (≥ 20% severity; 11 of 19 pay there); soybean programs pay mainly at moderate-or-high white mold; no alfalfa program pays in any class (L26).
+**Not to be trusted yet (found after the session's end by the maintainer, 2026-12-12):** the published corn model under-predicts its own data at moderate severity by about half (observed benefit in the 5–20% class 3.5–5%, the model about 1.6%), so "no corn program pays below the high class" is an artifact: the linear form forced through a saturating response, and precision weights that favour high-yield sites with smaller proportional gains (most precise quarter of rows +2.9% at 220 bu/A, least precise +8.0% at 174 bu/A). Soybean's through-the-origin form gives 95% intervals of only ±$1–6 at low pressure. Being fixed: a calibration check (predicted vs observed per class) as a publishing gate, check yield as a covariate or more even weights, saturating forms, soybean's intercept back. Lesson: check every fit's predictions against the raw class means and plausibility before reporting it.
+
+*What the published files said* (default yield, price and cost): no corn program is expected to pay below the high pressure class (≥ 20% severity; 11 of 19 pay there); soybean programs pay mainly at moderate-or-high white mold; no alfalfa program pays in any class (L26).
 
 *Next.*
 1. The maintainer's review of the branch: the app (Q4), the classes (Q6, with the project lead), corn's region effect (Q7), the publishing choices (Q8); then merge.
