@@ -34,8 +34,8 @@ What is published (the orchestrated decision of session 7, PLAN.md D16):
   the user gives the cost), with `default_cost_basis` legacy, derived or null; `applications` counts
   sprayer passes, and `at_planting` marks a program with a part applied at planting (no pass);
 - inputs: the legacy app's (labels, units, ranges), the severity input's default the default class's
-  representative severity (the class holding the legacy default, or the next class up when that one is
-  thin), corn's severity step 0.1 (its classes
+  representative severity (`DEFAULT_CLASS`: moderate pressure for every crop, the maintainer's choice;
+  never a thin class), corn's severity step 0.1 (its classes
   sit at 0.4 and 2.7%), soybean's DIX capped at 40 (D15, L28);
 - provenance: the trial-data export's checksums, data years, the trials and comparisons in the published
   model's fit, the model, its weights and versions, the
@@ -344,24 +344,25 @@ def inputs(crop: str, legacy: dict, classes: list[dict]) -> tuple[dict, str]:
         sev["description"] += (
             " Capped at DIX 40: the trials above it are too few to extend the line (D15, L28)."
         )
-    default = default_class(classes, legacy["inputs"][SEVERITY_INPUT[crop]]["default"])
+    default = default_class(classes, crop)
     sev["default"] = default["representative_severity"]
     return out, default["id"]
 
 
-def default_class(classes: list[dict], legacy_default: float) -> dict:
-    """The class holding the legacy app's default severity; if that class is thin, the next class up that
-    is not (the legacy default said some disease was expected; a thin class is a poor default: soybean's
-    low class rests on 3 trials, Q8a)."""
-    for i, c in enumerate(classes):
-        if c["lower"] <= legacy_default and (c["upper"] is None or legacy_default < c["upper"]):
-            if not c["thin"]:
-                return c
-            for d in classes[i + 1 :]:
-                if not d["thin"]:
-                    return d
+# The pressure class the app opens on, per crop: the maintainer's choice (2026-12-12), moderate pressure,
+# so the first answer a grower sees is at disease levels where programs can pay and the choice matters.
+DEFAULT_CLASS = {"corn": "moderate", "soybean": "moderate-or-high", "alfalfa": "moderate"}
+
+
+def default_class(classes: list[dict], crop: str) -> dict:
+    """The crop's default class (`DEFAULT_CLASS`); it must exist and not be thin."""
+    want = DEFAULT_CLASS[crop]
+    for c in classes:
+        if c["id"] == want:
+            if c["thin"]:
+                raise PublishError(f"{crop}: the default class {want!r} is thin")
             return c
-    raise PublishError(f"no class holds the legacy default severity {legacy_default}")
+    raise PublishError(f"{crop}: no pressure class {want!r} for the default")
 
 
 def with_unit(value: float | str, unit: str) -> str:

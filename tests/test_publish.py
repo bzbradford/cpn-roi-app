@@ -41,11 +41,16 @@ def test_class_severities_round_to_the_inputs_step() -> None:
     assert "5% or more" in c[2]["description"]
 
 
-def test_the_default_class_holds_the_legacy_default() -> None:
+def test_the_default_class_is_the_configured_one_and_not_thin(monkeypatch) -> None:
     cs = publish.pressure_classes(classes(), 0.1, "%")
-    assert publish.default_class(cs, 1)["id"] == "c1"  # lower bound included
-    assert publish.default_class(cs, 0.99)["id"] == "c1"  # c0 is thin: the next class up
-    assert publish.default_class(cs, 30)["id"] == "c2"
+    monkeypatch.setitem(publish.DEFAULT_CLASS, "corn", "c1")
+    assert publish.default_class(cs, "corn")["id"] == "c1"
+    monkeypatch.setitem(publish.DEFAULT_CLASS, "corn", "c0")  # thin
+    with pytest.raises(publish.PublishError, match="thin"):
+        publish.default_class(cs, "corn")
+    monkeypatch.setitem(publish.DEFAULT_CLASS, "corn", "nope")
+    with pytest.raises(publish.PublishError, match="no pressure class"):
+        publish.default_class(cs, "corn")
 
 
 def test_form_terms_from_the_spec() -> None:
