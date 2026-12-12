@@ -21,7 +21,7 @@ export class WhatIfState {
   }
 
   get request() {
-    return sweepRequest(this.crop.request, this.vary)
+    return sweepRequest(this.crop.request, this.vary, this.crop.spec.severity_input)
   }
 
   /** The user's current value of the varied input */

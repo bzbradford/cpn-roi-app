@@ -1,12 +1,19 @@
 <script lang="ts">
   import type { ProgramResult, RoiResponse } from '@/lib/api/client'
+  import type { CropSpec } from '@/lib/catalog'
+  import { flagTags } from '@/lib/flags'
   import { formatDollars, formatNumber, formatProbability, formatSignedDollars } from '@/lib/format'
 
+  import FlagTags from './FlagTags.svelte'
   import InfoTip from './InfoTip.svelte'
 
   // rows: checked programs first, then the unchecked (muted) ones
-  let { result, rows, muted }: { result: RoiResponse; rows: ProgramResult[]; muted: ReadonlySet<number> } =
-    $props()
+  let {
+    result,
+    spec,
+    rows,
+    muted,
+  }: { result: RoiResponse; spec?: CropSpec; rows: ProgramResult[]; muted: ReadonlySet<number> } = $props()
 
   const firstMuted = $derived(rows.find((r) => muted.has(r.program_id))?.program_id)
 
@@ -45,6 +52,7 @@
           {#if !off}<span class="text-ink-muted">{i + 1}.</span>{/if}
           {r.program}{#if off}<span class="sr-only"> (not checked)</span>{/if}
           <span class="block text-xs font-normal text-ink-muted">{r.rate}</span>
+          <FlagTags tags={flagTags(r, spec)} />
         </p>
         <p
           class={[
@@ -127,6 +135,7 @@
           <th scope="row" class="py-2 pr-3 text-left font-normal">
             {r.program}{#if off}<span class="sr-only"> (not checked)</span>{/if}
             <span class="block text-xs text-ink-muted">{r.rate}</span>
+            <FlagTags tags={flagTags(r, spec)} />
           </th>
           <td class="py-2 pr-3 text-right tabular-nums">
             {formatDollars(r.total_cost)}

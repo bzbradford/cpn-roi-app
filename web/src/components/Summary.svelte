@@ -1,21 +1,41 @@
 <script lang="ts">
   import type { ProgramResult, RoiResponse } from '@/lib/api/client'
   import type { CropSpec } from '@/lib/catalog'
+  import { leadersCaution } from '@/lib/flags'
   import { formatProbability, formatSignedDollars } from '@/lib/format'
+  import { classCaution } from '@/lib/pressure'
   import { describeInputs, summarize } from '@/lib/summary'
 
   import InfoTip from './InfoTip.svelte'
 
   // checked: the checked programs' results; empty when none is checked (noneChecked) or every checked one
-  // is left out by a blank cost
+  // is left out by a blank cost. classNote: where, at other disease pressure, programs would pay (shown
+  // when none pays at the user's)
   let {
     result,
     spec,
     checked,
     noneChecked,
-  }: { result: RoiResponse; spec: CropSpec; checked: ProgramResult[]; noneChecked: boolean } = $props()
+    classNote = null,
+  }: {
+    result: RoiResponse
+    spec: CropSpec
+    checked: ProgramResult[]
+    noneChecked: boolean
+    classNote?: string | null
+  } = $props()
 
   const s = $derived(summarize(result, checked))
+  const caution = $derived(
+    s
+      ? [
+          classCaution(result.pressure_class, spec.inputs[result.severity_input]?.unit ?? ''),
+          leadersCaution([s.best, s.likeliest], spec),
+        ]
+          .filter(Boolean)
+          .join(' ') || null
+      : null,
+  )
 </script>
 
 {#if !s}
@@ -40,7 +60,22 @@
       >
         {s.headline}
       </p>
+      {#if s.paying.length === 0 && classNote}
+        <p class="mt-1 font-semibold text-ink">{classNote}</p>
+      {/if}
       <p class="mt-1 text-ink-muted">{s.certainty}</p>
+      {#if caution}
+        <p class="mt-1.5 flex gap-1.5 text-sm text-ink-muted">
+          <svg viewBox="0 0 20 20" fill="currentColor" class="mt-0.5 size-4 shrink-0" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          <span>Caution: {caution}</span>
+        </p>
+      {/if}
     </div>
 
     <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">

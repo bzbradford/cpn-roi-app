@@ -63,15 +63,18 @@ export function selectionState(programs: ProgramSpec[], selected: Selection): 'a
 /**
  * The calculator request for these choices: every input, and cost overrides only where the user changed a
  * default (so the API reports which costs are the user's); null leaves a program out. Unchecked programs
- * are still calculated: the results show them muted, below the checked ones.
+ * are still calculated: the results show them muted, below the checked ones. With a pressure class, the
+ * request names the class instead of sending the severity input's value (the API takes one or the other).
  */
 export function buildRoiRequest(
   spec: CropSpec,
   values: Record<string, number | null>,
   costs: Costs,
+  pressureClass: string | null = null,
 ): RoiRequest {
   const inputs: Record<string, number> = {}
   for (const name of Object.keys(spec.inputs)) {
+    if (pressureClass !== null && name === spec.severity_input) continue
     const value = values[name]
     if (value != null) inputs[name] = value
   }
@@ -81,7 +84,9 @@ export function buildRoiRequest(
     if (cost === undefined || cost === p.default_cost) continue
     overrides[String(p.id)] = cost
   }
-  return { inputs, costs: overrides }
+  return pressureClass === null
+    ? { inputs, costs: overrides }
+    : { inputs, pressure_class: pressureClass, costs: overrides }
 }
 
 /** The preset a value matches, by name; null for a custom value */

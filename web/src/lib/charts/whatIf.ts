@@ -1,4 +1,5 @@
 import type { SweepResponse, SweepSeries } from '../api/client'
+import { className } from '../pressure'
 import { formatDollars, formatProbability, formatTickDollars, formatWithUnit } from '../format'
 import type { EChartsCoreOption } from './echarts'
 import { escapeHtml, niceRange } from './netBenefit'
@@ -77,6 +78,61 @@ export function nearestIndex(values: number[], at: number): number {
   return best
 }
 
+/** A named point on the swept axis: a pressure class at the severity its results are calculated at */
+export interface AxisMark {
+  name: string
+  value: number
+}
+
+/** The pressure classes' marks, when the sweep varies the severity input (`severityInput`) */
+export function classMarks(sweep: SweepResponse, severityInput: string): AxisMark[] {
+  if (sweep.vary !== severityInput) return []
+  const lo = sweep.values[0] ?? 0
+  const hi = sweep.values.at(-1) ?? 0
+  return sweep.pressure_classes
+    .filter((c) => c.representative_severity >= lo && c.representative_severity <= hi)
+    .map((c) => ({ name: className(c), value: c.representative_severity }))
+}
+
+/** Whether a value lies inside a series' observed range (true when no range is known) */
+export function observed(s: SweepSeries, x: number): boolean {
+  if (s.observed_min == null || s.observed_max == null) return true
+  return x >= s.observed_min && x <= s.observed_max
+}
+
+/**
+ * The parts of the swept range beyond every program's trials, as [from, to] pairs: below the lowest
+ * observed value of any series and above the highest. Empty when the trials cover it all.
+ */
+export function beyondTrials(sweep: SweepResponse): [number, number][] {
+  const ranged = sweep.series.filter((s) => s.observed_min != null && s.observed_max != null)
+  if (ranged.length === 0) return []
+  const lo = Math.min(...ranged.map((s) => s.observed_min!))
+  const hi = Math.max(...ranged.map((s) => s.observed_max!))
+  const xMin = sweep.values[0] ?? 0
+  const xMax = sweep.values.at(-1) ?? 0
+  const out: [number, number][] = []
+  if (lo > xMin) out.push([xMin, Math.min(lo, xMax)])
+  if (hi < xMax) out.push([Math.max(hi, xMin), xMax])
+  return out
+}
+
+/** The key under the chart: what the dashes, shading and dotted lines mean, for those drawn */
+export function whatIfNotes(
+  sweep: SweepResponse,
+  slots: ReadonlyMap<number, number>,
+  marks: AxisMark[] = [],
+): string[] {
+  const notes: string[] = []
+  const compared = sweep.series.filter((s) => slots.has(s.program_id))
+  if (compared.some((s) => sweep.values.some((x) => !observed(s, x))))
+    notes.push('Dashed: outside the range of that program’s trials, so the estimate extrapolates.')
+  if (beyondTrials(sweep).length) notes.push('Shaded: beyond the range of every program’s trials.')
+  if (marks.length)
+    notes.push('Dotted lines: the disease-pressure classes, at the severity each class is calculated at.')
+  return notes
+}
+
 export interface WhatIfInput {
   sweep: SweepResponse
   /** The varied input's label and unit, for the axis */
@@ -87,6 +143,8 @@ export interface WhatIfInput {
   metric: WhatIfMetric
   /** Compared programs, by id, with their color slot */
   slots: ReadonlyMap<number, number>
+  /** Named points on the swept axis (the pressure classes, when varying the severity) */
+  marks?: AxisMark[]
 }
 
 /**
@@ -94,7 +152,7 @@ export interface WhatIfInput {
  * compared programs are drawn in color and named at the line ends; the others stay as faint context.
  */
 export function whatIfOption(input: WhatIfInput, palette: Palette, width = 800): EChartsCoreOption {
-  const { sweep, label, unit, current, metric, slots } = input
+  const { sweep, label, unit, current, metric, slots, marks = [] } = input
   const narrow = width < 560
   const fontSize = narrow ? 11 : 12
   const probability = metric === 'breakeven_probability'
@@ -120,6 +178,8 @@ export function whatIfOption(input: WhatIfInput, palette: Palette, width = 800):
     itemStyle: { color },
     z,
   })
+  const plotWidth = width - (endLabels ? 132 : 16) - 90
+  const beyond = beyondTrials(sweep)
 
   return {
     animation: false,
@@ -191,10 +251,28 @@ export function whatIfOption(input: WhatIfInput, palette: Palette, width = 800):
         silent: true,
         tooltip: { show: false },
       })),
+      // a program's line is dashed where it runs outside its trials, solid inside them
+      ...compared
+        .filter((s) => sweep.values.some((x) => !observed(s, x)))
+        .map((s) => {
+          const color = palette.series[slots.get(s.program_id) ?? 0]!
+          return {
+            ...line(s, color, 2.5, 4),
+            id: `${s.program_id}-observed`,
+            data: sweep.values.map((x, i) => [x, observed(s, x) ? values(s)[i] : null]),
+            connectNulls: false,
+            silent: true,
+            tooltip: { show: false },
+            emphasis: { disabled: true },
+          }
+        }),
       ...compared.map((s, k) => {
         const color = palette.series[slots.get(s.program_id) ?? 0]!
+        const outside = sweep.values.some((x) => !observed(s, x))
+        const base = line(s, color, outside ? 1.75 : 2.5, 3)
         return {
-          ...line(s, color, 2.5, 3),
+          ...base,
+          lineStyle: outside ? { ...base.lineStyle, type: [5, 4] } : base.lineStyle,
           // no hover highlight: with the axis tooltip it fades the other lines in and out as the pointer moves
           emphasis: { disabled: true },
           endLabel: {
@@ -208,19 +286,53 @@ export function whatIfOption(input: WhatIfInput, palette: Palette, width = 800):
           },
           labelLayout: { moveOverlap: 'shiftY' },
           // the reference lines ride on the first compared series
-          ...(k === 0 ? { markLine: referenceLines(current, probability, label, palette, fontSize) } : {}),
+          ...(k === 0
+            ? {
+                markLine: referenceLines(current, probability, palette, fontSize, marks, {
+                  xMin,
+                  xMax,
+                  plotWidth,
+                }),
+                ...(beyond.length ? { markArea: beyondArea(beyond, palette, fontSize) } : {}),
+              }
+            : {}),
         }
       }),
     ],
   }
 }
 
+/**
+ * Which labels of vertical marks fit along the top of the plot: in the order given (most important first),
+ * a label is dropped when it would overlap one already placed (its width estimated from its length).
+ * `pxPerUnit` converts axis units to pixels from `xMin`. Returns the kept indices.
+ */
+export function placeLabels(
+  marks: { name: string; value: number }[],
+  xMin: number,
+  pxPerUnit: number,
+  fontSize: number,
+): Set<number> {
+  const charWidth = fontSize * 0.6
+  const placed: { left: number; right: number }[] = []
+  const kept = new Set<number>()
+  marks.forEach((m, i) => {
+    const x = (m.value - xMin) * pxPerUnit
+    const half = (m.name.length * charWidth) / 2
+    if (placed.some((p) => x - half < p.right + 4 && x + half > p.left - 4)) return
+    placed.push({ left: x - half, right: x + half })
+    kept.add(i)
+  })
+  return kept
+}
+
 function referenceLines(
   current: number | null,
   probability: boolean,
-  label: string,
   palette: Palette,
   fontSize: number,
+  marks: AxisMark[],
+  axis: { xMin: number; xMax: number; plotWidth: number },
 ) {
   const data: object[] = [
     {
@@ -229,20 +341,49 @@ function referenceLines(
       label: { show: false },
     },
   ]
-  if (current !== null)
+  // the user's value, merged with a class mark at the same point
+  const at = marks.find((m) => current !== null && m.value === current)
+  const lines = [
+    ...marks.filter((m) => m !== at).map((m) => ({ ...m, yours: false })),
+    ...(current !== null ? [{ name: at ? `${at.name} · yours` : 'Yours', value: current, yours: true }] : []),
+  ]
+  const pxPerUnit = axis.plotWidth / Math.max(axis.xMax - axis.xMin, 1e-9)
+  // the user's mark keeps its label first; the classes' labels fill in where they fit
+  const ordered = [...lines].sort((a, b) => Number(b.yours) - Number(a.yours))
+  const kept = placeLabels(ordered, axis.xMin, pxPerUnit, fontSize - 1)
+  ordered.forEach((l, i) => {
     data.push({
-      xAxis: current,
-      lineStyle: { color: palette.brand, width: 1.5, type: 'solid' },
+      xAxis: l.value,
+      lineStyle: l.yours
+        ? { color: palette.brand, width: 1.5, type: 'solid' }
+        : { color: palette.muted, width: 1, type: 'dotted' },
       label: {
-        show: true,
+        show: kept.has(i),
         position: 'end',
-        formatter: `Yours`,
-        color: palette.brand,
-        fontWeight: 'bold',
+        formatter: l.name,
+        color: l.yours ? palette.brand : palette.muted,
+        fontWeight: l.yours ? 'bold' : 'normal',
         fontSize: fontSize - 1,
       },
     })
+  })
   return { silent: true, symbol: 'none', data }
+}
+
+/** Light shading over the parts of the axis beyond every program's trials */
+function beyondArea(parts: [number, number][], palette: Palette, fontSize: number) {
+  return {
+    silent: true,
+    itemStyle: { color: withAlpha(palette.muted, 0.1) },
+    label: {
+      show: true,
+      position: 'insideBottom',
+      formatter: 'Beyond the trials',
+      color: palette.muted,
+      fontSize: fontSize - 2,
+    },
+    data: parts.map(([from, to]) => [{ xAxis: from }, { xAxis: to }]),
+  }
 }
 
 export function describeWhatIf({ sweep, label, unit, metric, slots }: WhatIfInput): string {

@@ -3,6 +3,7 @@
 
   import { APPLICATION_COST } from '@/lib/catalog'
   import type { CropState } from '@/lib/crop-state.svelte'
+  import { costBasis, costNote } from '@/lib/flags'
   import { formatDollars } from '@/lib/format'
   import { parseCost, totalCost } from '@/lib/inputs'
 
@@ -23,11 +24,18 @@
   })
 
   const checked = $derived(crop.spec.programs.filter((p) => crop.selected[p.id]).length)
+  // checked programs without a default cost that still need one
+  const needCost = $derived(
+    crop.spec.programs.filter(
+      (p) => p.default_cost === null && crop.selected[p.id] && crop.costs[p.id] == null,
+    ).length,
+  )
   const summary = $derived(
     `${checked} of ${crop.spec.programs.length} programs checked` +
       (crop.costsChanged || crop.values[APPLICATION_COST] !== appl?.default
         ? ' · your costs'
-        : ' · default costs'),
+        : ' · default costs') +
+      (needCost ? ` · ${needCost} need${needCost === 1 ? 's' : ''} a cost` : ''),
   )
 
   function shown(id: number): string {
@@ -94,7 +102,7 @@
           Product cost ($/acre)
           <InfoTip
             label="product costs"
-            text="All product costs default to current U.S. market median prices; change them to reflect local pricing. Uncheck the programs you can’t use: they stay in the results, grayed out below the rest. Clear a cost to leave a program out entirely."
+            text="Product costs default to U.S. median prices from the calculator’s cost surveys; change them to reflect local pricing. A few programs have no default cost: enter yours to include them. Uncheck the programs you can’t use: they stay in the results, grayed out below the rest. Clear a cost to leave a program out entirely."
           />
         </span>
       </caption>
@@ -122,8 +130,9 @@
           {@const id = `${ids}-cost-${program.id}`}
           {@const on = !!crop.selected[program.id]}
           {@const errorId = `${id}-error`}
+          {@const basis = costBasis(program)}
           <tr class={['border-b border-line/60', !on && 'text-ink-muted']}>
-            <td class="py-1.5 align-middle">
+            <td class="py-1.5 pr-2 align-middle">
               <input
                 type="checkbox"
                 class="size-4 rounded-sm border-control text-brand-600 focus:ring-brand-600"
@@ -132,12 +141,20 @@
               />
             </td>
             <th scope="row" class="py-1.5 pr-2 text-left align-middle font-normal">
-              <label for={id} class="leading-tight">
-                {program.name}
-                <span class="block text-xs text-ink-muted">
-                  {program.rate}{program.applications === 1 ? '' : ` · ${program.applications} applications`}
+              <label for={id} class="block leading-tight">{program.name}</label>
+              <span class="text-xs text-ink-muted">
+                {program.rate}{program.applications === 1
+                  ? ''
+                  : ` · ${program.applications} applications`}{basis === 'derived' ? ' · derived cost' : ''}
+              </span>
+              {#if basis !== 'default' || program.notes?.length}
+                <InfoTip label={`${program.name}’s cost`} text={costNote(program)} />
+              {/if}
+              {#if basis === 'none'}
+                <span id={`${id}-none`} class="block text-xs font-semibold text-brand-700">
+                  No default cost: enter yours
                 </span>
-              </label>
+              {/if}
             </th>
             <td class="py-1.5 pr-2 text-right align-middle">
               <input
@@ -145,12 +162,17 @@
                 type="text"
                 inputmode="decimal"
                 autocomplete="off"
-                placeholder="Left out"
+                placeholder={program.default_cost === null ? '$/acre' : 'Left out'}
                 class="w-20 rounded-md border-control px-2 py-1 text-right text-sm tabular-nums shadow-sm focus:border-brand-600 focus:ring-brand-600 disabled:bg-surface aria-invalid:border-loss"
                 value={shown(program.id)}
                 oninput={(e) => edit(program.id, e.currentTarget.value)}
                 aria-invalid={!!crop.costErrors[program.id]}
-                aria-describedby={crop.costErrors[program.id] ? errorId : undefined}
+                aria-describedby={[
+                  crop.costErrors[program.id] ? errorId : '',
+                  basis === 'none' ? `${id}-none` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ') || undefined}
               />
               {#if crop.costErrors[program.id]}
                 <p id={errorId} class="mt-0.5 text-xs text-loss">{crop.costErrors[program.id]}</p>

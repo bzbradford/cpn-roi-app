@@ -2,6 +2,7 @@
 import type { ProgramResult, RoiResponse } from './api/client'
 import { APPLICATION_COST, type CropSpec } from './catalog'
 import { formatProbability, formatSignedDollars, formatWithUnit } from './format'
+import { describeClass } from './pressure'
 
 export interface Summary {
   count: number
@@ -66,13 +67,18 @@ export function summarize(result: RoiResponse, checked: ProgramResult[] = result
   return { count, paying, best, likeliest, clear, headline, certainty }
 }
 
-/** The field inputs behind a result, for the line above the answer: "180 bu/acre · $5.00/bu · disease severity 1%" */
+/**
+ * The field inputs behind a result, for the line above the answer: "180 bu/acre · $5.00/bu · low disease
+ * pressure (1–5%)", or with a custom severity "… · disease severity 3%"
+ */
 export function describeInputs(result: RoiResponse, spec: CropSpec): string {
   return Object.entries(result.inputs)
     .filter(([name]) => name !== APPLICATION_COST)
     .map(([name, value]) => {
       const input = spec.inputs[name]
       if (!input) return `${name} ${value}`
+      if (name === result.severity_input && result.pressure_class)
+        return describeClass(result.pressure_class, input.unit)
       // yield and price read on their own; the rest need their name
       if (name === 'yield' || name === 'price') return formatWithUnit(value, input.unit)
       return `${input.label.toLowerCase()} ${formatWithUnit(value, input.unit)}`

@@ -54,11 +54,15 @@ describe('summarize', () => {
   })
 })
 
-it('describes the inputs behind a result', () => {
-  const severity = (corn as CropSpec).inputs.severity!.default
-  expect(describeInputs(base, corn as CropSpec)).toBe(
-    `180 bu/acre · $5.00/bu · disease severity ${severity}%`,
-  )
+it('describes the inputs behind a result, the disease pressure by its class', () => {
+  expect(describeInputs(base, corn as CropSpec)).toBe('180 bu/acre · $5.00/bu · low disease pressure (1–5%)')
+  const custom: RoiResponse = {
+    ...base,
+    severity_given_as: 'value',
+    pressure_class: null,
+    inputs: { ...base.inputs, severity: 3 },
+  }
+  expect(describeInputs(custom, corn as CropSpec)).toBe('180 bu/acre · $5.00/bu · disease severity 3%')
 })
 
 it('answers for the checked programs only', () => {

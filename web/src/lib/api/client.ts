@@ -17,10 +17,17 @@ export type ProgramResult = Schemas['ProgramResultOut']
 export type ProbabilityBasis = RoiResponse['probability_basis']
 export type SweepResponse = Schemas['SweepResponse']
 export type SweepSeries = Schemas['SweepSeriesOut']
+export type PressureClass = Schemas['PressureClassOut']
+export type ResultFlag = Schemas['FlagOut']
+export type LeftOut = Schemas['LeftOutOut']
 
-/** What the calculator takes for every crop: inputs by name, cost overrides by program id, a program subset */
+/**
+ * What the calculator takes for every crop: inputs by name, cost overrides by program id, a program subset,
+ * and the disease pressure as a class id instead of the severity input's value (never both)
+ */
 export interface RoiRequest {
   inputs: Record<string, number>
+  pressure_class?: string
   costs: Record<string, number | null>
   programs?: number[]
 }

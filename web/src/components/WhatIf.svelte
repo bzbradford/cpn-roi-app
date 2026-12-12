@@ -1,7 +1,14 @@
 <script lang="ts">
   import { RadioGroup } from 'bits-ui'
 
-  import { MAX_COMPARED, WHAT_IF_HEIGHT, whatIfOption, type WhatIfMetric } from '@/lib/charts/whatIf'
+  import {
+    MAX_COMPARED,
+    WHAT_IF_HEIGHT,
+    classMarks,
+    whatIfNotes,
+    whatIfOption,
+    type WhatIfMetric,
+  } from '@/lib/charts/whatIf'
   import type { CropState } from '@/lib/crop-state.svelte'
   import type { WhatIfState } from '@/lib/what-if.svelte'
   import { varyOptions } from '@/lib/what-if'
@@ -29,6 +36,8 @@
           .sort((a, b) => Number(state.muted.has(a.program_id)) - Number(state.muted.has(b.program_id)))
       : [],
   )
+  const marks = $derived(sweep ? classMarks(sweep, crop.spec.severity_input) : [])
+  const notes = $derived(sweep ? whatIfNotes(sweep, slots, marks) : [])
   const metrics: [WhatIfMetric, string][] = [
     ['net_benefit', 'Net benefit'],
     ['breakeven_probability', 'Chance to break even'],
@@ -168,11 +177,17 @@
               current: state.current,
               metric: state.metric,
               slots,
+              marks,
             },
             palette,
             width,
           )}
       />
+      {#if notes.length}
+        <ul class="space-y-0.5 text-xs text-ink-muted">
+          {#each notes as note (note)}<li>{note}</li>{/each}
+        </ul>
+      {/if}
     </div>
   {:else if state.query.loading}
     <p class="text-ink-muted" role="status">Calculating…</p>

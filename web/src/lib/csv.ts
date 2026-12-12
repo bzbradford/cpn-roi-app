@@ -1,6 +1,7 @@
 /**
- * The results as CSV, one row per program. Each row also carries the inputs and parameter version that
- * produced it, so a downloaded file explains itself.
+ * The results as CSV, one row per program. Each row also carries the inputs (and the pressure class, when
+ * one set the severity) and parameter version that produced it, and the result's caveats, so a downloaded
+ * file explains itself. The chance to break even stays as the API gives it (4 decimals), not as a percent.
  */
 import type { ProgramResult, RoiResponse } from './api/client'
 
@@ -37,8 +38,11 @@ export function resultsCsv(
     `net_benefit_high_${level}`,
     'breakeven_cost_usd_per_acre',
     'breakeven_probability',
+    'trials',
+    'caveats',
     'crop',
     ...inputNames.map((n) => `input_${n}`),
+    'pressure_class',
     'probability_basis',
     'parameters_version',
   ]
@@ -59,8 +63,11 @@ export function resultsCsv(
     r.net_benefit_high,
     r.breakeven_cost,
     r.breakeven_probability,
+    r.trials,
+    r.flags.map((f) => f.message).join(' ') || null,
     result.crop,
     ...inputNames.map((n) => result.inputs[n] ?? null),
+    result.pressure_class?.id ?? null,
     result.probability_basis,
     result.parameters_version,
   ])

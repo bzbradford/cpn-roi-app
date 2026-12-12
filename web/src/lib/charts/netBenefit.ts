@@ -1,4 +1,5 @@
 import type { ProgramResult } from '../api/client'
+import { flagMarks } from '../flags'
 import { formatDollars, formatProbability, formatSignedDollars, formatTickDollars } from '../format'
 import type { EChartsCoreOption } from './echarts'
 import { withAlpha, type Palette } from './palette'
@@ -60,6 +61,10 @@ export function programTooltip(r: ProgramResult, pct: number, muted = false): st
     `${pct}% interval: ${formatDollars(r.net_benefit_low)} to ${formatDollars(r.net_benefit_high)}`,
     `Chance to break even: <strong>${formatProbability(r.breakeven_probability)}</strong>`,
     `Total cost: ${formatDollars(r.total_cost)}/acre · breakeven cost ${formatDollars(r.breakeven_cost)}`,
+    ...r.flags.map(
+      (f) =>
+        `<span style="display:inline-block;max-width:280px;white-space:normal">⚠ ${escapeHtml(f.message)}</span>`,
+    ),
   ].join('<br>')
 }
 
@@ -84,7 +89,12 @@ export function netBenefitOption(
   // the top-most muted row, when muted rows follow checked ones: the rule goes above it
   const firstMutedRow = ranked.findLastIndex((r) => muted.has(r.program_id))
   const rule = firstMutedRow >= 0 && firstMutedRow < ranked.length - 1 ? firstMutedRow : -1
-  const names = ranked.map((r) => r.program)
+  // a footnote mark after a flagged program's name (few trials, inputs outside its trials); the key is
+  // under the chart
+  const names = ranked.map((r) => {
+    const marks = flagMarks(r)
+    return marks ? `${r.program} ${marks}` : r.program
+  })
   const narrow = width < 560
   const labelWidth = Math.round(Math.min(170, width * (narrow ? 0.3 : 0.24)))
   const ticks = Math.max(2, Math.min(8, Math.floor((width - labelWidth - 80) / 90)))
@@ -279,12 +289,16 @@ export function netBenefitOption(
 export function describe(results: ProgramResult[], pct: number): string {
   if (results.length === 0) return 'No programs to show.'
   const profitable = results.filter((r) => r.net_benefit > 0).length
+  const flagged = results.filter((r) => r.flags.length > 0).length
   const best = results[0]!
   return (
     `Expected net benefit per acre for ${results.length} fungicide programs, with ${pct}% intervals. ` +
     `${profitable} of ${results.length} have a positive expected net benefit. ` +
     `Highest: ${best.program}, ${formatDollars(best.net_benefit)} per acre, ` +
-    `${formatProbability(best.breakeven_probability)} chance to break even.`
+    `${formatProbability(best.breakeven_probability)} chance to break even.` +
+    (flagged
+      ? ` ${flagged} of ${results.length} carry a caveat (few trials, or inputs outside their trials).`
+      : '')
   )
 }
 

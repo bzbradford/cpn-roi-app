@@ -9,6 +9,7 @@
   import ChoiceField from './ChoiceField.svelte'
   import CostTable from './CostTable.svelte'
   import NumberField from './NumberField.svelte'
+  import PressureField from './PressureField.svelte'
   import Results from './Results.svelte'
 
   let { spec }: { spec: CropSpec } = $props()
@@ -78,7 +79,9 @@
       </div>
       {#key resets}
         {#each fieldInputs(spec) as [name, input] (name)}
-          {#if input.choice_only}
+          {#if name === spec.severity_input && spec.pressure_classes.length}
+            <PressureField {crop} id={`${spec.crop}-${name}`} />
+          {:else if input.choice_only}
             <ChoiceField id={`${spec.crop}-${name}`} {input} bind:value={crop.values[name]} />
           {:else}
             <NumberField

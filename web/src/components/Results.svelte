@@ -5,12 +5,16 @@
   import { COST_BENEFIT_HEIGHT, costBenefitOption } from '@/lib/charts/costBenefit'
   import { netBenefitHeight, netBenefitOption } from '@/lib/charts/netBenefit'
   import type { CropState } from '@/lib/crop-state.svelte'
-  import { arrange } from '@/lib/compare'
+  import { arrange, uncheckedIds } from '@/lib/compare'
   import { csvFileName, resultsCsv } from '@/lib/csv'
+  import { flagLegend, leftOutLines } from '@/lib/flags'
+  import { classSweepRequest, otherClassesNote, payingByClass, severityInput } from '@/lib/pressure'
+  import { SweepQuery, type RoiQuery } from '@/lib/roi-query.svelte'
   import { WhatIfState } from '@/lib/what-if.svelte'
-  import type { RoiQuery } from '@/lib/roi-query.svelte'
+  import type { CropId } from '@/lib/catalog'
 
   import Chart from './Chart.svelte'
+  import InfoTip from './InfoTip.svelte'
   import ResultsTable from './ResultsTable.svelte'
   import Sources from './Sources.svelte'
   import Summary from './Summary.svelte'
@@ -27,6 +31,22 @@
   let view = $state('ranking')
   // checked programs first; unchecked ones muted, below them
   const arranged = $derived(result ? arrange(result.results, crop.selected) : null)
+  const legend = $derived(result ? flagLegend(result.results) : [])
+
+  // Results at each pressure class's severity, for the answer when nothing pays at the user's pressure
+  // svelte-ignore state_referenced_locally
+  const byClass = new SweepQuery(spec.crop as CropId)
+  $effect(() => {
+    byClass.update(classSweepRequest(crop.request, spec))
+  })
+  $effect(() => () => byClass.dispose())
+  const classNote = $derived.by(() => {
+    const sweep = byClass.result
+    const input = severityInput(spec)
+    if (!sweep || !input) return null
+    const counts = payingByClass(sweep, spec.pressure_classes, uncheckedIds(spec.programs, crop.selected))
+    return otherClassesNote(counts, crop.pressureClass, input.unit)
+  })
 
   const defaults = $derived(
     result?.defaults_applied
@@ -65,7 +85,25 @@
       </p>
     {:else}
       <div class={['space-y-5 transition-opacity', stale && 'opacity-60']}>
-        <Summary {result} {spec} checked={arranged.checked} noneChecked={crop.selection === 'none'} />
+        <Summary
+          {result}
+          {spec}
+          checked={arranged.checked}
+          noneChecked={crop.selection === 'none'}
+          {classNote}
+        />
+
+        {#if result.left_out.length}
+          <div class="rounded-md border border-line bg-surface px-3 py-2 text-sm">
+            <p class="font-semibold">
+              {result.left_out.length === 1 ? '1 program is' : `${result.left_out.length} programs are`} not in
+              the results
+            </p>
+            {#each leftOutLines(result.left_out) as line (line.reason)}
+              <p class="mt-0.5 text-ink-muted">{line.reason}: {line.programs.join('; ')}.</p>
+            {/each}
+          </div>
+        {/if}
 
         <Tabs.Root bind:value={view}>
           <div class="flex items-end justify-between gap-4 border-b border-line">
@@ -98,8 +136,11 @@
           <Tabs.Content value="ranking" class="pt-4">
             <p class="mb-2 text-sm text-ink-muted">
               Each band is the {Math.round(result.level * 100)}% interval for a program’s expected net
-              benefit; the dot is the estimate. The more of a band that lies right of zero, the likelier the
-              program pays.{#if arranged.muted.size}{' '}
+              benefit; the dot is the estimate. The number on the right is the chance to break even.
+              <InfoTip
+                label="the chance to break even"
+                text={result.probability_note}
+              />{#if arranged.muted.size}{' '}
                 Programs you haven’t checked are grayed out at the bottom.{/if}
             </p>
             <Chart
@@ -108,6 +149,11 @@
               build={(palette, width) =>
                 netBenefitOption(arranged.rows, result.level, palette, width, arranged.muted)}
             />
+            {#if legend.length}
+              <ul class="mt-1 space-y-0.5 text-xs text-ink-muted">
+                {#each legend as line (line)}<li>{line}</li>{/each}
+              </ul>
+            {/if}
           </Tabs.Content>
 
           <Tabs.Content value="cost" class="pt-4">
@@ -132,7 +178,7 @@
           </Tabs.Content>
 
           <Tabs.Content value="table" class="pt-4">
-            <ResultsTable {result} rows={arranged.rows} muted={arranged.muted} />
+            <ResultsTable {result} {spec} rows={arranged.rows} muted={arranged.muted} />
             <button
               type="button"
               class="mt-3 inline-flex items-center gap-1.5 rounded-md border border-control px-3 py-1 text-sm font-semibold text-brand-700 hover:border-brand-600 sm:hidden"

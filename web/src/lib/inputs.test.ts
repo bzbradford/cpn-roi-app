@@ -150,6 +150,20 @@ describe('buildRoiRequest', () => {
   })
 })
 
+it('sends a pressure class instead of the severity value, never both', () => {
+  const withSeverity = {
+    ...spec,
+    inputs: { ...spec.inputs, severity: input({ label: 'Severity', unit: '%' }) },
+  }
+  const values = { ...defaultValues(spec), severity: 2.7 }
+  const req = buildRoiRequest(withSeverity, values, {}, 'low')
+  expect(req.pressure_class).toBe('low')
+  expect(req.inputs).not.toHaveProperty('severity')
+  const custom = buildRoiRequest(withSeverity, values, {})
+  expect(custom).not.toHaveProperty('pressure_class')
+  expect(custom.inputs.severity).toBe(2.7)
+})
+
 describe('presets', () => {
   const severity = input({ label: 'Severity', unit: '%', presets: { Low: 1, High: 5 } })
 

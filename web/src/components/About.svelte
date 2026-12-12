@@ -1,11 +1,16 @@
 <!--
   About and methods, adapted from the CPN documentation drafts (tmp/cpn-roi-tools/documents/
-  cpn_roi_documentation.md). The methods describe this calculator (exact calculations, not simulations).
+  cpn_roi_documentation.md) and rewritten for the refit (PLAN.md D16–D18): the meta-analytic model, pressure
+  classes, the interval and the chance to break even. The per-crop facts come from the API's crop specs.
   Contributors, funding and contacts per crop are still to come: names go in case by case, once the
   project lead confirms the list (PLAN.md, Q5).
 -->
 <script lang="ts">
+  import { cropFacts } from '@/lib/about'
+  import { CROPS, loadCrop } from '@/lib/catalog'
+
   const link = 'font-semibold text-brand-700 underline hover:text-brand-800'
+  const facts = Promise.all(CROPS.map((c) => loadCrop(c))).then((specs) => specs.map(cropFacts))
 </script>
 
 <article class="mx-auto max-w-3xl space-y-8 rounded-lg border border-line bg-surface-raised p-5 sm:p-8">
@@ -27,7 +32,10 @@
     <h2 class="text-xl font-bold text-brand-700">How to use it</h2>
     <ol class="list-decimal space-y-1 pl-5">
       <li>Choose a crop from the tabs at the top.</li>
-      <li>Enter your expected yield and sale price, and the disease pressure you expect.</li>
+      <li>
+        Enter your expected yield and sale price, and choose the disease pressure you expect: one of a few
+        classes, or your own value.
+      </li>
       <li>
         Under <em>Programs and costs</em>, set product and application costs to your local prices (they
         default to U.S. median prices), and uncheck any programs you don’t want to compare.
@@ -54,18 +62,20 @@
       <div>
         <dt class="font-semibold">95% interval</dt>
         <dd>
-          The range of expected net benefits consistent with the trial data: a 95% confidence interval for the
-          average response, from the uncertainty in the trial estimates. Individual fields vary more than
-          this.
+          The range in which the program’s <em>average</em> net benefit lies, with 95% probability given the trials:
+          the uncertainty in the estimate. It is about the average field with your inputs; any one field varies
+          more than this.
         </dd>
       </div>
       <div>
         <dt class="font-semibold">Chance to break even</dt>
         <dd>
-          The probability that the program’s yield benefit pays for its total cost. Where the trials give an
-          estimate of field-to-field variation (alfalfa so far), it is the chance in a field like yours; where
-          they don’t yet (corn and soybean), it covers the uncertainty in the trial estimates only, so the
-          chance in any one field is more uncertain than it suggests. Each result says which.
+          The chance that the program pays for itself in a field like yours. It includes both the uncertainty
+          in the program’s estimate and the field-to-field variation in how much a program helps, so a program
+          whose average just pays still has a fair chance of losing money in a given field. It leaves out the
+          plot-to-plot noise of the trials, the uncertainty in each program’s disease control, and any
+          uncertainty in your own inputs (yield, price, disease pressure). Shown as a whole percent, and as
+          “&lt;1%” or “&gt;99%” at the extremes.
         </dd>
       </div>
       <div>
@@ -73,6 +83,24 @@
         <dd>
           The total cost at which the expected net benefit is zero: the most a program can cost and still pay
           on average.
+        </dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Caveats on a program</dt>
+        <dd>
+          <em>Few trials</em> (fewer than 10 at present): the estimate rests on little data, so it is less
+          certain and leans more on the other programs. <em>Outside trials</em>: one of your inputs, such as
+          yield, lies outside the range of that program’s trials, so the estimate extrapolates. In
+          <em>What if…</em>, a program’s line is dashed where it leaves its trials’ range, and shading marks
+          values no trial covered.
+        </dd>
+      </div>
+      <div>
+        <dt class="font-semibold">When nothing pays</dt>
+        <dd>
+          At low disease pressure, fungicide yield responses in the trials are usually too small to cover a
+          program’s cost, so the calculator often finds that no program is expected to pay. That is what the
+          trials show, not a fault; the answer then says at which disease pressure programs would pay.
         </dd>
       </div>
     </dl>
@@ -92,15 +120,96 @@
       year, by surveys or direct feedback from Extension, industry, farmers and other agricultural personnel.
       The defaults are U.S. medians; methods vary by state and year, so enter your own prices where you can.
     </p>
-    <h3 class="text-lg font-bold">How are the estimates calculated?</h3>
+    <h3 class="text-lg font-bold">Where do the estimates come from?</h3>
     <p>
-      A meta-analysis of the trials estimates each program’s proportional yield benefit (treated against
-      untreated plots): for corn and soybean as a function of disease severity, and for alfalfa of
-      defoliation, relative forage quality and cutting interval. The calculator combines that benefit and its
-      uncertainty with your inputs. Because the models are linear in their estimates, the intervals and
-      probabilities are calculated exactly from the normal distribution, without simulation, so the same
+      From university fungicide trials: in each trial, plots treated with a program are compared with
+      untreated plots alongside them. A program’s yield benefit in a trial is the treated plots’ yield above
+      the untreated plots’, as a share of the untreated yield. The calculator multiplies that share by your
+      yield and price.
+    </p>
+    <h3 class="text-lg font-bold">How are the trials combined?</h3>
+    <p>
+      By a meta-analysis. Each trial is weighted by how precisely it measured the benefit, so trials with more
+      plots and less plot-to-plot noise count for more. The model separates two kinds of variation: the noise
+      among plots within a trial, which averages out, and real differences between fields and years in how
+      much a program helps, which a grower meets in any one field. That field-to-field variation is estimated
+      from the trials and goes into the chance to break even. Programs share information: one with few trials
+      is pulled toward the others, rather than resting on its own few results.
+    </p>
+    <p>
+      How the benefit depends on disease pressure was chosen for each crop by how well each candidate
+      predicted trials left out of the fit:
+    </p>
+    <ul class="list-disc space-y-1 pl-5">
+      <li>
+        <strong>Corn:</strong> a baseline benefit plus a part that grows in a straight line with the disease the
+        program controls (the untreated severity on the ear leaf times the program’s disease control).
+      </li>
+      <li>
+        <strong>Soybean (white mold):</strong> proportional to the white mold the program controls; no white mold,
+        no benefit. Severity is the disease index (DIX, 0–100), capped at 40 because too few trials lie above it.
+      </li>
+      <li>
+        <strong>Alfalfa:</strong> a baseline benefit, plus parts for the defoliation the program prevents, the forage
+        quality and the cutting interval.
+      </li>
+    </ul>
+    <p>
+      The model was fitted in a Bayesian way, and the calculator uses a summary of it: each program’s average
+      response with its uncertainty, and the field-to-field spread. From those, the intervals and the chance
+      to break even are calculated exactly from the normal distribution, without simulation, so the same
       inputs always give the same answer.
     </p>
+    <h3 class="text-lg font-bold">What are the disease-pressure classes?</h3>
+    <p>
+      Ranges of the disease in untreated plots at the end of the season. Each class’s results are calculated
+      at the average untreated disease of the trials in that class. The classes and their cut points are
+      provisional, pending review with the working groups. You can also enter your own value.
+    </p>
+    <h3 class="text-lg font-bold">The data behind each crop</h3>
+    {#await facts}
+      <p class="text-ink-muted">Loading…</p>
+    {:then crops}
+      <div class="grid gap-3 sm:grid-cols-3">
+        {#each crops as c (c.name)}
+          <section class="rounded-md border border-line p-3 text-sm" aria-label={c.name}>
+            <h4 class="font-heading text-base font-bold text-brand-700">{c.name}</h4>
+            <dl class="mt-1 space-y-1">
+              {#if c.years}<div>
+                  <dt class="inline font-semibold">Trial years:</dt>
+                  <dd class="inline">{c.years}</dd>
+                </div>{/if}
+              <div>
+                <dt class="inline font-semibold">Programs:</dt>
+                <dd class="inline">
+                  {c.programs}, each from {c.trials[0]} to {c.trials[1]} trials{c.thin
+                    ? `; ${c.thin} with few trials`
+                    : ''}
+                </dd>
+              </div>
+              {#if c.scale}
+                <div>
+                  <dt class="inline font-semibold">Pressure classes</dt>
+                  <dd class="inline">({c.scale}): {c.classes}</dd>
+                </div>
+              {/if}
+              {#if c.fieldSd}
+                <div>
+                  <dt class="inline font-semibold">Field-to-field spread:</dt>
+                  <dd class="inline">±{c.fieldSd} of yield (one standard deviation)</dd>
+                </div>
+              {/if}
+              <div>
+                <dt class="inline font-semibold">Parameters:</dt>
+                <dd class="inline tabular-nums">{c.version}</dd>
+              </div>
+            </dl>
+          </section>
+        {/each}
+      </div>
+    {:catch}
+      <p class="text-ink-muted">Couldn’t load the crops’ details.</p>
+    {/await}
   </section>
 
   <section class="space-y-3">

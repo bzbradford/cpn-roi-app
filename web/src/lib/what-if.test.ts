@@ -18,3 +18,13 @@ it('asks for the sweep with the current request', () => {
   expect(sweepRequest(request, 'severity')).toEqual({ ...request, inputs: {}, vary: 'severity' })
   expect(sweepRequest(null, 'price')).toBeNull()
 })
+
+it('drops the pressure class when the severity itself is varied', () => {
+  const request = { inputs: { yield: 180 }, pressure_class: 'low', costs: {} }
+  expect(sweepRequest(request, 'severity', 'severity')).toEqual({
+    inputs: { yield: 180 },
+    costs: {},
+    vary: 'severity',
+  })
+  expect(sweepRequest(request, 'price', 'severity')).toEqual({ ...request, vary: 'price' })
+})

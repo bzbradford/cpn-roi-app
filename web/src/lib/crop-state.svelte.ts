@@ -13,6 +13,7 @@ import {
   type Costs,
   type Selection,
 } from './inputs'
+import { CUSTOM, findClass, severityFor } from './pressure'
 
 export interface IncludedProgram {
   program: ProgramSpec
@@ -31,6 +32,11 @@ export class CropState {
   selected: Selection = $state({})
   /** Why a typed product cost can't be used, by program id; the last usable cost stays in `costs` */
   costErrors: Record<number, string | null> = $state({})
+  /**
+   * The disease-pressure class chosen, by id; null for a custom value of the severity input (and for a
+   * crop without classes). A class also sets the severity value, so charts can mark it.
+   */
+  pressureClass: string | null = $state(null)
 
   /** Why each input can't be used, by name (null when it can) */
   readonly errors: Record<string, string | null>
@@ -72,15 +78,19 @@ export class CropState {
       })
     })
     this.fieldChanged = $derived(
-      fieldInputs(spec).some(([name, input]) => this.values[name] !== input.default),
+      this.pressureClass !== spec.default_pressure_class ||
+        fieldInputs(spec).some(([name, input]) => this.values[name] !== input.default),
     )
     this.costsChanged = $derived(spec.programs.some((p) => this.costs[p.id] !== p.default_cost))
     this.selection = $derived(selectionState(spec.programs, this.selected))
-    this.request = $derived(this.valid ? buildRoiRequest(spec, this.values, this.costs) : null)
+    this.request = $derived(
+      this.valid ? buildRoiRequest(spec, this.values, this.costs, this.pressureClass) : null,
+    )
   }
 
   reset() {
     this.values = defaultValues(this.spec)
+    this.choosePressure(this.spec.default_pressure_class ?? CUSTOM)
     this.costs = defaultCosts(this.spec.programs)
     this.selected = selectAll(this.spec.programs)
   }
@@ -93,6 +103,15 @@ export class CropState {
   /** Field inputs back to their defaults; costs and selection untouched */
   resetField() {
     for (const [name, input] of fieldInputs(this.spec)) this.values[name] = input.default
+    this.choosePressure(this.spec.default_pressure_class ?? CUSTOM)
+  }
+
+  /** A pressure class by id, or CUSTOM: a value of the severity input, starting from the current one */
+  choosePressure(choice: string) {
+    const klass = findClass(this.spec, choice)
+    this.pressureClass = klass?.id ?? null
+    const sev = this.spec.severity_input
+    if (klass) this.values[sev] = severityFor(this.spec, klass.id, this.values[sev] ?? null)
   }
 
   resetCosts() {
