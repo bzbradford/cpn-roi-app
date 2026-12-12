@@ -13,6 +13,9 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
+    "numpy>=2.5.5",
+    "openpyxl>=3.1.5",
+    "pandas>=3.1.2",
     "pytest>=8",
     "ruff>=0.12",
 ]
@@ -40,4 +43,5 @@ known-first-party = ["cpn_roi", "pipeline"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra --import-mode=importlib"

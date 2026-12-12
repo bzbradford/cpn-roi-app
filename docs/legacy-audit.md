@@ -172,3 +172,13 @@ Decide the filters, rate handling, the residual variance definition and a minimu
 
 All three yield fits are OLS on rows that share trials or environments (soybean: 80 rows from 13 environments; corn: several timings per trial; alfalfa: cuts of the same trial). The SEs, intervals and probabilities are therefore too narrow. The pipeline's fits should use trial- or environment-level random effects or cluster-robust SEs, and say which.
 
+### L27. The per-trial step: pooled treatments, a mixed model, one check (fixed in the ingest)
+
+How the legacy pipelines turned plots into per-trial rows (the corn upload tool's notebook, `New Corn Fungicide/processing_tx_tankmix_2025_fixed_v2.ipynb`; the soybean and alfalfa upstream pipelines, by their outputs):
+
+- Treatments were grouped by product × timing (corn), product × growth stage per application (soybean) or product (alfalfa) before the means, pooling rates, placements and methods the trials kept apart (trial-data problems DI10, DI15, DI16).
+- The error mean square was the residual variance of a REML mixed model with rep as a random intercept, fitted on those groups.
+- Corn severity was primary + secondary disease severity, summed, whatever the diseases.
+- The 2022 uniform corn trials were compared with check 1 only (DI21), and the coordinator's ANOVA workbook gave 22_IA_1 the wrong plot count (DI23).
+
+`pipeline/ingest.py` (decided with the maintainer, 2026-12-11) keeps treatments apart (a program is products, rates, stages and non-broadcast methods), pools a unit's untreated checks within the same experiment, takes the MSE from a fixed-effect ANOVA (treatment + rep) per trial unit and measure, and picks one severity per trial (corn: total foliar where recorded, else the main disease; soybean: the disease index; alfalfa: defoliation). `pipeline/legacy/compare_ingest.py` compares the result with the legacy per-trial datasets: where the grouping is the same the treated and check means agree (corn 1381 of 1571 matched rows share the check mean, the rest are the 2022 uniform trials' pooled checks; soybean 292 of 292; alfalfa 235 of 244); MSEs agree exactly for 1061 corn and 95 soybean rows, with a median ratio of 1.00 (10–90%: 0.98–1.03) for corn and soybean and 1.05 (0.95–1.27) for alfalfa, where the legacy pooled more. Rows the legacy pooled have no single ingested match (corn 16, soybean 24, alfalfa 64). The fits decide what to pool, explicitly.
