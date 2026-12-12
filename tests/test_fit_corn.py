@@ -1,0 +1,203 @@
+"""The corn fit's program rules, label-rate checks and design (synthetic rows; a smoke test on the build
+when present)."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from pipeline.fit import corn
+from pipeline.fit.prepare import Skip, responses
+
+
+def row(**kw) -> pd.Series:
+    base = {
+        "trial_id": "t1",
+        "trt": "2",
+        "year": 2021,
+        "program": "Trivapro 13.7 fl oz/A @ R1",
+        "products": "Trivapro",
+        "timing": "R1",
+        "methods": "foliar",
+        "yield_treated": 210.0,
+        "yield_check": 200.0,
+        "severity_treated": 5.0,
+        "severity_check": 10.0,
+        "rate_status": "on",
+        "adjuvants": "Induce",
+        "experimental": "USF0115;VJR90",
+        "additives": "Impact SIX;Monty's Liquid Carbon",
+    }
+    return pd.Series({**base, **kw})
+
+
+@pytest.mark.parametrize(
+    ("kw", "expected"),
+    [
+        ({}, "Trivapro (foliar)"),
+        ({"timing": "VT/R1"}, "Trivapro (foliar)"),
+        ({"timing": "V12"}, "Trivapro (foliar)"),
+        ({"timing": "R3"}, "Trivapro (foliar)"),
+        ({"products": "Xyway LFR", "timing": "planting [in-furrow]", "methods": "in-furrow"}, "Xyway LFR (at planting)"),
+        ({"products": "Xyway LFR", "timing": "planting [2x2]", "methods": "2x2"}, "Xyway LFR (at planting)"),
+        ({"products": "Xyway LFR", "timing": "planting [2x0]", "methods": "2x0"}, "Xyway LFR (at planting)"),
+        (
+            {"products": "Xyway LFR fb Topguard EQ", "timing": "planting [in-furrow] fb VT/R1",
+             "methods": "in-furrow fb foliar"},
+            "Xyway LFR (at planting) fb Topguard EQ (foliar)",
+        ),
+        (
+            {"products": "Trivapro fb Trivapro", "timing": "V10 fb R1", "methods": "foliar fb foliar"},
+            "Trivapro (foliar) fb Trivapro (foliar)",
+        ),
+        ({"products": "Headline AMP + Proline", "timing": "R1"}, "Headline AMP + Proline (foliar)"),
+        ({"products": "Trivapro + Induce"}, "Trivapro (foliar)"),
+        ({"rate_status": "rounded"}, "Trivapro (foliar)"),
+        ({"rate_status": "unknown"}, "Trivapro (foliar)"),
+        ({"rate_status": "unchecked"}, "Trivapro (foliar)"),
+    ],
+)  # fmt: skip
+def test_classify_programs(kw, expected):
+    assert corn.classify(row(**kw)) == expected
+
+
+@pytest.mark.parametrize(
+    ("kw", "reason"),
+    [
+        ({"yield_treated": np.nan}, "no yield"),
+        ({"severity_check": np.nan}, "no foliar severity"),
+        ({"severity_treated": np.nan}, "no foliar severity"),
+        ({"products": "azoxystrobin (generic)"}, "generic"),
+        ({"products": "Lucento + azoxystrobin (generic)"}, "generic"),
+        ({"products": "Impact SIX + azoxystrobin & propiconazole (generic)"}, "additive"),
+        ({"products": "Monty's Liquid Carbon"}, "additive"),
+        ({"products": "VJR90"}, "experimental"),
+        ({"products": "Xyway LFR fb VJR90", "timing": "planting [2x2] fb R1"}, "experimental"),
+        ({"products": "Revysol"}, "unidentified"),
+        ({"timing": "V5"}, "outside V10–R3"),
+        ({"timing": "R4"}, "outside V10–R3"),
+        ({"products": "Stratego YLD fb Headline AMP", "timing": "V5 fb VT"}, "outside V10–R3"),
+        ({"timing": "?"}, "not recorded"),
+        ({"rate_status": "off"}, "label range"),
+        ({"products": "Trivapro fb Trivapro", "timing": "R1"}, "do not line up"),
+    ],
+)
+def test_classify_skips(kw, reason):
+    out = corn.classify(row(**kw))
+    assert isinstance(out, Skip) and reason in out.reason
+
+
+def test_timing_group():
+    assert corn.timing_group(row(timing="V12")) == "V10–V15"
+    assert corn.timing_group(row(timing="VT")) == "VT–R1"
+    assert corn.timing_group(row(timing="R2")) == "R2–R3"
+    assert (
+        corn.timing_group(row(products="Xyway LFR fb Topguard EQ", timing="planting [in-furrow] fb R3"))
+        == "R2–R3"
+    )
+    assert corn.timing_group(row(products="Xyway LFR", timing="planting [in-furrow]")) == "at planting"
+    assert corn.timing_group(row(products="Trivapro fb Trivapro", timing="V10 fb R1")) == "two foliar"
+
+
+LABELS = pd.DataFrame(
+    {
+        "rate_min": ["13.7", "8", "0.53", "5.7", "x"],
+        "rate_max": ["13.7", "14.4", "0.8", "5.7", "y"],
+        "rate_unit": ["fl oz/A", "fl oz/A", "L/ha", "fl oz/A", "fl oz/A"],
+    },
+    index=["Trivapro", "Headline AMP", "Acapela", "Proline", "Odd"],
+)
+
+
+@pytest.mark.parametrize(
+    ("product", "rate", "unit", "status"),
+    [
+        ("Trivapro", "13.7", "fl oz/A", "on"),
+        ("Trivapro", "14", "fl oz/A", "rounded"),  # written rounded, within 3%
+        ("Trivapro", "10", "fl oz/A", "off"),
+        ("Headline AMP", "1", "L/ha", "on"),  # 13.7 fl oz/A
+        ("Headline AMP", "1", "pt/A", "off"),  # 16 fl oz/A > 14.4 · 1.03
+        ("Acapela", "10.9", "fl oz/A", "on"),  # 0.797 L/ha
+        ("Proline", "0.315", "L/ha", "off"),  # 4.3 fl oz/A
+        ("Trivapro", "", "", "unknown"),
+        ("Aproach", "6.8", "fl oz/A", "unchecked"),
+        ("Odd", "5", "fl oz/A", "unchecked"),
+        ("Trivapro", "2", "% v/v", "unchecked"),
+    ],
+)
+def test_rate_status(product, rate, unit, status):
+    assert corn.rate_status(product, rate, unit, LABELS)[0] == status
+
+
+def test_trial_kind():
+    assert corn.trial_kind("2025_AR tank mix") == "tank mix"
+    assert corn.trial_kind("2025_NDCass1_tank mix") == "tank mix"
+    assert corn.trial_kind("2025 IN Knox_mycotoxin") == "mycotoxin"
+    assert corn.trial_kind("2025_WI additive") == "additive"
+    assert corn.trial_kind("19_IA_1") == ""
+
+
+def test_design_follows_the_app_formula():
+    theta = pd.Series({"A": 0.6})
+    x = corn.make_design(theta)("A", {"severity": 5.0})
+    np.testing.assert_allclose(x, [1.0, 0.4 * 0.05])
+
+
+def test_responses_scale():
+    r = responses(pd.DataFrame([row()]))
+    assert r["yield_benefit"].iloc[0] == pytest.approx(0.05)
+    assert r["disease_diff"].iloc[0] == pytest.approx(0.05)
+
+
+def test_paired_timing_within_trials():
+    rows = pd.DataFrame(
+        {
+            "published": ["A"] * 4 + ["B"] * 2,
+            "trial_id": ["t1", "t1", "t2", "t2", "t1", "t1"],
+            "timing_group": ["VT–R1", "R2–R3", "VT–R1", "R2–R3", "VT–R1", "V10–V15"],
+            "yield_benefit": [0.05, 0.03, 0.04, 0.04, 0.02, 0.03],
+        }
+    )
+    p = corn.paired_timing(rows).set_index(["program", "vs VT–R1"])
+    assert p.loc[("A", "R2–R3"), "trials"] == 2
+    assert p.loc[("A", "R2–R3"), "mean_diff"] == pytest.approx(-0.01)
+    assert p.loc[("B", "V10–V15"), "mean_diff"] == pytest.approx(0.01)
+    assert p.loc[("all programs", "R2–R3"), "trials"] == 2
+
+
+def test_legacy_names_cover_the_parameter_file():
+    params = json.loads(corn.PARAMS.read_text())
+    assert {p["name"] for p in params["programs"]} == set(corn.LEGACY_APP)
+
+
+def test_fit_recovers_a_common_slope():
+    rng = np.random.default_rng(1)
+    n_trials, progs = 40, ["A (foliar)", "B (foliar)", "C (foliar)"]
+    recs = []
+    for t in range(n_trials):
+        sev = rng.uniform(0, 40)
+        te = rng.normal(0, 0.02)
+        for p in progs:
+            dd = sev * rng.uniform(0.3, 0.7) / 100
+            recs.append(
+                {"trial_id": f"t{t}", "published": p, "disease_diff": dd,
+                 "yield_benefit": 0.02 + 0.3 * dd + te + rng.normal(0, 0.01)}
+            )  # fmt: skip
+    f = corn.fit(pd.DataFrame(recs), "diagonal")
+    assert f.beta["disease_diff"] == pytest.approx(0.3, abs=0.1)
+    assert f.beta["intercept"] == pytest.approx(0.02, abs=0.01)
+
+
+def test_smoke_on_build():
+    fj = corn.report.BUILD / "corn" / "fit.json"
+    if not fj.is_file():
+        pytest.skip("no corn fit built")
+    out = json.loads(fj.read_text())
+    assert out["crop"] == "corn"
+    assert out["model"]["fixed"] == ["intercept", "disease_diff"]
+    for p in out["programs"]:
+        assert p["data"]["trials"] >= 5 and p["data"]["years"] >= 2
+        assert 0 < p["theta"] < 1.5

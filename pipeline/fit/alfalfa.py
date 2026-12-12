@@ -1,0 +1,882 @@
+"""Alfalfa foliar-disease yield response (D14).
+
+    uv run python -m pipeline.fit.alfalfa
+
+Reads pipeline/build/alfalfa/trials.csv (the ingest, insecticides already treated as absent) and writes
+pipeline/build/alfalfa/fit.json and report.md.
+
+- **Rows.** One row per trial × unit (cutting interval, class, variety) × cut × treatment. Its program is
+  the fungicide applied before that cut (the maintainer's rule, D14): a season of "Headline fb Headline fb
+  Headline" gives each cut's row the program "Headline", taken from the application whose timing is
+  "before cut N" for the row's cut N (the ingest reads it from the treatment notes). Rows are left out,
+  and counted by reason, when no application preceded the cut, the products before it include a
+  biological, experimental or unlisted product (DI22), a rate with a unit lies outside the label range, a
+  model term is missing (yield, defoliation, RFQ), or the unit holds a value we take for an entry error
+  (`SUSPECT_UNITS`, pending the trial team). Label rates are pooled (as the legacy did, DI10); rates
+  recorded without a unit are kept and counted (A2).
+- **Response and terms** as the legacy model (`docs/source-data.md`) and the app (`cpn_roi.roi`):
+  treated / check − 1 on an intercept, `duration_40` (the 40-day cutting interval), `defoliation`
+  (check − treated, percent) and `rfq` (treated − check RFQ, index points). Only three trials label their
+  cutting interval; the others enter with a nuisance indicator `interval_unlabelled`, so the intercept
+  stays the labelled 30-day cutting's and the app's four terms keep their meaning (evaluate the nuisance at
+  0). The sensitivity section codes them as 30-day instead.
+- **Model.** `pipeline.fit.lmm`: REML, the five columns as fixed effects, program random coefficients on
+  the intercept and the defoliation slope (diagonal G; the alternatives tried are in the report), a trial
+  random intercept. Every registered-fungicide program enters the fit; only those meeting D14 publish.
+- **θ.** Defoliation: `fit_theta` (Σ treated / Σ check, trial-clustered SE, log-scale pooling). RFQ: the
+  same estimator on RFQ, because the app evaluates the RFQ term as (θ_rfq − 1) · RFQ, i.e. it needs treated
+  RFQ as a proportion of untreated; the legacy normal fit (mean θ·x, SD τ·x) targets the same proportion.
+  Both from every row of the program with that measure, not only the yield-fit rows.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+from statistics import NormalDist
+
+import numpy as np
+import pandas as pd
+
+from pipeline import ingest
+from pipeline.fit import checks, prepare, report
+from pipeline.fit.lmm import LmmFit, fit_lmm
+from pipeline.fit.prepare import Skip
+from pipeline.fit.theta import ThetaFit, fit_theta
+
+CROP = "alfalfa"
+ROOT = Path(__file__).resolve().parents[2]
+PARAMS = ROOT / "params" / "alfalfa.json"
+LEGACY_ROWS = ROOT / "trial-data" / "data" / "alfalfa-foliar" / "reference" / "alfalfa_250109_pipeline.csv"
+
+TERMS = ["intercept", "duration_40", "defoliation", "rfq"]  # cpn_roi.params.ALFALFA_TERMS
+RANDOM = ["intercept", "defoliation"]
+COV = "diagonal"
+# Expected signs. Defoliation prevented and RFQ gained both mean leaves kept, which are yield; a 40-day
+# cutting gives disease longer to act, so more to prevent.
+EXPECTED = {"duration_40": 1, "defoliation": 1, "rfq": 1}
+FIT_PRODUCT_TYPES = {"fungicide"}  # biologicals and experimental codes are left out (DI22)
+# Units left out for a value we take for an entry error, pending the trial team:
+# (trial, cut, cutting interval, variety) → reason
+SUSPECT_UNITS = {
+    ("2016_WI_Arlington", 3, 30.0, "DKA40-51RR"): (
+        "suspect check plot (2016 Arlington cut 3, 30-day, DKA40-51RR, rep 2: 4.50 T/A among 0.5–0.9)"
+    ),
+}
+Z95 = checks.Z95
+LEGACY_NAMES = {"Aproach fb Fontelis": "Aproach + Fontelis"}  # legacy label → the data's (a tank mix)
+
+
+# ── rows → programs ──
+
+
+def cut_application(row: pd.Series) -> tuple[str, str] | Skip:
+    """The products and rates of the application that preceded this row's cut."""
+    timing = str(row["timing"]).split(" fb ")
+    want = f"before cut {int(row['harvest'])}"
+    if want not in timing:
+        if any(not t.startswith("before cut") for t in timing):
+            return Skip("application timing unknown")
+        return Skip("no application before this cut")
+    if timing.count(want) > 1:
+        return Skip("two applications before one cut")
+    i = timing.index(want)
+    return str(row["products"]).split(" fb ")[i], str(row["rates"]).split(" fb ")[i]
+
+
+def parse_rate(text: str) -> tuple[float | None, str | None]:
+    """'6 fl oz/A' → (6, 'fl oz/A'); '1.5' → (1.5, None); 'rate ?' → (None, None)."""
+    m = re.fullmatch(r"\s*([0-9.]+)\s*(.*?)\s*", text)
+    return (float(m[1]), m[2] or None) if m else (None, None)
+
+
+def program_of(row: pd.Series, kinds: dict[str, str], labels: pd.DataFrame) -> str | Skip:
+    """The published program of a row (the fungicide applied before its cut), or why it is left out."""
+    app = cut_application(row)
+    if isinstance(app, Skip):
+        return app
+    names, rates = app[0].split(" + "), app[1].split(" + ")
+    for name, rate in zip(names, rates, strict=True):
+        kind = kinds.get(name)
+        if kind is None:
+            return Skip("product not in the product list")
+        if kind not in FIT_PRODUCT_TYPES:
+            return Skip(f"{kind} product (DI22)")
+        value, unit = parse_rate(rate)
+        if value is not None and unit is not None and name in labels.index:
+            lab = labels.loc[name]
+            if unit == lab["rate_unit"] and not lab["rate_min"] <= value <= lab["rate_max"]:
+                return Skip("rate outside the label range")
+    return " + ".join(names)
+
+
+def classify(row: pd.Series, kinds: dict[str, str], labels: pd.DataFrame) -> str | Skip:
+    """`program_of`, then the unit's values usable and the model's terms present."""
+    p = program_of(row, kinds, labels)
+    if isinstance(p, Skip):
+        return p
+    unit = (row["trial_id"], int(row["harvest"]), row["cutting_interval_days"], row["hybrid_variety"])
+    if unit in SUSPECT_UNITS:
+        return Skip(SUSPECT_UNITS[unit])
+    for col, what in (("yield", "yield"), ("severity", "defoliation"), ("rfq", "RFQ")):
+        if pd.isna(row[f"{col}_treated"]) or pd.isna(row[f"{col}_check"]):
+            return Skip(f"no {what}")
+    if row["yield_check"] <= 0:
+        return Skip("check yield not positive")
+    return p
+
+
+def rate_unit_unknown(row: pd.Series) -> bool:
+    app = cut_application(row)
+    return not isinstance(app, Skip) and any(parse_rate(r)[1] is None for r in app[1].split(" + "))
+
+
+def model_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """The response and terms (legacy definitions; percent and index points, as the app passes them)."""
+    interval = df["cutting_interval_days"]
+    return df.assign(
+        yield_benefit=df["yield_treated"] / df["yield_check"] - 1,
+        defoliation_diff=df["severity_check"] - df["severity_treated"],
+        rfq_diff=df["rfq_treated"] - df["rfq_check"],
+        duration_40=(interval == 40).astype(float),
+        interval_unlabelled=interval.isna().astype(float),
+    )
+
+
+def design_matrix(m: pd.DataFrame, nuisance: bool = True) -> pd.DataFrame:
+    x = pd.DataFrame(
+        {
+            "intercept": 1.0,
+            "duration_40": m["duration_40"],
+            "defoliation": m["defoliation_diff"],
+            "rfq": m["rfq_diff"],
+        },
+        index=m.index,
+    )
+    if nuisance:
+        x["interval_unlabelled"] = m["interval_unlabelled"]
+    return x
+
+
+def design(
+    theta_defoliation: float, theta_rfq: float, inputs: dict[str, float], nuisance: bool = True
+) -> np.ndarray:
+    """The model's terms for the app's inputs, as `cpn_roi.roi.alfalfa_gradient` builds them (untreated
+    defoliation in percent, untreated RFQ, cutting interval 30 or 40 days), the nuisance indicator at 0."""
+    x = [
+        1.0,
+        1.0 if inputs["cutting_interval"] == 40 else 0.0,
+        (1 - theta_defoliation) * inputs["defoliation"],
+        (theta_rfq - 1) * inputs["rfq"],
+    ]
+    return np.array([x + [0.0] * nuisance])
+
+
+# ── inputs ──
+
+
+def product_tables(data: Path = ingest.DATA) -> tuple[dict[str, str], pd.DataFrame]:
+    """Product types and alfalfa label rates from the export the ingest read."""
+    tables, _ = ingest.read_export(ingest.CROPS[CROP].system, data)
+    kinds = dict(zip(tables["products"]["product"], tables["products"]["type"], strict=True))
+    lab = tables["label-rates"]
+    lab = lab[lab["crop"] == "alfalfa"].set_index("product")
+    return kinds, lab.assign(rate_min=ingest.num(lab["rate_min"]), rate_max=ingest.num(lab["rate_max"]))
+
+
+# ── fits ──
+
+
+def fit(m: pd.DataFrame, random=RANDOM, cov=COV, groups=True, weights=None, nuisance=True) -> LmmFit:
+    return fit_lmm(
+        design_matrix(m, nuisance),
+        m["yield_benefit"],
+        m["published"],
+        random=list(random),
+        groups={"trial": m["trial_id"]} if groups else None,
+        weights=weights,
+        cov=cov,
+    )
+
+
+def ols(x: pd.DataFrame, y: pd.Series) -> dict:
+    """Classical OLS as statsmodels reports it: coefficients, cov_params, σ, residual SD (ddof 1)."""
+    X, yv = x.to_numpy(float), y.to_numpy(float)
+    n, p = X.shape
+    if n <= p or np.linalg.matrix_rank(X) < p:
+        return {"n": n, "estimable": False}
+    beta, *_ = np.linalg.lstsq(X, yv, rcond=None)
+    r = yv - X @ beta
+    s2 = r @ r / (n - p)
+    cov = s2 * np.linalg.inv(X.T @ X)
+    return {
+        "n": n,
+        "estimable": True,
+        "coef": pd.Series(beta, index=x.columns),
+        "cov": pd.DataFrame(cov, index=x.columns, columns=x.columns),
+        "sigma": float(np.sqrt(s2)),
+        "resid_sd_ddof1": float(r.std(ddof=1)),
+    }
+
+
+def theta_for(df: pd.DataFrame, measure: str) -> ThetaFit:
+    d = pd.DataFrame(
+        {
+            "published": df["published"],
+            "trial_id": df["trial_id"],
+            "severity_treated": df[f"{measure}_treated"],
+            "severity_check": df[f"{measure}_check"],
+        }
+    ).dropna()
+    return fit_theta(d, program="published")
+
+
+def coef_table(f: LmmFit, programs: list[str]) -> pd.DataFrame:
+    rows = []
+    for p in programs:
+        b, c = f.coefficients.loc[p], f.coefficient_cov[p]
+        for t in TERMS:
+            se = float(np.sqrt(c.loc[t, t]))
+            rows.append(
+                {
+                    "program": p,
+                    "term": t,
+                    "coef": b[t],
+                    "se": se,
+                    "lo95": b[t] - Z95 * se,
+                    "hi95": b[t] + Z95 * se,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+# ── the run ──
+
+
+def run() -> dict:
+    raw = ingest.load(CROP)
+    kinds, labels = product_tables()
+    rows, left = prepare.assign(raw, lambda r: classify(r, kinds, labels))
+    m = model_frame(rows)
+    by_program, _ = prepare.assign(raw, lambda r: program_of(r, kinds, labels))
+    params = json.loads(PARAMS.read_text())
+    legacy = {p["name"]: p for p in params["programs"]}
+    app_inputs = {k: v["default"] for k, v in params["inputs"].items()}
+
+    data = prepare.describe(m, inputs=("severity_check", "rfq_check", "yield_check"))
+    interval = m.groupby("published")["cutting_interval_days"]
+    data["rows_30d"] = interval.apply(lambda s: int((s == 30).sum()))
+    data["rows_40d"] = interval.apply(lambda s: int((s == 40).sum()))
+    data["rows_unlabelled"] = interval.apply(lambda s: int(s.isna().sum()))
+    data["rows_rate_unit_unknown"] = m.groupby("published").apply(
+        lambda g: int(g.apply(rate_unit_unknown, axis=1).sum()), include_groups=False
+    )
+    members = m.groupby("published")["program"].apply(lambda s: sorted(s.unique())).to_dict()
+    rate = pd.Series([cut_application(r)[1] for _, r in m.iterrows()], index=m.index)
+    rates = {p: {k: int(v) for k, v in g.value_counts().items()} for p, g in rate.groupby(m["published"])}
+
+    tried = structures(m)
+    lmm = fit(m)
+    th_def = theta_for(by_program, "severity")
+    th_rfq = theta_for(by_program, "rfq")
+    published = [p for p in lmm.programs if bool(data.loc[p, "publish"])]
+
+    # ── checks ──
+    grid = {
+        "defoliation": np.linspace(0, float(m["severity_check"].max()), 9),
+        "rfq": np.linspace(float(m["rfq_check"].min()), float(m["rfq_check"].max()), 9),
+        "cutting_interval": np.array([30.0, 40.0]),
+    }
+    defaults = {k: app_inputs[k] for k in ("rfq", "defoliation", "cutting_interval")}
+
+    def dsg(p: str, inputs: dict[str, float]) -> np.ndarray:
+        return design(th_def.table.loc[p, "theta"], th_rfq.table.loc[p, "theta"], inputs)
+
+    sg = checks.signs(lmm, EXPECTED)
+    sg = sg[sg["term"].isin(TERMS)]
+    sw = checks.sweep(lmm, dsg, grid, defaults, programs=published)
+    loss = checks.losses(sw)
+    rk = checks.ranks(sw, min_change=2)
+    best = {"defoliation": float(m["severity_check"].max()), "rfq": defaults["rfq"], "cutting_interval": 40.0}
+    econ = economics(lmm, dsg, published, legacy, app_inputs, defaults, best)
+
+    # ── sensitivity ──
+    var = prepare.benefit_sampling_var(m)
+    ok = var.notna() & (var > 0)
+    w = (1 / var[ok]) / (1 / var[ok]).mean()
+    sens = {
+        "inverse-variance weights": fit(m[ok], weights=w),
+        "no trial intercept": fit(m, groups=False),
+        "unlabelled interval as 30-day": fit(m, nuisance=False),
+        "trial and trial × cut intercepts": fit_lmm(
+            design_matrix(m),
+            m["yield_benefit"],
+            m["published"],
+            random=RANDOM,
+            groups={"trial": m["trial_id"], "cut": m["trial_id"] + "/" + m["harvest"].astype(str)},
+            cov=COV,
+        ),
+        "random RFQ slope too": fit(m, ["intercept", "defoliation", "rfq"]),
+        "published programs only": fit(m[m["published"].isin(published)]),
+        "suspect unit kept": fit(model_frame(with_suspect(raw, kinds, labels))),
+    }
+    fits = {"main": lmm, **sens}
+    sens_beta = pd.DataFrame(
+        [
+            {"fit": k, "n": f.n}
+            | {t: f.beta[t] for t in TERMS}
+            | {
+                "sigma": np.sqrt(f.sigma2),
+                "trial_sd": np.sqrt(f.group_var.get("trial", 0.0)),
+                "program_intercept_sd": np.sqrt(f.program_cov.loc["intercept", "intercept"]),
+                "field_sd": f.field_sd,
+            }
+            for k, f in fits.items()
+        ]
+    )
+    sens_prog = pd.DataFrame(
+        [
+            {"fit": k, "program": p} | {t: f.coefficients.loc[p, t] for t in TERMS}
+            for k, f in fits.items()
+            for p in published
+        ]
+    )
+    sens_econ = pd.DataFrame(
+        [
+            {"fit": k}
+            | economics(f, dsg, published, legacy, app_inputs, defaults).set_index("program")["net"].to_dict()
+            for k, f in fits.items()
+        ]
+    )
+    legacy_ours = per_program_ols(m, published, legacy)
+
+    par = parity(m, model_frame(by_program), lmm, th_def, th_rfq, legacy, legacy_ours)
+
+    fit_json = report.payload(
+        CROP,
+        "yield_treated / yield_check − 1 (per cut)",
+        lmm,
+        COV,
+        th_def,
+        data,
+        members,
+        left.reset_index(),
+        {
+            "signs": sg[sg["against_common"] | sg["against_expected"]],
+            "losses": loss,
+            "ranks": rk,
+            "economics": econ,
+        },
+        sensitivity={
+            "beta": sens_beta,
+            "programs": sens_prog,
+            "net_at_defaults": sens_econ,
+            "legacy_ols_on_our_rows": legacy_ours,
+        },
+        parity=par,
+        notes=[
+            "Program: the fungicide applied before each cut; insecticides ignored (ingest, D14).",
+            "interval_unlabelled is a nuisance fixed effect for trials that do not label their cutting"
+            " interval; the published terms are the other four (evaluate it at 0).",
+            "field_sd = sqrt(sigma2 + trial variance): a new field's deviation from its program's line.",
+            "theta is defoliation θ; theta_rfq (top level) and rfq_theta (per program) are RFQ's.",
+        ],
+    )
+    fit_json["theta_rfq"] = {"mu": th_rfq.mu, "mu_se": th_rfq.mu_se, "tau": th_rfq.tau, "notes": th_rfq.notes}
+    for prog in fit_json["programs"]:
+        p = prog["name"]
+        t = th_rfq.table.loc[p] if p in th_rfq.table.index else None
+        prog["rfq_theta"] = None if t is None else _f(t["theta"])
+        prog["rfq_theta_se"] = None if t is None else _f(t["se"])
+        prog["rfq_theta_raw"] = None if t is None else _f(t["theta_raw"])
+        prog["published_terms"] = TERMS
+        prog["published_covariance"] = lmm.coefficient_cov[p].loc[TERMS, TERMS].to_numpy().tolist()
+        prog["rates"] = rates.get(p, {})
+    fit_json["excluded_units"] = [[*k, v] for k, v in SUSPECT_UNITS.items()]
+
+    sections = build_report(
+        best,
+        raw,
+        m,
+        left,
+        data,
+        rates,
+        tried,
+        lmm,
+        th_def,
+        th_rfq,
+        sg,
+        sw,
+        loss,
+        rk,
+        econ,
+        sens_beta,
+        sens_prog,
+        sens_econ,
+        legacy_ours,
+        par,
+        published,
+    )
+    out = report.write(CROP, fit_json, sections)
+    return {"out": out, "fit": lmm, "published": published, "econ": econ}
+
+
+def _f(v) -> float | None:
+    return None if v is None or not np.isfinite(v) else float(v)
+
+
+def with_suspect(raw: pd.DataFrame, kinds, labels) -> pd.DataFrame:
+    saved = dict(SUSPECT_UNITS)
+    SUSPECT_UNITS.clear()
+    try:
+        rows, _ = prepare.assign(raw, lambda r: classify(r, kinds, labels))
+    finally:
+        SUSPECT_UNITS.update(saved)
+    return rows
+
+
+def structures(m: pd.DataFrame) -> pd.DataFrame:
+    """The program-level random structures tried, by REML criterion (same fixed effects: comparable)."""
+    out = []
+    for random, cov in (
+        (["intercept"], "diagonal"),
+        (["intercept", "defoliation"], "diagonal"),
+        (["intercept", "defoliation"], "unstructured"),
+        (["intercept", "defoliation", "rfq"], "diagonal"),
+        (["intercept", "duration_40", "defoliation", "rfq"], "diagonal"),
+        (["intercept", "duration_40", "defoliation", "rfq"], "unstructured"),
+    ):
+        f = fit(m, random, cov)
+        k = len(f.theta) + 1
+        G = f.program_cov.to_numpy()
+        out.append(
+            {
+                "program random": " + ".join(random),
+                "G": cov,
+                "variance params": k,
+                "REML crit": f.reml,
+                "AIC": f.reml + 2 * k,
+                "program SDs": ", ".join(f"{c} {np.sqrt(G[i, i]):.2g}" for i, c in enumerate(random)),
+                "at zero": ", ".join(
+                    c for i, c in enumerate(random) if G[i, i] < 1e-8 * max(1e-12, f.sigma2)
+                ),
+                "trial SD": np.sqrt(f.group_var["trial"]),
+                "sigma": np.sqrt(f.sigma2),
+                "converged": f.converged,
+            }
+        )
+    return pd.DataFrame(out)
+
+
+def economics(f: LmmFit, dsg, published, legacy, app_inputs, defaults, best=None) -> pd.DataFrame:
+    """Expected net benefit at the app's defaults, as `cpn_roi.roi.economics` computes it: revenue ·
+    benefit − (product cost + application cost); breakeven probability with field_sd (D8). With `best`
+    (the most favourable observed inputs), the benefit there and its net at the defaults and at 2 t × $300."""
+    revenue = app_inputs["yield"] * app_inputs["price"]
+    out = []
+    for p in published:
+        lp = legacy.get(p) or legacy.get({v: k for k, v in LEGACY_NAMES.items()}.get(p, ""))
+        cost = (lp["default_cost"] if lp else np.nan) + app_inputs["application_cost"]
+        mean, se = f.predict(p, dsg(p, defaults)[:, : len(f.fixed)])  # without the nuisance column if absent
+        sd = float(np.sqrt(se[0] ** 2 + f.field_sd**2))
+        prob = 1 - NormalDist().cdf((cost / revenue - mean[0]) / sd) if np.isfinite(cost) else np.nan
+        out.append(
+            {
+                "program": p,
+                "cost": cost,
+                "benefit_%": 100 * mean[0],
+                "lo95_%": 100 * (mean[0] - Z95 * se[0]),
+                "hi95_%": 100 * (mean[0] + Z95 * se[0]),
+                "net": revenue * mean[0] - cost,
+                "net_lo95": revenue * (mean[0] - Z95 * se[0]) - cost,
+                "net_hi95": revenue * (mean[0] + Z95 * se[0]) - cost,
+                "p_breakeven": prob,
+                "breakeven_revenue": cost / mean[0] if mean[0] > 0 else np.nan,
+            }
+        )
+        if best is not None:
+            top = f.predict(p, dsg(p, best)[:, : len(f.fixed)])[0][0]
+            out[-1] |= {
+                "best_benefit_%": 100 * top,
+                "best_net": revenue * top - cost,
+                "best_net_2t_300": 600 * top - cost,
+            }
+    return pd.DataFrame(out)
+
+
+def per_program_ols(m: pd.DataFrame, published: list[str], legacy: dict) -> pd.DataFrame:
+    """The legacy model (per-program OLS, legacy terms) on our rows: labelled-interval rows only (the
+    legacy's missing duration dropped the rest), and all rows with the nuisance indicator."""
+    out = []
+    names = set(published) | {LEGACY_NAMES.get(n, n) for n in legacy}
+    for scope, sub, nuis in (
+        ("labelled interval", m[m["interval_unlabelled"] == 0], False),
+        ("all rows", m, True),
+    ):
+        for p, g in sub.groupby("published"):
+            if p not in names:
+                continue
+            o = ols(design_matrix(g, nuis), g["yield_benefit"])
+            r = {"rows": scope, "program": p, "n": o["n"], "trials": g["trial_id"].nunique()}
+            if o["estimable"]:
+                r |= {t: o["coef"][t] for t in TERMS}
+                r |= {"se_intercept": float(np.sqrt(o["cov"].loc["intercept", "intercept"]))}
+                r |= {"resid_sd_ddof1": o["resid_sd_ddof1"], "sigma": o["sigma"]}
+            out.append(r)
+    return pd.DataFrame(out)
+
+
+def legacy_row_status(keep: pd.DataFrame, every: pd.DataFrame, fitted: pd.DataFrame) -> pd.DataFrame:
+    """Each legacy fit row against ours: the same unit (trial, cut, interval, variety or class) and
+    program, then the treated and check means."""
+    ids = pd.read_csv(ingest.DATA / "alfalfa-foliar" / "trials.csv", dtype=str).set_index("trial_id")
+    legacy_id = ids["legacy_id"].str.replace(r" \(trial .*\)$", "", regex=True)
+    ev = every.assign(legacy=every["trial_id"].map(legacy_id), fitted=every.index.isin(fitted.index))
+    out = []
+    for r in keep.to_dict("records"):
+        mt = re.match(r"(.+)_cut(\d) Duration (\d+) (.*)", str(r["trial"]))
+        if not mt:
+            out.append({"trial": r["trial"], "fungicide": r["fungicide"], "status": "legacy unit not parsed"})
+            continue
+        lid, cut, dur, var = mt[1], int(mt[2]), float(mt[3]), mt[4]
+        unit = ev[
+            (ev["legacy"] == lid)
+            & (ev["harvest"] == cut)
+            & (ev["cutting_interval_days"] == dur)
+            & (ev["hybrid_variety"].fillna("").str.startswith(var) | (ev["alfalfa_class"] == var))
+        ]
+        cand = unit[unit["published"] == r["fungicide"].replace("+", " + ")]
+        hit = cand[np.isclose(cand["yield_treated"], r["imperial_yield_treatment"], atol=1e-3)]
+        if len(hit) == 1:
+            h = hit.iloc[0]
+            same_check = np.isclose(h["yield_check"], r["imperial_yield_control"], atol=1e-3)
+            status = "same means" if same_check else "check mean differs"
+            status = f"in both, {status}" if h["fitted"] else "left out here (suspect unit)"
+        elif len(cand) > 1:
+            pooled = (cand["yield_treated"] * cand["yield_treated_n"]).sum() / cand["yield_treated_n"].sum()
+            same = np.isclose(pooled, r["imperial_yield_treatment"], atol=1e-3)
+            status = "legacy pooled rates we keep apart (DI10)" if same else "several of ours, none matches"
+        else:
+            status = "no row of ours with this program and mean"
+        out.append({"trial": r["trial"], "fungicide": r["fungicide"], "status": status})
+    return pd.DataFrame(out)
+
+
+def parity(m, every, lmm, th_def, th_rfq, legacy, legacy_ours) -> dict:
+    """Legacy parameters vs ours, with the legacy fit reproduced on its own rows, the legacy model on our
+    rows (the data change) and our model on our rows (the model change)."""
+    out: dict = {}
+    rows = []
+    for name, lp in legacy.items():
+        ours = LEGACY_NAMES.get(name, name)
+        has = ours in lmm.programs
+        lo = legacy_ours[(legacy_ours["rows"] == "labelled interval") & (legacy_ours["program"] == ours)]
+        for t in TERMS:
+            rows.append(
+                {
+                    "program": name,
+                    "term": t,
+                    "legacy": lp["coefficients"][t],
+                    "legacy_se": float(np.sqrt(lp["covariance"][TERMS.index(t)][TERMS.index(t)])),
+                    "legacy model, our rows": float(lo[t].iloc[0]) if len(lo) and t in lo else np.nan,
+                    "ours": lmm.coefficients.loc[ours, t] if has else np.nan,
+                    "ours_se": float(np.sqrt(lmm.coefficient_cov[ours].loc[t, t])) if has else np.nan,
+                }
+            )
+    out["coefficients"] = pd.DataFrame(rows)
+    out["theta"] = pd.DataFrame(
+        [
+            {
+                "program": name,
+                "defoliation θ legacy": lp["defoliation_theta"],
+                "defoliation θ ours": _get(th_def.table, LEGACY_NAMES.get(name, name), "theta"),
+                "defoliation θ ours raw": _get(th_def.table, LEGACY_NAMES.get(name, name), "theta_raw"),
+                "RFQ θ legacy": lp["rfq_theta"],
+                "RFQ θ ours": _get(th_rfq.table, LEGACY_NAMES.get(name, name), "theta"),
+                "RFQ θ ours raw": _get(th_rfq.table, LEGACY_NAMES.get(name, name), "theta_raw"),
+                "residual SD legacy": lp["residual_sd"],
+                "field SD ours": lmm.field_sd,
+            }
+            for name, lp in legacy.items()
+        ]
+    )
+    if not LEGACY_ROWS.is_file():
+        out["legacy_rows"] = "legacy per-trial dataset not found (trial-data/data/…/reference/)"
+        return out
+    ref = pd.read_csv(LEGACY_ROWS, na_values=["MISSING_VALUE"])
+    keep = ref.groupby("fungicide").filter(lambda x: len(x) >= 4)
+    terms = ["duration", "defoliation_treatment", "defoliation_control", "rfq_treatment", "rfq_control"]
+    labelled = keep[keep["imperial_yield_control"].notna() & keep["duration"].notna()]
+    no_defol = labelled[labelled["defoliation_treatment"].isna()]
+    usable = labelled.dropna(subset=terms)
+    keep = usable[usable["disease_severity_treatment"].notna()]
+    nd = legacy_row_status(no_defol, every, m)["status"]
+    out["legacy_without_defoliation"] = {
+        "rows": len(no_defol),
+        "in our fit": int(nd.str.startswith("in both").sum()),
+        "rates kept apart here": int(nd.str.contains("DI10").sum()),
+    }
+    repro = []
+    for f, g in keep.groupby("fungicide"):
+        name = "Aproach fb Fontelis" if f == "Aproach+Fontelis" else f
+        if name not in legacy:
+            continue
+        x = pd.DataFrame(
+            {
+                "intercept": 1.0,
+                "duration_40": (g["duration"] == 40).astype(float),
+                "defoliation": g["defoliation_control"] - g["defoliation_treatment"],
+                "rfq": g["rfq_treatment"] - g["rfq_control"],
+            }
+        )
+        o = ols(x, g["imperial_yield_treatment"] / g["imperial_yield_control"] - 1)
+        lp = legacy[name]
+        repro.append(
+            {"program": name, "n": o["n"]}
+            | {
+                "max |coef − params|": max(abs(o["coef"][t] - lp["coefficients"][t]) for t in TERMS),
+                "residual SD (ddof 1)": o["resid_sd_ddof1"],
+                "params residual_sd": lp["residual_sd"],
+                "OLS sigma": o["sigma"],
+            }
+        )
+    out["legacy_reproduced"] = pd.DataFrame(repro)
+    out["legacy_row_status"] = legacy_row_status(keep, every, m)
+    status = out["legacy_row_status"]["status"]
+    out["legacy_rows"] = (
+        pd.Series(status).value_counts().rename_axis("legacy fit row").reset_index(name="rows")
+    )
+    out["legacy_fit"] = {
+        "rows_without_severity_filter": len(usable),
+        "rows": len(keep),
+        "trials": int(keep["trial"].str.extract(r"^(\d+)_")[0].nunique()),
+        "units": int(keep["trial"].nunique()),
+    }
+    return out
+
+
+def _get(t: pd.DataFrame, p: str, c: str) -> float:
+    return float(t.loc[p, c]) if p in t.index else np.nan
+
+
+# ── the report ──
+
+
+def build_report(
+    best,
+    raw,
+    m,
+    left,
+    data,
+    rates,
+    tried,
+    lmm,
+    th_def,
+    th_rfq,
+    sg,
+    sw,
+    loss,
+    rk,
+    econ,
+    sens_beta,
+    sens_prog,
+    sens_econ,
+    legacy_ours,
+    par,
+    published,
+) -> dict:
+    info = json.loads((ingest.BUILD / CROP / "ingest.json").read_text())
+    s: dict = {}
+    s["Data and exclusions"] = (
+        f"Ingest: {info['rows']} rows, {info['trials']} trials, {info['programs']} ingest programs. Insecticides"
+        " are treated as absent (D14): "
+        + "; ".join(f"{k}: {v}" for k, v in info["dropped"].items() if "insecticide" in k)
+        + ". Every row's program is the fungicide applied before its cut (all rows have an application"
+        " timed 'before cut N' for their cut).\n\n"
+        f"Fit rows: {len(m)} rows, {m['trial_id'].nunique()} trials, {m['year'].nunique()} years"
+        f" ({int(m['year'].min())}–{int(m['year'].max())}), {m['state'].nunique()} state (WI;"
+        f" {m['trial_id'].str.contains('Arlington').mean():.0%} of rows at Arlington). Rows by cutting interval:"
+        f" 30-day {int((m['cutting_interval_days'] == 30).sum())}, 40-day"
+        f" {int((m['cutting_interval_days'] == 40).sum())}, unlabelled {int(m['interval_unlabelled'].sum())}"
+        " (the labelled ones are three trials: 2015 Arlington 2, 2016 Arlington, 2017 Arlington 2).\n\n"
+        "Rows left out, by reason:\n"
+    )
+    s["Data and exclusions"] += report._md_table(left.reset_index())
+    s["Programs"] = (
+        "Per program (the published name is the fungicide before the cut), with D14's flags: publish at"
+        " ≥ 5 trials and ≥ 2 years, thin under 10 trials. Ranges are the untreated (check) values.\n\n"
+        + report._md_table(
+            data.reset_index()[
+                [
+                    "published",
+                    "rows",
+                    "trials",
+                    "years",
+                    "first_year",
+                    "last_year",
+                    "rows_30d",
+                    "rows_40d",
+                    "rows_unlabelled",
+                    "rows_rate_unit_unknown",
+                    "severity_check_min",
+                    "severity_check_max",
+                    "rfq_check_min",
+                    "rfq_check_max",
+                    "yield_check_min",
+                    "yield_check_max",
+                    "publish",
+                    "thin",
+                ]
+            ]
+        )
+        + "\nRates pooled per program (rows by rate; no unit = not recorded, A2):\n\n"
+        + "\n".join(f"- {p}: {r}" for p, r in rates.items())
+        + "\n"
+    )
+    beta = pd.DataFrame(
+        {
+            "beta": lmm.beta,
+            "se": np.sqrt(np.diag(lmm.cov_beta)),
+        }
+    ).assign(lo95=lambda d: d["beta"] - Z95 * d["se"], hi95=lambda d: d["beta"] + Z95 * d["se"])
+    G = lmm.program_cov
+    s["Model"] = (
+        "Response: treated / check − 1 per cut. Fixed: intercept (labelled 30-day cutting), duration_40,"
+        " defoliation (check − treated, %), rfq (treated − check, RFQ points), interval_unlabelled (nuisance)."
+        " Program random coefficients and a trial random intercept, REML.\n\n"
+        "Program-level structures tried (same fixed effects, so the REML criteria compare; AIC = criterion +"
+        " 2 × variance parameters):\n\n"
+        + report._md_table(tried)
+        + "\nChosen: intercept + defoliation, diagonal (D14's random intercept and slope). The defoliation-slope"
+        " variance is estimated at zero, so programs share the slope and the fit equals the random-intercept"
+        " one; an unstructured 2×2 G or more random terms do not improve the criterion enough to count (AIC)."
+        " A random RFQ slope improves it slightly but brings back a negative RFQ slope for Aproach (L25) from"
+        " thin data; it is in the sensitivity section.\n\n"
+        "β (common coefficients):\n\n"
+        + report._md_table(beta.reset_index(names="term"), 4)
+        + "\nG (program covariance): "
+        + ", ".join(f"Var({c}) = {G.loc[c, c]:.3g} (SD {np.sqrt(G.loc[c, c]):.3g})" for c in G.index)
+        + f". Trial variance {lmm.group_var['trial']:.4g} (SD {np.sqrt(lmm.group_var['trial']):.4f}); residual"
+        f" σ² {lmm.sigma2:.4g} (σ {np.sqrt(lmm.sigma2):.4f}). **field_sd = √(σ² + trial variance) ="
+        f" {lmm.field_sd:.4f}**: a new field's (trial's) proportional benefit around its program's expected"
+        f" benefit. n = {lmm.n}, REML criterion {lmm.reml:.3f}, converged: {lmm.converged}.\n"
+    )
+    ct = coef_table(lmm, lmm.programs)
+    th = (
+        th_def.table[["rows", "trials", "theta_raw", "se_raw", "theta", "se"]]
+        .add_prefix("defol_")
+        .join(th_rfq.table[["rows", "trials", "theta_raw", "theta", "se"]].add_prefix("rfq_"), how="outer")
+    )
+    th["defol_lo95"] = np.exp(th_def.table["log_theta"] - Z95 * th_def.table["log_se"])
+    th["defol_hi95"] = np.exp(th_def.table["log_theta"] + Z95 * th_def.table["log_se"])
+    th["rfq_lo95"] = np.exp(th_rfq.table["log_theta"] - Z95 * th_rfq.table["log_se"])
+    th["rfq_hi95"] = np.exp(th_rfq.table["log_theta"] + Z95 * th_rfq.table["log_se"])
+    s["Coefficients and θ"] = (
+        "Per program: β + its predicted deviation, 95% intervals from the prediction-error covariance"
+        " (published programs first; the rest were in the fit but do not meet D14).\n\n"
+        + report._md_table(
+            ct.assign(published=ct["program"].isin(published)).sort_values(
+                ["published", "program"], ascending=[False, True]
+            ),
+            4,
+        )
+        + f"\nθ: defoliation (treated / untreated defoliation; pooled on the log scale, μ = {np.exp(th_def.mu):.3f},"
+        f" τ = {th_def.tau:.3f}) and RFQ (treated / untreated RFQ; μ = {np.exp(th_rfq.mu):.4f}, τ = {th_rfq.tau:.4f})."
+        f" From every row of the program with the measure. 95% intervals on the log scale.\n\n"
+        + report._md_table(th.reset_index(names="program"), 4)
+        + "\n"
+        + "\n".join(f"- {n}" for n in th_def.notes + th_rfq.notes)
+        + "\n"
+    )
+    sweep_tab = sw.pivot_table(index=["input", "value"], columns="program", values="benefit").reset_index()
+    s["Checks"] = (
+        "Signs against the common fit or the expectation (duration_40 +, defoliation +, rfq +), 95%"
+        " intervals:\n\n"
+        + report._md_table(sg[sg["against_common"] | sg["against_expected"]], 4)
+        + "\nSweeps of each input over its observed range with the app's defaults otherwise (defoliation 5%,"
+        " RFQ 150, 30-day), published programs, proportional benefit:\n\n"
+        + report._md_table(sweep_tab, 3)
+        + "\nPredicted yield loss (L19):\n\n"
+        + report._md_table(loss, 4)
+        + "\nRank changes of 2 or more places across an input (L25):\n\n"
+        + report._md_table(rk)
+        + "\nAt the app's defaults (1 dry t/A, $150/t, $10 application, defoliation 5%, RFQ 150, 30-day;"
+        " product costs from params/alfalfa.json), as `cpn_roi.roi.economics` computes it (L26). `best_*`:"
+        f" at the most favourable observed inputs ({best['defoliation']:g}% untreated defoliation, 40-day,"
+        " RFQ 150), at the default revenue and at 2 t/A × $300/t:\n\n" + report._md_table(econ, 4)
+    )
+    s["Sensitivity"] = (
+        "Common coefficients and variance components:\n\n"
+        + report._md_table(sens_beta, 4)
+        + "\nPublished programs' coefficients:\n\n"
+        + report._md_table(sens_prog, 4)
+        + "\nExpected net benefit at the app's defaults ($/acre):\n\n"
+        + report._md_table(sens_econ, 3)
+        + "\nThe legacy model (per-program OLS) on our rows:\n\n"
+        + report._md_table(legacy_ours, 4)
+    )
+    p = par
+    parity_txt = ""
+    if isinstance(p.get("legacy_rows"), pd.DataFrame):
+        lf = p["legacy_fit"]
+        parity_txt += (
+            f"Legacy fit rows: {lf['rows']} rows from {lf['trials']} trials ({lf['units']} trial × cut × interval"
+            f" × variety units; without the accidental disease-severity filter, {lf['rows_without_severity_filter']}"
+            " rows of the legacy dataset had every model term). Reproduced from the legacy per-trial dataset"
+            " with the legacy filters:\n\n"
+            + report._md_table(p["legacy_reproduced"], 4)
+            + "\nThe legacy fit rows against ours:\n\n"
+            + report._md_table(p["legacy_rows"])
+            + f"\nRows now in that the legacy could not use: {p['legacy_without_defoliation']['rows']} rows of the"
+            " three labelled trials have no defoliation in the legacy dataset (mostly 30-day cuttings with"
+            " little disease); the clean data have it, and"
+            f" {p['legacy_without_defoliation']['in our fit']} of them are in our fit"
+            f" ({p['legacy_without_defoliation']['rates kept apart here']} more are Aproach rates we keep"
+            f" apart). Our fit adds the {m.loc[m['interval_unlabelled'] == 1, 'trial_id'].nunique()} trials"
+            f" that do not label a cutting interval ({int(m['interval_unlabelled'].sum())} rows).\n"
+        )
+    else:
+        parity_txt += str(p.get("legacy_rows")) + "\n"
+    parity_txt += (
+        "\nCoefficients: legacy params, the legacy model on our labelled-interval rows (the data change), and"
+        " our model (the model change):\n\n"
+        + report._md_table(p["coefficients"], 4)
+        + "\nθ and residual SD:\n\n"
+        + report._md_table(p["theta"], 4)
+    )
+    s["Parity"] = parity_txt
+    s["Open questions"] = OPEN_QUESTIONS
+    return s
+
+
+OPEN_QUESTIONS = """\
+- **The 30/40-day labels.** Only three trials (2015–2017) label a cutting interval, and their harvest dates
+  do not show 30 vs 40 days between cuts: both regimes have the same days since the last harvest (≈ 41 in
+  2015–16, 36 in 2017); the 40-day plots are cut 8–11 days later at every cut. What does the label measure
+  (regrowth age at the first cut? days from application?), and should the other trials count as 30-day
+  (the sensitivity fit) or stay apart (the main fit)? This decides the app's 30-day intercept.
+- **The suspect check plot** (2016 Arlington cut 3, 30-day, DKA40-51RR, rep 2: 4.50 T/A among 0.5–0.9)
+  makes its unit's 7 rows read −50% benefit. It is in the legacy dataset (check mean 1.638) but not in the
+  legacy fit, which had no defoliation for that unit; ours has, so it would enter: kept, it lowers every
+  intercept by ~0.035 and raises σ from 0.081 to 0.115 (sensitivity). To the trial team; the curation
+  should mark it excluded or correct it.
+- **"Aproach fb Fontelis"** in the app is a tank mix in the data (Aproach 6 + Fontelis 14 fl oz/A at each
+  application, trt label "Aproach+Fontelis"), not a sequence: one application per cut, not two.
+- **Rates.** Aproach 6, 9 and 12 fl oz/A pooled (label 6–12); Fontelis recorded as 1 or 1.5 without a unit
+  (A2); the app labels Fontelis 16 fl oz/A.
+- **Trials.** All but four trials are at Arlington; "Arlington" and "Arlington 2" in one year are separate
+  experiments at one site-year, so the trial counts overstate the independent environments.
+"""
+
+
+def main(argv: list[str]) -> int:
+    res = run()
+    print(f"alfalfa: {res['fit'].n} rows; published {res['published']} → {res['out']}")
+    print(res["econ"].round(3).to_string())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
