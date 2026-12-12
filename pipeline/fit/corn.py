@@ -437,14 +437,26 @@ def moderator_tests(rows: pd.DataFrame) -> dict[str, tuple[dict[str, np.ndarray]
     }
 
 
-LEVEL_KNOTS = (1.0, 2.5, 5.0, 10.0, 20.0)  # untreated severity (%) where the severity level levels off
-SATURATIONS = (0.1, 0.2, 0.3, 0.5)  # disease difference (proportion) where tanh saturates
+# Constant grids, stated before the fits (2026-12-12, the admissibility rule): a value is used only if the
+# fitted curves pass the realism check (`checks.REALISM_RULE`).
+SATURATIONS = (0.1, 0.2, 0.3, 0.5, 1.0, 2.0)  # disease difference (proportion) where tanh levels off
+LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0, 40.0)  # untreated severity (%) of a smooth severity level's bend
+DAMAGE_KS = (2.5, 5.0, 10.0, 20.0, 50.0, 100.0)  # severity (%) of the log damage scale's bend
+LEVEL_KNOTS = (
+    2.5,
+)  # the capped severity level published until 2026-12-12: kept as an inadmissible reference
+RANGES = {"severity": (0.0, 50.0)}  # the published input range (params/corn.json)
+DEFAULTS = {"severity": 2.7, "yield": 180.0, "price": 5.0, "application_cost": 10.0}
 
 
 def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
-    """Weights, the response form, its calibration, moderators and pressure classes (D16 step 2, revisited
-    2026-12-12; `response.study`)."""
+    """Weights, the response form, its realism and calibration, moderators and pressure classes (D16 step 2,
+    revisited twice on 2026-12-12; `response.study`, `response.RULE`)."""
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
+    api = yield_model.api(theta)
+    spec = response.realism_spec(rows, theta, RANGES, DEFAULTS)
+    cl = response.pressure_classes(rows, CLASS_CUTS, CLASS_LABELS)
+    reps = dict(zip(cl.labels, cl.representative, strict=True))
     notes = []
     _, fine, merged = response.monotone_step(rows, FINE_CUTS, S)
     _, cls, merged2 = response.monotone_step(rows, CLASS_CUTS, S)
@@ -455,30 +467,34 @@ def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
     prof = response.profile_knot(rows, knots, S)
     knot = float(prof.loc[prof["ml"].idxmin(), "knot"])
     notes.append(
-        "hinge knot by ML profile over "
+        "hinge knot (inadmissible, a reference) by ML profile over "
         + ", ".join(f"{k:g} ({m:.1f})" for k, m in zip(prof["knot"], prof["ml"], strict=True))
         + f": {knot:g}" + (" (the largest tried: no levelling off)" if knot == knots.max() else "")
     )  # fmt: skip
-    level, sat, both = response.profile_constants(rows, S, LEVEL_KNOTS, SATURATIONS)
-    notes += [level[1], sat[1], both[1]]
+    smooth, snotes = response.smooth_forms(rows, S, spec, api, reps, SATURATIONS, LEVEL_KS, DAMAGE_KS, "%")
+    notes += snotes
     forms = {
         "linear in disease_diff": (response.linear_form(), 0),
         "through the origin": (response.origin_form(), 0),
+        **smooth,
         f"hinge: levels off at disease_diff {knot:g}": (response.hinge_form(knot), 1),
         f"step at {', '.join(f'{c:g}' for c in cls)}% (monotone)": (response.step_form(cls), 0),
         f"step at {', '.join(f'{c:g}' for c in fine)}% (monotone, from {len(FINE_CUTS)} cuts)": (
             response.step_form(fine), 0),
         f"step at {', '.join(f'{c:g}' for c in cls)}% + disease_diff": (
             response.step_form(cls, plus="disease_diff"), 0),
-        f"disease_diff + severity level off at {level[0]:g}%": (response.level_form(level[0]), 1),
-        f"disease_diff saturating at {sat[0]:g}": (response.saturating_form(sat[0]), 1),
-        f"disease_diff saturating at {both[0][1]:g} + severity level off at {both[0][0]:g}%": (
-            response.level_form(both[0][0], saturation=both[0][1]), 2),
+        "severity level capped at 2.5% + disease_diff saturating at 0.5 (published until 2026-12-12)": (
+            response.level_form(2.5, saturation=0.5), 2),
     }  # fmt: skip
-    api = response.Api(yield_model.api_rows(theta))
     st = response.study(
         rows, forms, "linear in disease_diff", moderator_tests(rows), CLASS_CUTS, CLASS_LABELS, api,
-        fine_cuts=FINE_CUTS,
+        fine_cuts=FINE_CUTS, spec=spec,
+    )  # fmt: skip
+    trial_sev = rows.groupby("trial_id")["severity_check"].transform("mean")
+    st.leverage = response.leverage(
+        rows, st.forms_by_name[st.chosen], st.form_fits[st.chosen],
+        {"trials over 50%": (trial_sev > 50).to_numpy(), "trials over 20%": (trial_sev > 20).to_numpy()},
+        {f"{s:g}%": s for s in (1, 2.7, 10.7, 41.5, 50)},
     )  # fmt: skip
     st.notes = notes + st.notes
     return st
@@ -749,7 +765,9 @@ def run() -> Path:
         "costs": "the legacy default product cost + passes × application cost (programs without one left out)",
     }  # fmt: skip
     ranges = response.observed_ranges(rows, {"severity": "severity_check", "yield": "yield_check"})
-    study_model, study_top = report.study_blocks(st, form_d, preds, class_econ, econ_inputs, cal, plaus)
+    reps = dict(zip(st.classes.labels, st.classes.representative, strict=True))
+    real = st.spec.check(main, form, yield_model.api(theta), reps)
+    study_model, study_top = report.study_blocks(st, form_d, preds, class_econ, econ_inputs, cal, plaus, real)
 
     # timing (foliar programs with one foliar application, D14)
     one = rows[rows["timing_group"].isin(TIMING_LEVELS)].reset_index(drop=True)
@@ -1035,7 +1053,7 @@ def run() -> Path:
         sections,
         "The model",
         report.study_sections(
-            st, _study_note(st, rows), report.class_table(class_econ), cal=cal, plaus=plaus
+            st, _study_note(st, rows), report.class_table(class_econ), cal=cal, plaus=plaus, real=real
         ),
     )
     out = report.write(CROP, fj, sections)

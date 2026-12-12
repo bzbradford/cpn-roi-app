@@ -463,7 +463,14 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
 
     def design(p: str, inputs: dict[str, float]) -> np.ndarray:
         sev = float(inputs["severity"])
-        r = pd.DataFrame({"severity_check": [sev], "disease_diff": [(1.0 - float(theta[p])) * sev / 100.0]})
+        th = float(theta[p])
+        r = pd.DataFrame(
+            {
+                "severity_check": [sev],
+                "severity_treated": [th * sev],
+                "disease_diff": [(1.0 - th) * sev / 100.0],
+            }
+        )
         return form.columns(r)[fixed].to_numpy(float)[0]
 
     return Crop(

@@ -1,6 +1,6 @@
 {
   "crop": "alfalfa",
-  "parameters_version": "2026-12-12-8864136",
+  "parameters_version": "2026-12-12-6f9b1b6",
   "inputs": {
     "yield": 1.0,
     "price": 150.0,

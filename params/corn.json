@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "version": "2026-12-12-64d0c0a",
+  "version": "2026-12-12-fe9e7e8",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019–2025",
@@ -12,7 +12,7 @@
       "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with each trial's known sampling error; coefficients and field SD from its posterior, REML as the check.",
       "Full coefficient covariance, b0–b1 included (L1); the chance to break even includes field-to-field variation (D8, L3).",
       "Programs pooled across label rates and V10–R3 timings, with partial pooling between programs (L9, D14); the 2025 tank-mix, additive and generic-product trials left out (L20).",
-      "The benefit has a part that grows with the disease the program controls (levelling off gently: 0.5 · tanh(x / 0.5)) and a part that rises with the untreated severity up to 2.5% and is flat beyond (constants profiled and held fixed): the trials gain 2–3% once disease is present, whatever the program's control (D16 step 2 revisited, L30). Chosen because it reproduces the trials' mean benefit in every pressure class (fit.json `model.calibration`); the over-50% trials vary widely. Region × slope (South vs North) is not adopted and open with the project lead.",
+      "The benefit has a part that grows with the disease the program controls (levelling off gently: 0.3 · tanh(x / 0.3)) and a part that rises smoothly with the untreated severity, 1 − exp(−S / 5), levelling off by 10–15% (constants profiled by ML among values whose curves pass the realism check, and held fixed): the trials gain 2–3% once disease is present, whatever the program's control (L30). Chosen among smooth forms only (no caps, hinges or steps: the form published earlier the same day capped the severity part at 2.5% and drew a dogleg), then by calibration in every pressure class (fit.json `model.calibration`) and leave-trial-out score; the over-50% trials vary widely. Region × slope (South vs North) is not adopted and open with the project lead.",
       "Trials weighted by their plot noise relative to their mean yield, not by their own result: a trial where disease cut the untreated yield is not down-weighted for it (prepare.benefit_sampling_cov, scale 'unit').",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
     ],
@@ -40,55 +40,60 @@
       "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
       "model_version": "pipeline.fit.bayes 1",
       "reml_model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity) (pipeline.fit.meta 1)",
-      "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`)",
+      "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
       "fitted": "2026-12-12",
       "published": "2026-12-12",
-      "pipeline_commit": "d7938b82667b1e764dbba14cff3fda455e63a284",
+      "pipeline_commit": "ada58a9c52aaab28f3bab2e3b6b70cf6df4b2388-dirty",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
         "warmup": 1000,
         "draws": 1000,
         "target_accept": 0.9,
-        "max_rhat": 1.009,
-        "min_ess": 799,
+        "max_rhat": 1.0054,
+        "min_ess": 988,
         "divergences": 0
       },
       "checks": [
         {
           "name": "calibration by pressure class (response.CALIBRATION_RULE)",
           "result": "passed",
-          "detail": "None or trace (under 1%): observed 0.007, predicted 0.009, gap -0.002 (SE 0.009, 25 environments); Low (1–5%): observed 0.020, predicted 0.023, gap -0.003 (SE 0.006, 62 environments); Moderate (5–20%): observed 0.052, predicted 0.032, gap +0.021 (SE 0.013, 69 environments); High (20% or more): observed 0.057, predicted 0.053, gap +0.005 (SE 0.011, 59 environments); joint χ² p = 0.583"
+          "detail": "None or trace (under 1%): observed 0.007, predicted 0.016, gap -0.008 (SE 0.009, 25 environments); Low (1–5%): observed 0.020, predicted 0.020, gap -0.000 (SE 0.006, 62 environments); Moderate (5–20%): observed 0.052, predicted 0.031, gap +0.021 (SE 0.013, 69 environments); High (20% or more): observed 0.057, predicted 0.055, gap +0.002 (SE 0.011, 59 environments); joint χ² p = 0.482"
         },
         {
           "name": "the Bayesian model is the published REML model",
           "result": "passed",
-          "detail": "its REML fit reproduces fit.json's coefficients to 3e-07 SE"
+          "detail": "its REML fit reproduces fit.json's coefficients to 9e-07 SE"
         },
         {
           "name": "posterior means within 0.5 REML SE of REML",
           "result": "passed",
-          "detail": "max |posterior mean − REML| / REML SE = 0.18 over 57 program terms"
+          "detail": "max |posterior mean − REML| / REML SE = 0.21 over 57 program terms"
         },
         {
           "name": "sampler convergence",
           "result": "passed",
-          "detail": "max split R-hat 1.0090 (≤ 1.01), min ESS 799 (≥ 400), divergences 0"
+          "detail": "max split R-hat 1.0054 (≤ 1.01), min ESS 988 (≥ 400), divergences 0"
         },
         {
           "name": "signs (L9, L25): terms against the common fit or the expected sign",
-          "result": "flagged",
-          "detail": "2 flagged: Xyway LFR (at planting), Xyway LFR (at planting) fb Lucento (foliar)"
+          "result": "passed",
+          "detail": "0 flagged"
         },
         {
           "name": "losses (L19): a loss predicted within the observed input ranges",
-          "result": "flagged",
-          "detail": "2 flagged: Xyway LFR (at planting), Xyway LFR (at planting) fb Lucento (foliar)"
+          "result": "passed",
+          "detail": "0 flagged"
         },
         {
           "name": "rank changes across each input",
           "result": "info",
-          "detail": "10 programs change rank: Aproach Prima (foliar), Delaro (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Quadris (foliar), Quilt Xcel (foliar), Topguard EQ (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar)"
+          "detail": "10 programs change rank: Aproach Prima (foliar), Delaro (foliar), Delaro Complete (foliar), Headline AMP (foliar), Miravis Neo (foliar), Quadris (foliar), Quilt Xcel (foliar), Topguard EQ (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar)"
+        },
+        {
+          "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",
+          "result": "passed",
+          "detail": "19 sweeps, largest kink index 1.45 (limit 2)"
         },
         {
           "name": "pays nowhere or everywhere (L26) over severity 0–50 % at the defaults",
@@ -100,7 +105,7 @@
   },
   "form": {
     "name": "level_disease_diff",
-    "expression": "benefit = b0 + b_s · min(S, 2.5) / 2.5 + b1 · 0.5 · tanh((1 − θ) · S / 100 / 0.5), S the untreated severity (% leaf area (untreated))",
+    "expression": "benefit = b0 + b_s · (1 − exp(−S / 5)) + b1 · 0.3 · tanh((1 − θ) · S / 100 / 0.3), S the untreated severity (% leaf area (untreated))",
     "terms": [
       {
         "name": "intercept",
@@ -108,28 +113,30 @@
       },
       {
         "name": "severity_level",
-        "description": "min(severity, 2.5) / 2.5: the benefit beside the disease difference that rises with the untreated severity and levels off at 2.5 (the knot profiled in the fit and held fixed).",
+        "description": "1 − exp(−severity / 5): the benefit beside the disease difference that rises smoothly with the untreated severity (the constant 5 profiled in the fit and held fixed).",
         "input": "severity",
-        "cap": 2.5,
-        "scale": 0.4
+        "transform": {
+          "kind": "exp",
+          "k": 5.0
+        }
       },
       {
         "name": "disease_diff",
-        "description": "0.5 · tanh((1 − θ) · severity / 100 / 0.5): the disease the program prevents, as a proportion, levelling off at 0.5 (the constant profiled in the fit and held fixed).",
+        "description": "0.3 · tanh((1 − θ) · severity / 100 / 0.3): the disease the program prevents, as a proportion, levelling off at 0.3 (the constant profiled in the fit and held fixed).",
         "input": "severity",
         "scale": 0.01,
         "control": {
           "theta": "severity",
           "sign": "reduction"
         },
-        "saturation": 0.5
+        "saturation": 0.3
       }
     ],
     "fixed_at_zero": [],
-    "chosen_by": "1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model (selected by steps 2–3 alone) was found to under-predict the moderate class by half; the forms were then re-run under them."
+    "chosen_by": "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE`: smooth, monotone in severity, 0 at 0 within its interval, no benefit above the largest observed, no collapsed interval) is out; 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart."
   },
-  "field_sd": 0.04189223446544417,
-  "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0415; posterior median 0.0417, 95% interval 0.0360–0.0482.",
+  "field_sd": 0.04174276007261859,
+  "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0414; posterior median 0.0415, 95% interval 0.0358–0.0481.",
   "severity_input": "severity",
   "severity_scale": "% of ear-leaf area with disease",
   "pressure_classes": [
@@ -237,25 +244,25 @@
         "severity": 0.5709703894350991
       },
       "coefficients": {
-        "intercept": 0.010545776089866963,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.2105208487207309
+        "intercept": 0.018306120416346713,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.2528742169404666
       },
       "covariance": [
         [
-          0.0001497820740824547,
-          -0.00014043861566248166,
-          -2.7632286287027846e-05
+          8.597559227243645e-05,
+          -8.380109184956163e-05,
+          -4.0946458335117334e-05
         ],
         [
-          -0.00014043861566248166,
-          0.00016756566514338766,
-          -4.1577438627738736e-05
+          -8.380109184956163e-05,
+          0.0001336874664498191,
+          -7.428660662897501e-05
         ],
         [
-          -2.7632286287027846e-05,
-          -4.1577438627738736e-05,
-          0.0015087170557574487
+          -4.0946458335117334e-05,
+          -7.428660662897501e-05,
+          0.0022638815036466952
         ]
       ],
       "observed_ranges": {
@@ -305,25 +312,25 @@
         "severity": 0.7204040030338882
       },
       "coefficients": {
-        "intercept": 0.006261681675450878,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.16264068310176322
+        "intercept": 0.014471952688866207,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.19558018401000768
       },
       "covariance": [
         [
-          0.000151338346837129,
-          -0.00014235412659285894,
-          -1.0099473301513023e-05
+          8.481241225337254e-05,
+          -8.606354913434015e-05,
+          -8.905469164349237e-06
         ],
         [
-          -0.00014235412659285894,
-          0.00016756566514338766,
-          -2.3161703333123974e-05
+          -8.606354913434015e-05,
+          0.0001336874664498191,
+          -5.796233315497321e-05
         ],
         [
-          -1.0099473301513023e-05,
-          -2.3161703333123974e-05,
-          0.0015079306515227472
+          -8.905469164349237e-06,
+          -5.796233315497321e-05,
+          0.0022217462628544168
         ]
       ],
       "observed_ranges": {
@@ -372,25 +379,25 @@
         "severity": 0.6404863084677458
       },
       "coefficients": {
-        "intercept": 0.008167299829137824,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.16340223540250745
+        "intercept": 0.016147599796740745,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.19294310391459962
       },
       "covariance": [
         [
-          0.00014707067749564697,
-          -0.00014209710743672306,
-          -5.708943779889745e-06
+          8.005271876885616e-05,
+          -8.499986146569327e-05,
+          2.097491481997858e-06
         ],
         [
-          -0.00014209710743672306,
-          0.00016756566514338766,
-          -3.570917136055842e-05
+          -8.499986146569327e-05,
+          0.0001336874664498191,
+          -7.571967998769167e-05
         ],
         [
-          -5.708943779889745e-06,
-          -3.570917136055842e-05,
-          0.0011260566699842533
+          2.097491481997858e-06,
+          -7.571967998769167e-05,
+          0.0015887636338501104
         ]
       ],
       "observed_ranges": {
@@ -443,25 +450,25 @@
         "severity": 0.6279144203551561
       },
       "coefficients": {
-        "intercept": 0.005006037951058042,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.16212128791252425
+        "intercept": 0.013005206887301998,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.19588059417805884
       },
       "covariance": [
         [
-          0.0001436187304296481,
-          -0.00014353410997583336,
-          -1.7694049234924704e-05
+          7.803777846479984e-05,
+          -8.684479032956675e-05,
+          -1.9010507370846365e-05
         ],
         [
-          -0.00014353410997583336,
-          0.00016756566514338766,
-          -2.221693577951232e-05
+          -8.684479032956675e-05,
+          0.0001336874664498191,
+          -5.778866619456232e-05
         ],
         [
-          -1.7694049234924704e-05,
-          -2.221693577951232e-05,
-          0.0009609277125920969
+          -1.9010507370846365e-05,
+          -5.778866619456232e-05,
+          0.0012930615732736018
         ]
       ],
       "observed_ranges": {
@@ -517,25 +524,25 @@
         "severity": 0.6587643797542513
       },
       "coefficients": {
-        "intercept": 0.0056135195284194635,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.1597051177992871
+        "intercept": 0.013658629180986134,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.18996704905035816
       },
       "covariance": [
         [
-          0.0001407319393583058,
-          -0.00014280037133149076,
-          -2.909815959430569e-06
+          7.672543089157532e-05,
+          -8.730617975800508e-05,
+          -3.765644250091059e-06
         ],
         [
-          -0.00014280037133149076,
-          0.00016756566514338766,
-          -3.3913296409305804e-05
+          -8.730617975800508e-05,
+          0.0001336874664498191,
+          -6.231340643834676e-05
         ],
         [
-          -2.909815959430569e-06,
-          -3.3913296409305804e-05,
-          0.0007463883252990402
+          -3.765644250091059e-06,
+          -6.231340643834676e-05,
+          0.0010724598300603362
         ]
       ],
       "observed_ranges": {
@@ -596,25 +603,25 @@
         "severity": 0.5831776223943392
       },
       "coefficients": {
-        "intercept": 0.0034137327415587294,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.15659318769655084
+        "intercept": 0.011521658433349789,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.18688869686882748
       },
       "covariance": [
         [
-          0.00014509399902640693,
-          -0.00014380934496507772,
-          -2.4953662349626816e-05
+          7.771618516302846e-05,
+          -8.697636974748705e-05,
+          -1.7628149134607097e-05
         ],
         [
-          -0.00014380934496507772,
-          0.00016756566514338766,
-          -2.5432990998141265e-05
+          -8.697636974748705e-05,
+          0.0001336874664498191,
+          -5.681672360781311e-05
         ],
         [
-          -2.4953662349626816e-05,
-          -2.5432990998141265e-05,
-          0.00083162343781994
+          -1.7628149134607097e-05,
+          -5.681672360781311e-05,
+          0.001103174767469921
         ]
       ],
       "observed_ranges": {
@@ -671,25 +678,25 @@
         "severity": 0.5346127154017235
       },
       "coefficients": {
-        "intercept": 0.014040747587238372,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.15925681025746338
+        "intercept": 0.021632025020552496,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.1951189753727429
       },
       "covariance": [
         [
-          0.00014625458393764538,
-          -0.00014186937312879496,
-          -3.337336345559966e-05
+          8.134354013545651e-05,
+          -8.492966482525453e-05,
+          -3.0873914324365054e-05
         ],
         [
-          -0.00014186937312879496,
-          0.00016756566514338766,
-          -3.0310843701795127e-05
+          -8.492966482525453e-05,
+          0.0001336874664498191,
+          -6.782062016624298e-05
         ],
         [
-          -3.337336345559966e-05,
-          -3.0310843701795127e-05,
-          0.0009363185088138649
+          -3.0873914324365054e-05,
+          -6.782062016624298e-05,
+          0.0012641666945894109
         ]
       ],
       "observed_ranges": {
@@ -743,25 +750,25 @@
         "severity": 0.656500920880762
       },
       "coefficients": {
-        "intercept": 0.005321257104616759,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.16896730991219217
+        "intercept": 0.013553557282326706,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.2013778076751482
       },
       "covariance": [
         [
-          0.00014759063492177473,
-          -0.00014127728236862418,
-          -1.47936776826811e-05
+          8.252680642029129e-05,
+          -8.481222979009582e-05,
+          -1.130444159249715e-06
         ],
         [
-          -0.00014127728236862418,
-          0.00016756566514338766,
-          -2.408193474966617e-05
+          -8.481222979009582e-05,
+          0.0001336874664498191,
+          -7.839961241343056e-05
         ],
         [
-          -1.47936776826811e-05,
-          -2.408193474966617e-05,
-          0.0016152693952330027
+          -1.130444159249715e-06,
+          -7.839961241343056e-05,
+          0.002224553812105817
         ]
       ],
       "observed_ranges": {
@@ -809,25 +816,25 @@
         "severity": 0.7143368768657524
       },
       "coefficients": {
-        "intercept": 0.005336663670372461,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.17746074904856562
+        "intercept": 0.013394838584625271,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.21400168007228068
       },
       "covariance": [
         [
-          0.00015251204597446107,
-          -0.00014244704081532448,
-          -3.1955627624780452e-06
+          8.833764169391638e-05,
+          -8.715935622511029e-05,
+          2.260977405407057e-06
         ],
         [
-          -0.00014244704081532448,
-          0.00016756566514338766,
-          -3.586394789215375e-05
+          -8.715935622511029e-05,
+          0.0001336874664498191,
+          -7.119421981406105e-05
         ],
         [
-          -3.1955627624780452e-06,
-          -3.586394789215375e-05,
-          0.0017072718318760004
+          2.260977405407057e-06,
+          -7.119421981406105e-05,
+          0.002341308385729495
         ]
       ],
       "observed_ranges": {
@@ -876,25 +883,25 @@
         "severity": 0.5072667001486185
       },
       "coefficients": {
-        "intercept": 0.004731118741405369,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.16859109787320747
+        "intercept": 0.012750946766281116,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.20476782526515552
       },
       "covariance": [
         [
-          0.00015050280389562078,
-          -0.00014376899454163127,
-          -2.6283859800400797e-05
+          8.372476567366706e-05,
+          -8.673095554346075e-05,
+          -1.2541030167071314e-05
         ],
         [
-          -0.00014376899454163127,
-          0.00016756566514338766,
-          -2.0868504692112454e-05
+          -8.673095554346075e-05,
+          0.0001336874664498191,
+          -6.523398355637689e-05
         ],
         [
-          -2.6283859800400797e-05,
-          -2.0868504692112454e-05,
-          0.0011514587637241006
+          -1.2541030167071314e-05,
+          -6.523398355637689e-05,
+          0.0016024111669118305
         ]
       ],
       "observed_ranges": {
@@ -947,25 +954,25 @@
         "severity": 0.5002857435214926
       },
       "coefficients": {
-        "intercept": 0.012641258045938958,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.19799847043154065
+        "intercept": 0.020450020866988893,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.23518389458514163
       },
       "covariance": [
         [
-          0.00015137544507084688,
-          -0.00014019373841562757,
-          -3.744025960151618e-05
+          8.732222919316937e-05,
+          -8.403380310655088e-05,
+          -4.942923212663812e-05
         ],
         [
-          -0.00014019373841562757,
-          0.00016756566514338766,
-          -4.044417873645973e-05
+          -8.403380310655088e-05,
+          0.0001336874664498191,
+          -6.480180613267846e-05
         ],
         [
-          -3.744025960151618e-05,
-          -4.044417873645973e-05,
-          0.0010297687194453953
+          -4.942923212663812e-05,
+          -6.480180613267846e-05,
+          0.001423595227732299
         ]
       ],
       "observed_ranges": {
@@ -1016,25 +1023,25 @@
         "severity": 0.8156954616562759
       },
       "coefficients": {
-        "intercept": 0.0020906324150472694,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.15262663481644
+        "intercept": 0.010345738053401506,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.17716195603667662
       },
       "covariance": [
         [
-          0.00015622049820583736,
-          -0.0001435678590629299,
-          -1.808337616761402e-05
+          8.957865799585086e-05,
+          -8.771966441208194e-05,
+          -2.1942270994091328e-05
         ],
         [
-          -0.0001435678590629299,
-          0.00016756566514338766,
-          -3.5265631999314436e-05
+          -8.771966441208194e-05,
+          0.0001336874664498191,
+          -6.315785463806609e-05
         ],
         [
-          -1.808337616761402e-05,
-          -3.5265631999314436e-05,
-          0.0023475803580176456
+          -2.1942270994091328e-05,
+          -6.315785463806609e-05,
+          0.003184744694735542
         ]
       ],
       "observed_ranges": {
@@ -1082,25 +1089,25 @@
         "severity": 0.5752218924632356
       },
       "coefficients": {
-        "intercept": 0.004817492447748732,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.16928410933282698
+        "intercept": 0.012889089395189395,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.20322122436789797
       },
       "covariance": [
         [
-          0.00015346081178222354,
-          -0.00014413978540055424,
-          -2.0559281509085625e-05
+          8.587611372175052e-05,
+          -8.608491538326276e-05,
+          -1.1583196953977621e-05
         ],
         [
-          -0.00014413978540055424,
-          0.00016756566514338766,
-          -2.513803795899479e-05
+          -8.608491538326276e-05,
+          0.0001336874664498191,
+          -6.95447787967756e-05
         ],
         [
-          -2.0559281509085625e-05,
-          -2.513803795899479e-05,
-          0.001413627516018444
+          -1.1583196953977621e-05,
+          -6.95447787967756e-05,
+          0.001963098447959261
         ]
       ],
       "observed_ranges": {
@@ -1152,25 +1159,25 @@
         "severity": 0.5650367369431291
       },
       "coefficients": {
-        "intercept": 0.007495843483093884,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.17731490434534786
+        "intercept": 0.01525601155670923,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.21601660462877886
       },
       "covariance": [
         [
-          0.00013921914676277793,
-          -0.0001422835665901402,
-          -4.64611360194196e-06
+          7.467477789813749e-05,
+          -8.599345026214872e-05,
+          5.197866817538608e-06
         ],
         [
-          -0.0001422835665901402,
-          0.00016756566514338766,
-          -3.133869825557418e-05
+          -8.599345026214872e-05,
+          0.0001336874664498191,
+          -7.415005718249275e-05
         ],
         [
-          -4.64611360194196e-06,
-          -3.133869825557418e-05,
-          0.0005862294911064419
+          5.197866817538608e-06,
+          -7.415005718249275e-05,
+          0.0008648108503798021
         ]
       ],
       "observed_ranges": {
@@ -1230,25 +1237,25 @@
         "severity": 0.45131182544245385
       },
       "coefficients": {
-        "intercept": 0.009596143967311262,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.2117356117768464
+        "intercept": 0.017267336377206483,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.2574631269229565
       },
       "covariance": [
         [
-          0.0001383993294554939,
-          -0.00014147425943402498,
-          -1.0718796956663241e-05
+          7.356677587314506e-05,
+          -8.463126127743831e-05,
+          -1.6709074688940937e-05
         ],
         [
-          -0.00014147425943402498,
-          0.00016756566514338766,
-          -3.503194162474359e-05
+          -8.463126127743831e-05,
+          0.0001336874664498191,
+          -6.45209612407703e-05
         ],
         [
-          -1.0718796956663241e-05,
-          -3.503194162474359e-05,
-          0.0005533340184326154
+          -1.6709074688940937e-05,
+          -6.45209612407703e-05,
+          0.0008912803691004735
         ]
       ],
       "observed_ranges": {
@@ -1307,25 +1314,25 @@
         "severity": 0.746756702948601
       },
       "coefficients": {
-        "intercept": -0.0018330763190358584,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.15030866069599153
+        "intercept": 0.006717285946806903,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.17548060536855528
       },
       "covariance": [
         [
-          0.00015303669729315212,
-          -0.00014424614223301985,
-          -2.4467504850459365e-05
+          8.72479817652139e-05,
+          -8.818967985152606e-05,
+          -1.9898246498469146e-05
         ],
         [
-          -0.00014424614223301985,
-          0.00016756566514338766,
-          -3.26429628093292e-05
+          -8.818967985152606e-05,
+          0.0001336874664498191,
+          -8.489756151247477e-05
         ],
         [
-          -2.4467504850459365e-05,
-          -3.26429628093292e-05,
-          0.0021331702503353594
+          -1.9898246498469146e-05,
+          -8.489756151247477e-05,
+          0.002915438262192367
         ]
       ],
       "observed_ranges": {
@@ -1383,25 +1390,25 @@
         "severity": 0.5435130325854478
       },
       "coefficients": {
-        "intercept": 0.006199824771398875,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.1648489388017549
+        "intercept": 0.014279753736970649,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.19596424815802818
       },
       "covariance": [
         [
-          0.0001466384835798283,
-          -0.00014088549576902158,
-          -3.015612504581262e-06
+          8.412509895640627e-05,
+          -8.63030796423707e-05,
+          -7.204402369917415e-06
         ],
         [
-          -0.00014088549576902158,
-          0.00016756566514338766,
-          -4.735478434123782e-05
+          -8.63030796423707e-05,
+          0.0001336874664498191,
+          -7.948520510768694e-05
         ],
         [
-          -3.015612504581262e-06,
-          -4.735478434123782e-05,
-          0.0014503576799057409
+          -7.204402369917415e-06,
+          -7.948520510768694e-05,
+          0.0020574522315422532
         ]
       ],
       "observed_ranges": {
@@ -1458,25 +1465,25 @@
         "severity": 0.47976668290293023
       },
       "coefficients": {
-        "intercept": -2.978023803349474e-05,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.14698185945894576
+        "intercept": 0.00840763871970913,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.17703266114363506
       },
       "covariance": [
         [
-          0.00017900835622055357,
-          -0.00014432925721113787,
-          -5.922479074225548e-05
+          0.00011307130815790095,
+          -8.818532547852995e-05,
+          -4.3709728180347066e-05
         ],
         [
-          -0.00014432925721113787,
-          0.00016756566514338766,
-          -1.6487758348063565e-05
+          -8.818532547852995e-05,
+          0.0001336874664498191,
+          -5.6176274537598986e-05
         ],
         [
-          -5.922479074225548e-05,
-          -1.6487758348063565e-05,
-          0.0021284615808878134
+          -4.3709728180347066e-05,
+          -5.6176274537598986e-05,
+          0.002773149322724711
         ]
       ],
       "observed_ranges": {
@@ -1527,25 +1534,25 @@
         "severity": 0.5421796133452547
       },
       "coefficients": {
-        "intercept": 0.006865482629694249,
-        "severity_level": 0.01783553767247659,
-        "disease_diff": 0.17545427747477704
+        "intercept": 0.014820416745686113,
+        "severity_level": 0.009628373103642942,
+        "disease_diff": 0.21097069933998117
       },
       "covariance": [
         [
-          0.00016452698097871549,
-          -0.00014126945653632206,
-          -1.197615868786543e-05
+          0.00010333968322001962,
+          -8.634716355591788e-05,
+          2.2469524870352984e-06
         ],
         [
-          -0.00014126945653632206,
-          0.00016756566514338766,
-          -3.0507613032730147e-05
+          -8.634716355591788e-05,
+          0.0001336874664498191,
+          -8.454226518311565e-05
         ],
         [
-          -1.197615868786543e-05,
-          -3.0507613032730147e-05,
-          0.001630597840619236
+          2.2469524870352984e-06,
+          -8.454226518311565e-05,
+          0.0024189615596330086
         ]
       ],
       "observed_ranges": {

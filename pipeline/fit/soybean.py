@@ -287,14 +287,22 @@ def fit_origin(rows: pd.DataFrame, sampling=None) -> LmmFit:
     return response.zero_terms(f, ["intercept"])
 
 
-LEVEL_KNOTS = (5.0, 10.0, 20.0)  # DIX where the severity level levels off
-SATURATIONS = (0.1, 0.2, 0.3, 0.5)  # disease difference (DIX / 100) where tanh saturates
+# Constant grids, stated before the fits (2026-12-12, the admissibility rule; as corn's)
+SATURATIONS = (0.1, 0.2, 0.3, 0.5, 1.0, 2.0)  # disease difference (DIX / 100) where tanh levels off
+LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0, 40.0)  # DIX of a smooth severity level's bend
+DAMAGE_KS = (2.5, 5.0, 10.0, 20.0, 50.0, 100.0)  # DIX of the log damage scale's bend
+RANGES = {"severity": (0.0, 40.0)}  # the published input range (params/soybean.json: capped at DIX 40, D15)
+DEFAULTS = {"severity": 40.0, "yield": 40.0, "price": 12.0, "application_cost": 10.0}
 
 
 def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
-    """Weights, the response form with its calibration, moderators and pressure classes (D16 step 2,
-    revisited 2026-12-12; `response.study`)."""
+    """Weights, the response form with its realism and calibration, moderators and pressure classes (D16
+    step 2, revisited twice on 2026-12-12; `response.study`, `response.RULE`)."""
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
+    api = yield_model.api(theta)
+    spec = response.realism_spec(rows, theta, RANGES, DEFAULTS)
+    cl = response.pressure_classes(rows, CLASS_CUTS, CLASS_LABELS)
+    reps = dict(zip(cl.labels, cl.representative, strict=True))
     notes = []
     _, cls, merged = response.monotone_step(rows, CLASS_CUTS, S)
     notes += [f"monotone step from {CLASS_CUTS}: {n}" for n in merged]
@@ -303,23 +311,20 @@ def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
     prof = response.profile_knot(rows, knots, S)
     knot = float(prof.loc[prof["ml"].idxmin(), "knot"])
     notes.append(
-        "hinge knot by ML profile over "
+        "hinge knot (inadmissible, a reference) by ML profile over "
         + ", ".join(f"{k:g} ({m:.1f})" for k, m in zip(prof["knot"], prof["ml"], strict=True))
         + f": {knot:g}"
     )
-    level, sat, both = response.profile_constants(rows, S, LEVEL_KNOTS, SATURATIONS)
-    notes += [level[1], sat[1], both[1]]
+    smooth, snotes = response.smooth_forms(rows, S, spec, api, reps, SATURATIONS, LEVEL_KS, DAMAGE_KS, " DIX")
+    notes += snotes
     forms = {
         "linear in disease_diff": (response.linear_form(), 0),
         "through the origin": (response.origin_form(), 0),
+        **smooth,
         f"hinge: levels off at disease_diff {knot:g}": (response.hinge_form(knot), 1),
         f"step at DIX {', '.join(f'{c:g}' for c in cls)} (monotone)": (response.step_form(cls), 0),
         f"step at DIX {', '.join(f'{c:g}' for c in cls)} + disease_diff": (
             response.step_form(cls, plus="disease_diff"), 0),
-        f"disease_diff + severity level off at DIX {level[0]:g}": (response.level_form(level[0]), 1),
-        f"disease_diff saturating at {sat[0]:g}": (response.saturating_form(sat[0]), 1),
-        f"disease_diff saturating at {both[0][1]:g} + severity level off at DIX {both[0][0]:g}": (
-            response.level_form(both[0][0], saturation=both[0][1]), 2),
     }  # fmt: skip
     ind = response.indicators
     tests = {
@@ -331,8 +336,15 @@ def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
             False,
         ),
     }  # fmt: skip
-    api = response.Api(yield_model.api_rows(theta))
-    st = response.study(rows, forms, "linear in disease_diff", tests, CLASS_CUTS, CLASS_LABELS, api)
+    st = response.study(
+        rows, forms, "linear in disease_diff", tests, CLASS_CUTS, CLASS_LABELS, api, spec=spec
+    )
+    trial_sev = rows.groupby("trial_id")["severity_check"].transform("mean")
+    st.leverage = response.leverage(
+        rows, st.forms_by_name[st.chosen], st.form_fits[st.chosen],
+        {"trials over DIX 40": (trial_sev > 40).to_numpy(), "trials over DIX 20": (trial_sev > 20).to_numpy()},
+        {f"DIX {s:g}": s for s in (1, 12, 31.6, 40)},
+    )  # fmt: skip
     st.notes = notes + st.notes
     return st
 
@@ -631,7 +643,9 @@ def run() -> Path:
         "costs": "the legacy default product cost + passes × application cost",
     }  # fmt: skip
     ranges = response.observed_ranges(rows, {"severity": "severity_check", "yield": "yield_check"})
-    study_model, study_top = report.study_blocks(st, form_d, preds, class_econ, econ_inputs, cal, plaus)
+    reps = dict(zip(st.classes.labels, st.classes.representative, strict=True))
+    real = st.spec.check(fit, form, yield_model.api(theta), reps)
+    study_model, study_top = report.study_blocks(st, form_d, preds, class_econ, econ_inputs, cal, plaus, real)
 
     # outputs
     sensitivity = {
@@ -681,7 +695,7 @@ def run() -> Path:
     )  # fmt: skip
     sections = report.insert_after(
         sections, "The model", report.study_sections(st, _study_note(st, rows), report.class_table(class_econ),
-                                                     unit="DIX", cal=cal, plaus=plaus),
+                                                     unit="DIX", cal=cal, plaus=plaus, real=real),
     )  # fmt: skip
     out = report.write(CROP, fj, sections)
     kept.assign(in_fit=kept["published"].isin(published)).to_csv(out / "fit_rows.csv", index=False)

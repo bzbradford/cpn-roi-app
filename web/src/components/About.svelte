@@ -140,16 +140,19 @@
       others, rather than resting on its own few results.
     </p>
     <p>
-      How the benefit depends on disease pressure was chosen for each crop among several candidates: a
-      candidate had to reproduce the trials’ average benefit in every disease-pressure class, and among those
-      the one that best predicted trials left out of the fit was kept.
+      How the benefit depends on disease pressure was chosen for each crop among several candidates. First, a
+      candidate had to be believable on its own terms: a smooth curve with no corners or jumps, rising (never
+      falling) with disease for a program that controls it, near zero without disease, never above the largest
+      benefit seen in the trials, and with uncertainty that never vanishes. Then it had to reproduce the
+      trials’ average benefit in every disease-pressure class, and among those the one that best predicted
+      trials left out of the fit was kept.
     </p>
     <ul class="list-disc space-y-1 pl-5">
       <li>
         <strong>Corn:</strong> a part that grows with the disease the program controls (the untreated severity on
-        the ear leaf times the program’s disease control), levelling off gently at very high severity, plus a part
-        that rises with the untreated severity up to 2.5% and is flat beyond: in the trials, fungicides gained about
-        2–3% of yield once disease was present at all, whatever the program’s control.
+        the ear leaf times the program’s disease control), levelling off gently at high severity, plus a part that
+        rises smoothly with the untreated severity and levels off by about 10–15%: in the trials, fungicides gained
+        about 2–3% of yield once disease was present at all, whatever the program’s control.
       </li>
       <li>
         <strong>Soybean (white mold):</strong> a baseline plus a part that grows in a straight line with the white

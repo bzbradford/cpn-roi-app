@@ -251,10 +251,31 @@ def api(th_def: pd.Series, th_rfq: pd.Series) -> response.Api:
             "rfq": r["rfq_diff"].to_numpy(float),
         }
 
-    return response.Api(rows, extra)
+    def frame(program: str, inputs: pd.DataFrame) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "published": program,
+                "severity_check": inputs["defoliation"].to_numpy(float),
+                "rfq_check": inputs["rfq"].to_numpy(float),
+                "duration_40": (inputs["cutting_interval"] == 40).to_numpy(float),
+                "interval_unlabelled": 0.0,
+            }
+        )
+
+    return response.Api(rows, extra, frame)
 
 
-def study(m: pd.DataFrame, th_def: pd.Series, th_rfq: pd.Series) -> response.Study:
+# Realism (the admissibility rule, 2026-12-12): the published ranges and defaults (params/alfalfa.json)
+RANGES = {"defoliation": (0.0, 50.0), "rfq": (100.0, 250.0)}
+DEFAULTS = {"defoliation": 7.0, "rfq": 150.0, "cutting_interval": 30.0, "yield": 1.0, "price": 150.0,
+            "application_cost": 10.0}  # fmt: skip
+SATURATIONS = (2.5, 5.0, 10.0, 20.0, 40.0)  # defoliation difference (% points) where tanh levels off
+LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0)  # untreated defoliation (%) of a smooth severity level's bend
+
+
+def study(
+    m: pd.DataFrame, th_def: pd.Series, th_rfq: pd.Series, published: list[str] | None = None
+) -> response.Study:
     """Weights, the response form with its calibration, moderators and pressure classes (D16 step 2,
     revisited 2026-12-12; `response.study`): the forms vary the defoliation term; duration_40, RFQ and the
     nuisance indicator stay in every one."""
@@ -275,8 +296,34 @@ def study(m: pd.DataFrame, th_def: pd.Series, th_rfq: pd.Series) -> response.Stu
         + f": {knot:g}"
     )
     lab = ", ".join(f"{c:g}" for c in cls) or "none"
+    api_ = api(th_def, th_rfq)
+    published = published if published is not None else sorted(m["published"].unique())
+    spec = response.realism_spec(
+        m[m["published"].isin(published)], th_def, RANGES, DEFAULTS, "defoliation", published,
+        {"cutting_interval": [30.0, 40.0]}, {"defoliation": "severity_check", "rfq": "rfq_check"},
+    )  # fmt: skip
+    cl = response.pressure_classes(m, CLASS_CUTS, CLASS_LABELS, by=ENVIRONMENT)
+    reps = dict(zip(cl.labels, cl.representative, strict=True))
+
+    def screen(fit, form):
+        return spec.check(fit, form, api_, reps).shape_violations
+
+    fam = {"defoliation saturating": [(c, response.saturating_form(c, "defoliation_diff", "defoliation"))
+                                      for c in SATURATIONS]}  # fmt: skip
+    for shape, g in (("exp", "1 − exp(−S/k)"), ("hyperbolic", "S/(S + k)")):
+        fam[f"severity level {g} + defoliation"] = [
+            (k, response.level_form(k, dd="defoliation_diff", term="defoliation", shape=shape))
+            for k in LEVEL_KS
+        ]
+    prof = response.profile_smooth(m, S, fam, screen, extra=extra)
+    smooth = {}
+    for form, note, _ in prof.values():
+        notes.append(note)
+        if form is not None:
+            smooth[form.name] = (form, 1)
     forms = {
         "linear in defoliation": (response.linear_form("defoliation_diff", "defoliation"), 0),
+        **smooth,
         "through the origin": (response.origin_form("defoliation_diff", "defoliation"), 0),
         f"hinge: levels off at defoliation {knot:g}": (response.hinge_form(knot, "defoliation_diff", "defoliation"), 1),
         f"step at {lab}% (monotone)": (response.step_form(cls), 0),
@@ -288,8 +335,8 @@ def study(m: pd.DataFrame, th_def: pd.Series, th_rfq: pd.Series) -> response.Stu
         "year (intercept, reported only)": (ind(m["year"].astype(int).astype(str), "2015", "year: "), False),
     }
     st = response.study(m, forms, "linear in defoliation", tests, CLASS_CUTS, CLASS_LABELS,
-                        api(th_def, th_rfq), extra=extra, by=ENVIRONMENT, program="published",
-                        random=None)  # fmt: skip
+                        api_, extra=extra, by=ENVIRONMENT, program="published",
+                        random=None, spec=spec)  # fmt: skip
     st.notes = notes + st.notes
     return st
 
@@ -368,13 +415,14 @@ def run() -> dict:
         return design(th_def.table.loc[p, "theta"], th_rfq.table.loc[p, "theta"], inputs)
 
     # D16 step 2: weights, the response form, moderators, pressure classes, observed ranges
-    st = study(m, th_def.table["theta"], th_rfq.table["theta"])
+    st = study(m, th_def.table["theta"], th_rfq.table["theta"], published)
     if st.chosen != "linear in defoliation":
         st.notes.append(
-            f"The rule chose `{st.chosen}`; the published fit is still the linear form: the API's alfalfa form "
-            "has no class terms, the step's program shift is not in the Bayesian model, and no program pays in "
-            "any class under either form. The linear form's calibration fails narrowly (Calibration below), so "
-            "it is published by override (`--allow-miscalibration`)."
+            f"The rule chose `{st.chosen}`; the published fit is still the linear form: alfalfa's pipeline "
+            "publishes a fixed design (`design_matrix`, the Bayesian fit's and the publish step's alfalfa terms), "
+            "the chosen form passes calibration only narrowly with no likelihood gain, and no program pays in "
+            "any class under either form (a decision for the maintainer, Q9). The linear form's calibration "
+            "fails narrowly (Calibration below), so it is published by override (`--allow-miscalibration`)."
         )
     a = api(th_def.table["theta"], th_rfq.table["theta"])
     am = a.rows(m)
@@ -400,7 +448,12 @@ def run() -> dict:
     ranges = response.observed_ranges(
         m, {"defoliation": "severity_check", "rfq": "rfq_check", "yield": "yield_check"}
     )
-    study_model, study_top = report.study_blocks(st, FORM, preds, class_econ, econ_inputs, cal, plaus)
+    reps = dict(zip(st.classes.labels, st.classes.representative, strict=True))
+    real = st.spec.check(
+        lmm, response.linear_form("defoliation_diff", "defoliation"),
+        api(th_def.table["theta"], th_rfq.table["theta"]), reps,
+    )  # fmt: skip
+    study_model, study_top = report.study_blocks(st, FORM, preds, class_econ, econ_inputs, cal, plaus, real)
 
     sg = checks.signs(lmm, EXPECTED)
     sg = sg[sg["term"].isin(TERMS)]
@@ -556,6 +609,7 @@ def run() -> dict:
             cal=cal,
             plaus=plaus,
             yield_unit="t/A",
+            real=real,
         ),
     )
     out = report.write(CROP, fit_json, sections)

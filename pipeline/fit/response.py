@@ -136,10 +136,11 @@ class Form:
     """A response form: `columns(rows)` builds the design, `random` the columns programs deviate on."""
 
     name: str
-    kind: str  # linear | origin | step | hinge
+    kind: str  # linear | origin | step | hinge | level | saturating | averted
     columns: Callable[[pd.DataFrame], pd.DataFrame]
     random: tuple[str, ...]
     params: dict = field(default_factory=dict)  # e.g. cut points, the hinge's knot
+    inadmissible: str = ""  # why the form is not plausible a priori (`ADMISSIBILITY`); "" when it is
 
 
 def linear_form(dd: str = "disease_diff", term: str = "disease_diff") -> Form:
@@ -170,7 +171,27 @@ def hinge_form(knot: float, dd: str = "disease_diff", term: str = "disease_diff"
         lambda r: pd.DataFrame({"intercept": 1.0, term: np.minimum(r[dd].to_numpy(), knot)}, index=r.index),
         ("intercept", term),
         {"knot": knot},
+        "a hinge: the slope drops to 0 at the knot (a corner)",
     )
+
+
+SHAPES = ("exp", "hyperbolic", "log")  # the smooth transforms of severity (`cpn_roi.params.Transform`)
+
+
+def transform(x: np.ndarray, shape: str, k: float) -> np.ndarray:
+    """A severity transform g(x) with constant k, as the API evaluates it (`cpn_roi.roi.transform`):
+    `min`, min(x, k) / k (a cap: not smooth, the form published until 2026-12-12); `exp`, 1 − exp(−x / k);
+    `hyperbolic`, x / (x + k); `log`, k · log(1 + x / k)."""
+    x = np.asarray(x, float)
+    if shape == "min":
+        return np.minimum(x, k) / k
+    if shape == "exp":
+        return -np.expm1(-x / k)
+    if shape == "hyperbolic":
+        return x / (x + k)
+    if shape == "log":
+        return k * np.log1p(x / k)
+    raise ValueError(f"unknown shape {shape!r}")
 
 
 def level_form(
@@ -179,12 +200,14 @@ def level_form(
     dd: str = "disease_diff",
     term: str = "disease_diff",
     saturation: float | None = None,
+    shape: str = "min",
 ) -> Form:
-    """b0 + b_s · min(S, knot) / knot + b1 · `dd` (or its `saturating` transform): a benefit beside the
-    disease difference that rises with the untreated severity S and levels off at the knot (the trials'
-    benefit at moderate pressure beyond what the disease difference carries; a profiled knot, held fixed
-    in the fit and in the API: its uncertainty is not in the coefficients' covariance). Programs deviate on
-    the intercept and the disease term; the severity level is common."""
+    """b0 + b_s · g(S) + b1 · `dd` (or its `saturating` transform): a benefit beside the disease
+    difference that rises with the untreated severity S, g a transform with constant `knot` (`transform`:
+    `min` levels off at the knot with a corner and is not admissible; `exp` and `hyperbolic` level off
+    smoothly, `log` keeps rising ever more slowly). The constant is profiled and held fixed in the fit and
+    the API: its uncertainty is not in the coefficients' covariance. Programs deviate on the intercept and
+    the disease term; the severity level is common."""
 
     def cols(r: pd.DataFrame) -> pd.DataFrame:
         x = r[dd].to_numpy(float)
@@ -193,19 +216,54 @@ def level_form(
         return pd.DataFrame(
             {
                 "intercept": 1.0,
-                "severity_level": np.minimum(r[severity].to_numpy(float), knot) / knot,
+                "severity_level": transform(r[severity].to_numpy(float), shape, knot),
                 term: x,
             },
             index=r.index,
         )
 
     sat = f", saturating at {saturation:g}" if saturation is not None else ""
+    g = {"min": f"min(S, {knot:g})", "exp": f"1 − exp(−S/{knot:g})", "hyperbolic": f"S/(S + {knot:g})",
+         "log": f"log(1 + S/{knot:g})"}[shape]  # fmt: skip
     return Form(
-        f"{term}{sat} + severity level off at {knot:g}",
+        f"{term}{sat} + severity level {g}",
         "level",
         cols,
         ("intercept", term),
-        {"knot": knot, "saturation": saturation, "severity": severity},
+        {"knot": knot, "saturation": saturation, "severity": severity, "shape": shape},
+        "the severity level levels off at the knot with a corner" if shape == "min" else "",
+    )
+
+
+def averted_form(
+    k: float,
+    shape: str = "log",
+    severity: str = "severity_check",
+    treated: str = "severity_treated",
+    term: str = "disease_diff",
+    unit: float = 0.01,
+) -> Form:
+    """b0 + b1 · [g(S_check) − g(S_treated)] · `unit`: the disease the program averts measured on a concave
+    damage scale g (`transform`, `log`: k · log(1 + S / k)). Each point of severity costs less yield the
+    more disease there already is, so the benefit rises with the untreated severity, ever more slowly, and
+    is bounded for a program with θ < 1 (the API's g(S) − g(θ · S) tends to k · log(1 / θ)); for small S it
+    is the linear form's (1 − θ) · S. k profiled and held fixed (large k: the linear form)."""
+    return Form(
+        f"{term} on a damage scale {shape}, k = {k:g}",
+        "averted",
+        lambda r: pd.DataFrame(
+            {
+                "intercept": 1.0,
+                term: (
+                    transform(r[severity].to_numpy(float), shape, k)
+                    - transform(r[treated].to_numpy(float), shape, k)
+                )
+                * unit,
+            },
+            index=r.index,
+        ),
+        ("intercept", term),
+        {"k": k, "shape": shape},
     )
 
 
@@ -228,21 +286,26 @@ def saturating_form(k: float, dd: str = "disease_diff", term: str = "disease_dif
 
 def form_spec(form: Form) -> dict:
     """What fit.json records to rebuild `form` (`form_from_spec`): kind and constants."""
-    p = {k: v for k, v in form.params.items() if k in ("knot", "saturation", "cuts", "plus")}
+    p = {k: v for k, v in form.params.items() if k in ("knot", "saturation", "cuts", "plus", "shape", "k")}
     return {"kind": form.kind, **p}
 
 
 def form_from_spec(spec: dict, dd: str = "disease_diff", term: str = "disease_diff") -> Form:
-    """The form `form_spec` describes (linear, origin, level, saturating; corn's and soybean's terms)."""
+    """The form `form_spec` describes (linear, origin, level, saturating, averted; corn's and soybean's
+    terms)."""
     kind = spec["kind"]
     if kind == "linear":
         return linear_form(dd, term)
     if kind == "origin":
         return origin_form(dd, term)
     if kind == "level":
-        return level_form(spec["knot"], dd=dd, term=term, saturation=spec.get("saturation"))
+        return level_form(
+            spec["knot"], dd=dd, term=term, saturation=spec.get("saturation"), shape=spec.get("shape", "min")
+        )
     if kind == "saturating":
         return saturating_form(spec["saturation"], dd, term)
+    if kind == "averted":
+        return averted_form(spec["k"], spec.get("shape", "log"), term=term)
     raise ValueError(f"no rebuild for form kind {kind!r}")
 
 
@@ -275,6 +338,7 @@ def step_form(
         cols,
         tuple(names),
         {"cuts": cuts, "labels": list(labels) if labels else None, "severity": severity, "plus": plus},
+        "a step: the benefit jumps at each cut point",
     )
 
 
@@ -377,52 +441,125 @@ def profile_knot(
     return pd.DataFrame(out)
 
 
-def profile_constants(
+def profile_smooth(
     rows: pd.DataFrame,
     sampling: SamplingCov,
-    knots: Sequence[float],
-    saturations: Sequence[float],
-    severity: str = "severity_check",
-    dd: str = "disease_diff",
-    term: str = "disease_diff",
+    families: dict[str, list[tuple[float, Form]]],
+    screen: Callable[[MetaFit, Form], list[str]] | None = None,
     **kw,
-) -> tuple[tuple[float, str], tuple[float, str], tuple[tuple[float, float], str]]:
-    """ML profiles of `level_form`'s knot, `saturating_form`'s constant and the pair (the knot and
-    saturation of the form with both): each the best (lowest −2 log likelihood) on its grid, with a note."""
-
-    def ml(form: Form) -> float:
-        return fit_form(rows, form, sampling, method="ML", **kw).reml
-
-    lv = {k: ml(level_form(k, severity, dd, term)) for k in knots}
-    st = {c: ml(saturating_form(c, dd, term)) for c in saturations}
-    bt = {(k, c): ml(level_form(k, severity, dd, term, saturation=c)) for k in knots for c in saturations}
-    k = min(lv, key=lv.get)
-    c = min(st, key=st.get)
-    kc = min(bt, key=bt.get)
-
-    def txt(d: dict, best) -> str:
-        return ", ".join(f"{a} ({v:.1f})" for a, v in d.items()) + f": {best}"
-
-    return (
-        (k, f"severity-level knot by ML profile (−2 log L) over {txt(lv, k)}"),
-        (c, f"saturation constant by ML profile over {txt(st, c)}"),
-        (kc, f"(knot, saturation) of the form with both by ML profile: best {kc} ({bt[kc]:.1f})"),
-    )
+) -> dict[str, tuple[Form | None, str, Form]]:
+    """Each family {name: [(constant, form), …]} (one form, its constant on a grid stated in advance)
+    profiled by ML (−2 log L): the best constant among those whose ML fit `screen` passes (the realism
+    check: a constant that makes the curve kink or fall is not a plausible one), with a note giving every
+    value's −2 log L and violations, and saying when the best is at the grid's edge; and the ML best
+    whatever its realism (a term's constant for combining with other terms)."""
+    out = {}
+    for name, grid in families.items():
+        res = []
+        for c, form in grid:
+            ml = fit_form(rows, form, sampling, method="ML", **kw)
+            bad = screen(ml, form) if screen else []
+            res.append((c, form, ml.reml, bad))
+        ok = [r for r in res if not r[3]]
+        best = min(ok, key=lambda r: r[2]) if ok else None
+        ml_best = min(res, key=lambda r: r[2])
+        txt = ", ".join(
+            f"{c:g} ({v:.1f}{'' if not b else ', not realistic: ' + str(len(b))})" for c, _, v, b in res
+        )
+        if best is None:
+            note = f"{name}: no constant on the grid gives a realistic curve ({txt})"
+        else:
+            edge = ""
+            if best[0] == max(r[0] for r in res):
+                edge = " (the largest tried: the curve is effectively the limit at large constants)"
+            elif best[0] == min(r[0] for r in res):
+                edge = " (the smallest tried)"
+            note = f"{name}: by ML profile (−2 log L) over {txt}: {best[0]:g}{edge}"
+        out[name] = (best[1] if best else None, note, ml_best[1])
+    return out
 
 
 TIE_SE = 2.0  # a leave-trial-out difference under this many paired SEs is a tie
 AIC_MARGIN = 4.0  # among tied forms, ML AIC within this of the best is a tie too
 CHI2_MARGIN = 2.0  # among those, a calibration χ² more than this above the best drops out
+
+
+def smooth_forms(
+    rows: pd.DataFrame,
+    S: SamplingCov,
+    spec: RealismSpec,
+    api: Api,
+    classes: dict[str, float],
+    saturations: Sequence[float],
+    level_ks: Sequence[float],
+    damage_ks: Sequence[float],
+    unit: str = "%",
+) -> tuple[dict[str, tuple[Form, int]], list[str]]:
+    """The admissible smooth candidates, each constant profiled by ML over its grid among the values whose
+    fit passes the realism check: a saturating disease difference; a disease difference on a log damage
+    scale; and a smooth severity level (1 − exp(−S/k), S/(S + k), k · log(1 + S/k)) beside the disease
+    difference, linear or saturating (at the saturating form's ML constant, whatever that form's own
+    realism). Corn and soybean."""
+
+    def screen(fit, form):
+        return spec.check(fit, form, api, classes).shape_violations
+
+    fam = {
+        "disease_diff saturating": [(c, saturating_form(c)) for c in saturations],
+        "disease_diff on a log damage scale": [(k, averted_form(k)) for k in damage_ks],
+    }
+    prof = profile_smooth(rows, S, fam, screen)
+    c = prof["disease_diff saturating"][2].params[
+        "saturation"
+    ]  # the ML best: a constant for the combinations
+    fam2 = {}
+    for shape, lab in (("exp", "1 − exp(−S/k)"), ("hyperbolic", "S/(S + k)"), ("log", "k · log(1 + S/k)")):
+        fam2[f"severity level {lab} + disease_diff"] = [(k, level_form(k, shape=shape)) for k in level_ks]
+        if c is not None:
+            fam2[f"severity level {lab} + disease_diff saturating at {c:g}"] = [
+                (k, level_form(k, shape=shape, saturation=c)) for k in level_ks
+            ]
+    prof |= profile_smooth(rows, S, fam2, screen)
+    forms, notes = {}, []
+    for form, note, _ in prof.values():
+        notes.append(note)
+        if form is None:
+            continue
+        k = 1 + int(form.params.get("saturation") is not None and form.kind == "level")
+        if form.kind == "saturating":
+            label = f"disease_diff saturating at {form.params['saturation']:g}"
+        elif form.kind == "averted":
+            label = f"disease_diff on a log damage scale, k = {form.params['k']:g}{unit}"
+        else:
+            label = form.name
+        forms[label] = (form, k)
+    return forms, notes
+
+
+ADMISSIBILITY = (
+    "These are biological and economic systems: the yield response the calculator uses must be realistic "
+    "and smooth across every input's whole domain. A form is admissible only if it is plausible a priori: "
+    "smooth (continuous first derivative: no hinge, cap, knot or step), able to rise monotonically with "
+    "the untreated severity for a program that controls the disease, near 0 without disease up to the "
+    "intercept's uncertainty, bounded or at most linear (no curvature accelerating beyond the data), and "
+    "sensible at the inputs' range limits; its constants come from grids stated in advance, and its fitted "
+    "curves must pass the realism check (`checks.REALISM_RULE`) for every program. Metrics then choose among "
+    "admissible forms, never the other way round (the maintainer, 2026-12-12)."
+)
 RULE = (
-    "1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit "
-    "in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it "
-    "beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes "
-    "its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; "
-    "forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the "
-    "lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the "
-    "fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² "
-    "tie-break were added on 2026-12-12 after the published corn model (selected by steps 2–3 alone) was "
-    "found to under-predict the moderate class by half; the forms were then re-run under them."
+    "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit "
+    "fails the realism check (`checks.REALISM_RULE`: smooth, monotone in severity, 0 at 0 within its "
+    "interval, no benefit above the largest observed, no collapsed interval) is out; 1. calibration "
+    "(`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure "
+    "class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form "
+    "with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty "
+    "from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 "
+    "paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop "
+    "out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed "
+    "parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added "
+    "on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; "
+    "step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the "
+    "app's what-if chart."
 )
 
 
@@ -432,16 +569,21 @@ def compare(
     trial: Sequence[str] | None = None,
     calibrations: dict[str, Calibration] | None = None,
     kinds: dict[str, str] | None = None,
+    realism: dict | None = None,
+    inadmissible: dict[str, str] | None = None,
 ) -> pd.DataFrame:
     """A table of forms: {name: (REML fit, ML fit, extra parameters not in the design)}: ML AIC and its
     difference from `ref`, the leave-trial-out log score, its difference from `ref` and from the best
     eligible form with the paired SEs, the RMSE of trial means, the mean z², the field SD, the calibration
     (`calibrations`: passed, χ², p, the worst class's gap and z), eligibility and `chosen` by `RULE`
     (`choose`). `kinds` names each form's kind (an `origin` form must beat `ref` clearly). `trial` labels
-    the rows (else each fit's trial grouping)."""
+    the rows (else each fit's trial grouping). `inadmissible`: why a form is out a priori; `realism`: each
+    form's `checks.Realism` (a form that fails it is not admissible)."""
     scores = {k: loto(f, trial) for k, (f, _, _) in fits.items()}
     calibrations = calibrations or {}
     kinds = kinds or {}
+    realism = realism or {}
+    inadmissible = inadmissible or {}
     out = []
     for k, (f, ml, extra) in fits.items():
         s = scores[k]
@@ -450,9 +592,18 @@ def compare(
         calibrated = True if cal is None else cal.passed
         clear = kinds.get(k) != "origin" or (k != ref and d_ref >= TIE_SE * se_ref)
         worst = cal.worst() if cal is not None else {}
+        rl = realism.get(k)
+        why = inadmissible.get(k, "")
+        if not why and rl is not None and rl.shape_violations:
+            why = f"not realistic: {len(rl.shape_violations)} violations, e.g. {rl.shape_violations[0]}"
         out.append(
             {
                 "form": k,
+                "admissible": not why,
+                "why_not": why,
+                "realism_violations": np.nan if rl is None else len(rl.shape_violations),
+                "beyond_data": np.nan if rl is None else len(rl.beyond_data),
+                "max_kink": np.nan if rl is None or rl.table.empty else float(rl.table["kink"].max()),
                 "fixed": len(f.fixed) + extra,
                 "aic_ml": ml.aic + 2 * extra,
                 "loto_log_score": s.log_score,
@@ -468,12 +619,12 @@ def compare(
                 "worst_class": worst.get("class"),
                 "worst_gap": worst.get("gap", np.nan),
                 "worst_z": worst.get("z", np.nan),
-                "eligible": bool(calibrated and clear),
+                "eligible": bool(not why and calibrated and clear),
                 "reml": f.reml,
             }
         )
     t = pd.DataFrame(out)
-    pool = t[t["eligible"]] if t["eligible"].any() else t
+    pool = t[t["eligible"]] if t["eligible"].any() else (t[t["admissible"]] if t["admissible"].any() else t)
     best = str(pool.loc[pool["loto_log_score"].idxmax(), "form"])
     vs = [scores[k].diff(scores[best]) if k != best else (0.0, 0.0, 0) for k in t["form"]]
     t["loto_vs_best"] = [v[0] for v in vs]
@@ -484,9 +635,12 @@ def compare(
 
 
 def choose(t: pd.DataFrame) -> str:
-    """The form `RULE` picks from a `compare` table (if no form is eligible, every form is: the crop's
-    report says so and publishing refuses an uncalibrated form)."""
+    """The form `RULE` picks from a `compare` table (if no form is eligible, every admissible form is: the
+    crop's report says so and publishing refuses an uncalibrated form; an inadmissible form is never
+    chosen while an admissible one exists)."""
     pool = t[t["eligible"]] if "eligible" in t and t["eligible"].any() else t
+    if "admissible" in pool and not t["eligible"].any() and t["admissible"].any():
+        pool = t[t["admissible"]]
     tied = pool[(pool["loto_vs_best"] >= -TIE_SE * pool["loto_vs_best_se"]) | (pool["loto_vs_best"] == 0)]
     tied = tied[tied["aic_ml"] <= tied["aic_ml"].min() + AIC_MARGIN]
     if "calibration_chi2" in tied and tied["calibration_chi2"].notna().all():
@@ -974,6 +1128,10 @@ class Study:
     calibrations: dict[str, Calibration] = field(default_factory=dict)  # per form
     forms_by_name: dict[str, Form] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    realism: dict = field(default_factory=dict)  # per form: checks.Realism of its fit
+    precision: dict = field(default_factory=dict)  # `precision`
+    leverage: pd.DataFrame | None = None  # `leverage` of the high-severity trials (corn, soybean)
+    spec: RealismSpec | None = None  # what the realism checks used
 
     @property
     def calibration(self) -> Calibration:
@@ -985,10 +1143,13 @@ class Study:
 class Api:
     """How the API evaluates a crop's rows: `rows(r)` replaces each row's observed disease contrast with
     the program's θ applied to its untreated severity (what the API computes); `extra(r)` the extra fixed
-    columns at the API's values (e.g. a nuisance term at 0). Calibration predicts from these."""
+    columns at the API's values (e.g. a nuisance term at 0). Calibration predicts from these. `frame(p, I)`
+    turns the API's inputs (a frame, one column per input) into rows of program `p` in the data's columns,
+    for sweeping a fit as the API would (`fit_curve`)."""
 
     rows: Callable[[pd.DataFrame], pd.DataFrame]
     extra: Callable[[pd.DataFrame], dict[str, np.ndarray]] | None = None
+    frame: Callable[[str, pd.DataFrame], pd.DataFrame] | None = None
 
     def design(self, form: Form, r: pd.DataFrame) -> pd.DataFrame:
         a = self.rows(r)
@@ -996,11 +1157,88 @@ class Api:
         return X.assign(**self.extra(a)) if self.extra else X
 
 
-WEIGHTS = (  # (label, variance, scale): the published one last
-    ("own", "own", "unit"),
-    ("pooled", "pooled", "unit"),
-    ("moderated, at each row's means", "moderated", "row"),
-    ("moderated", "moderated", "unit"),
+def fit_curve(fit: MetaFit, form: Form, api: Api):
+    """A `checks.Curve` of `fit` in `form`: each program's benefit and SE over one input's values, the
+    others at the given inputs, as the API evaluates them (`Api.frame`; a fixed term the frame lacks, e.g.
+    a nuisance term, at 0)."""
+    if api.frame is None:
+        raise ValueError("the Api has no frame builder")
+    fixed = list(fit.fixed)
+
+    def curve(program, inp, values, base):
+        n = len(values)
+        frame_in = pd.DataFrame({k: np.full(n, float(v)) for k, v in base.items()})
+        frame_in[inp] = np.asarray(values, float)
+        X = api.design(form, api.frame(program, frame_in)).reindex(columns=fixed).fillna(0.0).to_numpy(float)
+        return fit.predict(program, X)
+
+    return curve
+
+
+@dataclass(frozen=True)
+class RealismSpec:
+    """What `checks.realism` needs for a crop's fits (`study`): the published range of each continuous
+    input the forms use, every input's default, the severity input, discrete inputs' values, the programs
+    checked, θ < 1 per program, each program's largest observed benefit and observed input ranges. The
+    pressure classes' representative severities come from the study."""
+
+    ranges: dict[str, tuple[float, float]]
+    defaults: dict[str, float]
+    severity: str
+    programs: list[str]
+    controls: dict[str, bool]
+    max_observed: dict[str, float]
+    observed: dict[str, dict[str, tuple[float, float]]]
+    discrete: dict[str, list[float]] = field(default_factory=dict)
+    max_crop: float | None = None
+
+    def as_dict(self) -> dict:
+        """fit.json's `model.realism_spec`: what the publish step's realism check needs from the fit."""
+        return {"max_observed": self.max_observed, "max_crop": self.max_crop, "ranges": self.ranges}
+
+    def check(self, fit: MetaFit, form: Form, api: Api, classes: dict[str, float] | None = None):
+        from pipeline.fit import checks
+
+        return checks.realism(
+            fit_curve(fit, form, api), [p for p in self.programs if p in fit.programs], self.ranges,
+            self.defaults, self.severity, classes, self.discrete, self.controls, self.max_observed,
+            self.observed, self.max_crop,
+        )  # fmt: skip
+
+
+def realism_spec(
+    rows: pd.DataFrame,
+    theta: pd.Series,
+    ranges: dict[str, tuple[float, float]],
+    defaults: dict[str, float],
+    severity: str = "severity",
+    programs: Sequence[str] | None = None,
+    discrete: dict[str, list[float]] | None = None,
+    columns: dict[str, str] | None = None,
+) -> RealismSpec:
+    """A `RealismSpec` from the fit's rows: the largest observed benefit and the observed range of each
+    input (`columns`: input → data column; default the severity input's `severity_check`) per program, and
+    the crop's largest observed benefit."""
+    columns = columns or {severity: "severity_check"}
+    progs = list(programs) if programs is not None else sorted(rows["published"].unique())
+    g = rows[rows["published"].isin(progs)].groupby("published")
+    return RealismSpec(
+        ranges, defaults, severity, progs,
+        {p: bool(theta.get(p, 0.5) < 1) for p in progs},
+        g["yield_benefit"].max().astype(float).to_dict(),
+        {p: {i: (float(d[c].min()), float(d[c].max())) for i, c in columns.items()} for p, d in g},
+        discrete or {},
+        float(rows["yield_benefit"].max()),
+    )  # fmt: skip
+
+
+WEIGHTS = (  # (label, variance, scale, trend): the published one last
+    ("own", "own", "unit", False),
+    ("pooled", "pooled", "unit", False),
+    ("moderated, at each row's means", "moderated", "row", False),
+    ("moderated toward one CV", "moderated", "unit", False),
+    ("moderated toward a CV trend in severity", "moderated", "unit", True),
+    ("moderated (published: the trend when significant)", "moderated", "unit", None),
 )
 
 
@@ -1019,8 +1257,8 @@ def weights_table(
     from pipeline.fit import prepare
 
     out, scores = [], {}
-    for label, v, scale in WEIGHTS:
-        S = prepare.benefit_sampling_cov(rows, variance=v, scale=scale)
+    for label, v, scale, trend in WEIGHTS:
+        S = prepare.benefit_sampling_cov(rows, variance=v, scale=scale, trend=trend)
         f = fit_form(rows, form, S, extra=extra, **kw)
         ml = fit_form(rows, form, S, extra=extra, method="ML", **kw)
         scores[label] = loto(f)
@@ -1049,6 +1287,155 @@ def weights_table(
     return t
 
 
+PRECISION_GRID = (0.0, 1.0, 2.5, 5.0, 10.0, 20.0, 40.0)
+
+
+def precision(
+    rows: pd.DataFrame,
+    cuts: Sequence[float],
+    labels: Sequence[str],
+    by: Sequence[str],
+    fit: MetaFit,
+    api: Api,
+    form: Form,
+    extra: dict[str, np.ndarray] | None = None,
+    **kw,
+) -> dict:
+    """Does the trials' precision vary with disease pressure, and does the weighting bias the response?
+    Per pressure class (environments `by`): trial units, their plot CV (MSE / the unit's mean yield², each
+    unit's own: median, and pooled by error df), the moderation's mean log change of the units' CV² (does
+    shrinking toward one prior move a class's weights?), and the class's share of the environments against
+    its share of the weight (GLS weights of a common mean, Σ (V⁻¹1)_i / 1ᵀV⁻¹1 over its rows, with V `fit`'s
+    marginal covariance, and with V₀ alone). The CV's smooth trend in untreated severity (`prepare.Trend`,
+    fitted whether or not it is adopted) at `PRECISION_GRID` with its SE, the F test, and the correlation
+    of the units' log CV with log(1 + S). And `form` fitted with V₀ moderated toward one CV and toward the
+    trend: the class predictions and calibration gaps under each."""
+    from scipy import linalg
+
+    from pipeline.fit import prepare
+
+    mod = prepare.moderation(rows)
+    flat = prepare.moderation(rows, trend=False)
+    tr = prepare.moderation(rows, trend=True)
+    u = flat.units.copy()
+    keys = [k for k in prepare.UNIT if k in rows.columns]
+    env_sev = rows.groupby(list(by), dropna=False)["severity_check"].transform("mean")
+    unit_env = rows.assign(_e=env_sev.to_numpy()).groupby(keys, dropna=False, sort=False)["_e"].first()
+    u["env_severity"] = unit_env.to_numpy()
+    u["class"] = class_codes(u["env_severity"], cuts)
+    u["cv"] = np.sqrt(u["s2"])
+    ok = u[~u["df_imputed"] & u["s2"].notna() & (u["df"] > 0)]
+    V = fit.marginal_cov()
+    one = np.ones(len(rows))
+    w = linalg.solve(V, one, assume_a="pos")
+    S0 = prepare.benefit_sampling_cov(rows, variance="moderated")
+    w0 = linalg.solve(S0.dense(), one, assume_a="pos")
+    w, w0 = w / w.sum(), w0 / w0.sum()
+    env = rows[list(by)].astype(str).apply(lambda r: "|".join(map(str, r)), axis=1).to_numpy()
+    row_cls = class_codes(env_sev.to_numpy(), cuts)
+    n_env = len(set(env))
+    cls = []
+    for j, lab in enumerate(labels):
+        a, b, sel = u[u["class"] == j], ok[ok["class"] == j], row_cls == j
+        cls.append(
+            {
+                "class": lab,
+                "environments": len(set(env[sel])),
+                "units": len(a),
+                "cv_median": float(a["cv"].median()) if len(a) else np.nan,
+                "cv_pooled": float(np.sqrt((b["df"] * b["s2"]).sum() / b["df"].sum())) if len(b) else np.nan,
+                "moderation_log_change": float(np.log(a["s2_moderated"] / a["s2"]).mean())
+                if len(a)
+                else np.nan,
+                "share_environments": len(set(env[sel])) / n_env,
+                "share_weight": float(w[sel].sum()),
+                "share_weight_sampling_only": float(w0[sel].sum()),
+            }
+        )
+    cv, se = tr.trend.cv(PRECISION_GRID) if tr.trend is not None else (np.full(7, np.nan),) * 2
+    effect = {}
+    for label, trend in (("one prior CV", False), ("prior CV trend in severity", True)):
+        Sx = prepare.benefit_sampling_cov(rows, variance="moderated", trend=trend)
+        f = fit_form(rows, form, Sx, extra=extra, **kw)
+        c = calibration(f, rows, api.design(form, rows), cuts, labels, by=by)
+        effect[label] = {
+            "calibration_p": c.p,
+            "passed": c.passed,
+            "classes": c.classes[["class", "observed", "predicted", "gap", "se"]].to_dict("records"),
+            "beta": f.beta.to_dict(),
+            "field_sd": f.field_sd,
+        }
+    return {
+        "classes": pd.DataFrame(cls),
+        "trend": pd.DataFrame({"severity": PRECISION_GRID, "cv": cv, "cv_se": se}),
+        "trend_p": np.nan if tr.trend is None else tr.trend.p,
+        "trend_adopted": mod.trend is not None,
+        "prior_cv": flat.cv,
+        "prior_df": flat.d0,
+        "prior_df_trend": tr.d0,
+        "corr_log_cv_log_severity": float(np.corrcoef(np.log(ok["cv"]), np.log1p(ok["env_severity"]))[0, 1]),
+        "units_in_prior": len(ok),
+        "effect": effect,
+        "rule": f"the prior CV follows a smooth trend in log(1 + untreated severity) (natural spline, "
+        f"{prepare.TREND_DF} columns, limma-trend) when its F test against one constant CV has p < "
+        f"{prepare.TREND_P}, else one CV for every pressure",
+    }
+
+
+def leverage(
+    rows: pd.DataFrame,
+    form: Form,
+    fit: MetaFit,
+    subsets: dict[str, np.ndarray],
+    points: dict[str, float],
+    extra: dict[str, np.ndarray] | None = None,
+    severity: str = "severity_check",
+    **kw,
+) -> pd.DataFrame:
+    """How much groups of trials drive `fit` (`form` on `rows`): per subset {label: row mask}, its rows'
+    share of the rows and of the fixed effects' leverage (the trace of H = X (XᵀV⁻¹X)⁻¹ XᵀV⁻¹ over its rows,
+    V the marginal covariance), and the common curve at `points` ({label: untreated severity}, the disease
+    difference at the rows' median θ) refitted without it, beside the full fit's."""
+    from scipy import linalg
+
+    from pipeline.fit import prepare
+
+    X = fit.X
+    V = fit.marginal_cov()
+    ViX = linalg.solve(V, X, assume_a="pos")
+    h = np.einsum("ij,ij->i", X, linalg.solve(X.T @ ViX, ViX.T).T)
+    th = float(
+        np.nanmedian((rows[severity] - rows["disease_diff"] * 100) / rows[severity].where(rows[severity] > 0))
+    )
+
+    def curve(f: MetaFit) -> dict[str, float]:
+        sev = np.array(list(points.values()), float)
+        r = pd.DataFrame({severity: sev, "severity_treated": th * sev, "disease_diff": (1 - th) * sev / 100})
+        Xp = form.columns(r).reindex(columns=list(f.fixed)).fillna(0.0).to_numpy(float)
+        return dict(zip(points, Xp @ f.beta.to_numpy(), strict=True))
+
+    full = curve(fit)
+    out = [{"subset": "all trials", "rows": len(rows), "trials": rows["trial_id"].nunique(), "share_rows": 1.0,
+            "share_leverage": 1.0, **{f"at {k}": v for k, v in full.items()}}]  # fmt: skip
+    for label, mask in subsets.items():
+        mask = np.asarray(mask, bool)
+        keep = rows[~mask].reset_index(drop=True)
+        ex = {k: np.asarray(v)[~mask] for k, v in extra.items()} if extra else None
+        f = fit_form(keep, form, prepare.benefit_sampling_cov(keep, variance="moderated"), extra=ex, **kw)
+        c = curve(f)
+        out.append(
+            {
+                "subset": f"without {label}",
+                "rows": int(mask.sum()),
+                "trials": rows.loc[mask, "trial_id"].nunique(),
+                "share_rows": float(mask.mean()),
+                "share_leverage": float(h[mask].sum() / h.sum()),
+                **{f"at {k}": v for k, v in c.items()},
+            }
+        )
+    return pd.DataFrame(out)
+
+
 def study(
     rows: pd.DataFrame,
     forms: dict[str, tuple[Form, int]],
@@ -1060,31 +1447,44 @@ def study(
     extra: dict[str, np.ndarray] | None = None,
     by: Sequence[str] = ("trial_id",),
     fine_cuts: Sequence[float] | None = None,
+    spec: RealismSpec | None = None,
     **kw,
 ) -> Study:
     """Weights, forms (`forms`: {name: (form, parameters outside the design)}, `ref` the current one) with
     each form's calibration (`api`: how the API evaluates the rows), moderators on the chosen form, and
     pressure classes (`cuts`, `labels`, environments `by`), all with the published V₀ (moderated at the
-    unit's mean yield) and the extra fixed columns `extra` (e.g. alfalfa's terms)."""
+    unit's mean yield) and the extra fixed columns `extra` (e.g. alfalfa's terms). With `spec`, every form's
+    fit is checked for realism (`checks.realism`, the admissibility gate) and the precision of the trials is
+    set against disease pressure (`precision`)."""
     from pipeline.fit import prepare
 
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
+    classes = pressure_classes(rows, cuts, labels, by=by)
+    reps = dict(zip(classes.labels, classes.representative, strict=True))
     weights = weights_table(rows, forms[ref][0], extra, api=api, classes=(cuts, labels, by), **kw)
-    fits, cals = {}, {}
+    fits, cals, real = {}, {}, {}
     for name, (form, k) in forms.items():
         f = fit_form(rows, form, S, extra=extra, **kw)
         ml = fit_form(rows, form, S, extra=extra, method="ML", **kw)
         fits[name] = (f, ml, k)
         cals[name] = calibration(f, rows, api.design(form, rows), cuts, labels, by=by, fine_cuts=fine_cuts)
-    table = compare(fits, ref, calibrations=cals, kinds={k: v[0].kind for k, v in forms.items()})
+        if spec is not None and api.frame is not None:
+            real[name] = spec.check(f, form, api, reps)
+    table = compare(
+        fits, ref, calibrations=cals, kinds={k: v[0].kind for k, v in forms.items()}, realism=real,
+        inadmissible={k: v[0].inadmissible for k, v in forms.items() if v[0].inadmissible},
+    )  # fmt: skip
     chosen = str(table.loc[table["chosen"], "form"].iloc[0])
     notes = []
     if not table["eligible"].any():
-        notes.append("No form passes calibration: the rule chose among all forms, and publishing refuses.")
+        notes.append(
+            "No admissible form passes calibration: the rule chose among the admissible forms, and publishing "
+            "refuses without an override."
+        )
     mod_t, detail = (
         moderators(rows, forms[chosen][0], S, tests, extra=extra, **kw) if tests else (pd.DataFrame(), {})
     )
-    classes = pressure_classes(rows, cuts, labels, by=by)
+    prec = precision(rows, cuts, labels, by, fits[chosen][0], api, forms[chosen][0], extra=extra, **kw)
     return Study(
         moderation=prepare.moderation(rows),
         weights=weights,
@@ -1097,6 +1497,9 @@ def study(
         calibrations=cals,
         forms_by_name={k: v[0] for k, v in forms.items()},
         notes=notes,
+        realism=real,
+        precision=prec,
+        spec=spec,
     )
 
 

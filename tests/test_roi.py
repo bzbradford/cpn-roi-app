@@ -52,8 +52,18 @@ def test_terms_of_the_alfalfa_form() -> None:
     assert terms(ALFALFA, theta, {"cutting_interval": 30, "defoliation": 0, "rfq": 150})[1:3] == [0.0, 0.0]
 
 
-def test_capped_and_saturating_terms() -> None:
-    level = Term(name="severity_level", description="min(S, 5) / 5", input="severity", cap=5, scale=0.2)
+def test_transformed_and_saturating_terms() -> None:
+    import math
+
+    level = Term(
+        name="severity_level",
+        description="1 − exp(−S / 5)",
+        input="severity",
+        transform={"kind": "exp", "k": 5},
+    )
+    hyp = Term(
+        name="h", description="S / (S + 5)", input="severity", transform={"kind": "hyperbolic", "k": 5}
+    )
     sat = Term(
         name="disease_diff",
         description="0.3 · tanh((1 − θ) S / 100 / 0.3)",
@@ -62,15 +72,30 @@ def test_capped_and_saturating_terms() -> None:
         control={"theta": "severity", "sign": "reduction"},
         saturation=0.3,
     )
+    averted = Term(
+        name="disease_diff",
+        description="k · [log(1 + S / k) − log(1 + θ S / k)] / 100",
+        input="severity",
+        transform={"kind": "log", "k": 20},
+        scale=0.01,
+        control={"theta": "severity", "sign": "reduction"},
+    )
     theta = {"severity": 0.5}
-    assert term_value(level, theta, {"severity": 2.5}) == pytest.approx(0.5)
-    assert term_value(level, theta, {"severity": 40}) == pytest.approx(1.0)
-    import math
-
+    assert term_value(level, theta, {"severity": 0}) == 0.0
+    assert term_value(level, theta, {"severity": 5}) == pytest.approx(1 - math.exp(-1))
+    assert term_value(level, theta, {"severity": 500}) == pytest.approx(1.0)
+    assert term_value(hyp, theta, {"severity": 5}) == pytest.approx(0.5)
     assert term_value(sat, theta, {"severity": 40}) == pytest.approx(0.3 * math.tanh(0.2 / 0.3))
     assert term_value(sat, theta, {"severity": 0.1}) == pytest.approx(0.0005, rel=1e-6)  # linear near 0
-    with pytest.raises(ValueError, match="cap"):
-        Term(name="x", description="x", cap=5)
+    # the disease averted on a log scale: (1 − θ) · S near 0, rising ever more slowly, bounded by k log(1/θ)
+    assert term_value(averted, theta, {"severity": 0.01}) == pytest.approx(0.5 * 0.01 / 100, rel=1e-3)
+    a = [term_value(averted, theta, {"severity": s}) for s in (10, 20, 40, 1e6)]
+    assert a == sorted(a) and a[-1] < 20 * math.log(2) / 100
+    assert a[1] == pytest.approx(20 * (math.log(2) - math.log(1.5)) / 100)
+    with pytest.raises(ValueError, match="transform"):
+        Term(name="x", description="x", transform={"kind": "log", "k": 5})
+    with pytest.raises(ValueError):
+        Term(name="x", description="x", input="severity", transform={"kind": "log", "k": 0})
 
 
 def test_term_needs_its_theta() -> None:

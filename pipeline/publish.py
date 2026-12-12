@@ -19,6 +19,10 @@ What is published (the orchestrated decision of session 7, PLAN.md D16):
 - the fit must be calibrated (fit.json `model.calibration`, `response.CALIBRATION_RULE`: its predictions
   match the trials' mean benefit in each pressure class): otherwise publishing fails
   (`--allow-miscalibration` overrides it and records the check as flagged);
+- the parameters must be realistic (`checks.REALISM_RULE`, run on the parameter file through the API's
+  own evaluation: every program smooth, monotone in severity, 0 at 0 within its interval, bounded by the
+  largest benefit observed, with intervals that never collapse, over every input's published range):
+  otherwise publishing fails (`--allow-unrealistic` overrides it and records the check as flagged);
 - θ (disease control) from the fit; the pressure classes (Q6, provisional) with their representative
   severities rounded to the input's step, a short name and a range worded from the bounds, thin under the
   fit's class threshold (`class_thin_below`); the severity input's scale in words (`SEVERITY_SCALE`); each
@@ -196,31 +200,45 @@ TERMS = {
 
 def form_terms(form: dict) -> list[dict]:
     """The parameter file's terms for fit.json's `model.form`: alfalfa's from `TERMS`; corn's and
-    soybean's from its `spec` (`response.form_spec`: linear, through the origin, a severity level that
-    levels off at a knot, a saturating disease difference), constants as fitted (held fixed)."""
+    soybean's from its `spec` (`response.form_spec`: linear, through the origin, a saturating disease
+    difference, the disease averted on a log damage scale, a smooth severity level beside the disease
+    difference), constants as fitted (held fixed). A capped severity level (`shape` min) is not smooth and
+    has no term (the admissibility rule, `response.ADMISSIBILITY`)."""
     if form["name"] in TERMS:
         return json.loads(json.dumps(TERMS[form["name"]]))
     spec = form["spec"]
     dd = dict(TERMS["linear_disease_diff"][1])
+    what = "the disease the program prevents, as a proportion"
+    if spec["kind"] == "averted":
+        k = spec["k"]
+        dd["transform"] = {"kind": spec.get("shape", "log"), "k": k}
+        what = (
+            f"the disease the program prevents on a log damage scale, {k:g} · [log(1 + S / {k:g}) − log(1 + θ · S "
+            f"/ {k:g})] / 100 (each point of severity costing less the more disease there is; k profiled in the "
+            "fit and held fixed)"
+        )
+        dd["description"] = what + "."
     if spec.get("saturation"):
-        k = spec["saturation"]
-        dd["saturation"] = k
+        c = spec["saturation"]
+        dd["saturation"] = c
         dd["description"] = (
-            f"{k:g} · tanh((1 − θ) · severity / 100 / {k:g}): the disease the program prevents, as a "
-            f"proportion, levelling off at {k:g} (the constant profiled in the fit and held fixed)."
+            f"{c:g} · tanh((1 − θ) · severity / 100 / {c:g}): {what}, levelling off at {c:g} (the constant "
+            "profiled in the fit and held fixed)."
         )
     out = [dict(TERMS["linear_disease_diff"][0])]
     if spec["kind"] == "level":
-        k = spec["knot"]
+        k, shape = spec["knot"], spec.get("shape", "min")
+        if shape == "min":
+            raise PublishError("a capped severity level is not admissible (not smooth): refit")
+        g = {"exp": f"1 − exp(−severity / {k:g})", "hyperbolic": f"severity / (severity + {k:g})",
+             "log": f"{k:g} · log(1 + severity / {k:g})"}[shape]  # fmt: skip
         out.append(
             {
                 "name": "severity_level",
-                "description": f"min(severity, {k:g}) / {k:g}: the benefit beside the disease difference that "
-                f"rises with the untreated severity and levels off at {k:g} (the knot profiled in the fit and "
-                "held fixed).",
+                "description": f"{g}: the benefit beside the disease difference that rises smoothly with the "
+                f"untreated severity (the constant {k:g} profiled in the fit and held fixed).",
                 "input": "severity",
-                "cap": k,
-                "scale": 1 / k,
+                "transform": {"kind": shape, "k": k},
             }
         )
     out.append(dd)
@@ -236,10 +254,12 @@ NOTES = {
         "Programs pooled across label rates and V10–R3 timings, with partial pooling between programs (L9, "
         "D14); the 2025 tank-mix, additive and generic-product trials left out (L20).",
         "The benefit has a part that grows with the disease the program controls (levelling off gently: "
-        "0.5 · tanh(x / 0.5)) and a part that rises with the untreated severity up to 2.5% and is flat beyond "
-        "(constants profiled and held fixed): the trials gain 2–3% once disease is present, whatever the "
-        "program's control (D16 step 2 revisited, L30). Chosen because it reproduces the trials' mean benefit "
-        "in every pressure class (fit.json `model.calibration`); the over-50% trials vary widely. Region × "
+        "0.3 · tanh(x / 0.3)) and a part that rises smoothly with the untreated severity, 1 − exp(−S / 5), "
+        "levelling off by 10–15% (constants profiled by ML among values whose curves pass the realism check, "
+        "and held fixed): the trials gain 2–3% once disease is present, whatever the program's control (L30). "
+        "Chosen among smooth forms only (no caps, hinges or steps: the form published earlier the same day "
+        "capped the severity part at 2.5% and drew a dogleg), then by calibration in every pressure class "
+        "(fit.json `model.calibration`) and leave-trial-out score; the over-50% trials vary widely. Region × "
         "slope (South vs North) is not adopted and open with the project lead.",
         "Trials weighted by their plot noise relative to their mean yield, not by their own result: a trial "
         "where disease cut the untreated yield is not down-weighted for it (prepare.benefit_sampling_cov, "
@@ -696,11 +716,32 @@ def _bayes():
     return bayes
 
 
+def realism_check(params: CropParams, fj: dict, allow: bool) -> dict:
+    """The realism gate (`checks.REALISM_RULE`) on the parameter file, through the API's own evaluation:
+    every program over every input's published range, with the fit's observed maxima. A violation refuses
+    publishing unless `allow` (recorded as flagged)."""
+    from pipeline.fit import checks as fit_checks
+
+    spec = fj["model"].get("realism_spec") or {}
+    r = fit_checks.params_realism(params, spec.get("max_observed"), spec.get("max_crop"))
+    if not r.passed and not allow:
+        raise PublishError(f"{params.crop}: the parameters fail the realism check: {r.summary(6)}")
+    t = r.table
+    return {
+        "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, "
+        "intervals that never collapse, over every input's published range",
+        "result": "passed" if r.passed else "flagged",
+        "detail": f"{len(t)} sweeps, largest kink index {t['kink'].max():.2f} (limit {fit_checks.KINK_MAX:g})"
+        + ("" if r.passed else f"; FAILED, published by override: {r.summary(6)}"),
+    }
+
+
 def publish(
     crop: str,
     allow_disagreement: bool = False,
     out_dir: Path = PARAMS_DIR,
     allow_miscalibration: bool = False,
+    allow_unrealistic: bool = False,
 ) -> Path:
     bayes = _bayes()
     fj = bayes.fit_json(crop)
@@ -788,7 +829,8 @@ def publish(
     }
     fitted = {"trials": len(set(crop_model.prob.groups["trial"])), "rows": len(crop_model.prob.y)}
     data = build(crop, fj, summary, checks, sampler, legacy, fitted)
-    params = parse_params(versioned(data))  # validate (pays_check needs the parsed form)
+    params = parse_params(versioned(data))  # validate (the realism and pays checks need the parsed form)
+    data["provenance"]["fit"]["checks"].append(realism_check(params, fj, allow_unrealistic))
     data["provenance"]["fit"]["checks"].append(pays_check(params))
     data = versioned(data)
     parse_params(data)
@@ -853,6 +895,11 @@ def main(argv: list[str]) -> int:
         action="store_true",
         help="publish even when the fit fails calibration by pressure class (recorded as flagged)",
     )
+    ap.add_argument(
+        "--allow-unrealistic",
+        action="store_true",
+        help="publish even when the parameters fail the realism check (recorded as flagged)",
+    )
     args = ap.parse_args(argv)
     if unknown := set(args.crops) - set(CROPS):
         ap.error(f"unknown crop(s) {', '.join(sorted(unknown))}; expected {', '.join(CROPS)}")
@@ -862,7 +909,12 @@ def main(argv: list[str]) -> int:
     status = 0
     for crop in args.crops or CROPS:
         try:
-            path = publish(crop, args.allow_disagreement, allow_miscalibration=args.allow_miscalibration)
+            path = publish(
+                crop,
+                args.allow_disagreement,
+                allow_miscalibration=args.allow_miscalibration,
+                allow_unrealistic=args.allow_unrealistic,
+            )
         except PublishError as e:
             print(f"{crop}: NOT PUBLISHED: {e}", file=sys.stderr)
             status = 1

@@ -1,8 +1,8 @@
 """The ROI calculation: expected yield benefit, net benefit, its interval and the chance to break even.
 
 Every crop's model predicts a proportional yield benefit (treated vs untreated) that is linear in its
-coefficients: benefit = x · β, with x the form's terms at the inputs (`terms`; a term may be capped or
-saturate, with its constants fixed in the fit) and β the program's coefficients with their full
+coefficients: benefit = x · β, with x the form's terms at the inputs (`terms`; a term may be a smooth
+transform of an input or level off, with its constants fixed in the fit) and β the program's coefficients with their full
 covariance C. With normally distributed coefficients the benefit is normal
 too, and every quantity has a closed form: no simulation (D9; legacy audit L2).
 
@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from statistics import NormalDist
 from typing import Literal
 
-from .params import Form, Program, Term
+from .params import Form, Program, Term, Transform
 
 STANDARD_NORMAL = NormalDist()
 
@@ -51,6 +51,17 @@ class Economics:
     probability_basis: ProbabilityBasis
 
 
+def transform(t: Transform | None, v: float) -> float:
+    """The term's transform g(v) (`params.Transform`), or v without one."""
+    if t is None:
+        return v
+    if t.kind == "exp":
+        return -math.expm1(-v / t.k)
+    if t.kind == "hyperbolic":
+        return v / (v + t.k)
+    return t.k * math.log1p(v / t.k)
+
+
 def term_value(term: Term, theta: Mapping[str, float], inputs: Mapping[str, float]) -> float:
     """One term of the form for a program (its θ) at the inputs (in the parameter files' units)."""
     if term.input is None:
@@ -59,11 +70,15 @@ def term_value(term: Term, theta: Mapping[str, float], inputs: Mapping[str, floa
         v = 1.0 if inputs[term.input] == term.equals else 0.0
     else:
         v = float(inputs[term.input])
-        if term.cap is not None:
-            v = min(v, term.cap)
     if term.control is not None:
         th = theta[term.control.theta]
-        v *= (1 - th) if term.control.sign == "reduction" else (th - 1)
+        if term.transform is None:  # (1 − θ) · v, or (θ − 1) · v
+            v *= (1 - th) if term.control.sign == "reduction" else (th - 1)
+        else:
+            averted = transform(term.transform, v) - transform(term.transform, th * v)
+            v = averted if term.control.sign == "reduction" else -averted
+    elif term.input is not None and term.equals is None:
+        v = transform(term.transform, v)
     v *= term.scale
     if term.saturation is not None:
         v = term.saturation * math.tanh(v / term.saturation)

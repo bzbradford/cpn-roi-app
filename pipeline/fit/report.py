@@ -312,10 +312,12 @@ def study_blocks(
     economics_inputs: dict | None = None,
     calibration=None,
     plausibility: pd.DataFrame | None = None,
+    realism=None,
 ) -> tuple[dict, dict]:
     """(fields for fit.json's `model`, fields for its top level) from a `response.Study`; `form` is the
     published form's description (module docstring: `model.form`); `calibration` the published fit's
-    (`response.calibration`), `plausibility` its economics by class (`response.plausibility`)."""
+    (`response.calibration`), `plausibility` its economics by class (`response.plausibility`), `realism` its
+    realism check (`checks.realism`)."""
     from pipeline.fit import response
 
     mod = st.moderation
@@ -325,9 +327,23 @@ def study_blocks(
             "chosen_by": response.RULE,
             "comparison": st.forms,
             "calibrations": {k: c.as_dict() for k, c in st.calibrations.items()},
+            "realism": {
+                k: {
+                    "passed": r.passed,
+                    "violations": r.violations,
+                    "beyond_data": r.beyond_data,
+                    "max_kink": float(r.table["kink"].max()) if len(r.table) else None,
+                }
+                for k, r in st.realism.items()
+            },
+            "admissibility": response.ADMISSIBILITY,
             "notes": st.notes,
         },
         "calibration": None if calibration is None else calibration.as_dict(),
+        "realism": None if realism is None else realism.as_dict(),
+        "realism_spec": None if st.spec is None else st.spec.as_dict(),
+        "precision": st.precision,
+        "leverage": st.leverage,
         "weights": {
             "variance": "moderated",
             "scale": "unit",
@@ -335,8 +351,16 @@ def study_blocks(
             "error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df "
             "imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at "
             "the unit's mean yield, so a row's weight does not depend on its own treated and check means "
-            "(prepare.benefit_sampling_cov, `scale='unit'`)",
+            "(prepare.benefit_sampling_cov, `scale='unit'`); "
+            + (
+                "the prior CV a smooth trend in the unit's untreated severity (limma-trend: plot CV varies "
+                "with disease pressure here, F test p = "
+                f"{mod.trend.p:.3f})"
+                if mod.trend is not None
+                else "one prior CV for every disease pressure (no trend in the units' CV with severity)"
+            ),
             "prior_cv": mod.cv,
+            "prior_trend": mod.trend is not None,
             "prior_df": mod.d0 if np.isfinite(mod.d0) else None,
             "units": len(mod.units),
             "units_df_imputed": int(mod.units["df_imputed"].sum()),
@@ -404,10 +428,12 @@ def study_sections(
     cal=None,
     plaus: pd.DataFrame | None = None,
     yield_unit: str = "bu/A",
+    real=None,
 ) -> dict:
-    """Report sections for a `response.Study`: weights, the response form, its calibration, moderators,
-    pressure classes and the plausibility of the economics by class."""
-    from pipeline.fit import response
+    """Report sections for a `response.Study`: weights, precision against disease pressure, the response
+    form with its admissibility, its calibration and realism, leverage of the high-severity trials,
+    moderators, pressure classes and the plausibility of the economics by class."""
+    from pipeline.fit import checks, response
 
     mod = st.moderation
     w = st.weights
@@ -436,6 +462,39 @@ def study_sections(
         "The pooled CV (every trial the same CV) misdescribes the trials' real differences in noise and "
         "inflates the field SD.\n"
     )
+    pr = st.precision
+    if pr:
+        eff = pd.DataFrame(
+            [
+                {"prior": k, "calibration p": v["calibration_p"], "field SD": v["field_sd"],
+                 **{c["class"]: f"{100 * c['predicted']:.2f} ({100 * c['gap']:+.2f})" for c in v["classes"]}}
+                for k, v in pr["effect"].items()
+            ]
+        )  # fmt: skip
+        s["Precision and disease pressure"] = (
+            "Does plot precision vary with disease pressure, and does the weighting tilt the response? Per "
+            "pressure class: the units' own plot CV (√(MSE) / the unit's mean yield; median, and pooled by "
+            "error df), the moderation's mean change of log CV² (positive: the prior raises the class's "
+            "variances, lowering its weight), and the class's share of the environments against its share of "
+            "the weight (GLS weights of a common mean with the chosen fit's marginal covariance, and with the "
+            "sampling covariance alone).\n\n"
+            + md_table(pr["classes"], 3)
+            + f"\nThe units' CV against untreated severity, a smooth trend (natural spline in log(1 + S), "
+            f"`prepare.Trend`; F test against one CV p = {pr['trend_p']:.3f}; correlation of log CV with "
+            f"log(1 + S) {pr['corr_log_cv_log_severity']:+.2f} over {pr['units_in_prior']} units):\n\n"
+            + md_table(pr["trend"], 4)
+            + f"\nRule: {pr['rule']}. **{'Adopted' if pr['trend_adopted'] else 'Not adopted'}** here. The "
+            "chosen form fitted with each prior (class cells: predicted mean benefit, % (observed − predicted)):"
+            "\n\n" + md_table(eff, 3)
+        )
+    if st.leverage is not None:
+        s["Leverage of the high-severity trials"] = (
+            "How much the trials with the most disease drive the chosen fit: their share of the rows and of "
+            "the fixed effects' leverage (trace of the hat matrix over their rows), and the common curve "
+            "(median θ, program deviations at 0) refitted without them. Severity's skew is not itself a "
+            "problem for the regression; what matters is whether a few extreme trials set the curve.\n\n"
+            + md_table(st.leverage, 4)
+        )
     f = st.forms
     s["Response form"] = (
         "Forms compared on the same rows and V₀ (the meta-analytic model, program deviations on the form's "
@@ -445,6 +504,8 @@ def study_sections(
         "parameter outside the design, the hinge's knot); `z2_mean`: mean squared standardised error of the "
         "trials' mean benefit (≈ 1 when calibrated).\n\n"
         + md_table(f.drop(columns=["reml"]), 4)
+        + f"\nAdmissibility (`response.ADMISSIBILITY`): {response.ADMISSIBILITY}\n\nRealism "
+        f"(`checks.REALISM_RULE`): {checks.REALISM_RULE}\n"
         + f"\nRule ({'response.RULE'}): {response.RULE}\n\n**Chosen: {st.chosen}.**\n"
         + "\nEach form's calibration by class (gap ± SE, percentage points of benefit):\n\n"
         + md_table(
@@ -468,6 +529,20 @@ def study_sections(
     )
     if cal is not None:
         s["Calibration of the published form"] = calibration_text(cal, yield_unit)
+    if real is not None:
+        t = real.table.groupby(["input", "context"]).agg(
+            programs=("program", "size"), max_kink=("kink", "max"), min_benefit=("min", "min"),
+            max_benefit=("max", "max"), min_se=("se_min", "min"),
+        ).reset_index()  # fmt: skip
+        s["Realism of the published form"] = (
+            f"Rule (`checks.REALISM_RULE`): {checks.REALISM_RULE}\n\n"
+            + md_table(t, 4)
+            + (
+                "\n**Passed.**\n"
+                if real.passed
+                else "\n**Violations:**\n\n" + "".join(f"- {v}\n" for v in real.violations)
+            )
+        )
     if plaus is not None:
         s["Plausibility at the default inputs"] = (
             "Per pressure class, at the default yield, price and costs: programs priced and expected to pay "

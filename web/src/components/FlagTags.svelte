@@ -9,7 +9,7 @@
 
 {#if tags.length}
   <span class="mt-0.5 flex flex-wrap gap-1">
-    {#each tags as tag (tag.kind)}
+    {#each tags as tag (`${tag.kind}:${tag.short}`)}
       <Tooltip.Root delayDuration={150}>
         <Tooltip.Trigger
           class="inline-flex items-center gap-1 rounded-sm border border-control px-1 text-xs/tight font-normal whitespace-nowrap text-ink-muted hover:border-brand-600 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-600"

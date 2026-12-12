@@ -1,12 +1,12 @@
 {
   "crop": "soybean",
   "name": "Soybean (white mold)",
-  "parameters_version": "2026-12-12-0fbda4d",
+  "parameters_version": "2026-12-12-744eb78",
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
-  "field_sd": 0.10158110108402937,
-  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.1007; posterior median 0.0982, 95% interval 0.0692\u20130.1397.",
+  "field_sd": 0.09998169254525516,
+  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0985; posterior median 0.0969, 95% interval 0.0662\u20130.1390.",
   "model": "benefit = b0 + b1 \u00b7 (1 \u2212 \u03b8) \u00b7 S / 100, S the untreated severity (DIX (0\u2013100, untreated))",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
@@ -25,12 +25,12 @@
     "rows": 157,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "soybean-white-mold, exported 2026-12-12",
-    "pipeline_commit": "d7938b82667b1e764dbba14cff3fda455e63a284",
+    "pipeline_commit": "ada58a9c52aaab28f3bab2e3b6b70cf6df4b2388-dirty",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
         "result": "passed",
-        "detail": "None or trace (DIX under 5): observed -0.012, predicted -0.015, gap +0.003 (SE 0.013, 12 environments); Low (DIX 5\u201320): observed 0.026, predicted 0.019, gap +0.007 (SE 0.056, 3 environments, not gated); Moderate or high (DIX 20 or more): observed 0.130, predicted 0.110, gap +0.020 (SE 0.034, 10 environments); joint \u03c7\u00b2 p = 0.826"
+        "detail": "None or trace (DIX under 5): observed -0.012, predicted -0.015, gap +0.002 (SE 0.013, 12 environments); Low (DIX 5\u201320): observed 0.026, predicted 0.019, gap +0.007 (SE 0.056, 3 environments, not gated); Moderate or high (DIX 20 or more): observed 0.130, predicted 0.110, gap +0.021 (SE 0.034, 10 environments); joint \u03c7\u00b2 p = 0.820"
       },
       {
         "name": "the Bayesian model is the published REML model",
@@ -40,12 +40,12 @@
       {
         "name": "posterior means within 0.5 REML SE of REML",
         "result": "flagged",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 1.04 over 30 program terms; over the limit, published by override: 7"
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 1.03 over 30 program terms; over the limit, published by override: 8"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0019 (\u2264 1.01), min ESS 1413 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0025 (\u2264 1.01), min ESS 1327 (\u2265 400), divergences 0"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -60,7 +60,12 @@
       {
         "name": "rank changes across each input",
         "result": "info",
-        "detail": "12 programs change rank: Cobra @ R1, Cobra @ V4/V5, Cobra @ V4/V5 fb Domark @ R3, Delaro Complete @ R3, Endura @ R1, Endura @ R3, Heads Up @ planting (seed treatment), Heads Up @ planting (seed treatment) fb Domark @ R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb R3, fluazinam (Omega/Lektivar) @ R3"
+        "detail": "13 programs change rank: Cobra @ R1, Cobra @ V4/V5, Cobra @ V4/V5 fb Domark @ R3, Delaro Complete @ R3, Endura @ R2, Endura @ R3, Endura @ Sporecaster, Heads Up @ planting (seed treatment), Heads Up @ planting (seed treatment) fb Domark @ R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb R3, fluazinam (Omega/Lektivar) @ R3"
+      },
+      {
+        "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",
+        "result": "flagged",
+        "detail": "15 sweeps, largest kink index 0.00 (limit 2); FAILED, published by override: 1 violations: Cobra @ R1, severity (defaults): predicts 0.111 at severity 33.3, above the largest observed in its trials (0.060)"
       },
       {
         "name": "pays nowhere or everywhere (L26) over severity 0\u201340 DIX at the defaults",

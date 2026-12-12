@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "parameters_version": "2026-12-12-8864136",
+  "parameters_version": "2026-12-12-6f9b1b6",
   "yield_units": "dry ton/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
@@ -26,7 +26,7 @@
     "rows": 258,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "alfalfa-foliar, exported 2026-12-12",
-    "pipeline_commit": "d7938b82667b1e764dbba14cff3fda455e63a284",
+    "pipeline_commit": "ada58a9c52aaab28f3bab2e3b6b70cf6df4b2388-dirty",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -62,6 +62,11 @@
         "name": "rank changes across each input",
         "result": "info",
         "detail": "0 programs change rank"
+      },
+      {
+        "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",
+        "result": "passed",
+        "detail": "28 sweeps, largest kink index 0.00 (limit 2)"
       },
       {
         "name": "pays nowhere or everywhere (L26) over defoliation 0\u201350 % at the defaults",

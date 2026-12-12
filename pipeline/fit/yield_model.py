@@ -132,10 +132,11 @@ def make_design(theta: pd.Series, form=None, fixed: list[str] | None = None):
 
     def design(program: str, inputs: dict[str, float]) -> np.ndarray:
         th = float(theta[program])
-        dd = (1.0 - th) * inputs["severity"] / 100.0
+        sev = float(inputs["severity"])
+        dd = (1.0 - th) * sev / 100.0
         if form is None:
             return np.array([1.0, dd])
-        r = pd.DataFrame({"severity_check": [float(inputs["severity"])], "disease_diff": [dd]})
+        r = pd.DataFrame({"severity_check": [sev], "severity_treated": [th * sev], "disease_diff": [dd]})
         x = form.columns(r)
         return x.reindex(columns=fixed or list(x.columns)).fillna(0.0).to_numpy(float)[0]
 
@@ -143,14 +144,26 @@ def make_design(theta: pd.Series, form=None, fixed: list[str] | None = None):
 
 
 def api_rows(theta: pd.Series, scale: float = 0.01):
-    """`response.Api.rows` for corn and soybean: each row's disease difference as the API computes it,
-    (1 − θ_program) · untreated severity · `scale`."""
+    """`response.Api.rows` for corn and soybean: each row's treated severity and disease difference as the
+    API computes them, θ_program · untreated severity and (1 − θ_program) · untreated severity · `scale`."""
 
     def rows(r: pd.DataFrame) -> pd.DataFrame:
         th = r["published"].map(theta).to_numpy(float)
-        return r.assign(disease_diff=(1.0 - th) * r["severity_check"].to_numpy(float) * scale)
+        s = r["severity_check"].to_numpy(float)
+        return r.assign(severity_treated=th * s, disease_diff=(1.0 - th) * s * scale)
 
     return rows
+
+
+def api(theta: pd.Series):
+    """`response.Api` for corn and soybean: rows as the API evaluates them (`api_rows`), and a frame of the
+    API's inputs (`severity`) for a program, for the realism sweeps."""
+    from pipeline.fit import response
+
+    def frame(program: str, inputs: pd.DataFrame) -> pd.DataFrame:
+        return pd.DataFrame({"published": program, "severity_check": inputs["severity"].to_numpy(float)})
+
+    return response.Api(api_rows(theta), frame=frame)
 
 
 def form_block(form, unit: str, chosen_by: str) -> dict:
@@ -168,8 +181,15 @@ def form_block(form, unit: str, chosen_by: str) -> dict:
     elif spec["kind"] in ("linear", "saturating"):
         expr, terms, zero = f"benefit = b0 + b1 · {dd_t}", ["intercept", "disease_diff"], []
     elif spec["kind"] == "level":
-        expr = f"benefit = b0 + b_s · min(S, {k:g}) / {k:g} + b1 · {dd_t}"
+        g = {"min": f"min(S, {k:g}) / {k:g}", "exp": f"(1 − exp(−S / {k:g}))", "hyperbolic": f"S / (S + {k:g})",
+             "log": f"{k:g} · log(1 + S / {k:g})"}[spec.get("shape", "min")]  # fmt: skip
+        expr = f"benefit = b0 + b_s · {g} + b1 · {dd_t}"
         terms, zero = ["intercept", "severity_level", "disease_diff"], []
+    elif spec["kind"] == "averted":
+        kk = spec["k"]
+        expr = (f"benefit = b0 + b1 · {kk:g} · [log(1 + S / {kk:g}) − log(1 + θ · S / {kk:g})] / 100 (the "
+                "disease averted on a log damage scale)")  # fmt: skip
+        terms, zero = ["intercept", "disease_diff"], []
     else:
         raise ValueError(f"form kind {spec['kind']!r} has no published terms")
     return {

@@ -300,3 +300,118 @@ def test_choose_requires_calibration_then_breaks_ties():
     assert response.choose(t) == "complex"  # tied on fit, much better calibrated
     t.loc[0, "calibration_chi2"] = 4.0
     assert response.choose(t) == "simple"  # within the χ² margin: the simpler form
+
+
+# ── the admissibility rule (2026-12-12): smooth forms, realism, a CV trend in severity ──
+
+
+def test_smooth_transforms_match_the_api():
+    import math
+
+    from cpn_roi.params import Transform
+    from cpn_roi.roi import transform
+
+    x = np.array([0.0, 0.5, 3.0, 40.0])
+    for shape in response.SHAPES:
+        got = response.transform(x, shape, 5.0)
+        want = [transform(Transform(kind=shape, k=5.0), float(v)) for v in x]
+        assert got == pytest.approx(want)
+        assert got[0] == 0.0 and np.all(np.diff(got) > 0)  # 0 at 0, rising
+    assert response.transform(np.array([1e-6]), "log", 5.0)[0] == pytest.approx(1e-6)  # slope 1 at 0
+    assert response.transform(np.array([100.0]), "exp", 5.0)[0] == pytest.approx(1 - math.exp(-20))
+
+
+def test_averted_form_is_the_linear_one_for_small_severity_and_bounded():
+    f = response.averted_form(20.0)
+    r = pd.DataFrame({"severity_check": [0.01, 10.0, 1e5], "severity_treated": [0.005, 5.0, 5e4]})
+    x = f.columns(r)["disease_diff"].to_numpy()
+    assert x[0] == pytest.approx(0.005 / 100, rel=1e-3)
+    assert x[2] < 20 * np.log(2) / 100  # θ = 0.5: bounded by k log(1/θ)
+    assert response.form_from_spec(response.form_spec(f)).params == f.params
+
+
+def test_inadmissible_forms_are_marked():
+    assert response.hinge_form(0.3).inadmissible
+    assert response.step_form([1.0]).inadmissible
+    assert response.level_form(2.5).inadmissible  # min(S, k): a corner
+    assert not response.level_form(5.0, shape="exp").inadmissible
+    assert not response.saturating_form(0.3).inadmissible
+    assert not response.linear_form().inadmissible
+
+
+def test_kink_index_separates_a_corner_from_a_curve():
+    from pipeline.fit import checks
+
+    x = np.linspace(0, 50, checks.GRID)
+    assert checks.kink_index(x, 0.01 + 0.001 * x) == pytest.approx(0.0, abs=1e-9)
+    assert checks.kink_index(x, 1 - np.exp(-x / 10)) < checks.KINK_MAX  # a gentle bend
+    assert checks.kink_index(x, np.minimum(x, 2.5) / 2.5) > checks.KINK_MAX  # the cap: a dogleg
+    assert checks.kink_index(x, (x > 20).astype(float)) > 10 * checks.KINK_MAX  # a step
+    assert checks.kink_index(x, np.zeros_like(x)) == 0.0  # flat
+
+
+def test_realism_flags_each_rule():
+    from pipeline.fit import checks
+
+    def curve_of(f, se=0.01):
+        return lambda p, inp, xs, base: (f(xs), np.full(len(xs), se))
+
+    ok = checks.realism(curve_of(lambda x: 0.001 * x), ["A"], {"severity": (0, 50)}, {"severity": 5}, "severity",
+                        max_observed={"A": 0.2}, max_crop=0.3)  # fmt: skip
+    assert ok.passed
+    falls = checks.realism(curve_of(lambda x: 0.05 - 0.001 * x), ["A"], {"severity": (0, 50)}, {}, "severity")
+    assert any("falls" in v for v in falls.violations) and any("not 0" in v for v in falls.violations)
+    nocontrol = checks.realism(curve_of(lambda x: -0.001 * x), ["A"], {"severity": (0, 50)}, {}, "severity",
+                               controls={"A": False})  # fmt: skip
+    assert not any("falls" in v for v in nocontrol.violations)  # θ ≥ 1: no control, no monotone rule
+    corner = checks.realism(
+        curve_of(lambda x: np.minimum(x, 2.5) / 100), ["A"], {"severity": (0, 50)}, {}, "severity"
+    )
+    assert any("not smooth" in v for v in corner.violations)
+    collapsed = checks.realism(
+        curve_of(lambda x: 0.001 * x, se=0.0), ["A"], {"severity": (0, 50)}, {}, "severity"
+    )
+    assert any("collapses" in v for v in collapsed.violations)
+    # the bound: the program's own maximum inside its observed range, the crop's beyond it
+    high = checks.realism(curve_of(lambda x: 0.004 * x), ["A"], {"severity": (0, 50)}, {}, "severity",
+                          max_observed={"A": 0.05}, observed={"A": {"severity": (0, 10)}}, max_crop=0.3)  # fmt: skip
+    assert high.passed  # 0.04 at 10 inside, 0.2 at 50 under the crop's 0.3
+    high = checks.realism(curve_of(lambda x: 0.004 * x), ["A"], {"severity": (0, 50)}, {}, "severity",
+                          max_observed={"A": 0.03}, observed={"A": {"severity": (0, 10)}}, max_crop=0.3)  # fmt: skip
+    assert high.beyond_data and not high.shape_violations
+
+
+def test_published_files_pass_realism_through_the_api():
+    from cpn_roi.params import load_params
+    from pipeline.fit import checks
+
+    for crop in ("corn", "soybean", "alfalfa"):
+        r = checks.params_realism(load_params(crop))  # without the fit's maxima: the shape rules
+        assert not r.shape_violations, (crop, r.violations[:3])
+
+
+def test_moderation_follows_a_trend_in_severity():
+    rng = np.random.default_rng(3)
+    n = 300
+    sev = rng.uniform(0, 60, n)
+    true = (0.05 + 0.002 * sev) ** 2  # CV rising with severity
+    d = rng.integers(4, 30, n).astype(float)
+    s2 = true * rng.chisquare(d) / d
+    _, _, tr = prepare.moderate(s2, d, sev)
+    assert tr.p < 0.001
+    cv, se = tr.cv(np.array([5.0, 50.0]))
+    assert cv[0] == pytest.approx(0.06, rel=0.15) and cv[1] == pytest.approx(0.15, rel=0.15)
+    assert np.all(se > 0)
+    # no trend: the F test does not reject, and the trend is about flat
+    s2n = 0.0064 * rng.chisquare(d) / d
+    _, _, trn = prepare.moderate(s2n, d, sev)
+    cvn, _ = trn.cv(np.array([5.0, 50.0]))
+    assert trn.p > 0.01 and cvn[1] / cvn[0] == pytest.approx(1, abs=0.2)
+
+
+def test_ns_basis_is_linear_beyond_the_boundary_knots():
+    knots = np.array([0.0, 1.0, 2.0, 3.0])
+    x = np.array([3.0, 4.0, 5.0, 6.0])
+    B = prepare.ns_basis(x, knots)
+    assert B.shape == (4, 4)
+    assert np.allclose(np.diff(B, 2, axis=0), 0, atol=1e-9)  # second differences vanish: linear

@@ -41,13 +41,13 @@ The rules are in the module docstring. In brief:
 | Module | What it does |
 | --- | --- |
 | `meta.py` | The published yield model (D16): a meta-analytic mixed model by REML. Each row's benefit carries a known sampling covariance V₀ (from its unit's MSE and plot counts; rows compared with one check share its error), and the model estimates the heterogeneity on top: program deviations on chosen terms (G, as `lmm`), random intercepts per grouping (the trial) and a residual heterogeneity σ_r². R = V₀ + σ_r² I is block-diagonal by trial unit, so each block is rotated once to the eigenvectors of its V₀ block, which makes R diagonal for every σ_r²; then one Cholesky factor of the penalised (random effects + fixed) system per evaluation, as lme4 does, with Λ applied by blocks and the cross-products cached per σ_r². Multiple starts (bounded L-BFGS-B, then a Nelder–Mead polish). Components at 0 are reported (`components`, `boundary`). A program's coefficients are β + u_p with their joint prediction-error covariance (Henderson). `field_sd` = √(trial + residual heterogeneity): the plot noise is left out. Corn's fit takes about 2 s. `method="ML"` gives −2 log likelihood for comparing fixed effects by AIC (`aic`, `n_params`); `marginal_cov` the rows' V for `response.loto`. |
-| `response.py` | D16 step 2 (revisited 2026-12-12): the response's form, its calibration, its selection, moderators and disease-pressure classes. Forms as design builders (`linear_form`, `origin_form`, `hinge_form`, `step_form` with one program shift for every class, `monotone_step`, `level_form` (a severity level min(S, k) / k beside the disease difference), `saturating_form` (c · tanh(d / c)); `profile_constants` profiles their constants by ML; `form_spec` / `form_from_spec` record and rebuild a form); `loto`, the exact leave-trial-out predictive log density (variance components fixed, flat prior on β); `calibration` (`CALIBRATION_RULE`: observed vs predicted mean benefit per pressure class, environments counted once, predictions as the API evaluates each row (`Api`: θ applied to the row's untreated severity), trial-clustered SE; the gate the publish step enforces) and `plausibility` (per class at the defaults: programs that pay, predicted vs observed benefit, in proportion and crop units); `compare` and `choose` (`RULE`); `moderators` (`MODERATOR_RULE`); `zero_terms`; `pressure_classes`, `class_predictions`, `class_economics`, `observed_ranges`; `weights_table`; `study`, which runs all of it for a crop. |
+| `response.py` | D16 step 2 (revisited 2026-12-12): the response's form, its calibration, its selection, moderators and disease-pressure classes. Forms as design builders, each marked inadmissible a priori when it is not smooth (`ADMISSIBILITY`): `linear_form`, `origin_form`, `saturating_form` (c · tanh(d / c)), `averted_form` (the disease averted on a log damage scale, k · [log(1 + S/k) − log(1 + θS/k)]), `level_form` (a severity level beside the disease difference: smooth `exp` 1 − exp(−S/k), `hyperbolic` S/(S + k), `log` k · log(1 + S/k); `min` min(S, k)/k is the inadmissible cap), and the inadmissible references `hinge_form`, `step_form` (one program shift for every class), `monotone_step`; `profile_smooth` profiles each constant by ML over a grid stated in advance among the values whose fit passes the realism check, `smooth_forms` builds corn's and soybean's candidates; `form_spec` / `form_from_spec` record and rebuild a form); `fit_curve`, `RealismSpec` and `realism_spec` sweep a fit as the API evaluates it (`Api.frame`) for `checks.realism`; `precision` (plot CV against disease pressure: by class, as a smooth trend, weight shares, the moderation's effect) and `leverage` (how much the high-severity trials drive the fit); `loto`, the exact leave-trial-out predictive log density (variance components fixed, flat prior on β); `calibration` (`CALIBRATION_RULE`: observed vs predicted mean benefit per pressure class, environments counted once, predictions as the API evaluates each row (`Api`: θ applied to the row's untreated severity), trial-clustered SE; the gate the publish step enforces) and `plausibility` (per class at the defaults: programs that pay, predicted vs observed benefit, in proportion and crop units); `compare` and `choose` (`RULE`); `moderators` (`MODERATOR_RULE`); `zero_terms`; `pressure_classes`, `class_predictions`, `class_economics`, `observed_ranges`; `weights_table`; `study`, which runs all of it for a crop. |
 | `yield_model.py` | The crop's yield model from a design matrix the crop builds (`fit`: `meta` by default, or D14's `lmm` on unweighted rows, or `lmm_ivw`), the boundary check, one-row summaries for the sensitivity tables and fit.json's `alternatives`, the economics at named inputs, and the helpers for the legacy linear form (b0 + b1 · disease_diff: OLS, per-program OLS, per-trial slopes, program coefficient tables) that corn and soybean share. |
 | `lmm.py` | Linear mixed model by REML. Fixed effects shared by all programs; each program's deviations on chosen terms (partial pooling: thin programs are pulled to the common fit); random intercepts for groupings (the trial). Fitted the lme4 way (u = Λθ w, one dense Cholesky of the penalised system, σ² profiled), with multiple starts. A program's coefficients are β + u_p, with their prediction-error covariance σ² C M⁻¹ Cᵀ (Henderson), so intervals include the uncertainty in β, in u_p and their covariance. `field_sd` = √(σ² + trial variance). |
 | `oracle/` | `make_data.py` (seeded synthetic data) and `lme4_fixture.R`: lme4 fits that `tests/test_fit_lmm.py` matches to about 1e-8 (unstructured, diagonal, weighted). `metafor_fixture.R`: metafor `rma.mv` fits (V₀ built in R from the formula; GEN structure for program random slopes, diagonal and unstructured; intercepts only; a component at the boundary) that `tests/test_fit_meta.py` matches (REML criterion 1e-5, never worse than the oracle; β 1e-5, its covariance and the variance components 1e-4 relative); the same test checks β, the criterion, the BLUPs and the coefficients' covariance against the dense textbook formulas. R is a test oracle only (metafor in a user library: `install.packages("metafor")`). |
 | `theta.py` | Disease control θ (treated severity as a proportion of the check's). The ratio of sums Σtreated / Σcheck over rows with check > 0 (zeros and treated > check kept), with an SE clustered by trial, pooled across programs on the log scale (REML τ², empirical-Bayes shrinkage). `mean_of_ratios`, where each trial counts once, is the sensitivity check: the ratio of sums is dominated by high-disease trials. |
-| `prepare.py` | `assign` (rows → published programs, or `Skip(reason)`, counted), `responses` (yield benefit = treated / check − 1; disease_diff = (check − treated) / 100), `benefit_sampling_var` (the delta-method sampling variance of the benefit, from the MSE and plot counts) and `benefit_sampling_cov` (V₀: that variance plus the shared check's covariance within a trial unit, `ingest.UNIT`; `scale`: the delta method at each row's own treated and check means (`row`, the textbook formula, the metafor oracle's) or at the unit's mean yield (`unit`, published since 2026-12-12, `SCALE`, `unit_mean_yield`: Var = s²(1/n_T + 1/n_C), Cov = s²/n_C, s² = MSE / mean², the same for every row of the unit, so a row's weight is not a function of its own estimate); `variance` = `own` (rows without an MSE or plot counts get the crop's df-weighted pooled CV and are flagged), `pooled` (every row the pooled CV, a sensitivity fit) or `moderated`, the published one: `moderation`, each unit's MSE / check² shrunk toward the crop's by its error df, empirical Bayes as limma's `squeezeVar`, means-only units' df imputed as (n_check − 1) × rows), `describe` (per-program data and observed input ranges; publish at ≥ 5 trials and ≥ 2 years, thin under 10 trials). |
-| `checks.py` | Behaviour checks per program: signs against the common fit or the expected sign; predicted losses over the observed input range; rank changes across each input. "Pays nowhere or everywhere" needs prices and costs: it runs on the published files. |
+| `prepare.py` | `assign` (rows → published programs, or `Skip(reason)`, counted), `responses` (yield benefit = treated / check − 1; disease_diff = (check − treated) / 100), `benefit_sampling_var` (the delta-method sampling variance of the benefit, from the MSE and plot counts) and `benefit_sampling_cov` (V₀: that variance plus the shared check's covariance within a trial unit, `ingest.UNIT`; `scale`: the delta method at each row's own treated and check means (`row`, the textbook formula, the metafor oracle's) or at the unit's mean yield (`unit`, published since 2026-12-12, `SCALE`, `unit_mean_yield`: Var = s²(1/n_T + 1/n_C), Cov = s²/n_C, s² = MSE / mean², the same for every row of the unit, so a row's weight is not a function of its own estimate); `variance` = `own` (rows without an MSE or plot counts get the crop's df-weighted pooled CV and are flagged), `pooled` (every row the pooled CV, a sensitivity fit) or `moderated`, the published one: `moderation`, each unit's MSE / check² shrunk toward the crop's by its error df, empirical Bayes as limma's `squeezeVar`, toward a prior CV that follows a smooth trend in the unit's untreated severity (`Trend`, `ns_basis`: limma-trend, a natural spline in log(1 + S)) when its F test against one CV has p < 0.05, means-only units' df imputed as (n_check − 1) × rows), `describe` (per-program data and observed input ranges; publish at ≥ 5 trials and ≥ 2 years, thin under 10 trials). |
+| `checks.py` | Behaviour checks per program: signs against the common fit or the expected sign; predicted losses over the observed input range; rank changes across each input. **Realism** (`realism`, `REALISM_RULE`, `kink_index`; `params_realism` on a parameter file through `cpn_roi.roi`): every program swept over every input's published range (defaults, each pressure class, each value of a discrete input): smooth, monotone in severity, 0 at 0 within its interval, bounded by the data, intervals that never collapse; the admissibility gate in the form comparison and a publishing gate. "Pays nowhere or everywhere" needs prices and costs: it runs on the published files. |
 | `report.py` | `fit.json` (the contract with the publishing step; fields in the module docstring: the model's name and version, components and boundary, field SD and its basis, the typical sampling SD, per-program coefficients and full covariance, the alternative fits) and `report.md`. |
 | `explore/` | Exploratory scripts, not on the pipeline's path (`corn_meta.py`: the meta-analytic model below). |
 
@@ -162,12 +162,94 @@ Soybean: the linear form is chosen (calibrated, p 0.83; the origin form ties on 
 
 **Corn now** (published, default yield 180 bu/A, $5, legacy costs; median program): none or trace 0.9% (0 of 19 pay), low 2.5% (4 pay), moderate 3.0% (11 pay), high 5.0% (17 pay); median break-even 3.2% ($28.9 / $900). The moderate class's observed trial mean (5.2%) is inflated by a few low-yield trials (2025 AL Escambia, 39 bu/A, +83%; 2025 NC Rowan, 78 bu/A, +20%; 2020 MO Boone, 113 bu/A, +23%); its median is 3.4%, and in bu/A at the trials' own yields the model predicts 6.0 against 6.6 observed. Field SD 0.042 (was 0.034).
 
+### Admissibility first: smooth, realistic forms (2026-12-12, later the same day)
+
+**The governing principle (the maintainer).** These are biological and economic systems. The yield response the calculator uses must be realistic and smooth across every input's whole domain. A form is admissible only if it is plausible a priori; metrics (calibration, leave-trial-out score, AIC) then choose among admissible forms, never the other way round. A model with the best metric that draws a kink, a dogleg or an implausible shape in the app is wrong. An admissible yield-benefit form, as a function of untreated severity (and of the program's θ), is:
+
+- smooth (a continuous first derivative: no hinges, caps, knots or steps);
+- monotone non-decreasing in severity for a program that controls the disease;
+- near 0 without disease, up to the intercept's uncertainty (an intercept is allowed; its estimate is reported);
+- bounded, saturating, or at most linear (no curvature that accelerates beyond the data);
+- sensible when extrapolated to the inputs' range limits. The same holds for every other input the form uses.
+
+**Why.** The form chosen by the calibration revisit (above) capped its severity level: b0 + b_s · min(S, 2.5) / 2.5 + b1 · 0.5 · tanh(d / 0.5). In the app's what-if chart that is a dogleg at 2.5% (a steep ramp, then a near-straight line, tanh at 0.5 being almost linear over the data).
+
+**What changed.**
+- `response.ADMISSIBILITY` and `RULE`: 0. admissibility, 1. calibration, 2. leave-trial-out score with 2-SE ties, AIC within 4, calibration χ² within 2, 3. fewest parameters. Hinges, caps and steps are out a priori (kept in the tables as references). A form whose fit fails the realism check is out too.
+- Constants come from grids stated in advance (`corn.SATURATIONS`, `LEVEL_KS`, `DAMAGE_KS`; the same for soybean; alfalfa's on defoliation). Each is profiled by ML among the values whose fit is realistic (`profile_smooth`). They are held fixed, and their uncertainty is not in the coefficients' covariance.
+- Candidates:
+  - a saturating disease difference, c · tanh(d / c);
+  - the disease averted on a log damage scale, k · [log(1 + S/k) − log(1 + θS/k)] (each point of severity costs less yield the more disease there is; bounded by k · log(1/θ));
+  - a smooth severity level beside the disease difference, linear or saturating: 1 − exp(−S/k), S/(S + k) or k · log(1 + S/k).
+- The API carries these as a `Transform` on a term (`cpn_roi.params`: kinds `exp`, `hyperbolic`, `log`; with a control the term is g(S) − g(θS), which for no transform is the old (1 − θ) · S). `Term.cap` is gone.
+- **Realism checks** (`checks.realism`, `REALISM_RULE`). Every program is swept over every input's published range (401 points; other inputs at their defaults, at each pressure class, at each value of a discrete input), as the API evaluates it. Checks:
+  1. *smooth*: over any 5% of the range the slope changes by at most 2 × the curve's mean slope (`kink_index`);
+  2. *monotone* in severity (θ < 1);
+  3. *0 at 0*: within its interval, family-wise 95% over the crop's programs (Bonferroni). This threshold was set after seeing corn's per-program z of 2.2–2.6 at the per-program 95% level, with 19 programs;
+  4. *bounded by the data*: the program's own largest observed benefit within its observed range, the crop's beyond it. This is about a program's data, not the form's shape, so it gates publishing but not the choice of form;
+  5. *intervals never collapse* (SE ≥ 0.0001, and outside a program's range at least half its smallest SE inside).
+
+  These checks are part of the form comparison (columns `admissible`, `why_not`, `realism_violations`, `beyond_data`, `max_kink`), of each report (*Realism of the published form*) and of the publish step (`--allow-unrealistic` overrides it, and the check is recorded as flagged). The old corn form has a kink index of 5–11 for every program (limit 2).
+
+**Is "transforming severity" the answer?** In effect that is what the smooth level does: the chosen corn form adds 1 − exp(−S/5), a concave transform of untreated severity, beside the disease the program controls. The form was already non-linear in S. Severity's skewed distribution is not itself a problem for the regression (nothing assumes the predictor is normal). Leverage is the question: do the few high-severity trials set the curve? (`response.leverage`, report section *Leverage of the high-severity trials*.)
+- Corn's 16 trials over 50% are 8% of the rows and 17% of the fixed effects' leverage. Without them the common curve moves by under 0.003 anywhere (at 41.5%: 0.059 → 0.060).
+- Corn's 58 trials over 20% are 28% of the rows and 48% of the leverage. Without them: 0.014–0.067 instead of 0.017–0.064 between 1% and 50%.
+- Soybean is different. Its 10 trials over DIX 20 carry 96% of the leverage, the only white mold there is: the slope rests on them, and without the two Michigan trials over DIX 40 the benefit at DIX 40 falls from 0.159 to 0.131 (D15, L28).
+- √S was not tried: its infinite slope at 0 would make the curve jump at trace disease. log(1 + S/k), S/(S + k) and 1 − exp(−S/k) all have a finite slope at 0.
+
+**Corn: the form comparison** (unit-scale weights; Δ vs linear):
+
+| Form | fixed (+ constants) | admissible | max kink | calibration p | LOTO vs linear | ΔAIC |
+| --- | --- | --- | --- | --- | --- | --- |
+| linear | 2 | no: benefit at 0 is 2.1–2.7%, z up to 5.1 (17 programs) | 0 | 0.10 | 0 | 0 |
+| through the origin | 1 | no: interval collapses at 0 | 0 | < 0.001 | −22.7 ± 6.7 | +38.2 |
+| saturating d (no c gives a realistic fit: benefit at 0 not 0) | — | — | — | — | — | — |
+| log damage scale (none realistic) | — | — | — | — | — | — |
+| **1 − exp(−S/5) + d saturating at 0.3: chosen** | 3 + 2 | yes | 1.43 | 0.48 | +3.7 ± 7.7 | −0.8 |
+| S/(S + 5) + d saturating at 0.3 | 3 + 2 | yes | 1.82 | 0.39 | +3.4 ± 7.7 | −0.4 |
+| hinge (knot at the grid's edge), steps at 1/5/20% | 3–5 | no, a priori (a corner, steps; the steps' fits kink at 59–81) | | 0.11–0.57 | | |
+| min(S, 2.5)/2.5 + d saturating at 0.5 (published before) | 3 + 2 | no (a cap) | 11.3 | 0.58 | +4.1 ± 4.2 | −1.9 |
+
+The k grid was 1, 2.5, 5, 10, 20, 40% for each smooth level. k ≤ 2.5 kinks (index 3.5–7.5, the cap again in smooth dress). k ≥ 7.5 leaves the intercept at 1.6–2.1%, which fails *0 at 0* for 3–16 programs. The saturating constant was ML-profiled at 0.3 (−2 log L: 0.1 −5364.8, 0.2 −5382.3, 0.3 −5386.9, 0.5 −5386.5, 1 −5383.2, 2 −5381.5): an interior optimum, a real but mild levelling off. The log damage scale fits much worse than linear at every k (−2 log L −5335 to −5372 against −5381): the data do not show diminishing returns per point of severity; they show a benefit that appears quickly once disease is present at all.
+
+Calibration by class (observed − predicted, points; none or trace / low / moderate / high):
+- linear: −1.6 ± 0.9, −0.4 ± 0.6, +2.3 ± 1.3, +0.9 ± 1.1;
+- the capped form: −0.2, −0.3, +2.1, +0.5;
+- **chosen: −0.8 ± 0.9, −0.0 ± 0.6, +2.1 ± 1.3, +0.2 ± 1.1 (p 0.48)**, predicted 1.6 / 2.0 / 3.1 / 5.5% against observed 0.7 / 2.0 / 5.2 / 5.7%.
+
+The moderate class's gap is the same in every form: the few low-yield trials (above), not the shape.
+
+**Soybean.** Every smooth candidate is admissible but none beats linear. The saturating constant goes to 1, effectively linear over DIX 0–40 (leave-trial-out +0.1 ± 0.5, ΔAIC +1.8). The smooth levels go to k = 40, the grid's edge (−0.9 to −1.0 on the leave-trial-out score, ΔAIC +3.8 to +5.8). The log damage scale fits far worse (−14.9 ± 6.0, ΔAIC +31.7). **The linear form is chosen** (calibration p 0.82). Its one realism finding is about the data: Cobra @ R1's trials (up to DIX 33) never showed more than 6.0%, while the shared slope predicts 12.0% at DIX 33. It is published by `--allow-unrealistic`, recorded.
+
+**Alfalfa.** The linear form is admissible and realistic but uncalibrated (p 0.03). Of the smooth candidates, defoliation + 1 − exp(−S/20) (k at its grid's edge) passes calibration at p 0.056, with no likelihood gain (−2 log L 0.3 lower for one more coefficient, ΔAIC +3.7) and a leave-trial-out score 1.0 ± 0.7 worse. The rule would choose it. Alfalfa's pipeline publishes a fixed design (`alfalfa.design_matrix`, the Bayesian fit's and the publish step's alfalfa terms), so it stays linear, by `--allow-miscalibration` as before. No program pays in any class either way. A decision for the maintainer (Q9).
+
+### Precision and disease pressure (2026-12-12)
+
+The question: does plot precision vary with disease pressure (moderate disease spottier, very low or very high uniform)? If plot CV varies with untreated severity, inverse-variance weights down-weight some pressures and bias the response's shape. `response.precision` (report section *Precision and disease pressure*; fit.json `model.precision`) reports, per class:
+- the units' own plot CV (√MSE / the unit's mean yield);
+- the moderation's mean change of log CV²;
+- each class's share of the weight (GLS weights of a common mean) against its share of the environments.
+
+It also fits a smooth trend of CV in log(1 + S) with its SE and an F test. **The fix, one rule for all crops:** the moderation's prior CV follows that smooth trend (limma-trend: a natural spline, 3 columns, `prepare.Trend`) when its F test against one constant CV has p < 0.05; otherwise one CV.
+
+| | CV by class (median; pooled by df) | trend F p | weight share vs environment share, by class | moderation's log change by class |
+| --- | --- | --- | --- | --- |
+| Corn | 0.067 / 0.069 / 0.066 / 0.062; 0.080 / 0.084 / 0.103 / 0.076 | 0.999 (flat 0.059–0.060 at 0–40%) | 0.11 vs 0.12, 0.29 vs 0.29, 0.31 vs 0.32, 0.28 vs 0.27 | −0.05, +0.04, +0.01, 0.00 |
+| Soybean | 0.073 / 0.113 / 0.102; 0.110 / 0.098 / 0.149 | **0.020**: CV 0.079 ± 0.011 at DIX 0, 0.057 ± 0.010 at 5, 0.077 ± 0.010 at 20, 0.109 ± 0.014 at 40 | 0.50 vs 0.48, 0.12 vs 0.12, 0.38 vs 0.40 (sampling covariance alone: 0.63, 0.11, 0.26) | +0.07, −0.04, −0.03 |
+| Alfalfa | 0.110 / 0.101 / 0.086; 0.124 / 0.113 / 0.083 | 0.19 | 0.54 vs 0.58, 0.37 vs 0.33, 0.09 vs 0.09 | −0.08, +0.22, +0.05 |
+
+- **Corn:** no relationship. The moderate class's pooled CV is high because of a few noisy, low-yield trials, not because moderate pressure is noisier (its median CV is the crop's). Weight shares equal trial shares.
+- **Soybean** confirms the earlier finding (log CV against log(1 + DIX): r = 0.34 at the unit's mean yield; 0.63 was at each row's own means). The trend is adopted. Its effect is negligible: the slope moves 1.220 → 1.210, the class predictions by under 0.1 point, calibration p 0.55 both ways. The trials' heterogeneity, not their plot noise, dominates the weights: by sampling covariance alone the heavy white-mold trials would carry 26% of the weight against 40% of the trials, but in the fitted model they carry 38%.
+- **Alfalfa:** no significant trend. The moderation raises the moderate class's variances (+0.22 in log CV²), but its weight share is still above its share of environments (0.37 vs 0.33). Its under-prediction is not a weighting artefact.
+- **Does the moderation itself bias this?** Shrinking toward one prior moves each class's mean log variance by at most ±0.08 except alfalfa's moderate class (above), and the classes' weight shares stay within 0.04 of their environment shares (corn, soybean) and 0.04 (alfalfa).
+
 ## Publishing (`publish.py`, D16 step 5)
 
 `uv run --group bayes python -m pipeline.publish [crop ...]` (about a minute per crop, most of it loading the rows) writes `params/<crop>.json` and `build/<crop>/publish.md`. The module docstring has the rules; in brief:
 
 - **What is published:** per program the posterior mean of β + u_p and its posterior covariance (the full matrix, b0–b1 included), and the crop's field SD as the posterior root mean square of √(σ_trial² + σ_resid²): x·C·x + field_sd² is then the posterior predictive variance of a new field's benefit, and the API's normal tail carries the uncertainty in the heterogeneity (REML puts soybean's and alfalfa's program-slope SDs at 0). The sampler (`bayes.sample`, seed 20261212, 4 × 1000 draws, the main model only) runs here, never in the API.
 - **Calibration is a gate.** fit.json's `model.calibration` must pass (`response.CALIBRATION_RULE`); `--allow-miscalibration` overrides it and records the check as flagged (alfalfa, 2026-12-12).
+- **Realism is a gate.** The parameter file is swept through the API's own evaluation (`checks.params_realism`, `REALISM_RULE`, with the fit's observed maxima from fit.json `model.realism_spec`); `--allow-unrealistic` overrides it and records the check as flagged (soybean, 2026-12-12: Cobra @ R1 above its own trials' largest benefit).
 - **REML is the check.** The Bayesian problem's REML fit must reproduce fit.json's coefficients; every posterior mean must be within 0.5 REML SE of the REML coefficient (`AGREE_SE`); R-hat ≤ 1.01, ESS ≥ 400, no divergences. Publishing fails otherwise; `--allow-disagreement` overrides the agreement check only, and the parameter file records it as `flagged`. fit.json must be newer than the ingest.
 - **Checks recorded** in `provenance.fit.checks`: those three, fit.json's behaviour checks (signs, losses, rank changes) and whether each program pays nowhere or everywhere over the severity range at the defaults (L26).
 - **Programs:** those meeting D14's minimum (fit.json `data.publish`), thin under 10 trials. Ids are the legacy app's where the program matches (`LEGACY`), new ones after them otherwise (`NEW`). Default costs: the legacy default where the program matches; a sum of legacy defaults where the parts are priced (`NEW`: corn's Xyway LFR fb Lucento and fb Trivapro; soybean's Endura at R1, R2 and Sporecaster as Endura @ R3; fluazinam R1 fb R3 as twice fluazinam R3), recorded in `default_cost_source`; null otherwise (soybean's Domark and Heads Up programs): the user gives the cost, or the API leaves the program out and says why.
@@ -176,18 +258,21 @@ Soybean: the linear form is chosen (calibrated, p 0.83; the origin form ties on 
 
 The legacy app's parameters moved to `pipeline/legacy/params/` (`import_legacy.py`): the parity tests run the core on them, and the fits and the publish step read their costs, labels and citations.
 
-### Published 2026-12-12 (after the calibration revisit; from an uncommitted tree: republish from a commit)
+### Published 2026-12-12 (after the admissibility revisit; from an uncommitted tree: republish from a commit)
 
 | | Corn | Soybean | Alfalfa |
 | --- | --- | --- | --- |
-| Version | 2026-12-12-64d0c0a | 2026-12-12-0fbda4d | 2026-12-12-8864136 |
-| Form | level (knot 2.5%) + saturating disease difference (0.5) | linear | linear (alfalfa terms) |
+| Version | 2026-12-12-fe9e7e8 | 2026-12-12-744eb78 | 2026-12-12-6f9b1b6 |
+| Form | b0 + b_s · (1 − exp(−S/5)) + b1 · 0.3 · tanh((1 − θ) S/100 / 0.3) | linear | linear (alfalfa terms) |
 | Programs (thin) | 19 (1) | 15 (9) | 4 (3) |
 | Null default cost | none | 3 | none |
-| Field SD | 0.0419 | 0.1016 | 0.0512 |
-| Calibration | passed (p 0.58) | passed (p 0.83) | **failed** (p 0.03): published by `--allow-miscalibration` |
-| Posterior vs REML, max abs. z | 0.18 | **1.04** (7 slopes over 0.5: published by `--allow-disagreement`) | 0.40 |
+| Field SD | 0.0417 | 0.1000 | 0.0512 |
+| Calibration | passed (p 0.48) | passed (p 0.82) | **failed** (p 0.03): published by `--allow-miscalibration` |
+| Realism | passed (largest kink index 1.45) | **Cobra @ R1 above its trials' largest benefit** (0.111 at DIX 33 against 0.060): published by `--allow-unrealistic` | passed |
+| Posterior vs REML, max abs. z | 0.21 | **1.03** (8 slopes over 0.5: published by `--allow-disagreement`) | 0.40 |
+| Weights | moderated toward one CV (no trend, p 0.999) | moderated toward a CV trend in DIX (p 0.020) | moderated toward one CV (p 0.19) |
 | Default class | low | moderate or high (low is thin) | moderate |
+| Programs expected to pay by class at the defaults (before → now) | 0 / 4 / 11 / 17 → 0 / 1 / 11 / 18 of 19 | 0 / 1 / 6 → 0 / 1 / 6 of 12 priced | 0 in every class |
 
 Soybean's REML puts both program SDs at 0 (every program the common line), the posterior does not (program slopes spread around it), so seven program slopes sit more than 0.5 REML SE from REML (Cobra @ V4/V5 1.32 vs 1.24, SE 0.08). Its 95% intervals of the mean are now ±$22–24/A at every class at the defaults (40 bu/A × $12; the form through the origin gave ±$1–6 at the low class).
 

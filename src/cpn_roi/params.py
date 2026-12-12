@@ -4,8 +4,9 @@ The pipeline writes them (`pipeline/publish.py`); the API reads them. Each file 
 every number the API returns can be traced to a source and version.
 
 Every crop has one form: a program's proportional yield benefit is x · coefficients, where x is the
-form's terms evaluated at the inputs (`Term`: a constant, an input's value or an indicator of it, scaled,
-times the program's disease-control factor), and its coefficients have a full covariance. A new field's
+form's terms evaluated at the inputs (`Term`: a constant, an input's value or an indicator of it, or a
+smooth transform of it, the change the program's disease control makes to it, scaled, possibly levelling
+off), and its coefficients have a full covariance. A new field's
 benefit varies around that by the crop's `field_sd`. The core (`cpn_roi.roi`) evaluates any form the
 same way, so a new crop or term is a parameter-file change, not code.
 """
@@ -133,17 +134,29 @@ class Control(Strict):
     sign: Literal["reduction", "increase"]
 
 
+class Transform(Strict):
+    """A smooth, concave transform g of an input's value v (v ≥ 0), with a constant k fixed in the fit:
+    `exp`: 1 − exp(−v / k) (rises from 0, levels off at 1); `hyperbolic`: v / (v + k) (the same, more
+    slowly); `log`: k · log(1 + v / k) (v for small v, then grows ever more slowly). Each is 0 at 0 with a
+    finite slope there (no jump at trace disease) and is smooth (no hinge or cap)."""
+
+    kind: Literal["exp", "hyperbolic", "log"]
+    k: float = Field(gt=0, description="The transform's constant, in the input's units.")
+
+
 class Term(Strict):
-    """One term of the form: v = scale · [the input's value (capped at `cap`), or 1 when it equals
-    `equals`, or 1 without an input] · [the program's control factor, if any]; with `saturation` s the
-    term is s · tanh(v / s), which is v for small v and levels off at s."""
+    """One term of the form, from the input's value v (or 1 when it equals `equals`, or 1 without an
+    input): with a `transform` g, g(v), else v; with a `control` (the program's θ), the change the program
+    makes, g(v) − g(θ · v) for a reduction (the disease averted: (1 − θ) · v without a transform) or
+    g(θ · v) − g(v) for an increase (RFQ); times `scale`; and with `saturation` s, s · tanh(term / s),
+    which is the term for small values and levels off at s. Every term is smooth in the inputs."""
 
     name: str
     description: str
     input: str | None = None
     equals: float | None = Field(None, description="With `input`: an indicator of input == equals.")
-    cap: float | None = Field(
-        None, gt=0, description="With `input`: the input's value is capped at this (min(value, cap))."
+    transform: Transform | None = Field(
+        None, description="With `input`: a smooth concave transform of its value (`Transform`)."
     )
     scale: float = 1.0
     control: Control | None = None
@@ -155,8 +168,8 @@ class Term(Strict):
     def _equals_needs_input(self) -> Term:
         if self.equals is not None and self.input is None:
             raise ValueError(f"term {self.name}: `equals` needs an `input`")
-        if self.cap is not None and (self.input is None or self.equals is not None):
-            raise ValueError(f"term {self.name}: `cap` needs an `input` value (not an indicator)")
+        if self.transform is not None and (self.input is None or self.equals is not None):
+            raise ValueError(f"term {self.name}: `transform` needs an `input` value (not an indicator)")
         return self
 
 
@@ -285,6 +298,8 @@ def _problems(p: CropParams) -> list[str]:
     for t in p.form.terms:
         if t.input is not None and t.input not in p.inputs:
             out.append(f"form term {t.name}: unknown input {t.input!r}")
+        elif t.transform is not None and t.input is not None and p.inputs[t.input].min < 0:
+            out.append(f"form term {t.name}: a transform needs a non-negative input")
     if not set(p.form.fixed_at_zero) <= set(names):
         out.append("form: fixed_at_zero names an unknown term")
     if p.severity_input not in p.inputs:

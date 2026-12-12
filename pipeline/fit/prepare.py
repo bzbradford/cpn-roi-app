@@ -94,15 +94,67 @@ class Moderation:
     """Empirical-Bayes moderation of the units' squared CVs (Smyth 2004, limma's `squeezeVar`): each unit's
     s² = MSE / C² on d error df is taken as s₀² · χ²_d / d around its true σ², and the σ² as scaled
     inverse-χ² with prior df d₀ around s₀² across units; the posterior mean of 1/σ² gives the moderated
-    s̃² = (d₀ s₀² + d s²) / (d₀ + d). d₀ and s₀² by the method of moments on log s²."""
+    s̃² = (d₀ s₀² + d s²) / (d₀ + d). d₀ and s₀² by the method of moments on log s².
 
-    s02: float  # prior squared CV (the units' typical CV²)
+    With a `trend` (limma-trend, `squeezeVar(covariate=)`), the prior s₀²(x) is a smooth function of the
+    unit's untreated severity x (a natural cubic spline in log(1 + x), `TREND_DF` basis columns), so a crop
+    whose plot CV rises or falls with disease pressure is not moderated toward one CV for every pressure."""
+
+    s02: float  # prior squared CV (the units' typical CV²; with a trend, at the units' median severity)
     d0: float  # prior df: how many error df the prior is worth (∞: every unit gets s₀²)
-    units: pd.DataFrame  # per unit: s2, df, df_imputed, s2_moderated
+    units: pd.DataFrame  # per unit: s2, df, df_imputed, severity, s02 (its prior), s2_moderated
+    trend: Trend | None = None
 
     @property
     def cv(self) -> float:
         return float(np.sqrt(self.s02))
+
+
+@dataclass(frozen=True)
+class Trend:
+    """The prior's trend in severity (`Moderation`): log s₀²(x) = B(log(1 + x)) · coef + digamma(d₀/2) −
+    log(d₀/2), with B a natural cubic spline basis on `knots` (in log(1 + x)); `cov` the coefficients'
+    covariance (OLS on the units' bias-corrected log s², for the trend's SE); `p` the F test of the trend
+    against a constant prior."""
+
+    knots: np.ndarray
+    coef: np.ndarray
+    cov: np.ndarray
+    offset: float  # digamma(d₀/2) − log(d₀/2)
+    p: float
+    units: int
+
+    def log_s02(self, severity) -> tuple[np.ndarray, np.ndarray]:
+        """(log s₀² at `severity`, its SE)."""
+        B = ns_basis(np.log1p(np.atleast_1d(np.asarray(severity, float))), self.knots)
+        m = B @ self.coef + self.offset
+        se = np.sqrt(np.einsum("ij,jk,ik->i", B, self.cov, B))
+        return m, se
+
+    def cv(self, severity) -> tuple[np.ndarray, np.ndarray]:
+        """(prior CV at `severity`, its SE by the delta method)."""
+        m, se = self.log_s02(severity)
+        cv = np.exp(m / 2)
+        return cv, cv * se / 2
+
+
+TREND_DF = 3  # basis columns of the severity trend (intercept, linear, one interior knot)
+
+
+def ns_basis(x: np.ndarray, knots: np.ndarray) -> np.ndarray:
+    """Natural cubic spline basis with an intercept (Hastie, Tibshirani & Friedman, eq. 5.4–5.5): len(knots)
+    columns, cubic between the knots and linear beyond the boundary knots (so it extrapolates as a line)."""
+    x = np.asarray(x, float)
+    k = np.asarray(knots, float)
+    K = len(k)
+    cols = [np.ones_like(x), x]
+
+    def d(j: int) -> np.ndarray:
+        return (np.clip(x - k[j], 0, None) ** 3 - np.clip(x - k[-1], 0, None) ** 3) / (k[-1] - k[j])
+
+    for j in range(K - 2):
+        cols.append(d(j) - d(K - 2))
+    return np.column_stack(cols)
 
 
 def _trigamma_inverse(x: float) -> float:
@@ -123,30 +175,70 @@ def _trigamma_inverse(x: float) -> float:
     return y
 
 
-def moderate(s2: np.ndarray, d: np.ndarray) -> tuple[float, float]:
+def moderate(
+    s2: np.ndarray, d: np.ndarray, covariate: np.ndarray | None = None, trend_df: int = TREND_DF
+) -> tuple[float, float] | tuple[np.ndarray, float, Trend]:
     """(s₀², d₀) from unit variances `s2` on `d` df (`Moderation`). d₀ = ∞ when the spread of log s² is no
-    more than the χ² sampling alone gives."""
+    more than the χ² sampling alone gives. With `covariate` (the units' untreated severity): (s₀² per unit,
+    d₀, the `Trend`), the prior's mean a natural spline in log(1 + covariate) fitted by OLS to the
+    bias-corrected log s² (limma's `fitFDist` with a covariate)."""
     from scipy.special import digamma, polygamma
+    from scipy.stats import f as f_dist
 
     s2, d = np.asarray(s2, float), np.asarray(d, float)
     ok = np.isfinite(s2) & (s2 > 0) & np.isfinite(d) & (d > 0)
-    s2, d = s2[ok], d[ok]
-    e = np.log(s2) - digamma(d / 2) + np.log(d / 2)
-    emean = float(e.mean())
-    evar = float(((e - emean) ** 2).sum() / (len(e) - 1) - np.mean(polygamma(1, d / 2)))
-    if evar <= 0:
-        return float(np.exp(emean)), np.inf
-    d0 = 2 * _trigamma_inverse(evar)
-    s02 = float(np.exp(emean + digamma(d0 / 2) - np.log(d0 / 2)))
-    return s02, float(d0)
+    if covariate is not None:
+        ok &= np.isfinite(np.asarray(covariate, float))
+    e = np.log(s2[ok]) - digamma(d[ok] / 2) + np.log(d[ok] / 2)
+    tri = float(np.mean(polygamma(1, d[ok] / 2)))
+    if covariate is None:
+        emean = float(e.mean())
+        evar = float(((e - emean) ** 2).sum() / (len(e) - 1) - tri)
+        if evar <= 0:
+            return float(np.exp(emean)), np.inf
+        d0 = 2 * _trigamma_inverse(evar)
+        s02 = float(np.exp(emean + digamma(d0 / 2) - np.log(d0 / 2)))
+        return s02, float(d0)
+    u = np.log1p(np.asarray(covariate, float))
+    n = int(ok.sum())
+    k = max(2, min(trend_df, n - 2, len(np.unique(u[ok]))))
+    knots = np.quantile(u[ok], np.linspace(0, 1, k))
+    B = ns_basis(u[ok], knots)
+    coef, *_ = np.linalg.lstsq(B, e, rcond=None)
+    res = e - B @ coef
+    rss = float(res @ res)
+    evar = rss / (n - k) - tri
+    rss0 = float(((e - e.mean()) ** 2).sum())
+    F = ((rss0 - rss) / (k - 1)) / (rss / (n - k))
+    p = float(f_dist.sf(F, k - 1, n - k))
+    cov = rss / (n - k) * np.linalg.inv(B.T @ B)
+    d0 = 2 * _trigamma_inverse(evar) if evar > 0 else np.inf
+    offset = float(digamma(d0 / 2) - np.log(d0 / 2)) if np.isfinite(d0) else 0.0
+    trend = Trend(knots, coef, cov, offset, p, n)
+    return np.exp(ns_basis(u, knots) @ coef + offset), float(d0), trend
 
 
-def moderation(df: pd.DataFrame, scale: Scale = SCALE) -> Moderation:
+TREND_P = 0.05  # the prior follows severity when the trend's F test against a constant prior has p below this
+
+
+def unit_severity(df: pd.DataFrame) -> np.ndarray:
+    """Per row, its trial unit's untreated severity (the mean of `severity_check` over the unit's rows:
+    they share the check)."""
+    d = df.reset_index(drop=True)
+    keys = [k for k in UNIT if k in d.columns]
+    return d.groupby(keys, dropna=False, sort=False)["severity_check"].transform("mean").to_numpy(float)
+
+
+def moderation(df: pd.DataFrame, scale: Scale = SCALE, trend: bool | None = None) -> Moderation:
     """`Moderation` of the yield MSE over the trial units of `df` (on the CV² scale, MSE / check², or
     MSE / the unit's mean yield² with `scale="unit"`, `benefit_sampling_cov`). Units
     without error df (the means-only trials) enter the posterior, not the prior, with df imputed as
     (n_C − 1) · (treatments in the unit's rows): an RCBD's (r − 1)(t − 1) counting only the rows given,
-    so a lower bound."""
+    so a lower bound.
+
+    `trend`: the prior's CV a smooth function of the unit's untreated severity (`Trend`) or one constant;
+    None (the default, published): the trend when its F test against a constant prior has p < `TREND_P`
+    (plot CV that varies systematically with disease pressure), else constant."""
     keys = [k for k in UNIT if k in df.columns]
     d = df.reset_index(drop=True)
     if scale == "unit":
@@ -154,30 +246,48 @@ def moderation(df: pd.DataFrame, scale: Scale = SCALE) -> Moderation:
     for c in ("yield_df", "yield_check_n"):
         if c not in d:
             d[c] = np.nan
+    d = d.assign(_sev=unit_severity(d)) if "severity_check" in d else d.assign(_sev=np.nan)
     g = d.groupby(keys, dropna=False, sort=False)
     u = g.agg(mse=("yield_mse", "first"), check=("yield_check", "first"), n_c=("yield_check_n", "first"),
-              df=("yield_df", "first"), k=("yield_treated", "size"))  # fmt: skip
+              df=("yield_df", "first"), k=("yield_treated", "size"), severity=("_sev", "first"))  # fmt: skip
     u["s2"] = u["mse"] / u["check"] ** 2
     u["df_imputed"] = u["df"].isna() & u["s2"].notna()
     u.loc[u["df_imputed"], "df"] = (u["n_c"] - 1).clip(lower=1) * u["k"]
     prior = u[~u["df_imputed"] & u["s2"].notna() & (u["df"] > 0)]
     if len(prior) < 3:  # nothing to estimate a prior from: every unit keeps its own MSE
+        u["s02"] = u["s2"]
         u["s2_moderated"] = u["s2"]
         return Moderation(float(u["s2"].mean()), 0.0, u.reset_index())
     s02, d0 = moderate(prior["s2"].to_numpy(), prior["df"].to_numpy())
-    if np.isfinite(d0):
-        u["s2_moderated"] = (d0 * s02 + u["df"] * u["s2"]) / (d0 + u["df"])
+    tr = None
+    if trend is not False and prior["severity"].notna().all() and len(prior) >= 6:
+        _, d0_t, tr_fit = moderate(
+            prior["s2"].to_numpy(), prior["df"].to_numpy(), prior["severity"].to_numpy()
+        )
+        if trend or tr_fit.p < TREND_P:
+            tr, d0 = tr_fit, d0_t
+    if tr is not None:
+        u["s02"] = np.exp(tr.log_s02(u["severity"].fillna(prior["severity"].median()).to_numpy())[0])
+        s02 = float(np.exp(tr.log_s02(float(prior["severity"].median()))[0][0]))
     else:
-        u["s2_moderated"] = s02
-    u.loc[u["s2"].isna(), "s2_moderated"] = s02
-    return Moderation(s02, d0, u.reset_index())
+        u["s02"] = s02
+    if np.isfinite(d0):
+        u["s2_moderated"] = (d0 * u["s02"] + u["df"] * u["s2"]) / (d0 + u["df"])
+    else:
+        u["s2_moderated"] = u["s02"]
+    u.loc[u["s2"].isna(), "s2_moderated"] = u["s02"]
+    return Moderation(s02, d0, u.reset_index(), tr)
 
 
 Variance = Literal["own", "pooled", "moderated"]
 
 
 def benefit_sampling_cov(
-    df: pd.DataFrame, pooled: bool = False, variance: Variance = "own", scale: Scale = SCALE
+    df: pd.DataFrame,
+    pooled: bool = False,
+    variance: Variance = "own",
+    scale: Scale = SCALE,
+    trend: bool | None = None,
 ) -> SamplingCov:
     """V₀, the sampling covariance of `yield_benefit` = T / C − 1 (delta method), block-diagonal by trial
     unit (`UNIT`): Var = MSE / (C² n_T) + a², and two rows of one unit share the check's error,
@@ -195,7 +305,8 @@ def benefit_sampling_cov(
     `variance` says which MSE: `own`, the unit's (a row without an MSE or plot counts gets the crop's pooled
     CV, `pooled_cv2`, MSE = CV² · C², and the median plot counts, flagged `imputed`); `pooled`, every row
     the pooled CV's (`pooled=True` is the same); `moderated`, the unit's squared CV moderated toward the
-    crop's by its error df (`moderation`)."""
+    crop's by its error df (`moderation`; `trend` as there: toward a CV that follows untreated severity when
+    the crop's plot CV does)."""
     if pooled:
         variance = "pooled"
     d = df.reset_index(drop=True)
@@ -211,7 +322,7 @@ def benefit_sampling_cov(
     notes = []
     pooled = variance == "pooled"
     if variance == "moderated":
-        mod = moderation(d, scale="row")  # d already at the scale asked for
+        mod = moderation(d, scale="row", trend=trend)  # d already at the scale asked for
         keys = [k for k in UNIT if k in d.columns]
         s2m = d[keys].merge(mod.units[[*keys, "s2_moderated"]], on=keys, how="left")["s2_moderated"]
         mse = s2m.to_numpy(float) * c**2
@@ -220,7 +331,9 @@ def benefit_sampling_cov(
         n_t[~np.isfinite(n_t)] = np.nanmedian(n_t)
         n_c[~np.isfinite(n_c)] = np.nanmedian(n_c)
         notes.append(
-            f"MSEs moderated toward the crop's CV {mod.cv:.3f} with prior df "
+            f"MSEs moderated toward the crop's CV {mod.cv:.3f}"
+            + (" (a smooth trend in untreated severity)" if mod.trend is not None else "")
+            + " with prior df "
             + (f"{mod.d0:.1f}" if np.isfinite(mod.d0) else "∞")
             + " (empirical Bayes, prepare.moderation)"
         )
