@@ -2,23 +2,27 @@
 
 ## Handoff
 
-**2026-12-12, session 7 (in progress, branch `d16-stats`): the statistical strategy (D16), run by an orchestrating session with sub-agents.** The maintainer asked for every D16 step, as far as it goes, on this branch (not merged; `main` untouched). Each step is committed when it lands; this Handoff is rewritten at the end.
+**2026-12-12, end of session 7: the statistical strategy (D16), on branch `d16-stats` (not merged; `main` untouched).** An orchestrating session ran each step through sub-agents, reviewed it and committed it. Everything is committed and `bin/ci` is green. The branch is ready for the maintainer's review: look at the app in `bin/dev` (Q4) and at Q6–Q8, then merge.
 
-*Done so far.*
-- **Trial summaries** (Phase 4): `uv run --group summaries python -m pipeline.summaries` → `pipeline/build/summaries/book/` (Quarto book, a chapter per crop system: coverage, pressure, observed response by program and pressure class, data quality). Its soybean and alfalfa pressure classes are descriptive picks, not Q6's answer.
-- **D16 step 1, the meta-analytic model** (`pipeline/fit/meta.py`, checked against metafor `rma.mv`): each row's known sampling covariance (shared check per trial unit) plus REML heterogeneity; field SD = heterogeneity only. All three crops refit with it (D14 unweighted kept as an alternative). Field SDs: corn 0.034, soybean 0.056, alfalfa 0.048 (D14: 0.088, 0.139, 0.090). Corn: no program expected to pay at the 1% and 5% presets. `explore/corn_meta.py` had a unit-key bug; L30's numbers are corrected. Helpers shared across crops now in `yield_model.py`; BLAS capped to one thread (corn 1.5 min). Findings: L3, L26, L28, L30.
+*Done this session.*
+- **Trial summaries** (Phase 4): a Quarto book, a chapter per crop system (`uv run --group summaries python -m pipeline.summaries` → `pipeline/build/summaries/book/`). Its classes are descriptive. It led to new trial-team questions C26 and C27 (DI37).
+- **The meta-analytic model** (D16 step 1, `pipeline/fit/meta.py`, metafor as the test oracle): each row's known sampling covariance (shared check per trial unit), heterogeneity estimated on top; the field SD is heterogeneity only (corn 0.034, against D14's 0.088). `explore/corn_meta.py` had a unit-key bug; L30's numbers are corrected.
+- **Weights, form, moderators, classes** (step 2, D17, `pipeline/fit/response.py`): moderated sampling variances; forms by leave-trial-out CV (corn and alfalfa linear in the disease difference, soybean through the origin; the step in untreated severity loses everywhere); no moderator adopted (corn region × slope is open, Q7); provisional pressure classes (Q6); observed ranges.
+- **The Bayesian comparison** (step 3, `pipeline/fit/bayes.py`, NumPyro): corn agrees with REML; soybean's and alfalfa's REML boundary zeros understate the uncertainty, so the published uncertainty comes from the posterior (D18).
+- **Publishing** (step 5, `pipeline/publish.py`): `params/` are now the refit (corn `2026-12-12-f4d2d2c`, soybean `-31882d8`, alfalfa `-15b487b`), with a schema shared by every crop (the response form as data, full covariance, field SD, pressure classes, observed ranges, data summaries, cost basis, nullable costs); legacy files in `pipeline/legacy/params/` for the parity tests. Soybean is published with `--allow-disagreement` (Q8c). The API takes a pressure class or a severity, flags out-of-range inputs and thin programs, lists programs left out, and summarises every class in each ROI response (`by_pressure_class`, also in MCP).
+- **The web app** for the refit: a disease-pressure choice (classes plus a custom value), caveat marks, left-out programs, costs without a default, "where would programs pay" in the answer, what-if range and class marks, About rewritten. Checked in headless Chromium at 1280 and 390 px; not checked: the iframe embed, axe, touch tooltips.
+- Resolved loose ends: corn's run time (BLAS capped; corn fit about 3 min), the duplicated helpers (`yield_model.py`), `model.alternatives` in the core, the Xyway default costs (derived).
 
-- **D16 step 2** (`pipeline/fit/response.py`; D17): moderated sampling variances; forms chosen by leave-trial-out CV (corn, alfalfa linear; soybean through the origin; the pressure-class step loses everywhere); no moderator adopted (corn region × slope open, Q7); provisional pressure classes (Q6) and per-program observed ranges in `fit.json`. Findings: L5, L7, L12, L26, L28, L30; new questions C26, C27 (DI37).
-- **D16 step 3** (`pipeline/fit/bayes.py`, NumPyro, `bayes` group): corn REML = posterior, and the API's closed form matches the posterior predictive; soybean and alfalfa REML boundary zeros make it too narrow (chance to break even off by up to 0.05, tiny chances several-fold). Hence D18.
+*What the tool now says* (default yield, price and cost): no corn program is expected to pay below the high pressure class (≥ 20% severity; 11 of 19 pay there); soybean programs pay mainly at moderate-or-high white mold; no alfalfa program pays in any class (L26).
 
-- **D16 step 5, publishing** (`pipeline/publish.py`, D18): `params/<crop>.json` are now the refit (versions 2026-12-12-e12c130, -2f64f50, -84ec1b8), the legacy files moved to `pipeline/legacy/params/` for the parity tests. One schema for all crops: the response form as data, full covariance, field SD, pressure classes, observed ranges, data summary, nullable default costs. The API takes a pressure class or a severity and flags out-of-range inputs and thin programs. Soybean was published with `--allow-disagreement` (Cobra R1's slope: posterior 0.817 vs REML 0.875, 0.57 SE, over the 0.5 limit; recorded as `flagged`). Results at the defaults: no corn program pays below the high class (11 of 19 at high); soybean pays mainly at moderate-or-high; no alfalfa program pays in any class.
+*Next.*
+1. The maintainer's review of the branch: the app (Q4), the classes (Q6, with the project lead), corn's region effect (Q7), the publishing choices (Q8); then merge.
+2. If the small-chance gap matters (Q8e): a Student-t closed form for the chance to break even (revisits D9).
+3. Per-program behaviour check (d), "pays nowhere or everywhere", into the publish report; the parity report against the legacy parameters written up (Phase 4).
+4. Component tests once the design settles; Playwright and axe in CI.
+5. Outside the fits: Q5 (credits), the first deploy (Phase 2/3).
 
-- **The web app** for the refit: a disease-pressure choice (classes plus a custom value); caveat marks (thin, outside the trials) in the chart, table, cards and the answer; programs left out listed; costs without a default prompt for one; the what-if view marks each program's trial range and the classes; About rewritten for the refit (no simulation wording). Checked in headless Chromium at 1280 and 390 px; not checked: the iframe embed, axe, touch tooltips.
-
-*Running / next.*
-- API gaps the web worked around (sub-agent): class short names, scale wording, a cost-basis enum, thresholds and totals in the crop spec, at-planting placement, a per-class summary in the ROI response (replacing the web's second call).
-
-*Loose ends* (from session 6, still open): the trial teams' answers (`trial-data/questions.md`); soybean Cadet label-rate units; outside the fits Q4, Q5, the first deploy. Resolved in session 7: corn's run time, the duplicated helpers, `model.alternatives` in the core, the Xyway default costs (derived, Q8d).
+*Loose ends.* The trial teams' answers (`trial-data/questions.md`, new: C26, C27); soybean Cadet label-rate units; the fit scripts should emit a class's short name instead of `publish.py` splitting the label; every republish changes the web fixtures (`bin/types`), and should run from a clean commit (`pipeline_commit`).
 
 ## Open questions
 
