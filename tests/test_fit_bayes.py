@@ -64,17 +64,92 @@ def test_range_of():
     assert bayes.range_of(np.linspace(-1, 1, 101)) == pytest.approx(0.96)
 
 
-def test_sampler_agrees_with_reml_on_synthetic_data():
-    pytest.importorskip("numpyro")
-    d = make_meta()
-    prob = bayes.Problem(
+def _problem(d: pd.DataFrame, design_groups: bool = False) -> bayes.Problem:
+    """The synthetic trials as a problem: the trial grouping (the only one in the data's truth), and with
+    `design_groups` a year, a site and a program × year grouping that the truth does not have."""
+    groups = {"trial": d["trial_id"].to_numpy()}
+    if design_groups:
+        t = d["trial_id"].str[1:].astype(int)
+        groups["year"] = ("Y" + (t % 5).astype(str)).to_numpy()
+        groups["site"] = ("S" + (t % 7).astype(str)).to_numpy()
+        groups["program_year"] = (d["program"] + "|" + groups["year"]).to_numpy()
+    return bayes.Problem(
         design=pd.DataFrame({"intercept": 1.0, "x": d["x"], "d40": d["d40"]}),
         y=d["y"].to_numpy(float),
         programs=d["program"].to_numpy(),
         random=["intercept", "x"],
-        groups={"trial": d["trial_id"].to_numpy()},
+        groups=groups,
         sampling=prepare.benefit_sampling_cov(d),
     )
+
+
+def test_default_priors_scales():
+    prob = _problem(make_meta(), design_groups=True)
+    pri = bayes.default_priors(prob)
+    assert (pri.total, pri.resid, pri.concentration, pri.groups) == (0.1, 0.1, 0.5, None)
+    assert bayes.default_priors(prob, 2.0).total == 0.2  # every SD prior's scale
+    assert np.allclose(bayes.default_priors(prob, 2.0).program, 2 * pri.program)
+    het = bayes.default_priors(prob, het_scale=0.5)  # the heterogeneity's alone
+    assert (het.total, het.resid) == (0.05, 0.05) and np.allclose(het.program, pri.program)
+    prog = bayes.default_priors(prob, program_scale=2.0)  # the program SDs' alone
+    assert prog.total == 0.1 and np.allclose(prog.program, 2 * pri.program)
+    recorded = pri.to_dict(prob)
+    assert recorded["groups_total_sd_halfnormal"] == 0.1 and recorded["groups_share_dirichlet"] == 0.5
+    assert recorded["groups"] == ["trial", "year", "site", "program_year"]
+    assert "after seeing" in recorded["groups_prior_chosen"]  # a post hoc choice, recorded as such
+    old = bayes.default_priors(prob, per_component=True)
+    assert old.groups.tolist() == [0.1] * 4 and "group_sd_halfnormal" in old.to_dict(prob)
+
+
+def test_groupings_split_one_total_in_the_prior():
+    """Review C, R1: the groupings divide one total SD, so however many there are, their prior variance
+    together is the total's; with a prior per grouping (the earlier model) every grouping added its own."""
+    pytest.importorskip("numpyro")
+    import jax
+    from numpyro.infer import Predictive
+
+    def group_variance(prob, pri):
+        draws = Predictive(bayes._model, num_samples=4000)(jax.random.PRNGKey(0), bayes.arrays(prob), pri)
+        sds = np.stack([np.asarray(draws[f"sd_group_{g}"]) for g in range(len(prob.groups))], -1)
+        return draws, (sds**2).sum(-1)
+
+    d = make_meta()
+    one, four = _problem(d), _problem(d, design_groups=True)
+    draws, var = group_variance(four, bayes.default_priors(four))
+    assert np.allclose(var, np.asarray(draws["sd_total"]) ** 2)  # the SDs' squares sum to the total's
+    assert np.allclose(np.asarray(draws["shares"]).sum(-1), 1.0)
+    assert var.mean() == pytest.approx(0.1**2, rel=0.1)  # a half-normal(0.1)'s mean square
+    draws, var = group_variance(one, bayes.default_priors(one))  # one grouping: it is the total
+    assert np.allclose(var, np.asarray(draws["sd_total"]) ** 2) and "shares" not in draws
+    assert var.mean() == pytest.approx(0.1**2, rel=0.1)
+    _, var = group_variance(four, bayes.default_priors(four, per_component=True))
+    assert var.mean() == pytest.approx(4 * 0.1**2, rel=0.1)
+
+
+def test_groupings_the_data_cannot_estimate_add_little_variance():
+    """Review C, R1, on few trials (18): adding three groupings that are not in the data's truth leaves the
+    field SD near the trial-only model's under the prior on the total, and inflates it under a prior per
+    grouping (the published field SD of soybean and alfalfa before the change)."""
+    pytest.importorskip("numpyro")
+    d = make_meta()
+    d = d[d["trial_id"].str[1:].astype(int) < 18].reset_index(drop=True)
+
+    def rms(prob, **kw):
+        post = bayes.sample(prob, bayes.default_priors(prob, **kw), seed=1, chains=2, warmup=400, draws=400)
+        assert post.divergences <= 5
+        return float(np.sqrt((post.field_sd**2).mean()))
+
+    trial_only = rms(_problem(d))
+    total = rms(_problem(d, design_groups=True))
+    per_grouping = rms(_problem(d, design_groups=True), per_component=True)
+    assert total < 1.2 * trial_only
+    assert per_grouping > 1.3 * trial_only
+
+
+def test_sampler_agrees_with_reml_on_synthetic_data():
+    pytest.importorskip("numpyro")
+    d = make_meta()
+    prob = _problem(d)
     fit = bayes.reml(prob)
     t0 = time.perf_counter()
     post = bayes.sample(prob, bayes.default_priors(prob), seed=1, chains=2, warmup=400, draws=400)

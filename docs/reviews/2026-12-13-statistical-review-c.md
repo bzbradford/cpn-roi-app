@@ -235,8 +235,10 @@ The "one total over groupings and residual" variants draw `shares` over `G + 1` 
 xk, wk = np.polynomial.hermite_e.hermegauss(80)
 wk = wk / wk.sum()
 
+
 def eps(s):  # mean 0, variance 1, skewness (e^{s²} + 2) √(e^{s²} − 1); s → 0 is the normal
     return (np.exp(s * xk - s * s / 2) - 1) / np.sqrt(np.expm1(s * s))
+
 
 def density(z, rho, s):
     a = (z[:, None] - np.sqrt(rho)[:, None] * eps(s)[None, :]) / np.sqrt(1 - rho)[:, None]
@@ -249,8 +251,10 @@ Maximise `np.log(density(z, rho, s)).sum()` over s. Results on the published cor
 
 ```python
 v_normal = d["var_coef"] + d["var_theta"] + d["var_sampling"]
-a = (c[:, None] - d["pred"].to_numpy()[:, None] - np.sqrt(d["var_field"].to_numpy())[:, None] * eps(s)[None, :])
-p_skew = norm.sf(a / np.sqrt(v_normal.to_numpy())[:, None]) @ wk  # s = 0: norm.sf(c, pred, sqrt(v_normal + var_field))
+a = c[:, None] - d["pred"].to_numpy()[:, None] - np.sqrt(d["var_field"].to_numpy())[:, None] * eps(s)[None, :]
+p_skew = (
+    norm.sf(a / np.sqrt(v_normal.to_numpy())[:, None]) @ wk
+)  # s = 0: norm.sf(c, pred, sqrt(v_normal + var_field))
 ```
 
 then bin as `validate.reliability` does, with `validate.clustered_mean(paid − p, cluster)` once by `trial_id` and once by `fold`.

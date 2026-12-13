@@ -28,8 +28,23 @@ the intercept and indicator columns):
   - fixed effects: N(0, 0.1) for the intercept and indicators, N(0, 0.5 / r_j) for a continuous term
     (a 50% benefit at the observed range's end is one prior SD);
   - program SD on term j: half-normal(0.05 / r_j) (programs differing by 5 points at the range's end);
-  - trial and residual heterogeneity SDs: half-normal(0.1).
-`--sensitivity` refits with every SD prior's scale halved and doubled (fixed-effect priors unchanged).
+  - the groupings (trial, site-year, year, site, program × year, D22): one prior on their total,
+    sd_total ~ half-normal(0.1) (the SD of everything the groupings contribute together, at the mean
+    severity), split among them by shares ~ Dirichlet(0.5, …, 0.5): σ_g = sd_total · √share_g. A grouping the
+    data cannot estimate then adds no variance: the groupings divide one total instead of each bringing its
+    own prior (review C, R1; a concentration under 1 favours a few groupings carrying most of the variance,
+    which is what REML finds);
+  - the residual heterogeneity SD: half-normal(0.1), on its own (every crop's data identify it).
+The prior on the total replaced one half-normal(0.1) per grouping on 2026-12-13: with D22's four or five
+groupings, each one the data could not estimate kept a variance of its own prior's size (0.1² on average,
+ten points of benefit), and the published field SD came out 1.5 to 3.5 × REML's for soybean and alfalfa
+(`docs/reviews/2026-12-13-statistical-review-c.md`, R1). The variant (the total over the groupings, the
+residual apart, concentration 0.5) was chosen after seeing four variants' results, all within about 20% of
+REML away from zero severity; for corn, whose field SD did not depend on the prior's scale, it shortens
+the year SD's upper tail and lowers the field SD by 8 to 10%. `default_priors(per_component=True)` gives the
+earlier priors, for the comparison in `bayes.md` only.
+The report refits with every SD prior's scale halved and doubled (fixed-effect priors unchanged), and
+once with the earlier per-grouping priors.
 
 What is compared, per crop (`bayes.md`): REML β and posterior β; the heterogeneity SDs (REML point vs
 posterior median and 95% interval, the ones REML puts at 0 especially); the programs' coefficients; and at
@@ -63,14 +78,15 @@ from pipeline.fit.meta import MetaFit, SamplingCov, fit_meta
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "pipeline" / "build"
 Z95 = float(norm.ppf(0.975))
-VERSION = "pipeline.fit.bayes 1"
+VERSION = "pipeline.fit.bayes 2"  # 2: one prior on the groupings' total SD (review C, R1)
 CROPS = ("corn", "soybean", "alfalfa")
 
 # prior scales (see the docstring)
 FIXED_LEVEL = 0.1
 FIXED_RANGE = 0.5
 PROGRAM_SD = 0.05
-HETEROGENEITY_SD = 0.1
+HETEROGENEITY_SD = 0.1  # half-normal scale of the groupings' total SD, and of the residual SD
+SHARE_CONCENTRATION = 0.5  # Dirichlet over the groupings' shares of the total's variance
 HET_SLOPE_SD = 1.0  # N(0, 1) on b, the heterogeneity's slope on z = log(1 + S/k)
 NU_PRIOR = (2.0, 0.1)  # Gamma(2, rate 0.1) on the Student-t degrees of freedom (Juárez and Steel 2010)
 T_GRID = 128  # quantile points of the t's mixing distribution in the predictive
@@ -107,29 +123,65 @@ def range_of(x: np.ndarray) -> float:
 class Priors:
     beta: np.ndarray  # SD per fixed column
     program: np.ndarray  # half-normal scale per random term
-    groups: np.ndarray  # half-normal scale per grouping
-    resid: float
+    total: float  # half-normal scale of the groupings' total SD, √Σ σ_g²
+    resid: float  # half-normal scale of the residual heterogeneity SD
+    concentration: float = SHARE_CONCENTRATION  # Dirichlet over the groupings' shares of the total's variance
     nu: tuple[float, float] | None = None  # Gamma(shape, rate) for Student-t group effects; None: normal
+    # the priors before review C (R1), for comparison: a half-normal scale per grouping instead of the total
+    groups: np.ndarray | None = None
 
     def to_dict(self, prob: Problem) -> dict:
-        return {
+        """The priors as the reports and the parameter file's provenance record them."""
+        out = {
             "group_effects": "normal"
             if self.nu is None
             else f"Student-t, nu ~ Gamma({self.nu[0]:g}, rate {self.nu[1]:g})",
             "beta_normal_sd": dict(zip(prob.fixed, self.beta.tolist(), strict=True)),
             "program_sd_halfnormal": dict(zip(prob.random, self.program.tolist(), strict=True)),
-            "group_sd_halfnormal": dict(zip(prob.groups, self.groups.tolist(), strict=True)),
-            "residual_sd_halfnormal": self.resid,
         }
+        if self.groups is None:
+            out["groups"] = list(prob.groups)
+            out["groups_total_sd_halfnormal"] = self.total
+            out["groups_share_dirichlet"] = self.concentration
+            out["groups_prior_chosen"] = PRIOR_CHOSEN
+        else:
+            out["group_sd_halfnormal"] = dict(zip(prob.groups, self.groups.tolist(), strict=True))
+        out["residual_sd_halfnormal"] = self.resid
+        return out
 
 
-def default_priors(prob: Problem, sd_scale: float = 1.0, robust: bool = False) -> Priors:
+PRIOR_CHOSEN = (
+    "one prior on the groupings' total SD, split by a Dirichlet, the residual apart: chosen 2026-12-13 after "
+    "seeing four variants' results (review C, R1); it replaced one half-normal(0.1) per grouping"
+)
+
+
+def default_priors(
+    prob: Problem,
+    sd_scale: float = 1.0,
+    robust: bool = False,
+    *,
+    het_scale: float = 1.0,
+    program_scale: float = 1.0,
+    per_component: bool = False,
+) -> Priors:
+    """The priors of the module docstring. `sd_scale` multiplies every SD prior's scale (the program SDs,
+    the groupings' total and the residual); `het_scale` only the heterogeneity's (total and residual) and
+    `program_scale` only the program SDs' (the sensitivity fits). `per_component`: the priors before review
+    C, a half-normal(0.1) per grouping."""
     r = {c: range_of(prob.design[c].to_numpy()) for c in prob.fixed}
     level = {c: r[c] == 1.0 for c in prob.fixed}
     beta = np.array([FIXED_LEVEL if level[c] else FIXED_RANGE / r[c] for c in prob.fixed])
-    program = np.array([sd_scale * PROGRAM_SD / r[c] for c in prob.random])
-    groups = np.full(len(prob.groups), sd_scale * HETEROGENEITY_SD)
-    return Priors(beta, program, groups, sd_scale * HETEROGENEITY_SD, NU_PRIOR if robust else None)
+    program = np.array([sd_scale * program_scale * PROGRAM_SD / r[c] for c in prob.random])
+    het = sd_scale * het_scale * HETEROGENEITY_SD
+    return Priors(
+        beta,
+        program,
+        total=het,
+        resid=het,
+        nu=NU_PRIOR if robust else None,
+        groups=np.full(len(prob.groups), het) if per_component else None,
+    )
 
 
 @dataclass
@@ -216,8 +268,20 @@ def _model(a: Arrays, pri: Priors):
         u = z_u * sd_prog
         numpyro.deterministic("u_program", u)
         mu = mu + jnp.sum(X[:, a.ri] * u[a.prog], axis=1)
+    n_groups = len(a.group_codes)
+    if n_groups and pri.groups is None:
+        # one prior on the groupings' total SD, split among them: σ_g = total · √share_g (review C, R1)
+        total = numpyro.sample("sd_total", dist.HalfNormal(float(pri.total)))
+        shares = (
+            numpyro.sample("shares", dist.Dirichlet(float(pri.concentration) * jnp.ones(n_groups)))
+            if n_groups > 1
+            else jnp.ones(1)
+        )
     for g, (codes, levels) in enumerate(zip(a.group_codes, a.group_levels, strict=True)):
-        sd_g = numpyro.sample(f"sd_group_{g}", dist.HalfNormal(float(pri.groups[g])))
+        if pri.groups is None:
+            sd_g = numpyro.deterministic(f"sd_group_{g}", total * jnp.sqrt(shares[g]))
+        else:
+            sd_g = numpyro.sample(f"sd_group_{g}", dist.HalfNormal(float(pri.groups[g])))
         if pri.nu is None:
             base = dist.Normal(0.0, 1.0)
         else:
