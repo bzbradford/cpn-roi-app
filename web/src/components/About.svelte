@@ -163,8 +163,9 @@
         capped at 40 because too few trials lie above it.
       </li>
       <li>
-        <strong>Alfalfa:</strong> a baseline benefit, plus parts for the defoliation the program prevents, the forage
-        quality and the cutting interval.
+        <strong>Alfalfa:</strong> a baseline benefit, plus parts for the defoliation the program prevents and the
+        cutting interval. Forage quality is not part of it: in the trials, fungicide changed relative forage quality
+        by under 1%.
       </li>
     </ul>
     <p>
@@ -229,6 +230,12 @@
                 <dt class="inline font-semibold">Parameters:</dt>
                 <dd class="inline tabular-nums">{c.version}</dd>
               </div>
+              {#if c.caution}
+                <div>
+                  <dt class="inline font-semibold">Caution:</dt>
+                  <dd class="inline">{c.caution}</dd>
+                </div>
+              {/if}
             </dl>
           </section>
         {/each}

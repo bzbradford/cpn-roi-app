@@ -199,13 +199,8 @@ export interface components {
              */
             price?: number | null;
             /**
-             * Rfq
-             * @description Relative forage quality (RFQ). Expected relative forage quality at harvest; 150 or more is typically 'Prime'. Default 150.
-             */
-            rfq?: number | null;
-            /**
              * Yield
-             * @description Hay yield (dry ton/acre). Expected alfalfa dry yield on the next cutting. Default 1.
+             * @description Hay yield (dry ton/acre). The dry yield you expect on the next cutting without a fungicide. Default 1.
              */
             yield?: number | null;
         };
@@ -272,7 +267,7 @@ export interface components {
              * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values` (so is `pressure_class` when the severity input is varied).
              * @enum {string}
              */
-            vary: "yield" | "price" | "rfq" | "defoliation" | "cutting_interval" | "application_cost";
+            vary: "yield" | "price" | "defoliation" | "cutting_interval" | "application_cost";
         };
         /** CheckOut */
         CheckOut: {
@@ -359,7 +354,7 @@ export interface components {
             severity?: number | null;
             /**
              * Yield
-             * @description Yield (bu/acre). Typical yield, absent any disease pressure. Default 180.
+             * @description Yield (bu/acre). The yield you expect without a fungicide. Default 180.
              */
             yield?: number | null;
         };
@@ -790,6 +785,11 @@ export interface components {
         /** ProvenanceOut */
         ProvenanceOut: {
             /**
+             * Caution
+             * @description A caution on the crop's evidence as a whole, to show beside any result; null when none.
+             */
+            caution: string | null;
+            /**
              * Checks
              * @description The checks the publish step ran.
              */
@@ -895,6 +895,11 @@ export interface components {
         };
         /** SourceOut */
         SourceOut: {
+            /**
+             * Caution
+             * @description A caution on the crop's evidence as a whole (e.g. nearly all the trials are from one site): say it with the results; null when there is none.
+             */
+            caution: string | null;
             /** Citation */
             citation: string | null;
             /** Doi */
@@ -926,7 +931,7 @@ export interface components {
             severity?: number | null;
             /**
              * Yield
-             * @description Yield (bu/acre). Typical yield, absent any disease pressure. Default 40.
+             * @description Yield (bu/acre). The yield you expect without a fungicide. Default 55.
              */
             yield?: number | null;
         };

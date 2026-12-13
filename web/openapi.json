@@ -384,7 +384,7 @@
               }
             ],
             "title": "Yield",
-            "description": "Hay yield (dry ton/acre). Expected alfalfa dry yield on the next cutting. Default 1."
+            "description": "Hay yield (dry ton/acre). The dry yield you expect on the next cutting without a fungicide. Default 1."
           },
           "price": {
             "anyOf": [
@@ -399,20 +399,6 @@
             ],
             "title": "Price",
             "description": "Hay price ($/ton). Expected sale price of hay. Default 150."
-          },
-          "rfq": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 250.0,
-                "minimum": 100.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rfq",
-            "description": "Relative forage quality (RFQ). Expected relative forage quality at harvest; 150 or more is typically 'Prime'. Default 150."
           },
           "defoliation": {
             "anyOf": [
@@ -594,7 +580,6 @@
             "enum": [
               "yield",
               "price",
-              "rfq",
               "defoliation",
               "cutting_interval",
               "application_cost"
@@ -770,7 +755,7 @@
               }
             ],
             "title": "Yield",
-            "description": "Yield (bu/acre). Typical yield, absent any disease pressure. Default 180."
+            "description": "Yield (bu/acre). The yield you expect without a fungicide. Default 180."
           },
           "price": {
             "anyOf": [
@@ -1779,6 +1764,18 @@
             "type": "array",
             "title": "Notes"
           },
+          "caution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caution",
+            "description": "A caution on the crop's evidence as a whole, to show beside any result; null when none."
+          },
           "trials": {
             "anyOf": [
               {
@@ -1856,6 +1853,7 @@
           "citation",
           "doi",
           "notes",
+          "caution",
           "trials",
           "rows",
           "model",
@@ -2033,6 +2031,18 @@
             },
             "type": "array",
             "title": "Notes"
+          },
+          "caution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caution",
+            "description": "A caution on the crop's evidence as a whole (e.g. nearly all the trials are from one site): say it with the results; null when there is none."
           }
         },
         "additionalProperties": false,
@@ -2041,7 +2051,8 @@
           "citation",
           "doi",
           "source",
-          "notes"
+          "notes",
+          "caution"
         ],
         "title": "SourceOut"
       },
@@ -2059,7 +2070,7 @@
               }
             ],
             "title": "Yield",
-            "description": "Yield (bu/acre). Typical yield, absent any disease pressure. Default 40."
+            "description": "Yield (bu/acre). The yield you expect without a fungicide. Default 55."
           },
           "price": {
             "anyOf": [

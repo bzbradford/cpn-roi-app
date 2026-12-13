@@ -36,6 +36,14 @@ def test_get_crop(client: TestClient) -> None:
     assert body["severity_scale"] == "% defoliation"
     assert body["thin_below"] == 10 and body["class_thin_below"] == 5
     assert body["provenance"]["trials"] > 0 and body["provenance"]["rows"] > body["provenance"]["trials"]
+    assert "rfq" not in body["inputs"]  # no RFQ term since D24
+    # the crop-level caution (one site holds nearly all the trials), in the spec and with every result
+    assert "one research station" in body["provenance"]["caution"]
+    assert (
+        client.post("/v1/roi/alfalfa", json={}).json()["source"]["caution"] == body["provenance"]["caution"]
+    )
+    assert client.get("/v1/crops/corn").json()["provenance"]["caution"] is None
+    assert client.post("/v1/roi/alfalfa", json={"inputs": {"rfq": 150}}).status_code == 422
 
 
 def test_programs_say_their_cost_basis_and_planting(client: TestClient) -> None:

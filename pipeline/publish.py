@@ -391,7 +391,7 @@ YIELD_DESCRIPTION = {
 }
 # Defaults that differ from the legacy app's. Soybean yield (Q8b, the maintainer, 2026-12-13): 55 bu/acre,
 # about Wisconsin's recent average and the middle of the trials' untreated yields (program medians 50–61);
-# the legacy 40 sat near their 5th percentile.
+# the legacy 40 sat well below them.
 DEFAULTS = {"soybean": {"yield": 55}}
 ONE_SITE_SHARE = 0.75  # a crop with this share of its trials at one site gets a caution (`caution`)
 

@@ -25,6 +25,8 @@ export interface CropFacts {
   fieldSd: string | null
   model: string
   version: string
+  /** A caution on the crop's evidence as a whole (nearly all the trials from one site); null when none */
+  caution: string | null
 }
 
 export function cropFacts(spec: CropSpec): CropFacts {
@@ -45,6 +47,7 @@ export function cropFacts(spec: CropSpec): CropFacts {
     fieldSd: spread(spec),
     model: spec.model,
     version: spec.parameters_version,
+    caution: spec.provenance.caution,
   }
 }
 

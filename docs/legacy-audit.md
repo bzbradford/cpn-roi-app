@@ -271,3 +271,21 @@ How the legacy pipelines turned plots into per-trial rows (the corn upload tool'
 - The 2022 uniform corn trials were compared with check 1 only (DI21), and the coordinator's ANOVA workbook gave 22_IA_1 the wrong plot count (DI23).
 
 `pipeline/ingest.py` (decided with the maintainer, 2026-12-11) keeps treatments apart (a program is products, rates, stages and non-broadcast methods), pools a unit's untreated checks within the same experiment, takes the MSE from a fixed-effect ANOVA (treatment + rep) per trial unit and measure, and picks one severity per trial (corn: total foliar where recorded, else the main disease; soybean: the disease index; alfalfa: defoliation). `pipeline/legacy/compare_ingest.py` compares the result with the legacy per-trial datasets: where the grouping is the same the treated and check means agree (corn 1381 of 1571 matched rows share the check mean, the rest are the 2022 uniform trials' pooled checks; soybean 292 of 292; alfalfa 235 of 244); MSEs agree exactly for 1061 corn and 95 soybean rows, with a median ratio of 1.00 (10–90%: 0.98–1.03) for corn and soybean and 1.05 (0.95–1.27) for alfalfa, where the legacy pooled more. Rows the legacy pooled have no single ingested match (corn 16, soybean 24, alfalfa 64). The fits decide what to pool, explicitly.
+
+### L31. Alfalfa: the RFQ term has nothing to act on (replaced, D24)
+
+The legacy model's fourth term is the change in relative forage quality, treated − untreated RFQ, which the app evaluates as (θ_rfq − 1) · RFQ from the user's untreated RFQ (L14). In the trials fungicide hardly changes RFQ: treated / untreated is about 1.007 for every program (θ_rfq pools completely, τ = 0). So the term is a coefficient times almost nothing, nearly a multiple of the intercept, and the data cannot estimate it: 0.005 ± 0.034 in the refit (z 0.15), with the legacy per-program fits giving it either sign (L25). Across the RFQ input's whole range (100–250) it moved the benefit by about half a point, under $1/acre at the defaults, while it raised the intercept's SE from 2.3 to 5.5 points and so widened every interval (review C, R6).
+
+*Replaced (2026-12-13, D24):* the yield model has no RFQ term and the API no RFQ input. Expected benefits move by under 1 point; no program pays in any class, as before. The fit's report keeps the model with the term as a sensitivity fit, and θ_rfq as a reported number. Rows without an RFQ measurement (48 rows, three 2014–2015 trials) are still left out, pending a decision (PLAN Q16).
+
+### L32. The yield input: "absent any disease pressure" (fixed)
+
+The legacy corn and soybean yield inputs are described as the "typical yield, absent any disease pressure". The benefit is a proportion of the untreated yield (treated / untreated − 1), so multiplying it by a disease-free yield overstates the gain by the untreated loss (a few percent at the pressures where programs pay).
+
+*Fixed (2026-12-13, Q8f):* the published inputs describe the yield as the one expected without a fungicide (`publish.YIELD_DESCRIPTION`; alfalfa's too). `pipeline/legacy/params/` keeps the legacy wording.
+
+### L33. Soybean: the default yield of 40 bu/acre (replaced)
+
+The legacy default soybean yield is 40 bu/acre. The white mold trials' untreated yields run from 29 to 77 bu/acre with program medians of 50 to 61, so 40 sat well below the middle of them, and it understates the value of a given proportional benefit for a typical field.
+
+*Replaced (2026-12-13, Q8b, the maintainer):* 55 bu/acre, about Wisconsin's recent average and the middle of the trials (`publish.DEFAULTS`). At the default class 6 of 8 priced programs are then expected to pay (5 at 40). The fit reports' economics tables still use 40.

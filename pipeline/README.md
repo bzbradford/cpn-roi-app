@@ -63,7 +63,7 @@ Each `<crop>.py` documents its rules in its docstring. Each report holds the dat
   - *Data and model:* 15 programs, 157 rows, 25 trials. Diagonal G (the program slope variance is 0: the programs share the slope).
 - **Alfalfa:**
   - *Programs:* the fungicide applied before each cut.
-  - *Terms:* intercept, 40-day cutting, defoliation, RFQ, plus a nuisance term for trials without a labelled interval (D15).
+  - *Terms:* intercept, 40-day cutting, defoliation, plus a nuisance term for trials without a labelled interval (D15). The legacy RFQ term was dropped on 2026-12-13 (D24): fungicide changes RFQ by under 1%, so it was a coefficient times almost nothing. Rows without RFQ are still left out (`REQUIRE_RFQ`, Q16); the report has the fit with the term and the fit with those rows.
   - *Data and model:* random intercept and defoliation slope per program (diagonal; the slope variance is 0). 4 programs published, 258 rows, 13 trials. One suspect plot's unit is left out (DI32). The cuts of one trial are the same plots: their sampling errors are taken as independent across cuts (a trial × cut intercept is a sensitivity fit).
 
 ### What the first fits showed (2026-12-11)
@@ -257,14 +257,23 @@ It also fits a smooth trend of CV in log(1 + S) with its SE and an F test. **The
 - **A stale comparison report is named.** `bayes.json` carries fit.json's hash, the model version and the priors (`bayes.fit_stamp`); publish.md says whether `bayes.md` describes the model being published and warns when it does not.
 - **Checks recorded** in `provenance.fit.checks`: those three, fit.json's behaviour checks (signs, losses, rank changes) and whether each program pays nowhere or everywhere over the severity range at the defaults (L26).
 - **Programs:** those meeting D14's minimum (fit.json `data.publish`), thin under 10 trials. Ids are the legacy app's where the program matches (`LEGACY`), new ones after them otherwise (`NEW`). Default costs: the legacy default where the program matches; a sum of legacy defaults where the parts are priced (`NEW`: corn's Xyway LFR fb Lucento and fb Trivapro; soybean's Endura at R1, R2 and Sporecaster as Endura @ R3; fluazinam R1 fb R3 as twice fluazinam R3), recorded in `default_cost_source`; null otherwise (soybean's Domark and Heads Up programs): the user gives the cost, or the API leaves the program out and says why.
-- **Inputs:** the legacy app's, with the severity input's default at the default pressure class (`DEFAULT_CLASS`, the maintainer's choice: moderate pressure for every crop, i.e. corn moderate, soybean moderate or high, alfalfa moderate; never a thin class), corn's severity step 0.1, soybean's DIX capped at 40 (D15, L28). The pressure classes' representative severities are rounded to the input's step.
+- **A crop-level caution** (`caution`, `ONE_SITE_SHARE`; D24): where one site holds 75% or more of the fit's trials (fit.json `sites`, written by the alfalfa fit only so far), `provenance.caution` says so in words for a grower; the API returns it with the crop and with every result.
+- **Inputs:** the legacy app's, with the yield described as the yield without a fungicide (`YIELD_DESCRIPTION`, Q8f), soybean's default yield 55 bu/acre (`DEFAULTS`, Q8b), alfalfa without the RFQ input (D24), the severity input's default at the default pressure class (`DEFAULT_CLASS`, the maintainer's choice: moderate pressure for every crop, i.e. corn moderate, soybean moderate or high, alfalfa moderate; never a thin class), corn's severity step 0.1, soybean's DIX capped at 40 (D15, L28). The pressure classes' representative severities are rounded to the input's step.
 - **Version** `<fit date>-<hash of the content>`: republishing the same numbers gives the same version (the publish date and git commit are recorded but not hashed). Publishing is reproducible: the same seed on the same rows gives the same file.
 
 The legacy app's parameters moved to `pipeline/legacy/params/` (`import_legacy.py`): the parity tests run the core on them, and the fits and the publish step read their costs, labels and citations.
 
+### Published 2026-12-13, after the maintainer's decisions on review C (D24; from commit `4ab7dc9`)
+
+The current files: corn `2026-12-13-a5c24eb`, soybean `2026-12-12-fd79ded`, alfalfa `2026-12-13-3350647`.
+
+- **Alfalfa** was refitted without the RFQ term (D24) and republished with `--allow-miscalibration`, as before (calibration p 0.020). The common intercept's SE is 0.023 (0.055 with the term, in the report's sensitivity fit); 255 rows, 13 trials. Field SD by class 0.038 / 0.053 / 0.082, 1.01 / 0.97 / 1.10 × REML's; posterior vs REML max |z| 0.46. At the defaults no program pays in any class: Headline at moderate −$15.73 [−23.42, −8.04] (before −$15.74 [−27.46, −4.01]); the best chance by class 0.00 / 0.04 / 0.31. One check is newly flagged (not a gate): the field variance's closed form is off the posterior by up to 4.6% in variance (limit 2%), 1.2% in SD or less at the classes. The file carries `provenance.caution` (11 of the 13 trials at one research station).
+- **Corn and soybean** were republished from the same fit.json for their inputs alone (`publish.inputs`): the yield is described as the yield without a fungicide (Q8f), and soybean's default yield is 55 bu/acre (Q8b). Corn's numbers are unchanged. Soybean's model is unchanged; at the new default 0 / 1 / 6 of 8 programs are expected to pay by class (0 / 1 / 5 at 40 bu/acre), Endura @ R3 +$76.62 [+3.49, +149.76], chance 0.73.
+- **Validation rerun:** corn fails C3 and C4 as before; soybean passes; alfalfa fails C3 and C5 (before: C2 and C3): its 95% intervals cover 0.975 (inside the 0.90–0.98 band now that the RFQ term no longer widens them), and the year test fails narrowly (p 0.049, 2014's 4 rows at z 3.4).
+
 ### Published 2026-12-13, under the prior on the groupings' total SD (D23, review C; from commit `f06db95`)
 
-The current files. Same fit.json as the versions before them (no REML refit): only the Bayesian model's prior on the groupings changed (below, *The prior on the groupings' total SD*).
+The files before those. Same fit.json as the versions before them (no REML refit): only the Bayesian model's prior on the groupings changed (below, *The prior on the groupings' total SD*).
 
 | | Corn | Soybean | Alfalfa |
 | --- | --- | --- | --- |

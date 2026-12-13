@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
   "name": "Soybean (white mold)",
-  "version": "2026-12-12-cb8a73b",
+  "version": "2026-12-12-fd79ded",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019–2024",
@@ -23,6 +23,7 @@
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
+    "caution": null,
     "data": {
       "system": "soybean-white-mold",
       "exported": "2026-12-12",
@@ -50,7 +51,7 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); the prior CV a smooth trend in the unit's untreated severity (limma-trend: plot CV varies with disease pressure here, F test p = 0.020)",
       "fitted": "2026-12-12",
       "published": "2026-12-13",
-      "pipeline_commit": "f06db95a0332389d1fe75f96d29c25c73e6680c1",
+      "pipeline_commit": "4ab7dc9cdb9421a68115d74779f645d63214471a",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -136,12 +137,12 @@
         {
           "name": "pays nowhere or everywhere (L26) over severity 0–40 DIX at the defaults",
           "result": "info",
-          "detail": "nowhere: Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3; everywhere: none"
+          "detail": "nowhere: fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3; everywhere: none"
         },
         {
           "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
           "result": "info",
-          "detail": "field SD at the default severity (32): 0.1214 / 0.1236 / 0.1222 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 5 of 8 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.003, expected net by at most $0.47, 0 of 8 programs change rank, 5 expected to pay; × 2: chance to break even by at most 0.003, expected net by at most $0.44, 0 of 8 programs change rank, 5 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.021, expected net by at most $4.70, 0 of 8 programs change rank, 5 expected to pay; × 2: chance to break even by at most 0.017, expected net by at most $4.03, 2 of 8 programs change rank, 5 expected to pay."
+          "detail": "field SD at the default severity (32): 0.1214 / 0.1236 / 0.1222 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 6 of 8 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.003, expected net by at most $0.64, 0 of 8 programs change rank, 6 expected to pay; × 2: chance to break even by at most 0.002, expected net by at most $0.61, 0 of 8 programs change rank, 6 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.020, expected net by at most $6.46, 0 of 8 programs change rank, 6 expected to pay; × 2: chance to break even by at most 0.018, expected net by at most $5.53, 2 of 8 programs change rank, 6 expected to pay."
         }
       ]
     }
@@ -256,11 +257,11 @@
     "yield": {
       "label": "Yield",
       "unit": "bu/acre",
-      "default": 40,
+      "default": 55,
       "min": 1,
       "max": 80,
       "step": 1,
-      "description": "Typical yield, absent any disease pressure."
+      "description": "The yield you expect without a fungicide."
     },
     "price": {
       "label": "Sale price",

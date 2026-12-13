@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 
+import alfalfa from '../test/fixtures/alfalfa-spec.json'
 import corn from '../test/fixtures/corn-spec.json'
 import soybean from '../test/fixtures/soybean-spec.json'
 import { cropFacts } from './about'
@@ -23,4 +24,6 @@ it('sums up each crop’s data for the About page', () => {
   expect(c.programTrials[0]).toBeLessThan(c.programTrials[1])
   expect(c.classes).toBe('None or trace: under 1% · Low: 1–5% · Moderate: 5–20% · High: 20% or more')
   expect(cropFacts(soybean as CropSpec).scale).toBe('white mold disease index (DIX, 0–100)')
+  expect(c.caution).toBeNull()
+  expect(cropFacts(alfalfa as CropSpec).caution).toMatch(/11 of the 13 trials/)
 })

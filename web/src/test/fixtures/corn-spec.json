@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "parameters_version": "2026-12-13-514e566",
+  "parameters_version": "2026-12-13-a5c24eb",
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -44,11 +44,12 @@
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
+    "caution": null,
     "trials": 214,
     "rows": 1655,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 2)",
     "data_export": "corn-foliar, exported 2026-12-12",
-    "pipeline_commit": "f06db95a0332389d1fe75f96d29c25c73e6680c1",
+    "pipeline_commit": "4ab7dc9cdb9421a68115d74779f645d63214471a",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -397,7 +398,7 @@
       "min": 1.0,
       "max": 400.0,
       "step": 1.0,
-      "description": "Typical yield, absent any disease pressure.",
+      "description": "The yield you expect without a fungicide.",
       "presets": {},
       "choice_only": false
     },

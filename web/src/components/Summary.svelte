@@ -9,7 +9,8 @@
   import InfoTip from './InfoTip.svelte'
 
   // checked: the checked programs' results; empty when none is checked (noneChecked) or every checked one
-  // is left out by a blank cost. classNote: where, at other disease pressure, programs would pay (shown
+  // is left out by a blank cost. The caution starts with the crop's own, when the API gives one (e.g.
+  // nearly all the trials are from one site). classNote: where, at other disease pressure, programs would pay (shown
   // when none pays at the user's)
   let {
     result,
@@ -28,7 +29,11 @@
   const s = $derived(summarize(result, checked))
   const caution = $derived(
     s
-      ? [classCaution(result.pressure_class), leadersCaution([s.best, s.likeliest], spec)]
+      ? [
+          result.source.caution,
+          classCaution(result.pressure_class),
+          leadersCaution([s.best, s.likeliest], spec),
+        ]
           .filter(Boolean)
           .join(' ') || null
       : null,

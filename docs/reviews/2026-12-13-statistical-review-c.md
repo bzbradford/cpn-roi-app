@@ -4,9 +4,19 @@ A review of branch `d16-stats` at `0dd73d9` (params corn `2026-12-13-a79fe8d`, s
 
 Written so that a fresh session can implement it: each work item gives the finding, the evidence, where the code is, what to change, how to tell it is done, and what needs the maintainer first. No repo file was changed apart from this report and a pointer to it in `PLAN.md`. The review's scripts ran from a scratchpad and are not kept; the appendix has the code needed to reproduce the main results.
 
-## Status (2026-12-13, the implementing session)
+## Status (2026-12-13, the implementing sessions)
 
-Added by the session that acted on the review, on branch `review-c`; the review's text below is unchanged. The maintainer was away, so everything that needed a decision was left as a question in `PLAN.md` (Q15) with the review's recommended default and the evidence gathered.
+Added by the sessions that acted on the review, on branch `review-c`; the review's text below is unchanged. The first session left everything that needed a decision as a question in `PLAN.md` (Q15) with the review's recommended default and the evidence gathered. **The maintainer answered them the same day (the second session): the review is closed.** The table is the first session's; what the decisions changed follows it.
+
+**The maintainer's decisions (PLAN Q15, D23 to D25).**
+
+| Item | Decision | Done |
+| --- | --- | --- |
+| R1 | The prior on the groupings' total SD stays, for corn too. | D23 confirmed. |
+| R2 | The gate's limit stays at 30% or half a point. | D23 confirmed. |
+| R3 | The skewed chance is **not adopted now** (the review recommended it). The shape s = 0.44 is frozen and the 2026 trials decide between it and the normal tail, by Brier score; C3 will be judged with year-clustered SEs once they are in. | D25. No code. |
+| R4 | No caveat in the app. | Nothing to do. |
+| R6 | The RFQ term is dropped; the app and the API say the evidence is one station; the served level stays the labelled 30-day cutting's until the trial team answers. | D24: alfalfa refitted and republished (`2026-12-13-3350647`); the intercept's SE 0.055 → 0.023; Headline at moderate −$15.74 [−27.46, −4.01] → −$15.73 [−23.42, −8.04]; no program pays. `provenance.caution` in the parameter file, the API and the app. New: the 48 rows without RFQ are still out, with a sensitivity fit that lets them in (Q16). |
 
 | Item | Status | Where |
 | --- | --- | --- |

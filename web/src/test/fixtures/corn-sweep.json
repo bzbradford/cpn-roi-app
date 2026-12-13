@@ -1,6 +1,6 @@
 {
   "crop": "corn",
-  "parameters_version": "2026-12-13-514e566",
+  "parameters_version": "2026-12-13-a5c24eb",
   "vary": "severity",
   "values": [
     0.0,
@@ -2669,6 +2669,7 @@
       "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
-    ]
+    ],
+    "caution": null
   }
 }

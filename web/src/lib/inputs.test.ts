@@ -60,6 +60,7 @@ const spec: CropSpec = {
     citation: null,
     doi: null,
     notes: [],
+    caution: null,
     trials: null,
     rows: null,
     model: null,

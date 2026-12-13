@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "version": "2026-12-13-514e566",
+  "version": "2026-12-13-a5c24eb",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019–2025",
@@ -22,6 +22,7 @@
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
+    "caution": null,
     "data": {
       "system": "corn-foliar",
       "exported": "2026-12-12",
@@ -49,7 +50,7 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
       "fitted": "2026-12-13",
       "published": "2026-12-13",
-      "pipeline_commit": "f06db95a0332389d1fe75f96d29c25c73e6680c1",
+      "pipeline_commit": "4ab7dc9cdb9421a68115d74779f645d63214471a",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -467,7 +468,7 @@
       "min": 1,
       "max": 400,
       "step": 1,
-      "description": "Typical yield, absent any disease pressure."
+      "description": "The yield you expect without a fungicide."
     },
     "price": {
       "label": "Sale price",
