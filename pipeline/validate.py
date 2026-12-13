@@ -1,0 +1,1105 @@
+"""Leave-one-year-out validation of the published models, every rule frozen (D21, Q12).
+
+`uv run python -m pipeline.validate [crop ...]` (add `--group summaries` for the reliability figures) writes
+`pipeline/build/<crop>/validation.json` and `validation.md`. The write-up for the maintainer is
+`docs/reviews/2026-12-12-loyo-validation.md`; the same run, with 2026 held out, is the 2026 check.
+
+**What is frozen.** Everything a fit chose: the form and its constants (`fit.json` `model.form`: corn's log
+damage scale k = 10, soybean's intercept, alfalfa's terms and nuisance term), the heterogeneity's covariate
+(`prepare.HET_K`), the moderation's CV trend (decided on all the data and held, `frozen_trend`; the fits
+would otherwise re-run its F test per fold), the negative-control screen and D14's minimum (applied once to
+all the data, by `<crop>.fit_rows`), the pressure-class cut points, the soybean program rule and the
+published programs (the parameter files' programs), the diagonal program covariance. **What is
+re-estimated per fold:** θ, and the REML fit (variance components, the heterogeneity's slope, β, BLUPs) on
+the training years. What is validated is the REML fit (`published.fit`), not the Bayesian posterior the
+parameter files carry: publishing checks the two agree (within 0.5 REML SE; `publish.AGREE_SE`).
+
+**A held-out row's prediction** is its program's coefficients (β + u_p, the BLUP) at the row's own
+covariates (its untreated severity; alfalfa's RFQ, cutting interval and unlabelled-interval indicator), θ
+the program's training estimate. A program without training rows gets the mean (β, its deviation drawn
+from G) and the pooled θ (exp μ, variance θ² (τ² + SE(μ)²) from `theta.fit_theta`); the `basis` column says
+which. The prediction error's covariance across the held-out rows is exact for the Gaussian model given the
+variance components (universal kriging: for new trials, Cov = Z_t G Z_tᵀ − k V⁻¹ kᵀ + A (XᵀV⁻¹X)⁻¹ Aᵀ with
+k = Z_t G Z_rᵀ and A = X_t − k V⁻¹ X_r; its diagonal is the Henderson prediction-error variance of the
+program's coefficients, checked), plus θ's uncertainty by the delta method through every program's θ (the
+coefficients refitted at θ_q ± h, as `published.fit`), plus the field variance at the row's severity (the
+trial's shared effect and the residual, both scaled by the heterogeneity function) and the row's sampling
+covariance V₀ (moderated, from all the rows; the shared check within a unit). The rows of a year share the
+coefficients' and θ's errors, which `year_test` uses.
+
+**The chance to break even, two ways.** (1) As a trial sees it: P(observed benefit > c) uses the whole
+predictive, plot noise included, and is compared with how often the observed benefit cleared c. (2) The
+published chance: P(true benefit > c) excludes plot noise (D16), so it cannot be compared with observed
+results directly. Under the model the observed residual is the true residual plus independent sampling
+error of known variance V₀, so the true residual's mean and variance are identified: per class, the bias
+b = mean(obs − pred) and κ² = (mean((obs − pred − b)²) − mean V₀) / mean(τ²), τ² the published variance
+(coefficients, θ and field). The chance implied by the held-out data is Φ((pred + b − c) / (κ τ)); it equals
+the published chance when b = 0 and κ = 1 (`deconvolve`, `implied_chance`). As a check that needs no
+moment estimate, `posterior_chance` gives each row's probability that its true benefit cleared c given its
+observed benefit (the model's predictive as the prior): its mean matches the published mean under the
+model, and shrinks toward it otherwise, so it understates a gap.
+
+Pass/fail criteria (`CRITERIA`) were set before the first run (the write-up records when).
+"""
+
+from __future__ import annotations
+
+import pipeline.fit  # noqa: F401  (caps BLAS threads before numpy loads: pipeline/fit/__init__.py)
+
+# isort: split
+import argparse
+import json
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy import linalg
+from scipy.stats import chi2, norm, spearmanr
+
+from pipeline.fit import prepare, response
+from pipeline.fit import published as pm
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "pipeline" / "build"
+PARAMS = ROOT / "params"
+CROPS = ("corn", "soybean", "alfalfa")
+
+# ── the criteria, set 2026-12-12 before the first run (docs/reviews/2026-12-12-loyo-validation.md) ──
+MIN_JUDGED = 10  # a class is judged with at least this many held-out environments
+BIAS_POINTS = 0.01  # C1: |bias| over 1 point of benefit ...
+BIAS_SE = 2.0  # ... and over 2 SE fails
+COVER_95 = (0.90, 0.98)  # C2
+COVER_80 = (0.72, 0.88)
+Z2_RANGE = (0.5, 2.0)
+BSS_MIN = 0.0  # C3: Brier skill against the training years' class frequency
+BIN_MIN_ROWS, BIN_MIN_TRIALS, BIN_TOL, BIN_SE = 30, 10, 0.15, 2.0
+CHANCE_TOL = 0.10  # C4: published vs implied chance, per judged class at the default costs
+YEAR_P = 0.05  # C5: χ² test of the years' standardised mean residuals
+YEAR_Z_2026 = 2.0  # C5 with one held-out year: |the year's standardised mean residual| ≤ 2
+CRITERIA = {
+    "set": "2026-12-12T18:40-06:00, before any held-out prediction was computed",
+    "judged_class": f"at least {MIN_JUDGED} held-out environments pooled over the folds",
+    "C1": "in each judged class, |mean(obs − pred)| > 1 point and > 2 SE (trial-clustered) fails",
+    "C2": "95% predictive interval covers 90–98% and 80% covers 72–88% of held-out rows; mean z² 0.5–2.0 in "
+    "each judged class",
+    "C3": "Brier skill score against the training years' class frequency ≥ 0, pooled over the thresholds (the "
+    "program's default cost, 2/4/6/8% of the yield's value); no bin of predicted chance with ≥ 30 rows "
+    "(row × threshold) from ≥ 10 trials misses by > 0.15 and > 2 SE",
+    "C4": "in each judged class, at the default costs, |mean published chance − mean chance implied by the "
+    "held-out residuals without plot noise| ≤ 0.10",
+    "C5": "χ² test of the per-year standardised mean residuals (model SE including what a year's rows share) "
+    "p ≥ 0.05 (one held-out year, 2026: |z| ≤ 2)",
+    "verdict": "passes if C1–C5 all pass; the decisions and ranking are descriptive",
+}
+
+THRESHOLD_GRID = (0.02, 0.04, 0.06, 0.08)  # share of the yield's value at default yield and price
+LEVELS = (0.5, 0.8, 0.95)
+P_BINS = tuple(np.round(np.linspace(0, 1, 11), 1))
+SEED = 20261212
+BOOT = 1000
+THETA_H = pm.THETA_STEP
+
+
+# ── pure parts (tested on synthetic data, tests/test_validate.py) ──
+
+
+def year_folds(years: Sequence[int] | np.ndarray) -> list[tuple[int, np.ndarray, np.ndarray]]:
+    """[(year, train mask, test mask)] for each year present, in order: the test rows are the year's, the
+    training rows every other year's."""
+    y = np.asarray(years)
+    return [(int(v), y != v, y == v) for v in sorted(pd.unique(y))]
+
+
+def clustered_mean(x: np.ndarray, cluster: np.ndarray) -> tuple[float, float, int]:
+    """(mean of x, its SE clustered by `cluster` (the sandwich over cluster sums), clusters)."""
+    x, cluster = np.asarray(x, float), np.asarray(cluster)
+    ok = np.isfinite(x)
+    x, cluster = x[ok], cluster[ok]
+    n = len(x)
+    if n == 0:
+        return float("nan"), float("nan"), 0
+    m = float(x.mean())
+    s = pd.Series(x - m).groupby(cluster).sum().to_numpy()
+    k = len(s)
+    se = float(np.sqrt(k / (k - 1) * (s**2).sum()) / n) if k > 1 else float("nan")
+    return m, se, k
+
+
+def predictive_z(obs, pred, pred_var, field_var, sampling_var) -> np.ndarray:
+    """z = (obs − pred) / √(prediction variance + field variance + the row's sampling variance)."""
+    return (np.asarray(obs, float) - np.asarray(pred, float)) / np.sqrt(
+        np.asarray(pred_var, float) + np.asarray(field_var, float) + np.asarray(sampling_var, float)
+    )
+
+
+def coverage(z: np.ndarray, levels: Sequence[float] = LEVELS) -> dict[float, float]:
+    """Share of |z| inside each central normal interval."""
+    z = np.asarray(z, float)
+    z = z[np.isfinite(z)]
+    return {
+        lv: float((np.abs(z) <= norm.ppf(0.5 + lv / 2)).mean()) if len(z) else float("nan") for lv in levels
+    }
+
+
+def brier(p: np.ndarray, y: np.ndarray) -> float:
+    return float(np.mean((np.asarray(p, float) - np.asarray(y, float)) ** 2))
+
+
+def brier_skill(p: np.ndarray, y: np.ndarray, reference: np.ndarray) -> float:
+    """1 − Brier(p) / Brier(reference): above 0 when p beats the reference forecast."""
+    b0 = brier(reference, y)
+    return float(1 - brier(p, y) / b0) if b0 > 0 else float("nan")
+
+
+def climatology(
+    train_benefit: np.ndarray, train_class: np.ndarray, threshold: np.ndarray, test_class: np.ndarray
+) -> np.ndarray:
+    """Per test row, the training rows' frequency of a benefit above the row's threshold in the row's class
+    (all training rows where the class has none)."""
+    tb, tc = np.asarray(train_benefit, float), np.asarray(train_class)
+    out = np.empty(len(threshold))
+    for i, (c, k) in enumerate(zip(np.asarray(threshold, float), np.asarray(test_class), strict=True)):
+        ref = tb[tc == k] if (tc == k).any() else tb
+        out[i] = float((ref > c).mean())
+    return out
+
+
+def reliability(
+    p: np.ndarray, y: np.ndarray, cluster: np.ndarray, bins: Sequence[float] = P_BINS
+) -> pd.DataFrame:
+    """Per bin of predicted chance: rows, trials, mean predicted, observed frequency, the gap and its SE
+    clustered by trial, and whether the bin misses (C3: ≥ 30 rows from ≥ 10 trials, gap > 0.15 and > 2 SE)."""
+    p, y, cluster = np.asarray(p, float), np.asarray(y, float), np.asarray(cluster)
+    b = np.clip(np.digitize(p, bins[1:-1], right=False), 0, len(bins) - 2)
+    out = []
+    for j in range(len(bins) - 1):
+        s = b == j
+        if not s.any():
+            continue
+        gap, se, k = clustered_mean(y[s] - p[s], cluster[s])
+        judged = bool(s.sum() >= BIN_MIN_ROWS and k >= BIN_MIN_TRIALS)
+        out.append(
+            {
+                "bin": f"{bins[j]:.1f}–{bins[j + 1]:.1f}",
+                "rows": int(s.sum()),
+                "trials": k,
+                "predicted": float(p[s].mean()),
+                "observed": float(y[s].mean()),
+                "gap": gap,
+                "se": se,
+                "judged": judged,
+                "misses": bool(judged and abs(gap) > BIN_TOL and abs(gap) > BIN_SE * se),
+            }
+        )
+    return pd.DataFrame(out)
+
+
+def deconvolve(resid: np.ndarray, sampling_var: np.ndarray, tau2: np.ndarray) -> tuple[float, float]:
+    """(bias, κ): the true residual's mean, and its SD as a multiple of the published SD τ (module
+    docstring): κ² = (mean((r − b)²) − mean V₀) / mean τ², 0 if negative."""
+    r = np.asarray(resid, float)
+    b = float(r.mean())
+    k2 = (float(np.mean((r - b) ** 2)) - float(np.mean(sampling_var))) / float(np.mean(tau2))
+    return b, float(np.sqrt(max(k2, 0.0)))
+
+
+def implied_chance(pred, threshold, tau, bias: float, kappa: float) -> np.ndarray:
+    """P(true benefit > threshold) with the true benefit ~ N(pred + bias, (κ τ)²); a step at κ = 0."""
+    m = np.asarray(pred, float) + bias - np.asarray(threshold, float)
+    s = kappa * np.asarray(tau, float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(s > 0, norm.cdf(m / np.where(s > 0, s, 1.0)), (m > 0).astype(float))
+
+
+def posterior_chance(obs, pred, tau2, sampling_var, threshold) -> np.ndarray:
+    """P(true benefit > threshold | observed benefit), the prior N(pred, τ²), the noise N(0, V₀)."""
+    obs, pred, tau2, v0 = (np.asarray(a, float) for a in (obs, pred, tau2, sampling_var))
+    w = tau2 / (tau2 + v0)
+    m = pred + w * (obs - pred)
+    s = np.sqrt(tau2 * v0 / (tau2 + v0))
+    return norm.sf(np.asarray(threshold, float), m, s)
+
+
+def year_test(mean_resid: np.ndarray, model_sd: np.ndarray) -> dict:
+    """The years' standardised mean residuals z_y = r̄_y / SD_y against N(0, 1): Σ z_y² ~ χ²_Y (the folds'
+    estimates overlap, so the χ² reference is approximate), and the moment estimate of an extra year SD,
+    √max(0, mean(r̄_y² − SD_y²))."""
+    r, sd = np.asarray(mean_resid, float), np.asarray(model_sd, float)
+    z = r / sd
+    x2 = float((z**2).sum())
+    k = len(z)
+    return {
+        "years": k,
+        "chi2": x2,
+        "df": k,
+        "p": float(chi2.sf(x2, k)) if k else float("nan"),
+        "extra_year_sd": float(np.sqrt(max(0.0, float(np.mean(r**2 - sd**2))))) if k else float("nan"),
+        "z": z.tolist(),
+    }
+
+
+def bootstrap_trials(
+    stat: Callable[[np.ndarray], float], trials: np.ndarray, reps: int = BOOT, seed: int = SEED
+) -> tuple[float, float]:
+    """95% percentile interval of `stat(weights)` over a trial-cluster bootstrap: `stat` takes a per-row
+    weight (how many times the row's trial was drawn)."""
+    rng = np.random.default_rng(seed)
+    labels, codes = np.unique(np.asarray(trials), return_inverse=True)
+    vals = []
+    for _ in range(reps):
+        draw = rng.multinomial(len(labels), np.full(len(labels), 1 / len(labels)))
+        vals.append(stat(draw[codes].astype(float)))
+    v = np.asarray(vals, float)
+    v = v[np.isfinite(v)]
+    return (float(np.quantile(v, 0.025)), float(np.quantile(v, 0.975))) if len(v) else (np.nan, np.nan)
+
+
+# ── the model side ──
+
+
+@contextmanager
+def frozen_trend(flag: bool) -> Iterator[None]:
+    """Every sampling covariance in the block uses the moderation trend decision `flag` (made once on all
+    the data), instead of re-running its F test on each fold's rows."""
+    orig = prepare.benefit_sampling_cov
+
+    def patched(df, *args, trend=None, **kw):
+        return orig(df, *args, trend=flag if trend is None else trend, **kw)
+
+    prepare.benefit_sampling_cov = patched
+    try:
+        yield
+    finally:
+        prepare.benefit_sampling_cov = orig
+
+
+@dataclass
+class Setup:
+    crop: str
+    rows: pd.DataFrame  # every fit row (observed covariates)
+    theta_rows: pd.DataFrame | None  # alfalfa: the rows θ comes from
+    model: Callable[[pd.DataFrame, pd.DataFrame | None], pm.Published]
+    published: list[str]  # the parameter file's programs
+    costs: dict[str, float]  # total cost per priced program at the default application cost
+    revenue: float  # default yield × price
+    by: tuple[str, ...]
+    cuts: list[float]
+    labels: list[str]
+    trend: bool
+    form: str
+
+
+def setup(crop: str) -> Setup:
+    from pipeline.fit import alfalfa, corn, soybean
+
+    fj = json.loads((BUILD / crop / "fit.json").read_text())
+    params = json.loads((PARAMS / f"{crop}.json").read_text())
+    form_spec = fj["model"]["form"].get("spec")
+    nuisance = fj["model"]["form"].get("nuisance") or []
+    theta_rows = None
+    if crop == "corn":
+        rows = corn.fit_rows()
+
+        def model(r, _t):
+            return corn.published_model(r, form_spec, nuisance, gradients=False)
+
+        sp = corn.spec(response.form_from_spec(form_spec), nuisance)
+    elif crop == "soybean":
+        rows = soybean.fit_rows()
+
+        def model(r, _t):
+            return soybean.published_model(r, form_spec, gradients=False)
+
+        sp = soybean.spec(response.form_from_spec(form_spec))
+    elif crop == "alfalfa":
+        rows, theta_rows = alfalfa.fit_rows()
+
+        def model(r, t):
+            return alfalfa.published_model(r, t, gradients=False)
+
+        sp = alfalfa.spec()
+    else:
+        raise ValueError(crop)
+    inp = params["inputs"]
+    revenue = float(inp["yield"]["default"]) * float(inp["price"]["default"])
+    appl = float(inp["application_cost"]["default"])
+    costs = {
+        p["name"]: float(p["default_cost"]) + appl * int(p["applications"])
+        for p in params["programs"]
+        if p.get("default_cost") is not None
+    }
+    trend = prepare.moderation(rows, scale="unit").trend is not None
+    return Setup(
+        crop, rows.reset_index(drop=True), theta_rows, model, [p["name"] for p in params["programs"]], costs,
+        revenue, tuple(sp.by), list(sp.cuts), list(sp.labels), trend, fj["model"]["form"]["expression"],
+    )  # fmt: skip
+
+
+def env_class(rows: pd.DataFrame, by: Sequence[str], cuts: Sequence[float]) -> np.ndarray:
+    """Per row, its environment's pressure class (the environment's mean untreated severity over `rows`)."""
+    sev = rows.groupby(list(by), dropna=False)["severity_check"].transform("mean").to_numpy(float)
+    return response.class_codes(sev, cuts)
+
+
+def env_key(rows: pd.DataFrame, by: Sequence[str]) -> np.ndarray:
+    return rows[list(by)].apply(lambda r: "|".join(map(str, r)), axis=1).to_numpy()
+
+
+def _training_cov(f) -> np.ndarray:
+    n = f.n
+    rs = f.row_scale if f.row_scale is not None else np.ones(n)
+    V = f.V0.dense() + f.sigma2 * np.diag(rs**2)
+    for g, labels in f.group_labels.items():
+        V += f.group_var[g] * np.outer(rs, rs) * (labels[:, None] == labels[None, :])
+    return V
+
+
+def _zmat(X: np.ndarray, codes: np.ndarray, ri: list[int], levels: int) -> np.ndarray:
+    q = len(ri)
+    Z = np.zeros((len(X), levels * q))
+    for k, j in enumerate(ri):
+        Z[np.arange(len(X)), codes * q + k] = X[:, j]
+    return Z
+
+
+def predict_heldout(
+    pub: pm.Published, test: pd.DataFrame, V0_test: np.ndarray, variance: bool = True
+) -> tuple[pd.DataFrame, np.ndarray]:
+    """Per held-out row (module docstring): pred, basis, the variance parts (coefficients, θ, field,
+    sampling) and the joint covariance of obs − pred over the rows. `test` has observed covariates.
+    `variance=False`: the predictions only (the variance columns and covariance are not computed)."""
+    f, spec = pub.fit, pub.spec
+    fixed, ri = list(f.fixed), [list(f.fixed).index(c) for c in f.random]
+    progs_fit = set(map(str, f.programs))
+    test = test.reset_index(drop=True)
+    tprogs = test["published"].astype(str).to_numpy()
+    # θ: the program's training estimate, else the pooled mean
+    theta, theta_var = {}, {}
+    for k, tf in pub.thetas.items():
+        th = pub.theta[k].copy()
+        var = (pub.theta_se[k] ** 2).copy()
+        pooled = float(np.exp(tf.mu))
+        pooled_var = pooled**2 * (tf.tau**2 + tf.mu_se**2)
+        for p in set(tprogs) - set(map(str, th.index)):
+            th[p] = pooled
+            var[p] = pooled_var
+        theta[k], theta_var[k] = th, var
+
+    def design(rows: pd.DataFrame, th: dict[str, pd.Series]) -> np.ndarray:
+        return spec.design(spec.covariates(rows, th)).reindex(columns=fixed).fillna(0.0).to_numpy(float)
+
+    Xt = design(test, theta)
+    if not variance:
+        coef = f.coefficients
+        pred = np.array(
+            [
+                Xt[i] @ (coef.loc[p].to_numpy() if p in progs_fit else f.beta.to_numpy())
+                for i, p in enumerate(tprogs)
+            ]
+        )
+        return pd.DataFrame({"pred": pred}), np.empty((0, 0))
+    Xr, y = f.X, f.y
+    levels = sorted(map(str, np.unique(f.program_labels)))
+    new = sorted(set(tprogs) - set(levels))
+    all_levels = levels + new
+    idx = {p: i for i, p in enumerate(all_levels)}
+    L = len(all_levels)
+    G = f.program_cov.to_numpy()
+    Gb = np.kron(np.eye(L), G)
+    Zr = _zmat(Xr, np.array([idx[str(p)] for p in f.program_labels]), ri, L)
+    Zt = _zmat(Xt, np.array([idx[p] for p in tprogs]), ri, L)
+    V = _training_cov(f) + Zr @ Gb @ Zr.T
+    cf = linalg.cho_factor(V, lower=True, check_finite=False)
+    ViX = linalg.cho_solve(cf, Xr, check_finite=False)
+    M = np.linalg.inv(Xr.T @ ViX)
+    beta = M @ (ViX.T @ y)
+    k = Zt @ Gb @ Zr.T
+    kVi = linalg.cho_solve(cf, k.T, check_finite=False).T
+    A = Xt - kVi @ Xr
+    cov_mm = Zt @ Gb @ Zt.T - kVi @ k.T + A @ M @ A.T
+    pred = Xt @ beta + kVi @ (y - Xr @ beta)
+    # checks: the BLUP prediction and its Henderson variance from the fit's coefficients
+    infit = np.array([p in progs_fit for p in tprogs])
+    coef_pred = np.array(
+        [Xt[i] @ f.coefficients.loc[p].to_numpy() if infit[i] else Xt[i] @ beta for i, p in enumerate(tprogs)]
+    )
+    coef_var = np.array(
+        [
+            Xt[i] @ f.coefficient_cov[p].to_numpy() @ Xt[i] if infit[i] else np.nan
+            for i, p in enumerate(tprogs)
+        ]
+    )
+    check = {
+        "max_abs_pred_diff": float(np.max(np.abs(pred - coef_pred))) if len(pred) else 0.0,
+        "max_rel_var_diff": float(np.nanmax(np.abs(np.diag(cov_mm)[infit] / coef_var[infit] - 1)))
+        if infit.any()
+        else 0.0,
+    }
+    # θ by the delta method through every program's θ
+    D = []
+    dvar = []
+    for kk in theta:
+        for q in sorted(set(map(str, theta[kk].index)) & (progs_fit | set(tprogs))):
+            dv = float(theta_var[kk][q])
+            if not np.isfinite(dv) or dv <= 0:
+                continue
+            up = {m: s.copy() for m, s in theta.items()}
+            dn = {m: s.copy() for m, s in theta.items()}
+            up[kk][q] += THETA_H
+            dn[kk][q] -= THETA_H
+            d = np.zeros(len(test))
+            own = tprogs == q
+            if own.any():
+                dXt = (design(test[own], up) - design(test[own], dn)) / (2 * THETA_H)
+                b_own = f.coefficients.loc[q].to_numpy() if q in progs_fit else beta
+                d[own] += dXt @ b_own
+            if q in progs_fit:
+                J = (f.coefficients_at(design(pub.rows, up)) - f.coefficients_at(design(pub.rows, dn))) / (
+                    2 * THETA_H
+                )
+                for p in set(tprogs[infit]):
+                    s = tprogs == p
+                    d[s] += Xt[s] @ J.loc[p].to_numpy()
+            D.append(d)
+            dvar.append(dv)
+    D = np.array(D).T if D else np.zeros((len(test), 0))
+    cov_theta = (D * np.asarray(dvar)) @ D.T
+    # field: the trial's shared effect and the residual, scaled by the heterogeneity function
+    sev = prepare.unit_severity(test)
+    s = f.field_sd_at(sev) / f.field_sd
+    same = test["trial_id"].to_numpy()[:, None] == test["trial_id"].to_numpy()[None, :]
+    cov_field = f.group_var.get("trial", 0.0) * np.outer(s, s) * same + f.sigma2 * np.diag(s**2)
+    Sigma = cov_mm + cov_theta + cov_field + V0_test
+    out = pd.DataFrame(
+        {
+            "pred": pred,
+            "basis": np.where(infit, "program", "mean (program not in training)"),
+            "var_coef": np.diag(cov_mm),
+            "var_theta": np.diag(cov_theta),
+            "var_field": np.diag(cov_field),
+            "var_sampling": np.diag(V0_test),
+            "severity_unit": sev,
+        }
+    )
+    out.attrs["check"] = check
+    return out, Sigma
+
+
+# ── one crop ──
+
+
+def run_crop(crop: str, years: Sequence[int] | None = None) -> dict:
+    """Every fold (`years`: only those held out), and the summaries."""
+    st = setup(crop)
+    rows = st.rows
+    S_all = prepare.benefit_sampling_cov(rows, variance="moderated", trend=st.trend)
+    cls_all = env_class(rows, st.by, st.cuts)
+    with frozen_trend(st.trend):
+        full = st.model(rows, st.theta_rows)
+    full_rank = rank_table(full, st)
+    long, thr_rows, decisions, ranks, years_out, checks = [], [], [], [], [], []
+    for year, tr, te in year_folds(rows["year"].to_numpy()):
+        if years is not None and year not in years:
+            continue
+        te = te & rows["published"].isin(st.published).to_numpy()
+        if not te.any():
+            continue
+        th_rows = None if st.theta_rows is None else st.theta_rows[st.theta_rows["year"] != year]
+        with frozen_trend(st.trend):
+            pub = st.model(rows[tr].reset_index(drop=True), th_rows)
+        test = rows[te].reset_index(drop=True)
+        ok = np.isfinite(test["yield_benefit"].to_numpy(float))
+        V0 = S_all.subset(te).dense()
+        pr, Sigma = predict_heldout(pub, test, V0)
+        free = prepare.moderation(rows[tr], scale="unit").trend is not None
+        checks.append({"year": year, **pr.attrs["check"], "trend_if_free": free, "trend_frozen": st.trend})
+        d = pd.concat([test, pr], axis=1)
+        d["class"] = cls_all[te]
+        d["env"] = env_key(test, st.by)
+        d["fold"] = year
+        d["in_sample_pred"] = predict_heldout(full, test, V0, variance=False)[0]["pred"].to_numpy()
+        d["tau2"] = d["var_coef"] + d["var_theta"] + d["var_field"]
+        d["sd_obs"] = np.sqrt(np.diag(Sigma))
+        d["resid"] = d["yield_benefit"] - d["pred"]
+        d["z"] = d["resid"] / d["sd_obs"]
+        d = d[ok].reset_index(drop=True)
+        Sigma = Sigma[np.ix_(ok, ok)]
+        # the year's trial-weighted mean residual and its model SD
+        w = 1 / d.groupby("trial_id")["trial_id"].transform("size").to_numpy() / d["trial_id"].nunique()
+        years_out.append(
+            {
+                "year": year,
+                "trials": int(d["trial_id"].nunique()),
+                "rows": len(d),
+                "mean_resid": float(w @ d["resid"].to_numpy()),
+                "model_sd": float(np.sqrt(w @ Sigma @ w)),
+                "mean_z_rows": float(d["z"].mean()),
+            }
+        )
+        long.append(d)
+        # thresholds
+        train = rows[tr & rows["published"].isin(st.published).to_numpy()]
+        train_cls = cls_all[tr & rows["published"].isin(st.published).to_numpy()]
+        for name, c in [("program cost", None), *[(f"{g:.0%} of value", g) for g in THRESHOLD_GRID]]:
+            cc = d["published"].map(st.costs) / st.revenue if c is None else pd.Series(c, index=d.index)
+            sel = cc.notna().to_numpy()
+            e = d[sel]
+            cv = cc[sel].to_numpy(float)
+            thr_rows.append(
+                pd.DataFrame(
+                    {
+                        "threshold": name,
+                        "c": cv,
+                        "year": year,
+                        "trial_id": e["trial_id"].to_numpy(),
+                        "published": e["published"].to_numpy(),
+                        "class": e["class"].to_numpy(),
+                        "p_obs": norm.sf(cv, e["pred"], e["sd_obs"]),
+                        "p_pub": norm.sf(cv, e["pred"], np.sqrt(e["tau2"])),
+                        "p_post": posterior_chance(e["yield_benefit"], e["pred"], e["tau2"], e["var_sampling"], cv),
+                        "paid": (e["yield_benefit"].to_numpy() > cv).astype(float),
+                        "clim": climatology(train["yield_benefit"].to_numpy(), train_cls, cv, e["class"].to_numpy()),
+                        "pred": e["pred"].to_numpy(),
+                        "tau": np.sqrt(e["tau2"].to_numpy()),
+                        "var_sampling": e["var_sampling"].to_numpy(),
+                        "resid": e["resid"].to_numpy(),
+                    }
+                )
+            )  # fmt: skip
+        decisions.append(decision_table(pub, d, st, year))
+        ranks.append(rank_table(pub, st).assign(year=year))
+    long = pd.concat(long, ignore_index=True)
+    thr = pd.concat(thr_rows, ignore_index=True)
+    one_year = years is not None and len(years_out) == 1
+    return summarise(
+        st, long, thr, pd.concat(decisions), pd.concat(ranks), full_rank, years_out, checks, one_year
+    )
+
+
+def rank_table(pub: pm.Published, st: Setup) -> pd.DataFrame:
+    """Per class × priced program in the fit: the API's class prediction (the mixture over the class's
+    training environments) at the default inputs, priced: expected net and the chance to break even."""
+    progs = [p for p in st.published if p in set(map(str, pub.fit.programs)) and p in st.costs]
+    keep = [j for j, s in enumerate(pub.classes.severities) if len(s)]
+    if not progs or not keep:
+        return pd.DataFrame(columns=["program", "class", "net", "p_breakeven"])
+    preds = pm.class_predictions(pub, progs)
+    preds = preds[preds["class"].isin([pub.classes.labels[j] for j in keep])]
+    eco = pm.class_economics(preds, {p: st.costs[p] for p in progs}, st.revenue)
+    return eco[["program", "class", "benefit", "net", "p_breakeven"]].reset_index(drop=True)
+
+
+def decision_table(pub: pm.Published, d: pd.DataFrame, st: Setup, year: int) -> pd.DataFrame:
+    """Per class × priced program with held-out trials: whether the training model says it pays (expected
+    net > 0 at the defaults, the class mixture), against whether it paid on average over the year's trials
+    of the class (each trial's mean benefit, then their mean, priced)."""
+    rk = rank_table(pub, st).set_index(["program", "class"])
+    out = []
+    for (p, j), g in d[d["published"].isin(st.costs)].groupby(["published", "class"]):
+        lab = st.labels[int(j)]
+        tm = g.groupby("trial_id")["yield_benefit"].mean()
+        obs_net = float(tm.mean()) * st.revenue - st.costs[p]
+        key = (p, lab)
+        out.append(
+            {
+                "year": year,
+                "class": lab,
+                "program": p,
+                "trials": len(tm),
+                "basis": g["basis"].iloc[0],
+                "predicted_net": float(rk.loc[key, "net"]) if key in rk.index else np.nan,
+                "observed_net": obs_net,
+            }
+        )
+    t = pd.DataFrame(out)
+    if len(t):
+        t["says_pays"] = np.where(t["predicted_net"].notna(), t["predicted_net"] > 0, np.nan)
+        t["paid"] = t["observed_net"] > 0
+    return t
+
+
+# ── summaries ──
+
+
+def _class_name(st: Setup, j) -> str:
+    return st.labels[int(j)]
+
+
+def point_table(d: pd.DataFrame, st: Setup, by: str | None) -> pd.DataFrame:
+    groups = [("all", d)] if by is None else [(k, g) for k, g in d.groupby(by)]
+    out = []
+    for k, g in groups:
+        bias, se, nt = clustered_mean(g["resid"].to_numpy(), g["trial_id"].to_numpy())
+        out.append(
+            {
+                "group": _class_name(st, k) if by == "class" else k,
+                "rows": len(g),
+                "trials": nt,
+                "environments": int(g["env"].nunique()),
+                "observed": float(g["yield_benefit"].mean()),
+                "predicted": float(g["pred"].mean()),
+                "bias": bias,
+                "bias_se": se,
+                "rmse": float(np.sqrt((g["resid"] ** 2).mean())),
+                "rows_mean_basis": int((g["basis"] != "program").sum()),
+            }
+        )
+    return pd.DataFrame(out)
+
+
+def spread_table(d: pd.DataFrame, st: Setup, by: str | None) -> pd.DataFrame:
+    groups = [("all", d)] if by is None else [(k, g) for k, g in d.groupby(by)]
+    out = []
+    for k, g in groups:
+        z2, z2se, _ = clustered_mean(g["z"].to_numpy() ** 2, g["trial_id"].to_numpy())
+        mz, mzse, _ = clustered_mean(g["z"].to_numpy(), g["trial_id"].to_numpy())
+        row = {
+            "group": _class_name(st, k) if by == "class" else k,
+            "rows": len(g),
+            "environments": int(g["env"].nunique()),
+            "mean_z": mz,
+            "mean_z_se": mzse,
+            "z2": z2,
+            "z2_se": z2se,
+        }
+        for lv in LEVELS:
+            inside = (np.abs(g["z"]) <= norm.ppf(0.5 + lv / 2)).astype(float).to_numpy()
+            c, cse, _ = clustered_mean(inside, g["trial_id"].to_numpy())
+            row[f"cover{int(lv * 100)}"] = c
+            row[f"cover{int(lv * 100)}_se"] = cse
+        row["sd_coef"] = float(np.sqrt(g["var_coef"].mean()))
+        row["sd_theta"] = float(np.sqrt(g["var_theta"].mean()))
+        row["sd_field"] = float(np.sqrt(g["var_field"].mean()))
+        row["sd_sampling"] = float(np.sqrt(g["var_sampling"].mean()))
+        out.append(row)
+    return pd.DataFrame(out)
+
+
+def brier_table(thr: pd.DataFrame, st: Setup, by: str | None) -> pd.DataFrame:
+    groups = [("all", thr)] if by is None else [(k, g) for k, g in thr.groupby(by)]
+    out = []
+    for k, g in groups:
+        p, y, c = g["p_obs"].to_numpy(), g["paid"].to_numpy(), g["clim"].to_numpy()
+        tr = g["trial_id"].to_numpy()
+
+        def bss(w, p=p, y=y, c=c):
+            b0 = (w * (c - y) ** 2).sum()
+            return float(1 - (w * (p - y) ** 2).sum() / b0) if b0 > 0 else np.nan
+
+        lo, hi = bootstrap_trials(bss, tr)
+        out.append(
+            {
+                "group": _class_name(st, k) if by == "class" else k,
+                "rows": len(g),
+                "trials": int(g["trial_id"].nunique()),
+                "predicted": float(p.mean()),
+                "observed": float(y.mean()),
+                "climatology": float(c.mean()),
+                "brier": brier(p, y),
+                "brier_climatology": brier(c, y),
+                "skill": brier_skill(p, y, c),
+                "skill_lo95": lo,
+                "skill_hi95": hi,
+            }
+        )
+    return pd.DataFrame(out)
+
+
+def chance_table(thr: pd.DataFrame, st: Setup) -> pd.DataFrame:
+    """C4: per class, at the default costs: mean published chance, the chance implied by the held-out
+    residuals without plot noise (bias, κ), and the posterior check; a trial bootstrap of the gap."""
+    g0 = thr[thr["threshold"] == "program cost"]
+    out = []
+    for j, g in [("all", g0), *list(g0.groupby("class"))]:
+        r, v0, tau = g["resid"].to_numpy(), g["var_sampling"].to_numpy(), g["tau"].to_numpy()
+        pred, c, pub = g["pred"].to_numpy(), g["c"].to_numpy(), g["p_pub"].to_numpy()
+        b, kap = deconvolve(r, v0, tau**2)
+        imp = implied_chance(pred, c, tau, b, kap)
+
+        def gap(w, r=r, v0=v0, tau=tau, pred=pred, c=c, pub=pub):
+            if w.sum() == 0:
+                return np.nan
+            bw = float((w * r).sum() / w.sum())
+            k2 = ((w * (r - bw) ** 2).sum() / w.sum() - (w * v0).sum() / w.sum()) / (
+                (w * tau**2).sum() / w.sum()
+            )
+            iw = implied_chance(pred, c, tau, bw, float(np.sqrt(max(k2, 0.0))))
+            return float((w * (pub - iw)).sum() / w.sum())
+
+        lo, hi = bootstrap_trials(gap, g["trial_id"].to_numpy())
+        out.append(
+            {
+                "class": "all" if j == "all" else _class_name(st, j),
+                "rows": len(g),
+                "trials": int(g["trial_id"].nunique()),
+                "published": float(pub.mean()),
+                "implied": float(imp.mean()),
+                "gap": float(pub.mean() - imp.mean()),
+                "gap_lo95": lo,
+                "gap_hi95": hi,
+                "bias": b,
+                "kappa": kap,
+                "posterior": float(g["p_post"].mean()),
+                "observed_with_noise": float(g["paid"].mean()),
+            }
+        )
+    return pd.DataFrame(out)
+
+
+def year_adjusted(d: pd.DataFrame) -> np.ndarray:
+    """Per row, its residual minus the mean residual of the *other* programs' rows in the same held-out year
+    and class (NaN where there are none): how far the program missed beyond what that year did to every
+    program in the class."""
+    key = d["fold"].astype(str) + "|" + d["class"].astype(str)
+    tot = d.groupby(key)["resid"].transform("sum")
+    n = d.groupby(key)["resid"].transform("size")
+    own_key = key + "|" + d["published"].astype(str)
+    own_tot = d.groupby(own_key)["resid"].transform("sum")
+    own_n = d.groupby(own_key)["resid"].transform("size")
+    other = (tot - own_tot) / (n - own_n).replace(0, np.nan)
+    return (d["resid"] - other).to_numpy(float)
+
+
+def program_table(d: pd.DataFrame, st: Setup) -> pd.DataFrame:
+    out = []
+    d = d.assign(resid_adj=year_adjusted(d))
+    for (p, j), g in d.groupby(["published", "class"]):
+        m, se, k = clustered_mean(g["resid"].to_numpy(), g["trial_id"].to_numpy())
+        ma, sea, _ = clustered_mean(g["resid_adj"].to_numpy(), g["trial_id"].to_numpy())
+        out.append(
+            {
+                "program": p,
+                "class": _class_name(st, j),
+                "trials": k,
+                "years": int(g["year"].nunique()),
+                "observed": float(g["yield_benefit"].mean()),
+                "predicted": float(g["pred"].mean()),
+                "in_sample_predicted": float(g["in_sample_pred"].mean()),
+                "resid": m,
+                "se": se,
+                "z": m / se if se and se > 0 else np.nan,
+                "resid_vs_year": ma,
+                "z_vs_year": ma / sea if sea and sea > 0 else np.nan,
+                "rows_mean_basis": int((g["basis"] != "program").sum()),
+            }
+        )
+    t = pd.DataFrame(out)
+    t["flag"] = np.where(
+        (t["trials"] >= 3) & (t["z"].abs() > 2),
+        np.where(t["resid"] < 0, "over-predicted", "under-predicted"),
+        "",
+    )
+    return t
+
+
+def program_overall(d: pd.DataFrame) -> pd.DataFrame:
+    """Per program across every class and fold: mean residual, its trial-clustered SE and the share of
+    folds where it was over-predicted (mean residual < 0)."""
+    out = []
+    for p, g in d.groupby("published"):
+        m, se, k = clustered_mean(g["resid"].to_numpy(), g["trial_id"].to_numpy())
+        fold = g.groupby("fold")["resid"].mean()
+        out.append({"program": p, "trials": k, "folds": len(fold), "resid": m, "se": se,
+                    "z": m / se if se and se > 0 else np.nan, "folds_over": int((fold < 0).sum())})  # fmt: skip
+    return pd.DataFrame(out).sort_values("z")
+
+
+def ranking_summary(ranks: pd.DataFrame, full: pd.DataFrame, st: Setup) -> tuple[pd.DataFrame, pd.DataFrame]:
+    out, tops = [], []
+    for (year, lab), g in ranks.groupby(["year", "class"]):
+        f = full[full["class"] == lab].set_index("program")["net"]
+        g = g.set_index("program")["net"]
+        common = g.index.intersection(f.index)
+        rho = float(spearmanr(g[common], f[common]).statistic) if len(common) >= 3 else np.nan
+        out.append({"year": year, "class": lab, "programs": len(common), "spearman_vs_full": rho,
+                    "top": g.idxmax(), "top_full": f.idxmax() if len(f) else None,
+                    "pays": int((g > 0).sum())})  # fmt: skip
+    t = pd.DataFrame(out)
+    for lab, g in t.groupby("class"):
+        for prog, n in g["top"].value_counts().items():
+            tops.append({"class": lab, "program": prog, "folds_top": int(n), "folds": len(g)})
+    return t, pd.DataFrame(tops)
+
+
+def decision_summary(dec: pd.DataFrame, st: Setup) -> pd.DataFrame:
+    out = []
+    dec = dec[dec["says_pays"].notna()]
+    for lab in st.labels:
+        g = dec[dec["class"] == lab]
+        if g.empty:
+            continue
+        sp = g["says_pays"].astype(bool)
+        out.append(
+            {
+                "class": lab,
+                "program_years": len(g),
+                "trials": int(g["trials"].sum()),
+                "says_pays": int(sp.sum()),
+                "says_pays_and_paid": int((sp & g["paid"]).sum()),
+                "says_not_and_paid": int((~sp & g["paid"]).sum()),
+                "says_not": int((~sp).sum()),
+                "agree": float((sp == g["paid"]).mean()),
+                "agree_trial_weighted": float(((sp == g["paid"]) * g["trials"]).sum() / g["trials"].sum()),
+            }
+        )
+    return pd.DataFrame(out)
+
+
+def judge(st: Setup, res: dict, one_year: bool = False) -> dict:
+    """The criteria (`CRITERIA`) on the results."""
+    pc = pd.DataFrame(res["point_by_class"]).rename(columns={"group": "class"})
+    sc = pd.DataFrame(res["spread_by_class"]).rename(columns={"group": "class"})
+    sa = res["spread_all"][0]
+    judged = pc["environments"] >= MIN_JUDGED
+    c1_fail = pc[judged & (pc["bias"].abs() > BIAS_POINTS) & (pc["bias"].abs() > BIAS_SE * pc["bias_se"])]
+    z2_bad = sc[(sc["environments"] >= MIN_JUDGED) & ((sc["z2"] < Z2_RANGE[0]) | (sc["z2"] > Z2_RANGE[1]))]
+    c2 = bool(
+        COVER_95[0] <= sa["cover95"] <= COVER_95[1]
+        and COVER_80[0] <= sa["cover80"] <= COVER_80[1]
+        and z2_bad.empty
+    )
+    ba = res["brier_all"][0]
+    rel = pd.DataFrame(res["reliability"])
+    c3 = bool(ba["skill"] >= BSS_MIN and not rel["misses"].any())
+    ch = pd.DataFrame(res["chance_by_class"])
+    ch = ch[ch["class"] != "all"]
+    env = dict(zip(pc["class"], pc["environments"], strict=True))
+    chj = ch[ch["class"].map(env).fillna(0) >= MIN_JUDGED]
+    c4_fail = chj[chj["gap"].abs() > CHANCE_TOL]
+    yt = res["year_test"]
+    c5 = bool(abs(yt["z"][0]) <= YEAR_Z_2026) if one_year else bool(yt["p"] >= YEAR_P)
+    out = {
+        "judged_classes": list(pc.loc[judged, "class"]),
+        "C1": {"pass": c1_fail.empty, "failing": c1_fail["class"].tolist()},
+        "C2": {
+            "pass": c2,
+            "cover95": sa["cover95"],
+            "cover80": sa["cover80"],
+            "z2_outside": z2_bad["class"].tolist(),
+        },
+        "C3": {"pass": c3, "skill": ba["skill"], "bins_missing": rel.loc[rel["misses"], "bin"].tolist()},
+        "C4": {"pass": c4_fail.empty, "failing": c4_fail["class"].tolist(), "judged": chj["class"].tolist()},
+        "C5": {"pass": c5, "p": yt["p"], "z": yt["z"]},
+    }
+    out["verdict"] = "pass" if all(out[c]["pass"] for c in ("C1", "C2", "C3", "C4", "C5")) else "fail"
+    out["failed"] = [c for c in ("C1", "C2", "C3", "C4", "C5") if not out[c]["pass"]]
+    return out
+
+
+def summarise(st, d, thr, dec, ranks, full_rank, years_out, checks, one_year: bool = False) -> dict:
+    from pipeline.fit.report import _clean
+
+    yr = pd.DataFrame(years_out)
+    yt = year_test(yr["mean_resid"].to_numpy(), yr["model_sd"].to_numpy())
+    yr["z"] = yt["z"]
+    rk, tops = ranking_summary(ranks, full_rank, st)
+    res = {
+        "crop": st.crop,
+        "criteria": CRITERIA,
+        "frozen": {
+            "form": st.form,
+            "moderation_trend": st.trend,
+            "het_k": prepare.HET_K,
+            "class_cuts": st.cuts,
+            "published_programs": st.published,
+            "validated": "the REML fit (published.fit) per fold; the parameter files carry the Bayesian posterior, "
+            "checked against REML at publishing",
+        },
+        "defaults": {"revenue": st.revenue, "costs": st.costs, "threshold_grid": list(THRESHOLD_GRID)},
+        "folds": yr,
+        "checks": checks,
+        "point_all": point_table(d, st, None),
+        "point_by_class": point_table(d, st, "class"),
+        "point_by_year": point_table(d, st, "year"),
+        "point_by_year_class": point_table(d.assign(yc=d["year"].astype(str) + " · " + d["class"].map(lambda j: st.labels[j])), st, "yc"),
+        "spread_all": spread_table(d, st, None),
+        "spread_by_class": spread_table(d, st, "class"),
+        "spread_by_year": spread_table(d, st, "year"),
+        "brier_all": brier_table(thr, st, None),
+        "brier_by_threshold": brier_table(thr, st, "threshold"),
+        "brier_by_class": brier_table(thr, st, "class"),
+        "reliability": reliability(thr["p_obs"].to_numpy(), thr["paid"].to_numpy(), thr["trial_id"].to_numpy()),
+        "reliability_cost": reliability(
+            *(thr.loc[thr["threshold"] == "program cost", c].to_numpy() for c in ("p_obs", "paid", "trial_id"))
+        ),
+        "chance_by_class": chance_table(thr, st),
+        "decisions": decision_summary(dec, st),
+        "decisions_detail": dec,
+        "ranking": rk,
+        "ranking_top": tops,
+        "full_ranking": full_rank,
+        "programs": program_table(d, st),
+        "programs_overall": program_overall(d),
+        "year_test": yt,
+    }  # fmt: skip
+    res = _clean(res)
+    res["judgement"] = judge(st, res, one_year)
+    res["held_out_years"] = [y["year"] for y in years_out]
+    res["_thr"] = thr  # for the figure; dropped before writing
+    return res
+
+
+# ── writing ──
+
+
+def _md(rows, digits=3, cols=None) -> str:
+    from pipeline.fit.report import md_table
+
+    df = pd.DataFrame(rows)
+    if cols:
+        df = df[[c for c in cols if c in df.columns]]
+    return md_table(df, digits)
+
+
+def markdown(res: dict) -> str:
+    j = res["judgement"]
+    crop = res["crop"]
+    parts = [
+        f"# {crop.capitalize()}: leave-one-year-out validation\n",
+        "Generated by `pipeline/validate.py` (module docstring: what is frozen, what is re-estimated, the "
+        "predictive). The write-up is `docs/reviews/2026-12-12-loyo-validation.md`. Benefits are proportions "
+        "(0.01 = 1% of the untreated yield). Every SE is clustered by trial; *environments* are trials (alfalfa: "
+        "trial × cut × interval).\n",
+        f"**Verdict: {j['verdict'].upper()}**"
+        + (f" (failed: {', '.join(j['failed'])})" if j["failed"] else "")
+        + f". Judged classes (≥ {MIN_JUDGED} held-out environments): {', '.join(j['judged_classes']) or 'none'}.\n",
+        "| criterion | pass | detail |\n| --- | --- | --- |",
+    ]
+    for c in ("C1", "C2", "C3", "C4", "C5"):
+        detail = {k: v for k, v in j[c].items() if k != "pass"}
+        parts.append(f"| {c} | {'yes' if j[c]['pass'] else '**no**'} | {json.dumps(detail, default=str)} |")
+    parts.append("\nCriteria (set before the first run):\n")
+    parts += [f"- **{k}**: {v}" for k, v in res["criteria"].items()]
+    parts.append(f"\nFrozen: {json.dumps(res['frozen'], ensure_ascii=False)}\n")
+    parts.append("## Folds\n")
+    parts.append(_md(res["folds"], 3))
+    ck = pd.DataFrame(res["checks"])
+    parts.append(
+        f"Checks: the kriging prediction against the fit's BLUPs, max |Δ| {ck['max_abs_pred_diff'].max():.2g}; its "
+        f"variance against the Henderson variance, max relative Δ {ck['max_rel_var_diff'].max():.2g}. The "
+        f"moderation's CV trend is frozen at {'on' if res['frozen']['moderation_trend'] else 'off'}; left free, "
+        f"its F test would have flipped it in "
+        f"{', '.join(str(y) for y in ck.loc[ck['trend_if_free'] != ck['trend_frozen'], 'year']) or 'no'} fold(s).\n"
+    )
+    parts.append("## 1. Point predictions\n")
+    parts.append("Pooled over the folds, by class (`rows_mean_basis`: rows predicted from the mean, their program "
+                 "absent from the training years):\n")  # fmt: skip
+    parts.append(_md(res["point_all"] + res["point_by_class"]))
+    parts.append("By held-out year:\n")
+    parts.append(_md(res["point_by_year"]))
+    parts.append("By year and class:\n")
+    parts.append(_md(res["point_by_year_class"]))
+    parts.append("## 2. Interval calibration\n")
+    parts.append("z = (obs − pred) / √(prediction variance (coefficients, θ) + field variance at S + the row's "
+                 "sampling variance); the RMS of each part:\n")  # fmt: skip
+    parts.append(_md(res["spread_all"] + res["spread_by_class"]))
+    parts.append(_md(res["spread_by_year"]))
+    parts.append("## 3. The chance to break even\n")
+    parts.append("**With plot noise** (the observed row's predictive), pooled over thresholds; skill against the "
+                 "training years' class frequency, 95% trial-bootstrap interval:\n")  # fmt: skip
+    parts.append(_md(res["brier_all"] + res["brier_by_threshold"]))
+    parts.append(_md(res["brier_by_class"]))
+    parts.append("Reliability, every threshold:\n")
+    parts.append(_md(res["reliability"]))
+    parts.append("Reliability, the programs' default costs only:\n")
+    parts.append(_md(res["reliability_cost"]))
+    parts.append("**The published chance (a field's true benefit, no plot noise)** at the default costs: the "
+                 "chance implied by the held-out residuals (bias, κ = the true residual SD over the published "
+                 "SD), the posterior check, and the observed frequency with plot noise for reference:\n")  # fmt: skip
+    parts.append(_md(res["chance_by_class"]))
+    parts.append("## 4. Decisions and ranking\n")
+    parts.append("Per class, programs × held-out years: the training model's call at the defaults (expected net "
+                 "> 0, the class mixture) against whether the program paid on average in that year's trials of "
+                 "the class:\n")  # fmt: skip
+    parts.append(_md(res["decisions"]))
+    parts.append("Detail:\n")
+    parts.append(_md(res["decisions_detail"]))
+    parts.append("Ranking by expected net per fold and class, against the all-years ranking:\n")
+    parts.append(_md(res["ranking"]))
+    parts.append(_md(res["ranking_top"]))
+    parts.append("## 5. Programs over- or under-predicted\n")
+    parts.append("Per program across folds (residual = obs − pred; `folds_over`: folds with a negative mean "
+                 "residual):\n")  # fmt: skip
+    parts.append(_md(res["programs_overall"]))
+    parts.append("Per program and class (flag: ≥ 3 trials and |z| > 2; `in_sample_predicted`: the all-years "
+                 "fit's prediction for the same rows; `resid_vs_year`: the residual minus the other programs' mean "
+                 "residual in the same held-out year and class, i.e. beyond what that year did to every program; "
+                 "the SEs are clustered by trial and ignore the year effect, so the z's are optimistic):\n")  # fmt: skip
+    parts.append(_md(res["programs"]))
+    parts.append("## 6. Year as a unit\n")
+    yt = res["year_test"]
+    parts.append(
+        f"Per held-out year, the trial-weighted mean residual against its model SD (what the year's rows share: "
+        f"the coefficients' and θ's errors, plus each trial's field and sampling terms): χ² = {yt['chi2']:.2f} on "
+        f"{yt['df']} df, p = {yt['p']:.3g}; moment estimate of an extra between-year SD "
+        f"{yt['extra_year_sd']:.4f} (benefit proportion). Table: `folds` above (`z`).\n"
+    )
+    return "\n".join(parts)
+
+
+def figure(res: dict, path: Path) -> bool:
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return False
+    thr = res["_thr"]
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4.2))
+    for ax, (title, sub) in zip(
+        axes,
+        [("every threshold", thr), ("default program costs", thr[thr["threshold"] == "program cost"])],
+        strict=True,
+    ):
+        rel = reliability(sub["p_obs"].to_numpy(), sub["paid"].to_numpy(), sub["trial_id"].to_numpy())
+        ax.plot([0, 1], [0, 1], color="#999", lw=1)
+        ax.errorbar(rel["predicted"], rel["observed"], yerr=1.96 * rel["se"].fillna(0), fmt="o", color="#1b6b3a",
+                    ms=4, capsize=2)  # fmt: skip
+        for _, r in rel.iterrows():
+            ax.annotate(str(r["rows"]), (r["predicted"], r["observed"]), fontsize=7, xytext=(4, -8),
+                        textcoords="offset points", color="#555")  # fmt: skip
+        ax.set(xlim=(0, 1), ylim=(0, 1), xlabel="predicted chance (plot noise included)",
+               ylabel="observed frequency", title=f"{res['crop']}: {title}")  # fmt: skip
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return True
+
+
+def write(res: dict) -> Path:
+    out = BUILD / res["crop"]
+    out.mkdir(parents=True, exist_ok=True)
+    has_fig = figure(res, out / "validation_reliability.png")
+    res = {k: v for k, v in res.items() if k != "_thr"}
+    md = markdown(res)
+    if has_fig:
+        md += "\n![Reliability](validation_reliability.png)\n"
+    (out / "validation.json").write_text(json.dumps(res, indent=1, allow_nan=False, default=str) + "\n")
+    (out / "validation.md").write_text(md)
+    return out
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("crops", nargs="*", default=list(CROPS))
+    ap.add_argument(
+        "--years", type=int, nargs="+", help="hold out only these years (one year, e.g. 2026: C5 as |z| ≤ 2)"
+    )
+    args = ap.parse_args(argv)
+    for crop in args.crops:
+        res = run_crop(crop, args.years)
+        out = write(res)
+        j = res["judgement"]
+        print(
+            f"{crop}: {j['verdict']}"
+            + (f" (failed {', '.join(j['failed'])})" if j["failed"] else "")
+            + f" → {out}"
+        )
+
+
+if __name__ == "__main__":
+    main()

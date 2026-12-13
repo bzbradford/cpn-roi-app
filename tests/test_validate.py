@@ -1,0 +1,178 @@
+"""The leave-one-year-out validation's pure parts (pipeline/validate.py), on small synthetic data."""
+
+import numpy as np
+import pandas as pd
+import pytest
+from scipy.stats import norm
+
+from pipeline import validate as v
+from pipeline.fit import prepare
+
+
+def test_year_folds_hold_out_each_year_once():
+    years = np.array([2021, 2019, 2021, 2020, 2019])
+    folds = v.year_folds(years)
+    assert [f[0] for f in folds] == [2019, 2020, 2021]
+    for year, train, test in folds:
+        assert (test == (years == year)).all()
+        assert (train == ~test).all()
+    assert sum(f[2].sum() for f in folds) == len(years)
+
+
+def test_clustered_mean_singletons_give_the_usual_se():
+    x = np.array([1.0, 2.0, 4.0, 7.0])
+    m, se, k = v.clustered_mean(x, np.arange(4))
+    assert m == pytest.approx(3.5)
+    assert se == pytest.approx(x.std(ddof=1) / 2)
+    assert k == 4
+
+
+def test_clustered_mean_one_cluster_has_no_se_and_nan_is_dropped():
+    m, se, k = v.clustered_mean(np.array([1.0, np.nan, 3.0]), np.array(["a", "a", "a"]))
+    assert m == 2.0 and k == 1 and np.isnan(se)
+
+
+def test_clustered_mean_counts_a_cluster_once():
+    # two clusters with opposite sums: the SE reflects 2 clusters, not 4 rows
+    m, se, k = v.clustered_mean(np.array([1.0, 1.0, -1.0, -1.0]), np.array([0, 0, 1, 1]))
+    assert m == 0 and k == 2
+    assert se == pytest.approx(np.sqrt(2 * (2**2 + 2**2)) / 4)
+
+
+def test_predictive_z_adds_the_three_variances():
+    z = v.predictive_z(0.05, 0.02, 0.0001, 0.0004, 0.0004)
+    assert z == pytest.approx(0.03 / 0.03)
+
+
+def test_coverage_of_central_intervals():
+    z = np.array([0.0, 1.0, 2.0, 3.0, np.nan])
+    c = v.coverage(z, (0.5, 0.8, 0.95))
+    assert c[0.5] == 0.25  # |z| ≤ 0.674
+    assert c[0.8] == 0.5  # ≤ 1.28
+    assert c[0.95] == 0.5  # ≤ 1.96
+
+
+def test_brier_and_skill():
+    y = np.array([1.0, 0.0, 1.0, 0.0])
+    assert v.brier(y, y) == 0
+    assert v.brier_skill(y, y, np.full(4, 0.5)) == 1.0
+    assert v.brier_skill(np.full(4, 0.5), y, np.full(4, 0.5)) == 0.0
+    assert v.brier_skill(1 - y, y, np.full(4, 0.5)) < 0
+
+
+def test_climatology_uses_the_class_and_falls_back_to_all():
+    tb = np.array([0.01, 0.03, 0.05, 0.10])
+    tc = np.array([0, 0, 1, 1])
+    out = v.climatology(tb, tc, np.array([0.02, 0.06, 0.04]), np.array([0, 1, 2]))
+    assert out.tolist() == [
+        0.5,
+        0.5,
+        0.5,
+    ]  # class 0 above 0.02; class 1 above 0.06; class 2 none: all above 0.04
+
+
+def test_reliability_bins_and_the_miss_rule():
+    rng = np.random.default_rng(0)
+    n = 400
+    p = np.r_[np.full(n, 0.75), np.full(n, 0.25)]
+    trials = np.r_[np.arange(n) % 40, 100 + np.arange(n) % 40]
+    y = np.r_[(rng.random(n) < 0.45), (rng.random(n) < 0.25)].astype(float)  # top bin overstated by 0.3
+    t = v.reliability(p, y, trials).set_index("bin")
+    assert t.loc["0.7–0.8", "rows"] == n and t.loc["0.7–0.8", "trials"] == 40
+    assert t.loc["0.7–0.8", "misses"]
+    assert not t.loc["0.2–0.3", "misses"]
+    # too few rows: reported, not judged
+    t2 = v.reliability(p[:10], y[:10], trials[:10])
+    assert not t2["judged"].any() and not t2["misses"].any()
+
+
+def test_reliability_puts_one_in_the_last_bin():
+    t = v.reliability(np.array([1.0, 0.0]), np.array([1.0, 0.0]), np.array([0, 1]))
+    assert t["bin"].tolist() == ["0.0–0.1", "0.9–1.0"]
+
+
+def test_deconvolve_recovers_bias_and_spread_through_plot_noise():
+    rng = np.random.default_rng(1)
+    n = 200_000
+    tau = np.full(n, 0.03)
+    v0 = rng.uniform(0.0005, 0.003, n)
+    true = rng.normal(0.01, 1.5 * tau)  # true residual: bias 0.01, SD 1.5 τ
+    resid = true + rng.normal(0, np.sqrt(v0))
+    b, k = v.deconvolve(resid, v0, tau**2)
+    assert b == pytest.approx(0.01, abs=5e-4)
+    assert k == pytest.approx(1.5, abs=0.02)
+
+
+def test_deconvolve_noise_only_gives_zero_spread():
+    rng = np.random.default_rng(2)
+    v0 = np.full(5000, 0.002)
+    _b, k = v.deconvolve(rng.normal(0, np.sqrt(v0) * 0.9), v0, np.full(5000, 0.001))
+    assert k == 0.0
+
+
+def test_implied_chance_is_the_published_chance_without_bias_and_kappa_one():
+    pred, c, tau = np.array([0.02, 0.05]), np.array([0.03, 0.03]), np.array([0.02, 0.04])
+    assert v.implied_chance(pred, c, tau, 0.0, 1.0) == pytest.approx(norm.sf(c, pred, tau))
+    assert v.implied_chance(pred, c, tau, 0.0, 0.0).tolist() == [0.0, 1.0]  # a step without spread
+
+
+def test_posterior_chance_averages_to_the_prior_chance_under_the_model():
+    rng = np.random.default_rng(3)
+    n = 200_000
+    pred, tau2, v0, c = 0.03, 0.02**2, 0.04**2, 0.04
+    obs = rng.normal(pred, np.sqrt(tau2), n) + rng.normal(0, np.sqrt(v0), n)
+    post = v.posterior_chance(obs, np.full(n, pred), np.full(n, tau2), np.full(n, v0), np.full(n, c))
+    assert post.mean() == pytest.approx(norm.sf(c, pred, np.sqrt(tau2)), abs=0.003)
+    # without plot noise it is the indicator
+    assert v.posterior_chance(
+        np.array([0.05, 0.03]), np.zeros(2), np.full(2, tau2), np.full(2, 1e-14), 0.04
+    ).round(6).tolist() == [1.0, 0.0]
+
+
+def test_year_test():
+    r = v.year_test(np.array([0.02, -0.02, 0.0]), np.array([0.01, 0.01, 0.01]))
+    assert r["z"] == pytest.approx([2.0, -2.0, 0.0])
+    assert r["chi2"] == pytest.approx(8.0) and r["df"] == 3
+    assert r["p"] == pytest.approx(0.0460, abs=1e-3)
+    assert r["extra_year_sd"] == pytest.approx(np.sqrt((0.0004 * 2 + 0 - 3 * 0.0001) / 3))
+    assert v.year_test(np.array([0.001]), np.array([0.01]))["extra_year_sd"] == 0.0
+
+
+def test_bootstrap_trials_is_seeded_and_brackets_the_mean():
+    x = np.repeat(np.arange(10.0), 3)
+    trials = np.repeat(np.arange(10), 3)
+
+    def stat(w):
+        return float((w * x).sum() / w.sum())
+
+    lo, hi = v.bootstrap_trials(stat, trials, reps=300)
+    assert lo < 4.5 < hi
+    assert (lo, hi) == v.bootstrap_trials(stat, trials, reps=300)
+
+
+def test_frozen_trend_patches_and_restores():
+    orig = prepare.benefit_sampling_cov
+    seen = {}
+
+    def spy(df, *a, trend=None, **k):
+        seen["trend"] = trend
+
+    prepare.benefit_sampling_cov = spy
+    try:
+        with v.frozen_trend(True):
+            prepare.benefit_sampling_cov(pd.DataFrame())
+            assert seen["trend"] is True
+            prepare.benefit_sampling_cov(pd.DataFrame(), trend=False)  # an explicit choice wins
+            assert seen["trend"] is False
+        assert prepare.benefit_sampling_cov is spy
+    finally:
+        prepare.benefit_sampling_cov = orig
+
+
+def test_criteria_constants_match_the_recorded_criteria():
+    # the criteria were set before the first run; these constants must not drift from the write-up
+    assert (v.MIN_JUDGED, v.BIAS_POINTS, v.BIAS_SE) == (10, 0.01, 2.0)
+    assert (v.COVER_95, v.COVER_80, v.Z2_RANGE) == ((0.90, 0.98), (0.72, 0.88), (0.5, 2.0))
+    assert (v.BSS_MIN, v.BIN_MIN_ROWS, v.BIN_MIN_TRIALS, v.BIN_TOL, v.BIN_SE) == (0.0, 30, 10, 0.15, 2.0)
+    assert (v.CHANCE_TOL, v.YEAR_P, v.YEAR_Z_2026) == (0.10, 0.05, 2.0)
+    assert v.THRESHOLD_GRID == (0.02, 0.04, 0.06, 0.08)
