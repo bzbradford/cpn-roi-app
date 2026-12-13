@@ -36,13 +36,18 @@ HETEROGENEITY = True
 # Trials are crossed by year (weather) and site (soils, disease history, the team's methods); a site's
 # trials in one year share both; and a program's response can differ by year and by site. A grouping whose
 # labels split the rows exactly as an earlier one does (soybean's site-years are its trials), with one level
-# or with a level per row is left out: it could not be told from that one, the intercept or the residual.
+# or with a level per row is left out: it could not be told from that one, the intercept or the residual; so
+# is one with fewer than RANDOM_MIN_LEVELS levels, whose variance a few levels cannot estimate (alfalfa's
+# three sites: REML put every trial-level difference on them), and a program × year or program × site whose
+# year or site has too few (alfalfa's program × site then took the program differences instead).
 # The program deviations on the form's terms (G) come on top. Year was never a fixed moderator (a grower
 # can't say what year is coming, README); as a random effect it is the year-to-year spread a grower faces.
 RANDOM_GROUPS = ("trial", "site_year", "year", "site", "program_year", "program_site")
+RANDOM_MIN_LEVELS = 5
 RANDOM_WORDS = (
     "the design's random intercepts (trial, site-year, year, site, program × year, program × site; those "
-    "that split the rows as an earlier one, or have one level or one per row, left out; D22)"
+    "that split the rows as an earlier one, have under 5 levels (or their year or site has) or one per row, "
+    "left out; D22)"
 )
 _TRIAL_ID = (
     r"^(?P<year>\d{4})_(?P<site>[A-Z]{2}_.+?)(?:_\d+)?$"  # `<year>_<state>_<site>[_<n>]` (data template)
@@ -60,7 +65,8 @@ def site(df: pd.DataFrame) -> pd.Series:
 def random_groups(df: pd.DataFrame, program: str = "published", drop: bool = True) -> dict[str, np.ndarray]:
     """The random-intercept groupings of the yield model (`RANDOM_GROUPS`, D22) for the rows of `df`, in
     order: trial, site-year, year, site, program × year, program × site (`program`: the program column),
-    less any that partition the rows exactly as an earlier one, have one level or a level per row (`drop`
+    less any that partition the rows exactly as an earlier one, have under `RANDOM_MIN_LEVELS` levels or a
+    level per row, and the program interactions of a year or site with too few levels (`drop`
     False: every one, to label new rows)."""
     d = df.reset_index(drop=True)
     s = site(d)
@@ -74,7 +80,11 @@ def random_groups(df: pd.DataFrame, program: str = "published", drop: bool = Tru
     for name in (n for n in RANDOM_GROUPS if n in cand):
         codes = pd.factorize(cand[name])[0]
         k = int(codes.max()) + 1 if len(codes) else 0
-        if drop and (k < 2 or k == len(codes) or any(np.array_equal(codes, c) for c in seen)):
+        main = {"program_year": "year", "program_site": "site"}.get(name)
+        few = main is not None and cand[main].nunique() < RANDOM_MIN_LEVELS
+        if drop and (
+            few or k < RANDOM_MIN_LEVELS or k == len(codes) or any(np.array_equal(codes, c) for c in seen)
+        ):
             continue
         seen.append(codes)
         out[name] = cand[name].to_numpy()

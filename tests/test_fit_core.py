@@ -125,23 +125,27 @@ def test_site_is_the_trial_id_without_year_and_trial_number():
         {"trial_id": ["2019_AL_Baldwin", "2019_AL_Baldwin_2", "2014_WI_North-Waupaca", "2023_IA_SERF_10"]}
     )
     assert prepare.site(d).tolist() == ["AL_Baldwin", "AL_Baldwin", "WI_North-Waupaca", "IA_SERF"]
-    assert prepare.site(pd.DataFrame({"trial_id": ["t1"]})).tolist() == ["t1"]  # not in the form: its own site
+    assert prepare.site(pd.DataFrame({"trial_id": ["t1"]})).tolist() == [
+        "t1"
+    ]  # not in the form: its own site
 
 
 def test_random_groups_cross_year_and_site_and_drop_what_cannot_be_told_apart():
-    d = pd.DataFrame(
-        {
-            "trial_id": ["2019_IA_A", "2019_IA_A", "2019_IA_A_2", "2020_IA_A", "2020_IA_B", "2020_IA_B"],
-            "year": [2019, 2019, 2019, 2020, 2020, 2020],
-            "published": ["p", "q", "p", "p", "p", "q"],
-        }
-    )
+    # five sites × two years, a second trial at site 0 in 2019; programs p and q
+    rows = []
+    for year in (2019, 2020):
+        for k in range(5):
+            for n in [1, 2] if (year, k) == (2019, 0) else [1]:
+                tid = f"{year}_IA_S{k}" + ("_2" if n == 2 else "")
+                rows += [(tid, year, "p"), (tid, year, "q")]
+    d = pd.DataFrame(rows, columns=["trial_id", "year", "published"])
     g = prepare.random_groups(d)
-    assert list(g) == ["trial", "site_year", "year", "site", "program_year", "program_site"]
-    assert g["site_year"].tolist() == ["2019_IA_A"] * 3 + ["2020_IA_A", "2020_IA_B", "2020_IA_B"]
-    assert g["program_site"].tolist() == ["p|IA_A", "q|IA_A", "p|IA_A", "p|IA_A", "p|IA_B", "q|IA_B"]
-    # one trial per site-year: the site-years are the trials, so left out; one year: left out
-    one = d[d["trial_id"] != "2019_IA_A_2"]
+    # year has 2 levels (< 5): it and program × year left out; site_year differs from trial only through
+    # 2019_IA_S0_2
+    assert list(g) == ["trial", "site_year", "site", "program_site"]
+    assert g["site_year"][:4].tolist() == ["2019_IA_S0"] * 4
+    assert g["program_site"][:2].tolist() == ["p|IA_S0", "q|IA_S0"]
+    one = d[d["trial_id"] != "2019_IA_S0_2"]  # one trial per site-year: the site-years are the trials
     assert "site_year" not in prepare.random_groups(one)
-    assert "year" not in prepare.random_groups(d[d["year"] == 2020])
-    assert "year" in prepare.random_groups(d[d["year"] == 2020], drop=False)
+    every = prepare.random_groups(d[d["year"] == 2020], drop=False)  # to label held-out rows
+    assert list(every) == ["trial", "site_year", "year", "site", "program_year", "program_site"]
