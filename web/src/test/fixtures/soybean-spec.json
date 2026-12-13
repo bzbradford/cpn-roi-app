@@ -45,7 +45,7 @@
     "rows": 157,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "soybean-white-mold, exported 2026-12-12",
-    "pipeline_commit": "104ee372a9ce3637d4db9138774dd5c3721d8af8-dirty",
+    "pipeline_commit": "2e78aa0d2b327e769d32469961213d65f7ad2d92",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
