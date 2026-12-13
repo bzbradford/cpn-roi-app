@@ -498,7 +498,7 @@ def study_sections(
     f = st.forms
     s["Response form"] = (
         "Forms compared on the same rows and V₀ (the meta-analytic model, program deviations on the form's "
-        "terms, trial intercept, residual heterogeneity). `loto`: leave-trial-out log predictive density of "
+        "terms, the design's random intercepts (D22), residual heterogeneity). `loto`: leave-trial-out log predictive density of "
         "each trial's benefits given the other trials (variance components fixed at the full fit; exact "
         "for the Gaussian model, `response.loto`); `_se`: paired SE over trials; `aic_ml`: ML AIC (+2 per "
         "parameter outside the design, the hinge's knot); `z2_mean`: mean squared standardised error of the "

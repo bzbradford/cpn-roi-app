@@ -223,8 +223,9 @@ def fit(
     model: yield_model.Model = "meta",
     extra=None,
 ) -> LmmFit:
-    """The yield model on the model frame `m`; `groups`: the trial intercept (and `extra` groupings)."""
-    g = ({"trial": m["trial_id"]} if groups else {}) | (extra or {})
+    """The yield model on the model frame `m`; `groups`: the design's groupings
+    (`prepare.random_groups`, D22) (and `extra` groupings)."""
+    g = (prepare.random_groups(m) if groups else {}) | (extra or {})
     return yield_model.fit(m, design_matrix(m, nuisance), list(random), g or None, cov, model)
 
 
@@ -537,7 +538,7 @@ def run() -> dict:
             m,
             design_matrix(m),
             RANDOM,
-            {"trial": m["trial_id"]},
+            prepare.random_groups(m),
             COV,
             sampling=prepare.benefit_sampling_cov(m, pooled=True),
         ),
@@ -1019,7 +1020,7 @@ def build_report(
     s["Model"] = (
         "Response: treated / check − 1 per cut. Fixed: intercept (labelled 30-day cutting), duration_40,"
         " defoliation (check − treated, %), rfq (treated − check, RFQ points), interval_unlabelled (nuisance)."
-        " Program random coefficients, a trial random intercept and residual heterogeneity, each row with its"
+        f" Program random coefficients, {prepare.RANDOM_WORDS} and residual heterogeneity, each row with its"
         " known sampling covariance (the meta-analytic model, D16), REML.\n\n"
         "Program-level structures tried (same fixed effects, so the REML criteria compare; AIC = criterion +"
         " 2 × variance parameters):\n\n"

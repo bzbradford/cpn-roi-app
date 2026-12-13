@@ -29,8 +29,8 @@ pressure class first): the linear form b0 + b1 · disease_diff, intercept and it
 through the origin, published before, is eligible only if it beats the linear form clearly). In the
 meta-analytic model (`pipeline.fit.meta`): each row's known sampling covariance from its trial unit's
 moderated MSE and plot counts at the unit's mean yield, rows of one unit sharing the check's error; program
-random intercept and slope (unstructured G; at the boundary, diagonal), trial random intercept and residual
-heterogeneity by REML. The sensitivity fits use the linear form. D14's mixed model on unweighted rows is
+random intercept and slope (unstructured G; at the boundary, diagonal), the design's random intercepts
+(`prepare.random_groups`, D22) and residual heterogeneity by REML. The sensitivity fits use the linear form. D14's mixed model on unweighted rows is
 kept as an alternative (fit.json `model.alternatives`, the Sensitivity section). DIX is 0–100, so
 `disease_diff` is (check − treated) DIX / 100 and the app's benefit is b0 + b1 · (1 − θ) · DIX / 100.
 """
@@ -249,7 +249,7 @@ def _fit(
         rows,
         X,
         ["intercept", "disease_diff"],
-        {"trial": rows["trial_id"]} if trial else None,
+        prepare.random_groups(rows) if trial else None,
         cov,
         model,
         sampling,
@@ -278,11 +278,11 @@ _beta_row = yield_model.beta_row
 
 
 def fit_origin(rows: pd.DataFrame, sampling=None) -> LmmFit:
-    """The published form (D16 step 2): b1 · disease_diff, program deviations on the slope, trial
-    intercept, residual heterogeneity; returned with the intercept as an exact 0 (`response.zero_terms`),
-    so it reads as the linear form."""
+    """The published form (D16 step 2): b1 · disease_diff, program deviations on the slope, the design's
+    groupings (`prepare.random_groups`), residual heterogeneity; returned with the intercept as an exact 0
+    (`response.zero_terms`), so it reads as the linear form."""
     f = yield_model.fit(
-        rows, design_frame(rows)[["disease_diff"]], ["disease_diff"], {"trial": rows["trial_id"]}, "diagonal",
+        rows, design_frame(rows)[["disease_diff"]], ["disease_diff"], prepare.random_groups(rows), "diagonal",
         sampling=sampling,
     )  # fmt: skip
     return response.zero_terms(f, ["intercept"])
@@ -909,7 +909,7 @@ def _sections(
         f"yield_benefit = (treated − check) / check in the chosen form, **{form_d['expression']}** "
         "(disease_diff = (check − treated) DIX / 100 in the fit; D16 step 2 revisited, chosen by the rule in "
         "Response form below), program random deviations on "
-        f"{', '.join(fit.random)}, trial random intercept, residual heterogeneity, each row with its known "
+        f"{', '.join(fit.random)}, {prepare.RANDOM_WORDS}, residual heterogeneity, each row with its known "
         "sampling covariance (moderated MSEs at the unit's mean yield): the meta-analytic model "
         "(`pipeline.fit.meta`).\n\n"
         + "".join(f"- {n}\n" for n in notes)

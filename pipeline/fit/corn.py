@@ -35,7 +35,8 @@ pressure class first; corn: b0 + b_s · min(S, 2.5) / 2.5 + b1 · 0.5 · tanh(di
 profiled by ML and held fixed) in the meta-analytic model (`pipeline.fit.meta`): each row's known sampling
 covariance from its trial unit's MSE and plot counts, at the unit's mean yield, rows compared with one check
 sharing its error; program random intercept and disease slope (unstructured G; if at the boundary,
-diagonal), trial random intercept and residual heterogeneity by REML. V₀'s MSEs are moderated toward the
+diagonal), the design's random intercepts (trial, site-year, year, site, program × year, program × site:
+`prepare.random_groups`, D22) and residual heterogeneity by REML. V₀'s MSEs are moderated toward the
 crop's CV by their error df (`prepare.moderation`); the means-only trials enter with the coordinator's MSE
 and plot counts, their df imputed. `study` (`response.study`): the weights (each unit's own MSE, the pooled
 CV, moderated at each row's own means or at the unit's mean yield), forms (linear, through the origin, a
@@ -339,11 +340,12 @@ def fit(
     design: pd.DataFrame | None = None,
 ) -> LmmFit:
     """The yield model on `rows`: the linear form (`design_frame`) unless `design` is given, plus `extra`
-    columns; program random intercept and slope; a trial intercept and any other `groups`."""
+    columns; program random intercept and slope; the design's groupings (`prepare.random_groups`, D22;
+    `trial` False: none) and any other `groups`."""
     X = design_frame(rows) if design is None else design
     if extra is not None:
         X = X.assign(**extra)
-    g = {"trial": rows["trial_id"]} if trial else {}
+    g = prepare.random_groups(rows) if trial else {}
     g.update(groups or {})
     return yield_model.fit(rows, X, ["intercept", "disease_diff"], g or None, cov, model, sampling)
 
@@ -1448,7 +1450,9 @@ def _sections(v: dict) -> dict:
     s["The model"] = (
         f"yield_benefit = (treated − check) / check in the chosen form, **{v['form_d']['expression']}** "
         "(disease_diff = (check − treated severity) / 100 in the fit), "
-        "program random intercept and disease slope, trial random intercept, residual heterogeneity, each row "
+        "program random intercept and disease slope, "
+        + prepare.RANDOM_WORDS
+        + ", residual heterogeneity, each row "
         "with its known sampling covariance (moderated MSEs at the unit's mean yield): the meta-analytic "
         "model (D16, `pipeline.fit.meta`). The form is the one the revisited D16 step 2 comparison chooses "
         "(Response form and Calibration, below).\n\n"

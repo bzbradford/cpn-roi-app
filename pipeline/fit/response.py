@@ -434,7 +434,10 @@ def fit_form(
     X = form.columns(rows)
     if extra:
         X = X.assign(**extra)
-    groups = groups if groups is not None else {"trial": rows["trial_id"].to_numpy()}
+    if groups is None:
+        from pipeline.fit import prepare
+
+        groups = prepare.random_groups(rows, program)
     rnd = list(random) if random is not None else list(form.random)
     if form.kind == "step":
         names = list(form.random)

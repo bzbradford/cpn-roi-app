@@ -479,6 +479,7 @@ def _points(fj: dict, base: dict[str, float], severity: str, unit: str) -> dict[
 
 def _linear_crop(name: str, module, variance: str) -> Crop:
     from pipeline import import_legacy
+    from pipeline.fit import prepare
 
     fj = fit_json(name)
     pub = module.published_model(gradients=False)
@@ -490,7 +491,7 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
         y=rows["yield_benefit"].to_numpy(float),
         programs=rows["published"].to_numpy(),
         random=random,
-        groups={"trial": rows["trial_id"].to_numpy()},
+        groups=prepare.random_groups(rows),
         sampling=_sampling(rows, variance),
     )
     params = import_legacy.load(name)
@@ -539,7 +540,7 @@ def _alfalfa(variance: str) -> Crop:
         y=m["yield_benefit"].to_numpy(float),
         programs=m["published"].to_numpy(),
         random=random,
-        groups={"trial": m["trial_id"].to_numpy()},
+        groups=prepare.random_groups(m),
         sampling=_sampling(m, variance),
     )
     {p["name"]: (p["theta"], p["rfq_theta"]) for p in fj["programs"]}

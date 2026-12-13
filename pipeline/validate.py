@@ -467,11 +467,16 @@ def predict_heldout(
             dvar.append(dv)
     D = np.array(D).T if D else np.zeros((len(test), 0))
     cov_theta = (D * np.asarray(dvar)) @ D.T
-    # field: the trial's shared effect and the residual, scaled by the heterogeneity function
+    # field: each grouping's shared effect (the held-out year's, its sites', its trials'…) and the residual,
+    # scaled by the heterogeneity function. A site or program × site seen in training is taken as new, as
+    # the API takes a grower's field: its effect is not predicted from the training trials there.
     sev = prepare.unit_severity(test)
     s = f.field_sd_at(sev) / f.field_sd
-    same = test["trial_id"].to_numpy()[:, None] == test["trial_id"].to_numpy()[None, :]
-    cov_field = f.group_var.get("trial", 0.0) * np.outer(s, s) * same + f.sigma2 * np.diag(s**2)
+    labels = prepare.random_groups(test, drop=False)
+    cov_field = f.sigma2 * np.diag(s**2)
+    for g, var in f.group_var.items():
+        lab = labels[g]
+        cov_field = cov_field + var * np.outer(s, s) * (lab[:, None] == lab[None, :])
     Sigma = cov_mm + cov_theta + cov_field + V0_test
     out = pd.DataFrame(
         {

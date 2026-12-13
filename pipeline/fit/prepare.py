@@ -32,6 +32,55 @@ HET_K = 1.0
 HETEROGENEITY = True
 
 
+# The random effects of every yield model (D22): the trials' design, set by the design and not by tests.
+# Trials are crossed by year (weather) and site (soils, disease history, the team's methods); a site's
+# trials in one year share both; and a program's response can differ by year and by site. A grouping whose
+# labels split the rows exactly as an earlier one does (soybean's site-years are its trials), with one level
+# or with a level per row is left out: it could not be told from that one, the intercept or the residual.
+# The program deviations on the form's terms (G) come on top. Year was never a fixed moderator (a grower
+# can't say what year is coming, README); as a random effect it is the year-to-year spread a grower faces.
+RANDOM_GROUPS = ("trial", "site_year", "year", "site", "program_year", "program_site")
+RANDOM_WORDS = (
+    "the design's random intercepts (trial, site-year, year, site, program × year, program × site; those "
+    "that split the rows as an earlier one, or have one level or one per row, left out; D22)"
+)
+_TRIAL_ID = (
+    r"^(?P<year>\d{4})_(?P<site>[A-Z]{2}_.+?)(?:_\d+)?$"  # `<year>_<state>_<site>[_<n>]` (data template)
+)
+
+
+def site(df: pd.DataFrame) -> pd.Series:
+    """Per row, its trial's site, `<state>_<site>` from the trial id (`<year>_<state>_<site>[_<n>]`, as the
+    trial-data template requires: `_2`, `_3` … are further trials at the site that year). An id not in
+    that form (synthetic test data) is its own site."""
+    tid = df["trial_id"].astype(str)
+    return tid.str.extract(_TRIAL_ID)["site"].fillna(tid).rename("site")
+
+
+def random_groups(df: pd.DataFrame, program: str = "published", drop: bool = True) -> dict[str, np.ndarray]:
+    """The random-intercept groupings of the yield model (`RANDOM_GROUPS`, D22) for the rows of `df`, in
+    order: trial, site-year, year, site, program × year, program × site (`program`: the program column),
+    less any that partition the rows exactly as an earlier one, have one level or a level per row (`drop`
+    False: every one, to label new rows)."""
+    d = df.reset_index(drop=True)
+    s = site(d)
+    p = d[program].astype(str)
+    cand = {"trial": d["trial_id"].astype(str), "site": s, "program_site": p + "|" + s}
+    if "year" in d.columns:  # (synthetic test data may have none)
+        y = d["year"].astype(int).astype(str)
+        cand |= {"site_year": y + "_" + s, "year": y, "program_year": p + "|" + y}
+    out: dict[str, np.ndarray] = {}
+    seen: list[np.ndarray] = []
+    for name in (n for n in RANDOM_GROUPS if n in cand):
+        codes = pd.factorize(cand[name])[0]
+        k = int(codes.max()) + 1 if len(codes) else 0
+        if drop and (k < 2 or k == len(codes) or any(np.array_equal(codes, c) for c in seen)):
+            continue
+        seen.append(codes)
+        out[name] = cand[name].to_numpy()
+    return out
+
+
 def unit_mean_yield(df: pd.DataFrame) -> np.ndarray:
     """Per row, its trial unit's mean yield: the mean of the check's mean and every treated mean of the
     unit's rows in `df`, each treatment once (so the check counts once whatever the number of rows)."""

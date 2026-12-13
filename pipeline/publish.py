@@ -6,7 +6,7 @@ Bayesian hierarchical model → params/<crop>.json, a new parameter version.
 What is published (the orchestrated decision of session 7, PLAN.md D16):
 - per program, the coefficients are the posterior mean of β + u_p and their covariance the posterior
   covariance (full: the b0–b1 covariance included, L1); the crop's field SD is the posterior root mean
-  square of √(σ_trial² + σ_resid²), so that x·C·x + field_sd² is the posterior predictive variance of a new
+  square of √(Σ σ_g² + σ_resid²) over the design's groupings (year, site, trial…, D22), so that x·C·x + field_sd² is the posterior predictive variance of a new
   field's benefit and the API's normal tail (D8, D9) carries the uncertainty in the heterogeneity too
   (D16 step 3: REML puts soybean's and alfalfa's program-slope SDs at 0, the posterior does not);
 - the Bayesian model is `pipeline.fit.bayes`, refitted here on exactly the published model (fit.json's
@@ -251,6 +251,9 @@ COMMON_NOTES = [
     "trial's observed check − treated difference (D21).",
     "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, "
     "estimated with the model (D21, `field_sd`).",
+    "The chance to break even is for a field in a year to come: it includes how much years, sites and fields "
+    "differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years "
+    "of trials.",
     "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by "
     "the delta method (θ independent of the yield data given it; D21).",
     "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
@@ -510,7 +513,8 @@ def field_sd_basis(fj: dict, summary: dict) -> str:
     h = fj["published"]["heterogeneity"]
     sd = ", ".join(f"{v:.4f} at {k}" for k, v in fv["sd_at"].items())
     return (
-        "The posterior mean of a new field's variance, trial variance + residual heterogeneity, in the "
+        "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, "
+        "trial, program × year and program × site variances and the residual heterogeneity, D22) in the "
         "hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity "
         "component scales with exp(b · log(1 + S/k)), b estimated (REML "
         f"{h['b']:.3f}), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + "

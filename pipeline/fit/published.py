@@ -147,7 +147,7 @@ def _fit(spec: Spec, rows: pd.DataFrame) -> MetaFit:
     X = spec.design(rows)
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
     return fit_meta(
-        X, rows["yield_benefit"], rows["published"], list(spec.random), S, {"trial": rows["trial_id"].to_numpy()},
+        X, rows["yield_benefit"], rows["published"], list(spec.random), S, prepare.random_groups(rows),
         cov="diagonal",
     )  # fmt: skip
 
@@ -355,7 +355,7 @@ def diagnostics(pub: Published, costs: dict[str, float], revenue: float) -> dict
 
     def fit_on(r, s):
         return fit_meta(spec.design(r), r["yield_benefit"], r["published"], list(spec.random), s,
-                        {"trial": r["trial_id"].to_numpy()}, cov="diagonal")  # fmt: skip
+                        prepare.random_groups(r), cov="diagonal")  # fmt: skip
 
     fits = {
         "before D21: observed covariate, one field SD": (fit_on(obs, So.constant()), obs),
