@@ -77,8 +77,8 @@ def test_rejects_coefficients_out_of_the_form_order() -> None:
 
 def test_rejects_a_term_without_its_theta() -> None:
     d = data("alfalfa")
-    del d["programs"][0]["theta"]["rfq"]
-    with pytest.raises(ValidationError, match="no theta 'rfq'"):
+    del d["programs"][0]["theta"]["defoliation"]
+    with pytest.raises(ValidationError, match="no theta 'defoliation'"):
         parse_params(d)
 
 

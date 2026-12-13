@@ -27,7 +27,7 @@ fit.json:
       100, or c · tanh(d / c) with a `saturation` c; `saturating_disease_diff`: x = [1, c · tanh(d / c)];
       `spec` (`response.form_spec`: kind, knot, saturation) is what the publish step and the Bayesian fit
       rebuild it from (`response.form_from_spec`, `publish.form_terms`); or `alfalfa_linear`: x = [1,
-      [interval = 40], (1 − θ) · defoliation, (θ_rfq − 1) · RFQ, 0 for each `nuisance` term];
+      [interval = 40], (1 − θ) · defoliation, 0 for each `nuisance` term];
     - `expression` (in words), `terms` (the coefficients' order, as `fixed`), `fixed_at_zero` (terms that
       are exactly 0 with zero variance: soybean's form through the origin keeps the linear form's terms),
       `nuisance` (alfalfa: evaluate at 0), `severity_input` and `severity_unit`;
@@ -56,7 +56,7 @@ fit.json:
   `representative_severity` (the S the class's prediction uses: the API evaluates `form` there),
   `median_severity`, `trials` (environments: trials, or alfalfa trial × cut × interval), observed min and
   max, `thin` (fewer than `thin_below`)), `predictions` (per program × class: severity, benefit, se,
-  field_sd; alfalfa at the default RFQ and cutting interval, `economics_inputs`), `economics` (net $/A, its
+  field_sd; alfalfa at the default cutting interval, `economics_inputs`), `economics` (net $/A, its
   95% interval and the chance to break even at `economics_inputs`), `predictions_note`, `plausibility`
   (per class at the default inputs: programs that pay, predicted vs the trials' observed benefit,
   `response.plausibility`);

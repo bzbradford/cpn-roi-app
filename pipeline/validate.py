@@ -15,7 +15,7 @@ the training years. What is validated is the REML fit (`published.fit`), not the
 parameter files carry: publishing checks the two agree (within 0.5 REML SE; `publish.AGREE_SE`).
 
 **A held-out row's prediction** is its program's coefficients (β + u_p, the BLUP) at the row's own
-covariates (its untreated severity; alfalfa's RFQ, cutting interval and unlabelled-interval indicator), θ
+covariates (its untreated severity; alfalfa's cutting interval and unlabelled-interval indicator), θ
 the program's training estimate. A program without training rows gets the mean (β, its deviation drawn
 from G) and the pooled θ (exp μ, variance θ² (τ² + SE(μ)²) from `theta.fit_theta`); the `basis` column says
 which. The prediction error's covariance across the held-out rows is exact for the Gaussian model given the

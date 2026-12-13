@@ -214,7 +214,7 @@ def test_alfalfa_cutting_interval_selects_the_40_day_term() -> None:
     params = load_params("alfalfa")
     p = params.programs[0]
     assert p.default_cost is not None
-    inputs = {"cutting_interval": 40, "rfq": 175, "defoliation": 20}
+    inputs = {"cutting_interval": 40, "defoliation": 20}
     calc = calculate("alfalfa", inputs=inputs, programs=[p.id])
     expected = economics(
         benefit(

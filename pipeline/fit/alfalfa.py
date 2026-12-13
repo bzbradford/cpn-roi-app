@@ -10,16 +10,23 @@ pipeline/build/alfalfa/fit.json and report.md.
   Headline" gives each cut's row the program "Headline", taken from the application whose timing is
   "before cut N" for the row's cut N (the ingest reads it from the treatment notes). Rows are left out,
   and counted by reason, when no application preceded the cut, the products before it include a
-  biological, experimental or unlisted product (DI22), a rate with a unit lies outside the label range, a
-  model term is missing (yield, defoliation, RFQ), or the unit holds a value we take for an entry error
-  (`SUSPECT_UNITS`, pending the trial team). Label rates are pooled (as the legacy did, DI10); rates
-  recorded without a unit are kept and counted (A2).
-- **Response and terms** as the legacy model (`docs/source-data.md`) and the app (`cpn_roi.roi`):
-  treated / check − 1 on an intercept, `duration_40` (the 40-day cutting interval), `defoliation`
-  (check − treated, percent) and `rfq` (treated − check RFQ, index points). Only three trials label their
-  cutting interval; the others enter with a nuisance indicator `interval_unlabelled`, so the intercept
-  stays the labelled 30-day cutting's and the app's four terms keep their meaning (evaluate the nuisance at
-  0). The sensitivity section codes them as 30-day instead.
+  biological, experimental or unlisted product (DI22), a rate with a unit lies outside the label range,
+  yield or defoliation is missing, RFQ is missing (`REQUIRE_RFQ`, below), or the unit holds a value we take
+  for an entry error (`SUSPECT_UNITS`, pending the trial team). Label rates are pooled (as the legacy did,
+  DI10); rates recorded without a unit are kept and counted (A2).
+- **Response and terms.** Treated / check − 1 on an intercept, `duration_40` (the 40-day cutting interval)
+  and `defoliation` (check − treated, percent). Only three trials label their cutting interval; the others
+  enter with a nuisance indicator `interval_unlabelled`, so the intercept stays the labelled 30-day
+  cutting's and the app's three terms keep their meaning (evaluate the nuisance at 0). The sensitivity
+  section codes them as 30-day instead.
+- **No RFQ term (D24, 2026-12-13; review C, R6).** The legacy model and the published form until then had
+  a fourth term, `rfq` (treated − check RFQ; in the app (θ_rfq − 1) · RFQ). Fungicide changes RFQ by under
+  1% (θ_rfq about 1.007 for every program), so the term was a coefficient (0.005 ± 0.034) times almost
+  nothing, nearly a multiple of the intercept: it more than doubled the intercept's SE and moved no
+  conclusion. The sensitivity section keeps the fit with it, and the parity section the legacy model's.
+  Rows without RFQ are still left out (`REQUIRE_RFQ`): they are 48 rows of three 2014–2015 Arlington
+  trials that gained about 10% on average, well above the rest, so letting them in changes the evidence
+  and waits on the maintainer (Q16); the sensitivity section has the fit with them.
 - **Model** (D16). `pipeline.fit.meta`, the meta-analytic model: each row's known sampling covariance from
   its unit's MSE and plot counts (rows of one unit, a trial × interval × class × variety × cut, share the
   check's error), and by REML the five columns as fixed effects, program random coefficients on the
@@ -31,10 +38,10 @@ pipeline/build/alfalfa/fit.json and report.md.
   V₀'s MSEs are moderated (`prepare.moderation`). D16 step 2 (`study`): the linear defoliation term against
   a form through the origin, a hinge and monotone steps in untreated defoliation (the linear form stays),
   cut and year as moderators (none adopted), pressure classes per trial × cut × interval (`CLASS_CUTS`).
-- **θ.** Defoliation: `fit_theta` (Σ treated / Σ check, trial-clustered SE, log-scale pooling). RFQ: the
-  same estimator on RFQ, because the app evaluates the RFQ term as (θ_rfq − 1) · RFQ, i.e. it needs treated
-  RFQ as a proportion of untreated; the legacy normal fit (mean θ·x, SD τ·x) targets the same proportion.
-  Both from every row of the program with that measure, not only the yield-fit rows.
+- **θ.** Defoliation: `fit_theta` (Σ treated / Σ check, trial-clustered SE, log-scale pooling), from every
+  row of the program with the measure, not only the yield-fit rows. The same estimator on RFQ is reported
+  (the evidence that fungicide hardly changes RFQ) and feeds the sensitivity fit with the RFQ term; it is
+  not published.
 """
 
 from __future__ import annotations
@@ -61,12 +68,18 @@ ROOT = Path(__file__).resolve().parents[2]
 PARAMS = ROOT / "pipeline" / "legacy" / "params" / "alfalfa.json"  # the legacy app's (pipeline.import_legacy)
 LEGACY_ROWS = ROOT / "trial-data" / "data" / "alfalfa-foliar" / "reference" / "alfalfa_250109_pipeline.csv"
 
-TERMS = ["intercept", "duration_40", "defoliation", "rfq"]  # the published form's terms (params/alfalfa.json)
+TERMS = ["intercept", "duration_40", "defoliation"]  # the published form's terms (params/alfalfa.json)
+LEGACY_TERMS = [*TERMS, "rfq"]  # the legacy model's, and the published form's before D24
+# Rows without RFQ stay out of the fit although no term needs it since D24 (module docstring; Q16)
+REQUIRE_RFQ = True
+RFQ_DEFAULT = 150.0  # the legacy app's default RFQ, for the sensitivity fit with the RFQ term
+WITH_RFQ = "with the RFQ term (the form before D24)"  # sensitivity fits' names
+WITH_ROWS = "rows without RFQ let in"
 RANDOM = ["intercept", "defoliation"]
 COV = "diagonal"
-# Expected signs. Defoliation prevented and RFQ gained both mean leaves kept, which are yield; a 40-day
-# cutting gives disease longer to act, so more to prevent.
-EXPECTED = {"duration_40": 1, "defoliation": 1, "rfq": 1}
+# Expected signs. Defoliation prevented means leaves kept, which are yield; a 40-day cutting gives disease
+# longer to act, so more to prevent.
+EXPECTED = {"duration_40": 1, "defoliation": 1}
 FIT_PRODUCT_TYPES = {"fungicide"}  # biologicals and experimental codes are left out (DI22)
 # Units left out for a value we take for an entry error, pending the trial team:
 # (trial, cut, cutting interval, variety) → reason
@@ -84,8 +97,8 @@ CLASS_LABELS = ["Low (under 5% defoliation)", "Moderate (5–15%)", "High (15% o
 ENVIRONMENT = ("trial_id", "harvest", "cutting_interval_days")
 FORM = {  # fit.json `model.form` (report.py docstring)
     "name": "alfalfa_linear",
-    "expression": "benefit = b0 + b_40 · [interval = 40] + b_def · (1 − θ) · defoliation + b_rfq · (θ_rfq − 1)"
-    " · RFQ (defoliation in %, RFQ untreated; interval_unlabelled evaluated at 0)",
+    "expression": "benefit = b0 + b_40 · [interval = 40] + b_def · (1 − θ) · defoliation (untreated defoliation"
+    " in %; interval_unlabelled evaluated at 0)",
     "terms": TERMS,
     "nuisance": ["interval_unlabelled"],
     "fixed_at_zero": [],
@@ -137,15 +150,19 @@ def program_of(row: pd.Series, kinds: dict[str, str], labels: pd.DataFrame) -> s
     return " + ".join(names)
 
 
-def classify(row: pd.Series, kinds: dict[str, str], labels: pd.DataFrame) -> str | Skip:
-    """`program_of`, then the unit's values usable and the model's terms present."""
+def classify(
+    row: pd.Series, kinds: dict[str, str], labels: pd.DataFrame, rfq: bool = REQUIRE_RFQ
+) -> str | Skip:
+    """`program_of`, then the unit's values usable and the model's terms present; with `rfq`, RFQ too
+    (`REQUIRE_RFQ`)."""
     p = program_of(row, kinds, labels)
     if isinstance(p, Skip):
         return p
     unit = (row["trial_id"], int(row["harvest"]), row["cutting_interval_days"], row["hybrid_variety"])
     if unit in SUSPECT_UNITS:
         return Skip(SUSPECT_UNITS[unit])
-    for col, what in (("yield", "yield"), ("severity", "defoliation"), ("rfq", "RFQ")):
+    need = [("yield", "yield"), ("severity", "defoliation")] + ([("rfq", "RFQ")] if rfq else [])
+    for col, what in need:
         if pd.isna(row[f"{col}_treated"]) or pd.isna(row[f"{col}_check"]):
             return Skip(f"no {what}")
     if row["yield_check"] <= 0:
@@ -159,7 +176,8 @@ def rate_unit_unknown(row: pd.Series) -> bool:
 
 
 def model_frame(df: pd.DataFrame) -> pd.DataFrame:
-    """The response and terms (legacy definitions; percent and index points, as the app passes them)."""
+    """The response and terms (legacy definitions; percent and index points, as the app passes them);
+    `rfq_diff` is the legacy model's fourth term, not in ours (D24)."""
     interval = df["cutting_interval_days"]
     return df.assign(
         yield_benefit=df["yield_treated"] / df["yield_check"] - 1,
@@ -170,31 +188,27 @@ def model_frame(df: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def design_matrix(m: pd.DataFrame, nuisance: bool = True) -> pd.DataFrame:
+def design_matrix(m: pd.DataFrame, nuisance: bool = True, rfq: bool = False) -> pd.DataFrame:
+    """The fixed columns; `rfq` adds the legacy model's RFQ term (`LEGACY_TERMS`)."""
     x = pd.DataFrame(
-        {
-            "intercept": 1.0,
-            "duration_40": m["duration_40"],
-            "defoliation": m["defoliation_diff"],
-            "rfq": m["rfq_diff"],
-        },
+        {"intercept": 1.0, "duration_40": m["duration_40"], "defoliation": m["defoliation_diff"]},
         index=m.index,
     )
+    if rfq:
+        x["rfq"] = m["rfq_diff"]
     if nuisance:
         x["interval_unlabelled"] = m["interval_unlabelled"]
     return x
 
 
-def design(
-    theta_defoliation: float, theta_rfq: float, inputs: dict[str, float], nuisance: bool = True
-) -> np.ndarray:
-    """The model's terms for the app's inputs, as the published form's terms evaluate them (`cpn_roi.roi.terms`) (untreated
-    defoliation in percent, untreated RFQ, cutting interval 30 or 40 days), the nuisance indicator at 0."""
+def design(theta_defoliation: float, inputs: dict[str, float], nuisance: bool = True) -> np.ndarray:
+    """The model's terms for the app's inputs, as the published form's terms evaluate them
+    (`cpn_roi.roi.terms`) (untreated defoliation in percent, cutting interval 30 or 40 days), the nuisance
+    indicator at 0."""
     x = [
         1.0,
         1.0 if inputs["cutting_interval"] == 40 else 0.0,
         (1 - theta_defoliation) * inputs["defoliation"],
-        (theta_rfq - 1) * inputs["rfq"],
     ]
     return np.array([x + [0.0] * nuisance])
 
@@ -222,35 +236,31 @@ def fit(
     nuisance=True,
     model: yield_model.Model = "meta",
     extra=None,
+    rfq: bool = False,
 ) -> LmmFit:
     """The yield model on the model frame `m`; `groups`: the design's groupings
-    (`prepare.random_groups`, D22) (and `extra` groupings)."""
+    (`prepare.random_groups`, D22) (and `extra` groupings); `rfq`: with the legacy RFQ term."""
     g = (prepare.random_groups(m) if groups else {}) | (extra or {})
-    return yield_model.fit(m, design_matrix(m, nuisance), list(random), g or None, cov, model)
+    return yield_model.fit(m, design_matrix(m, nuisance, rfq), list(random), g or None, cov, model)
 
 
 ols = yield_model.ols
 
 
-def api(th_def: pd.Series, th_rfq: pd.Series) -> response.Api:
+def api(th_def: pd.Series) -> response.Api:
     """How the API evaluates alfalfa's rows (`response.Api`): the defoliation difference (1 − θ) ·
-    defoliation and the RFQ term (θ_rfq − 1) · RFQ from each program's θs and the row's untreated values,
-    the 40-day indicator and the unlabelled-interval term at the row's values (the API evaluates the
-    nuisance at 0, the labelled interval; for calibration it describes the trial, not a grower's field)."""
+    defoliation from each program's θ and the row's untreated value, the 40-day indicator and the
+    unlabelled-interval term at the row's values (the API evaluates the nuisance at 0, the labelled
+    interval; for calibration it describes the trial, not a grower's field)."""
 
     def rows(r: pd.DataFrame) -> pd.DataFrame:
         td = r["published"].map(th_def).to_numpy(float)
-        tr = r["published"].map(th_rfq).to_numpy(float)
-        return r.assign(
-            defoliation_diff=(1 - td) * r["severity_check"].to_numpy(float),
-            rfq_diff=(tr - 1) * r["rfq_check"].to_numpy(float),
-        )
+        return r.assign(defoliation_diff=(1 - td) * r["severity_check"].to_numpy(float))
 
     def extra(r: pd.DataFrame) -> dict[str, np.ndarray]:
         return {
             "duration_40": r["duration_40"].to_numpy(float),
             "interval_unlabelled": r["interval_unlabelled"].to_numpy(float),
-            "rfq": r["rfq_diff"].to_numpy(float),
         }
 
     def frame(program: str, inputs: pd.DataFrame) -> pd.DataFrame:
@@ -258,7 +268,6 @@ def api(th_def: pd.Series, th_rfq: pd.Series) -> response.Api:
             {
                 "published": program,
                 "severity_check": inputs["defoliation"].to_numpy(float),
-                "rfq_check": inputs["rfq"].to_numpy(float),
                 "duration_40": (inputs["cutting_interval"] == 40).to_numpy(float),
                 "interval_unlabelled": 0.0,
             }
@@ -268,22 +277,18 @@ def api(th_def: pd.Series, th_rfq: pd.Series) -> response.Api:
 
 
 # Realism (the admissibility rule, 2026-12-12): the published ranges and defaults (params/alfalfa.json)
-RANGES = {"defoliation": (0.0, 50.0), "rfq": (100.0, 250.0)}
-DEFAULTS = {"defoliation": 7.0, "rfq": 150.0, "cutting_interval": 30.0, "yield": 1.0, "price": 150.0,
+RANGES = {"defoliation": (0.0, 50.0)}
+DEFAULTS = {"defoliation": 7.0, "cutting_interval": 30.0, "yield": 1.0, "price": 150.0,
             "application_cost": 10.0}  # fmt: skip
 SATURATIONS = (2.5, 5.0, 10.0, 20.0, 40.0)  # defoliation difference (% points) where tanh levels off
 LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0)  # untreated defoliation (%) of a smooth severity level's bend
 
 
-def study(
-    m: pd.DataFrame, th_def: pd.Series, th_rfq: pd.Series, published: list[str] | None = None
-) -> response.Study:
+def study(m: pd.DataFrame, th_def: pd.Series, published: list[str] | None = None) -> response.Study:
     """Weights, the response form with its calibration, moderators and pressure classes (D16 step 2,
-    revisited 2026-12-12; `response.study`): the forms vary the defoliation term; duration_40, RFQ and the
+    revisited 2026-12-12; `response.study`): the forms vary the defoliation term; duration_40 and the
     nuisance indicator stay in every one."""
-    extra = {c: m[c].to_numpy(float) for c in ("duration_40", "interval_unlabelled")} | {
-        "rfq": m["rfq_diff"].to_numpy(float)
-    }
+    extra = {c: m[c].to_numpy(float) for c in ("duration_40", "interval_unlabelled")}
     S = prepare.benefit_sampling_cov(m, variance="moderated")
     notes = []
     _, cls, merged = response.monotone_step(m, CLASS_CUTS, S, extra=extra)
@@ -298,11 +303,11 @@ def study(
         + f": {knot:g}"
     )
     lab = ", ".join(f"{c:g}" for c in cls) or "none"
-    api_ = api(th_def, th_rfq)
+    api_ = api(th_def)
     published = published if published is not None else sorted(m["published"].unique())
     spec = response.realism_spec(
         m[m["published"].isin(published)], th_def, RANGES, DEFAULTS, "defoliation", published,
-        {"cutting_interval": [30.0, 40.0]}, {"defoliation": "severity_check", "rfq": "rfq_check"},
+        {"cutting_interval": [30.0, 40.0]}, {"defoliation": "severity_check"},
     )  # fmt: skip
     cl = response.pressure_classes(m, CLASS_CUTS, CLASS_LABELS, by=ENVIRONMENT)
     reps = dict(zip(cl.labels, cl.representative, strict=True))
@@ -378,30 +383,27 @@ def coef_table(f: LmmFit, programs: list[str]) -> pd.DataFrame:
 
 
 def covariates(r: pd.DataFrame, theta: dict[str, pd.Series]) -> pd.DataFrame:
-    """The rows at the API's covariates (D21 fix 1): (1 − θ) · defoliation and (θ_rfq − 1) · RFQ from each
-    program's θs and the row's untreated values; the observed differences kept once as `*_obs`."""
+    """The rows at the API's covariate (D21 fix 1): (1 − θ) · defoliation from each program's θ and the
+    row's untreated value; the observed difference kept once as `defoliation_diff_obs`."""
     out = r.copy()
-    for c in ("defoliation_diff", "rfq_diff"):
-        if f"{c}_obs" not in out and c in out:
-            out[f"{c}_obs"] = out[c]
+    if "defoliation_diff_obs" not in out and "defoliation_diff" in out:
+        out["defoliation_diff_obs"] = out["defoliation_diff"]
     td = out["published"].map(theta["defoliation"]).to_numpy(float)
-    tr = out["published"].map(theta["rfq"]).to_numpy(float)
     out["defoliation_diff"] = (1 - td) * out["severity_check"].to_numpy(float)
-    out["rfq_diff"] = (tr - 1) * out["rfq_check"].to_numpy(float)
     return out
 
 
 def spec() -> pm.Spec:
-    """Alfalfa's frozen rules for `pm.fit`: θ for defoliation and RFQ per program (from every row of the
-    program with the measure), the API's covariates, the five fixed columns (the unlabelled-interval term
-    evaluated at 0), program deviations on the intercept and defoliation (diagonal G), classes per trial ×
-    cut × interval."""
-    api_ = api(pd.Series(dtype=float), pd.Series(dtype=float))
+    """Alfalfa's frozen rules for `pm.fit`: θ for defoliation per program (from every row of the program
+    with the measure), the API's covariate, the four fixed columns (the unlabelled-interval term evaluated
+    at 0), program deviations on the intercept and defoliation (diagonal G), classes per trial × cut ×
+    interval."""
+    api_ = api(pd.Series(dtype=float))
     return pm.Spec(
-        CROP, lambda r: {"defoliation": theta_for(r, "severity"), "rfq": theta_for(r, "rfq")}, covariates,
+        CROP, lambda r: {"defoliation": theta_for(r, "severity")}, covariates,
         design_matrix, api_.frame, list(RANDOM), list(TERMS), CLASS_CUTS, CLASS_LABELS, by=ENVIRONMENT,
         nuisance=["interval_unlabelled"], severity_input="defoliation",
-        defaults={k: DEFAULTS[k] for k in ("rfq", "cutting_interval")},
+        defaults={"cutting_interval": DEFAULTS["cutting_interval"]},
     )  # fmt: skip
 
 
@@ -444,7 +446,7 @@ def run() -> dict:
     legacy = {p["name"]: p for p in params["programs"]}
     app_inputs = {k: v["default"] for k, v in params["inputs"].items()}
 
-    data = prepare.describe(m, inputs=("severity_check", "rfq_check", "yield_check"))
+    data = prepare.describe(m, inputs=("severity_check", "yield_check"))
     interval = m.groupby("published")["cutting_interval_days"]
     data["rows_30d"] = interval.apply(lambda s: int((s == 30).sum()))
     data["rows_40d"] = interval.apply(lambda s: int((s == 40).sum()))
@@ -469,16 +471,21 @@ def run() -> dict:
     # ── checks ──
     grid = {
         "defoliation": np.linspace(0, float(m["severity_check"].max()), 9),
-        "rfq": np.linspace(float(m["rfq_check"].min()), float(m["rfq_check"].max()), 9),
         "cutting_interval": np.array([30.0, 40.0]),
     }
-    defaults = {k: app_inputs[k] for k in ("rfq", "defoliation", "cutting_interval")}
+    defaults = {k: app_inputs[k] for k in ("defoliation", "cutting_interval")}
 
     def dsg(p: str, inputs: dict[str, float]) -> np.ndarray:
-        return design(th_def.table.loc[p, "theta"], th_rfq.table.loc[p, "theta"], inputs)
+        return design(th_def.table.loc[p, "theta"], inputs)
+
+    def dsg_rfq(p: str, inputs: dict[str, float]) -> np.ndarray:
+        """`dsg` for the sensitivity fit with the RFQ term (`design_matrix(rfq=True)`'s columns), at the
+        legacy app's default RFQ."""
+        x = design(th_def.table.loc[p, "theta"], inputs, nuisance=False)[0]
+        return np.array([[*x, (th_rfq.table.loc[p, "theta"] - 1) * RFQ_DEFAULT, 0.0]])
 
     # D16 step 2: weights, the response form, moderators, pressure classes, observed ranges
-    st = study(m, th_def.table["theta"], th_rfq.table["theta"], published)
+    st = study(m, th_def.table["theta"], published)
     if st.chosen != "linear in defoliation":
         st.notes.append(
             f"The rule chose `{st.chosen}`; the published fit is still the linear form: alfalfa's pipeline "
@@ -487,7 +494,7 @@ def run() -> dict:
             "any class under either form (a decision for the maintainer, Q9). The linear form's calibration "
             "fails narrowly (Calibration below), so it is published by override (`--allow-miscalibration`)."
         )
-    a = api(th_def.table["theta"], th_rfq.table["theta"])
+    a = api(th_def.table["theta"])
     am = a.rows(m)
     X_api = design_matrix(am).assign(**a.extra(am))
     cal = response.calibration(lmm, m, X_api, CLASS_CUTS, CLASS_LABELS, by=ENVIRONMENT)
@@ -507,18 +514,11 @@ def run() -> dict:
     plaus = response.plausibility(
         cal, class_econ, app_inputs["yield"], app_inputs["yield"] * app_inputs["price"], unit="t/A"
     )
-    econ_inputs = {
-        k: app_inputs[k] for k in ("yield", "price", "application_cost", "rfq", "cutting_interval")
-    }
+    econ_inputs = {k: app_inputs[k] for k in ("yield", "price", "application_cost", "cutting_interval")}
     econ_inputs["costs"] = "the legacy default product cost + the application cost"
-    ranges = response.observed_ranges(
-        m, {"defoliation": "severity_check", "rfq": "rfq_check", "yield": "yield_check"}
-    )
+    ranges = response.observed_ranges(m, {"defoliation": "severity_check", "yield": "yield_check"})
     reps = dict(zip(st.classes.labels, st.classes.representative, strict=True))
-    real = st.spec.check(
-        lmm, response.linear_form("defoliation_diff", "defoliation"),
-        api(th_def.table["theta"], th_rfq.table["theta"]), reps,
-    )  # fmt: skip
+    real = st.spec.check(lmm, response.linear_form("defoliation_diff", "defoliation"), a, reps)
     study_model, study_top = report.study_blocks(st, FORM, preds, class_econ, econ_inputs, cal, plaus, real)
 
     sg = checks.signs(lmm, EXPECTED)
@@ -526,11 +526,18 @@ def run() -> dict:
     sw = checks.sweep(lmm, dsg, grid, defaults, programs=published)
     loss = checks.losses(sw)
     rk = checks.ranks(sw, min_change=2)
-    best = {"defoliation": float(m["severity_check"].max()), "rfq": defaults["rfq"], "cutting_interval": 40.0}
+    best = {"defoliation": float(m["severity_check"].max()), "cutting_interval": 40.0}
     econ = economics(lmm, dsg, published, legacy, app_inputs, defaults, best)
 
     # ── sensitivity ──
     d14 = fit(m, model="lmm")
+    # The form before D24: the RFQ term at the API's covariate, (θ_rfq − 1) · untreated RFQ
+    m_rfq = m.assign(rfq_diff=(m["published"].map(th_rfq.table["theta"]) - 1) * m["rfq_check"])
+    m_rfq = m_rfq.dropna(subset=["rfq_diff"]).reset_index(drop=True)
+    # The rows RFQ keeps out (`REQUIRE_RFQ`, Q16), for the programs in the fit
+    every = model_frame(prepare.assign(raw, lambda r: classify(r, kinds, labels, rfq=False))[0])
+    every = covariates(every[every["published"].isin(m["published"].unique())], pub.theta)
+    every = every.reset_index(drop=True)
     sens = {
         "D14: rows unweighted": d14,
         "D14 with inverse-variance weights": fit(m, model="lmm_ivw"),
@@ -547,7 +554,8 @@ def run() -> dict:
         "trial and trial × cut intercepts": fit(
             m, extra={"cut": m["trial_id"] + "/" + m["harvest"].astype(str)}
         ),
-        "random RFQ slope too": fit(m, ["intercept", "defoliation", "rfq"]),
+        WITH_RFQ: fit(m_rfq, rfq=True),
+        WITH_ROWS: fit(every),
         "published programs only": fit(m[m["published"].isin(published)]),
         "suspect unit kept": fit(
             (lambda r: r[r["published"].isin(m["published"].unique())].reset_index(drop=True))(
@@ -561,6 +569,8 @@ def run() -> dict:
             {"fit": k, "model": yield_model.kind(f), "n": f.n}
             | {t: f.beta[t] for t in TERMS}
             | {
+                "rfq": f.beta.get("rfq", np.nan),
+                "intercept_se": float(np.sqrt(f.cov_beta.loc["intercept", "intercept"])),
                 "resid_sd": np.sqrt(f.sigma2),
                 "trial_sd": np.sqrt(f.group_var.get("trial", 0.0)),
                 "program_intercept_sd": np.sqrt(f.program_cov.loc["intercept", "intercept"]),
@@ -580,7 +590,9 @@ def run() -> dict:
     sens_econ = pd.DataFrame(
         [
             {"fit": k}
-            | economics(f, dsg, published, legacy, app_inputs, defaults).set_index("program")["net"].to_dict()
+            | economics(f, dsg_rfq if k == WITH_RFQ else dsg, published, legacy, app_inputs, defaults)
+            .set_index("program")["net"]
+            .to_dict()
             for k, f in fits.items()
         ]
     )
@@ -621,19 +633,36 @@ def run() -> dict:
         notes=[
             "Program: the fungicide applied before each cut; insecticides ignored (ingest, D14).",
             "interval_unlabelled is a nuisance fixed effect for trials that do not label their cutting"
-            " interval; the published terms are the other four (evaluate it at 0).",
+            " interval; the published terms are the other three (evaluate it at 0).",
             "field_sd = sqrt(trial variance + residual heterogeneity): a new field's deviation from its"
             " program's line, the trials' sampling error left out (D16).",
-            "theta is defoliation θ; theta_rfq (top level) and rfq_theta (per program) are RFQ's.",
+            "theta is defoliation θ. theta_rfq (treated / untreated RFQ) is reported only: the model has no RFQ"
+            " term (D24); `rfq_term` is that term's coefficient in the sensitivity fit with it.",
         ],
     )
     fit_json["theta_rfq"] = {"mu": th_rfq.mu, "mu_se": th_rfq.mu_se, "tau": th_rfq.tau, "notes": th_rfq.notes}
+    sb = sens_beta.set_index("fit")
+    fit_json["rfq_term"] = {
+        "coefficient": _f(sens[WITH_RFQ].beta["rfq"]),
+        "se": _f(np.sqrt(sens[WITH_RFQ].cov_beta.loc["rfq", "rfq"])),
+        "intercept_se_with": _f(sb.loc[WITH_RFQ, "intercept_se"]),
+        "intercept_se_without": _f(sb.loc["main", "intercept_se"]),
+    }
+    fit_json["rows_without_rfq"] = {
+        "required": REQUIRE_RFQ,
+        "rows": int(left["rows"].get("no RFQ", 0)),
+        "trials": int(left["trials"].get("no RFQ", 0)),
+        "rows_in_sensitivity_fit": int(len(every) - len(m)),  # those of programs with a θ
+        "mean_benefit": _f(every.loc[every["rfq_check"].isna(), "yield_benefit"].mean()),
+        "mean_benefit_fit_rows": _f(m["yield_benefit"].mean()),
+    }
+    site = m["trial_id"].str.replace(r"^\d+_", "", regex=True).str.replace(r"_\d+$", "", regex=True)
+    fit_json["sites"] = [
+        {"site": k, "trials": int(g["trial_id"].nunique()), "rows": len(g)}
+        for k, g in sorted(m.groupby(site), key=lambda kv: -len(kv[1]))
+    ]
     for prog in fit_json["programs"]:
         p = prog["name"]
-        t = th_rfq.table.loc[p] if p in th_rfq.table.index else None
-        prog["rfq_theta"] = None if t is None else _f(t["theta"])
-        prog["rfq_theta_se"] = None if t is None else _f(t["se"])
-        prog["rfq_theta_raw"] = None if t is None else _f(t["theta_raw"])
         prog["published_terms"] = TERMS
         prog["published_covariance"] = lmm.coefficient_cov[p].loc[TERMS, TERMS].to_numpy().tolist()
         prog["rates"] = rates.get(p, {})
@@ -666,6 +695,7 @@ def run() -> dict:
         legacy_ours,
         par,
         published,
+        fit_json["rows_without_rfq"],
     )
     note = (
         "**Alfalfa.** At the defaults (1 t/A × $150) no program pays in any class; at 2 t/A × $300, net $/A "
@@ -719,9 +749,8 @@ def structures(m: pd.DataFrame) -> pd.DataFrame:
         (["intercept"], "diagonal"),
         (["intercept", "defoliation"], "diagonal"),
         (["intercept", "defoliation"], "unstructured"),
-        (["intercept", "defoliation", "rfq"], "diagonal"),
-        (["intercept", "duration_40", "defoliation", "rfq"], "diagonal"),
-        (["intercept", "duration_40", "defoliation", "rfq"], "unstructured"),
+        (["intercept", "duration_40", "defoliation"], "diagonal"),
+        (["intercept", "duration_40", "defoliation"], "unstructured"),
     ):
         f = fit(m, random, cov)
         k = len(f.theta) + (0 if isinstance(f, MetaFit) else 1)  # lmm profiles σ² out of θ
@@ -792,10 +821,10 @@ def per_program_ols(m: pd.DataFrame, published: list[str], legacy: dict) -> pd.D
         for p, g in sub.groupby("published"):
             if p not in names:
                 continue
-            o = ols(design_matrix(g, nuis), g["yield_benefit"])
+            o = ols(design_matrix(g, nuis, rfq=True), g["yield_benefit"])
             r = {"rows": scope, "program": p, "n": o["n"], "trials": g["trial_id"].nunique()}
             if o["estimable"]:
-                r |= {t: o["coef"][t] for t in TERMS}
+                r |= {t: o["coef"][t] for t in LEGACY_TERMS}
                 r |= {"se_intercept": float(np.sqrt(o["cov"].loc["intercept", "intercept"]))}
                 r |= {"resid_sd_ddof1": o["resid_sd_ddof1"], "sigma": o["sigma"]}
             out.append(r)
@@ -847,16 +876,17 @@ def parity(m, every, lmm, th_def, th_rfq, legacy, legacy_ours) -> dict:
         ours = LEGACY_NAMES.get(name, name)
         has = ours in lmm.programs
         lo = legacy_ours[(legacy_ours["rows"] == "labelled interval") & (legacy_ours["program"] == ours)]
-        for t in TERMS:
+        for i, t in enumerate(LEGACY_TERMS):
+            mine = has and t in TERMS  # our model has no RFQ term (D24)
             rows.append(
                 {
                     "program": name,
                     "term": t,
                     "legacy": lp["coefficients"][t],
-                    "legacy_se": float(np.sqrt(lp["covariance"][TERMS.index(t)][TERMS.index(t)])),
+                    "legacy_se": float(np.sqrt(lp["covariance"][i][i])),
                     "legacy model, our rows": float(lo[t].iloc[0]) if len(lo) and t in lo else np.nan,
-                    "ours": lmm.coefficients.loc[ours, t] if has else np.nan,
-                    "ours_se": float(np.sqrt(lmm.coefficient_cov[ours].loc[t, t])) if has else np.nan,
+                    "ours": lmm.coefficients.loc[ours, t] if mine else np.nan,
+                    "ours_se": float(np.sqrt(lmm.coefficient_cov[ours].loc[t, t])) if mine else np.nan,
                 }
             )
     out["coefficients"] = pd.DataFrame(rows)
@@ -910,7 +940,7 @@ def parity(m, every, lmm, th_def, th_rfq, legacy, legacy_ours) -> dict:
         repro.append(
             {"program": name, "n": o["n"]}
             | {
-                "max |coef − params|": max(abs(o["coef"][t] - lp["coefficients"][t]) for t in TERMS),
+                "max |coef − params|": max(abs(o["coef"][t] - lp["coefficients"][t]) for t in LEGACY_TERMS),
                 "residual SD (ddof 1)": o["resid_sd_ddof1"],
                 "params residual_sd": lp["residual_sd"],
                 "OLS sigma": o["sigma"],
@@ -961,6 +991,7 @@ def build_report(
     legacy_ours,
     par,
     published,
+    rows_without_rfq,
 ) -> dict:
     info = json.loads((ingest.BUILD / CROP / "ingest.json").read_text())
     s: dict = {}
@@ -997,8 +1028,6 @@ def build_report(
                     "rows_rate_unit_unknown",
                     "severity_check_min",
                     "severity_check_max",
-                    "rfq_check_min",
-                    "rfq_check_max",
                     "yield_check_min",
                     "yield_check_max",
                     "publish",
@@ -1019,7 +1048,8 @@ def build_report(
     G = lmm.program_cov
     s["Model"] = (
         "Response: treated / check − 1 per cut. Fixed: intercept (labelled 30-day cutting), duration_40,"
-        " defoliation (check − treated, %), rfq (treated − check, RFQ points), interval_unlabelled (nuisance)."
+        " defoliation ((1 − θ) · untreated defoliation, %), interval_unlabelled (nuisance). No RFQ term since"
+        " D24 (the sensitivity section has the fit with it)."
         f" Program random coefficients, {prepare.RANDOM_WORDS} and residual heterogeneity, each row with its"
         " known sampling covariance (the meta-analytic model, D16), REML.\n\n"
         "Program-level structures tried (same fixed effects, so the REML criteria compare; AIC = criterion +"
@@ -1027,9 +1057,7 @@ def build_report(
         + report._md_table(tried)
         + "\nChosen: intercept + defoliation, diagonal (D14's random intercept and slope). The defoliation-slope"
         " variance is estimated at zero, so programs share the slope and the fit equals the random-intercept"
-        " one; an unstructured 2×2 G or more random terms do not improve the criterion enough to count (AIC)."
-        " A random RFQ slope gets variance 0 as well (under D14's unweighted rows it improved the criterion"
-        " slightly and brought back a negative RFQ slope for Aproach, L25); it is in the sensitivity section.\n\n"
+        " one; an unstructured 2×2 G or more random terms do not improve the criterion enough to count (AIC).\n\n"
         "β (common coefficients):\n\n"
         + report._md_table(beta.reset_index(names="term"), 4)
         + "\nG (program covariance): "
@@ -1059,7 +1087,8 @@ def build_report(
         )
         + f"\nθ: defoliation (treated / untreated defoliation; pooled on the log scale, μ = {np.exp(th_def.mu):.3f},"
         f" τ = {th_def.tau:.3f}) and RFQ (treated / untreated RFQ; μ = {np.exp(th_rfq.mu):.4f}, τ = {th_rfq.tau:.4f})."
-        f" From every row of the program with the measure. 95% intervals on the log scale.\n\n"
+        f" From every row of the program with the measure. 95% intervals on the log scale. RFQ's θ is reported"
+        " only: fungicide changes RFQ by under 1%, which is why the model has no RFQ term (D24).\n\n"
         + report._md_table(th.reset_index(names="program"), 4)
         + "\n"
         + "\n".join(f"- {n}" for n in th_def.notes + th_rfq.notes)
@@ -1067,22 +1096,26 @@ def build_report(
     )
     sweep_tab = sw.pivot_table(index=["input", "value"], columns="program", values="benefit").reset_index()
     s["Checks"] = (
-        "Signs against the common fit or the expectation (duration_40 +, defoliation +, rfq +), 95%"
+        "Signs against the common fit or the expectation (duration_40 +, defoliation +), 95%"
         " intervals:\n\n"
         + report._md_table(sg[sg["against_common"] | sg["against_expected"]], 4)
         + "\nSweeps of each input over its observed range with the app's defaults otherwise (defoliation 5%,"
-        " RFQ 150, 30-day), published programs, proportional benefit:\n\n"
+        " 30-day), published programs, proportional benefit:\n\n"
         + report._md_table(sweep_tab, 3)
         + "\nPredicted yield loss (L19):\n\n"
         + report._md_table(loss, 4)
         + "\nRank changes of 2 or more places across an input (L25):\n\n"
         + report._md_table(rk)
-        + "\nAt the app's defaults (1 dry t/A, $150/t, $10 application, defoliation 5%, RFQ 150, 30-day;"
+        + "\nAt the app's defaults (1 dry t/A, $150/t, $10 application, defoliation 5%, 30-day;"
         " product costs from the legacy parameters), as `cpn_roi.roi.economics` computes it (L26). `best_*`:"
-        f" at the most favourable observed inputs ({best['defoliation']:g}% untreated defoliation, 40-day,"
-        " RFQ 150), at the default revenue and at 2 t/A × $300/t:\n\n" + report._md_table(econ, 4)
+        f" at the most favourable observed inputs ({best['defoliation']:g}% untreated defoliation, 40-day),"
+        " at the default revenue and at 2 t/A × $300/t:\n\n" + report._md_table(econ, 4)
     )
     s["Sensitivity"] = (
+        f"`{WITH_RFQ}`: the published form until D24, with the term (θ_rfq − 1) · untreated RFQ (its coefficient"
+        " in the `rfq` column; net benefits at RFQ 150): compare `intercept_se` with the main fit's."
+        f" `{WITH_ROWS}`: the rows that have yield and defoliation but no RFQ, which the main fit still leaves"
+        " out (`REQUIRE_RFQ`, Q16).\n\n"
         "Common coefficients and variance components:\n\n"
         + report._md_table(sens_beta, 4)
         + "\nPublished programs' coefficients:\n\n"
@@ -1124,6 +1157,10 @@ def build_report(
     s["Parity"] = parity_txt
     sb = sens_beta.set_index("fit")
     s["Open questions"] = OPEN_QUESTIONS.format(
+        rfq_n=rows_without_rfq["rows"],
+        rfq_rows=rows_without_rfq["mean_benefit"],
+        fit_rows=rows_without_rfq["mean_benefit_fit_rows"],
+        rfq_shift=sb.loc[WITH_ROWS, "intercept"] - sb.loc["main", "intercept"],
         shift=sb.loc["suspect unit kept", "intercept"] - sb.loc["main", "intercept"],
         field=sb.loc["main", "field_sd"],
         field_kept=sb.loc["suspect unit kept", "field_sd"],
@@ -1132,6 +1169,13 @@ def build_report(
 
 
 OPEN_QUESTIONS = """\
+- **The rows without RFQ** (Q16). {rfq_n} rows of three trials (2014 Arlington, 2014 Arlington 2, 2015
+  Arlington) have yield and defoliation but no RFQ. They were left out because the model had an RFQ term; it no longer
+  has (D24), and they are still out (`REQUIRE_RFQ`) because they would change the evidence: their mean
+  benefit is {rfq_rows:+.1%} against {fit_rows:+.1%} for the fit's rows, at little defoliation, and none
+  labels its cutting interval. Let in, the common intercept moves by {rfq_shift:+.3f} (sensitivity). Also to
+  check with the trial team: 2014 Arlington and 2014 Arlington 2 have the same check defoliation and nearly
+  the same check yields at both cuts, so they may share their check plots.
 - **The 30/40-day labels.** Only three trials (2015–2017) label a cutting interval, and their harvest dates
   do not show 30 vs 40 days between cuts: both regimes have the same days since the last harvest (≈ 41 in
   2015–16, 36 in 2017); the 40-day plots are cut 8–11 days later at every cut. What does the label measure

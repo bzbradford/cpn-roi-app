@@ -101,6 +101,9 @@ class ProvenanceOut(Out):
     citation: str | None
     doi: str | None
     notes: list[str]
+    caution: str | None = Field(
+        description="A caution on the crop's evidence as a whole, to show beside any result; null when none."
+    )
     trials: int | None = Field(description="Trials in the published model's fit.")
     rows: int | None = Field(description="Treated-vs-check comparisons in the published model's fit.")
     model: str | None = Field(description="The published model and its version.")
@@ -224,6 +227,7 @@ def provenance_out(p: CropParams) -> ProvenanceOut:
         citation=pv.citation,
         doi=pv.doi,
         notes=pv.notes,
+        caution=pv.caution,
         trials=pv.trials,
         rows=pv.rows,
         model=f"{pv.fit.model} ({pv.fit.model_version})" if pv.fit else None,
@@ -442,6 +446,10 @@ class SourceOut(Out):
     doi: str | None
     source: str
     notes: list[str]
+    caution: str | None = Field(
+        description="A caution on the crop's evidence as a whole (e.g. nearly all the trials are from one "
+        "site): say it with the results; null when there is none."
+    )
 
 
 class ClassSummaryOut(Out):
@@ -559,6 +567,7 @@ def roi_response(calc: Calculation) -> RoiResponse:
             doi=p.provenance.doi,
             source=p.provenance.source,
             notes=p.provenance.notes,
+            caution=p.provenance.caution,
         ),
     )
 

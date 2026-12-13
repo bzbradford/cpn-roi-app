@@ -597,7 +597,7 @@ def _alfalfa(variance: str) -> Crop:
     fj = fit_json("alfalfa")
     pub = alfalfa.published_model(gradients=False)
     m = pub.rows
-    data = prepare.describe(m, inputs=("severity_check", "rfq_check", "yield_check"))
+    data = prepare.describe(m, inputs=("severity_check", "yield_check"))
     fixed, random, terms = _published_model(fj)
     prob = Problem(
         design=alfalfa.design_matrix(m)[fixed],
@@ -607,7 +607,6 @@ def _alfalfa(variance: str) -> Crop:
         groups=prepare.random_groups(m),
         sampling=_sampling(m, variance),
     )
-    {p["name"]: (p["theta"], p["rfq_theta"]) for p in fj["programs"]}
     params = import_legacy.load("alfalfa")
     app = {k: v["default"] for k, v in params["inputs"].items()}
     legacy = {p["name"]: p for p in params["programs"]}
@@ -618,8 +617,8 @@ def _alfalfa(variance: str) -> Crop:
         lp = legacy.get(p) or legacy.get(back.get(p, ""))
         if lp is not None:
             costs[p] = lp["default_cost"] + app["application_cost"]
-    defaults = {k: float(app[k]) for k in ("rfq", "defoliation", "cutting_interval")}
-    best = {"defoliation": float(m["severity_check"].max()), "rfq": defaults["rfq"], "cutting_interval": 40.0}
+    defaults = {k: float(app[k]) for k in ("defoliation", "cutting_interval")}
+    best = {"defoliation": float(m["severity_check"].max()), "cutting_interval": 40.0}
     points = _points(fj, defaults, "defoliation", "%")
     points[f"most favourable observed (defoliation {best['defoliation']:g}%, 40-day)"] = best
 
@@ -636,8 +635,8 @@ def _alfalfa(variance: str) -> Crop:
         app["yield"] * app["price"],
         points,
         notes=[
-            "θ (defoliation, RFQ) from fit.json (point estimates); costs: the legacy default product cost + one "
-            "application; points: the pressure classes at the default RFQ and the 30-day cutting, and the most "
+            "θ (defoliation) from fit.json (point estimates); costs: the legacy default product cost + one "
+            "application; points: the pressure classes at the 30-day cutting, and the most "
             "favourable observed inputs."
         ],
         severity_input="defoliation",

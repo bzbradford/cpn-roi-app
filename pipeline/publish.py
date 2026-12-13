@@ -51,7 +51,10 @@ What is published (the orchestrated decision of session 7, PLAN.md D16):
 - inputs: the legacy app's (labels, units, ranges), the severity input's default the default class's
   representative severity (`DEFAULT_CLASS`: moderate pressure for every crop, the maintainer's choice;
   never a thin class), corn's severity step 0.1 (its classes
-  sit at 0.4 and 2.7%), soybean's DIX capped at 40 (D15, L28);
+  sit at 0.4 and 2.7%), soybean's DIX capped at 40 (D15, L28); the yield described as the yield without
+  a fungicide (`YIELD_DESCRIPTION`, Q8f), soybean's default yield 55 bu/acre (`DEFAULTS`, Q8b), alfalfa
+  without the RFQ input (D24);
+- a crop-level caution (`caution`) where nearly all the trials are from one site (alfalfa);
 - provenance: the trial-data export's checksums, data years, the trials and comparisons in the published
   model's fit, the model, its weights and versions, the
   pipeline's git commit, the seed, the sampler's diagnostics and the checks run (the behaviour checks from
@@ -216,12 +219,6 @@ TERMS = {
             "input": "defoliation",
             "control": {"theta": "defoliation", "sign": "reduction"},
         },
-        {
-            "name": "rfq",
-            "description": "(θ_rfq − 1) · RFQ: the relative forage quality the program adds, in index points.",
-            "input": "rfq",
-            "control": {"theta": "rfq", "sign": "increase"},
-        },
     ],
 }
 
@@ -340,9 +337,13 @@ NOTES = {
         "published by override, recorded in the checks (Q9). No program pays in any class either way.",
         "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is "
         "unconfirmed (L13).",
-        "The evidence is nearly all one Wisconsin research station: 11 of the 13 trials and 248 of the 252 "
-        "comparisons (review C, R6). With 13 trials the field SD is not pinned down: it still moves by "
-        "several percent with the priors' scale (the prior-sensitivity check, provenance.fit.checks).",
+        "The evidence is nearly all one Wisconsin research station (provenance.caution; review C, R6). With "
+        "so few trials the field SD is not pinned down: it still moves by several percent with the priors' "
+        "scale (the prior-sensitivity check, provenance.fit.checks).",
+        "No relative forage quality (RFQ) term or input since 2026-12-13 (D24): in the trials fungicide "
+        "changes RFQ by under 1%, so the legacy term (θ_rfq − 1) · RFQ was a coefficient times almost "
+        "nothing; it moved no result and more than doubled the uncertainty of the benefit without disease. "
+        "Rows without an RFQ measurement are still left out of the fit (Q16).",
         *COMMON_NOTES,
     ],
 }
@@ -380,9 +381,29 @@ def git_commit() -> str:
     return sha + ("-dirty" if dirty else "")
 
 
+# The yield input in words (Q8f): the benefit is a share of the untreated yield, so the yield to give is
+# the one expected without a fungicide (the legacy "absent any disease pressure" overstated the gain by
+# the untreated loss).
+YIELD_DESCRIPTION = {
+    "corn": "The yield you expect without a fungicide.",
+    "soybean": "The yield you expect without a fungicide.",
+    "alfalfa": "The dry yield you expect on the next cutting without a fungicide.",
+}
+# Defaults that differ from the legacy app's. Soybean yield (Q8b, the maintainer, 2026-12-13): 55 bu/acre,
+# about Wisconsin's recent average and the middle of the trials' untreated yields (program medians 50–61);
+# the legacy 40 sat near their 5th percentile.
+DEFAULTS = {"soybean": {"yield": 55}}
+ONE_SITE_SHARE = 0.75  # a crop with this share of its trials at one site gets a caution (`caution`)
+
+
 def inputs(crop: str, legacy: dict, classes: list[dict]) -> tuple[dict, str]:
     """The published inputs (the legacy app's, adjusted) and the default pressure class."""
     out = json.loads(json.dumps(legacy["inputs"]))
+    if crop == "alfalfa":
+        out.pop("rfq")  # the model has no RFQ term (D24)
+    out["yield"]["description"] = YIELD_DESCRIPTION[crop]
+    for k, v in DEFAULTS.get(crop, {}).items():
+        out[k]["default"] = v
     sev = out[SEVERITY_INPUT[crop]]
     sev.pop("presets", None)  # the pressure classes replace them (the API offers them as presets)
     if crop == "corn":
@@ -564,9 +585,25 @@ def field_sd_basis(fj: dict, summary: dict) -> str:
 
 
 def theta(crop: str, p: dict) -> dict:
-    if crop == "alfalfa":
-        return {"defoliation": p["theta"], "rfq": p["rfq_theta"]}
-    return {"severity": p["theta"]}
+    return {SEVERITY_INPUT[crop]: p["theta"]}
+
+
+def caution(fj: dict) -> str | None:
+    """The crop-level caution (`provenance.caution`): when `ONE_SITE_SHARE` or more of the fit's trials are
+    at one site, say so (review C, R6). From fit.json's `sites` (trials and rows by site, the largest
+    first); a fit that does not record them (corn and soybean, whose trials span many sites) has none."""
+    sites = fj.get("sites")
+    if not sites:
+        return None
+    top, trials = sites[0], sum(s["trials"] for s in sites)
+    if top["trials"] < ONE_SITE_SHARE * trials:
+        return None
+    state, _, place = top["site"].partition("_")
+    return (
+        f"Nearly all of these trials are from one research station: {top['trials']} of the {trials} trials "
+        f"({top['rows']} of the {sum(s['rows'] for s in sites)} comparisons) were at {place.replace('-', ' ')}, "
+        f"{state}. Results elsewhere may differ."
+    )
 
 
 # ── checks ──
@@ -866,6 +903,7 @@ def build(
             "citation": lprov["citation"],
             "doi": lprov["doi"],
             "notes": NOTES[crop],
+            "caution": caution(fj),
             "data": {
                 "system": src["export"]["system"],
                 "exported": src["export"]["exported"],

@@ -302,3 +302,35 @@ def test_a_stale_comparison_report_is_named(tmp_path, monkeypatch, capsys) -> No
     assert "stale" in report(version="pipeline.fit.bayes 1") and "warning" in capsys.readouterr().err
     assert "another fit.json" in report(fit={"sha256": "0" * 64})
     assert "priors differ" in report(model={"priors": {"group_sd_halfnormal": {"trial": 0.1}}})
+
+
+def test_inputs_are_the_legacy_ones_adjusted() -> None:
+    """The yield is described as the yield without a fungicide (Q8f), soybean's default is 55 (Q8b), and
+    alfalfa has no RFQ input (D24)."""
+    classes = [
+        {"id": publish.DEFAULT_CLASS[c], "thin": False, "representative_severity": 7} for c in publish.CROPS
+    ]
+    for crop, cls in zip(publish.CROPS, classes, strict=True):
+        legacy = import_legacy.load(crop)
+        ins, default = publish.inputs(crop, legacy, [cls])
+        assert default == cls["id"]
+        assert "without a fungicide" in ins["yield"]["description"]
+        assert "rfq" not in ins
+        assert (
+            legacy["inputs"]["yield"]["description"] != ins["yield"]["description"]
+        )  # the legacy file is untouched
+    assert publish.inputs("soybean", import_legacy.load("soybean"), [classes[1]])[0]["yield"]["default"] == 55
+    assert "rfq" in import_legacy.load("alfalfa")["inputs"]
+
+
+def test_caution_when_one_site_holds_nearly_all_the_trials() -> None:
+    sites = [
+        {"site": "WI_Arlington", "trials": 11, "rows": 251},
+        {"site": "WI_North-Waupaca", "trials": 2, "rows": 4},
+    ]
+    text = publish.caution({"sites": sites})
+    assert text is not None and "11 of the 13 trials" in text and "251 of the 255 comparisons" in text
+    assert "Arlington, WI" in text
+    spread = [{"site": f"IA_{i}", "trials": 3, "rows": 30} for i in range(5)]
+    assert publish.caution({"sites": spread}) is None  # no site near ONE_SITE_SHARE
+    assert publish.caution({}) is None  # a fit that does not record its sites

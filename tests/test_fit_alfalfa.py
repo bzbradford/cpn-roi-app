@@ -76,7 +76,9 @@ def test_rows_left_out_say_why() -> None:
     # a rate without a unit is kept (A2) and counted
     no_unit = row(products="Fontelis", timing="before cut 2", rates="1.5")
     assert classify(no_unit) == "Fontelis" and A.rate_unit_unknown(no_unit)
+    # rows without RFQ stay out although the model has no RFQ term (REQUIRE_RFQ, Q16)
     assert classify(row(rfq_treated=np.nan)) == Skip("no RFQ")
+    assert A.classify(row(rfq_treated=np.nan), KINDS, LABELS, rfq=False) == "Headline"
     assert classify(row(severity_check=np.nan)) == Skip("no defoliation")
     suspect = row(harvest=3, hybrid_variety="DKA40-51RR")
     assert isinstance(classify(suspect), Skip) and "suspect" in classify(suspect).reason
@@ -114,11 +116,13 @@ def test_terms_follow_the_legacy_definitions() -> None:
     )
     assert m["yield_benefit"].iloc[0] == pytest.approx(0.1)
     assert m["defoliation_diff"].iloc[0] == 3.0  # check − treated, percent
-    assert m["rfq_diff"].iloc[0] == 10.0  # treated − check, index points
+    assert m["rfq_diff"].iloc[0] == 10.0  # treated − check, index points: the legacy term, not ours (D24)
     assert list(m["duration_40"]) == [0.0, 1.0, 0.0]
     assert list(m["interval_unlabelled"]) == [0.0, 0.0, 1.0]
     x = A.design_matrix(m)
     assert list(x.columns) == [*A.TERMS, "interval_unlabelled"]
+    assert "rfq" not in A.TERMS
+    assert list(A.design_matrix(m, rfq=True).columns) == [*A.LEGACY_TERMS, "interval_unlabelled"]
 
 
 def test_design_is_the_apps_terms() -> None:
@@ -126,12 +130,13 @@ def test_design_is_the_apps_terms() -> None:
     params = load_params("alfalfa")
     assert params.form.names == A.TERMS
     for p in params.programs:
-        th_def, th_rfq = p.theta["defoliation"], p.theta["rfq"]
+        assert set(p.theta) == {"defoliation"}
+        th_def = p.theta["defoliation"]
         for d40 in (False, True):
-            inputs = {"defoliation": 12.0, "rfq": 180.0, "cutting_interval": 40.0 if d40 else 30.0}
-            x = A.design(th_def, th_rfq, inputs)
-            assert x[0, :4] == pytest.approx(terms(params.form, p.theta, inputs)) and x[0, 4] == 0.0
-            assert A.design(th_def, th_rfq, inputs, nuisance=False).shape == (1, 4)
+            inputs = {"defoliation": 12.0, "cutting_interval": 40.0 if d40 else 30.0}
+            x = A.design(th_def, inputs)
+            assert x[0, :3] == pytest.approx(terms(params.form, p.theta, inputs)) and x[0, 3] == 0.0
+            assert A.design(th_def, inputs, nuisance=False).shape == (1, 3)
 
 
 def test_ols_matches_the_normal_equations() -> None:

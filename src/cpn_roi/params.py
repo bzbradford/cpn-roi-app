@@ -80,6 +80,11 @@ class Provenance(Strict):
     citation: str | None = None
     doi: str | None = None
     notes: list[str] = Field(default_factory=list, description="Caveats, with audit IDs (L#, DI#).")
+    caution: str | None = Field(
+        None,
+        description="A caution on the crop's evidence as a whole, in words for a grower, for every client to "
+        "show beside a result (e.g. nearly all the trials are from one site); null when there is none.",
+    )
     data: DataSource | None = None
     trials: int | None = Field(
         None, ge=0, description="Trials in the published model's fit (every program in it, published or not)."
