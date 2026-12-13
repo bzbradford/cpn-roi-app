@@ -4,6 +4,25 @@ A review of branch `d16-stats` at `0dd73d9` (params corn `2026-12-13-a79fe8d`, s
 
 Written so that a fresh session can implement it: each work item gives the finding, the evidence, where the code is, what to change, how to tell it is done, and what needs the maintainer first. No repo file was changed apart from this report and a pointer to it in `PLAN.md`. The review's scripts ran from a scratchpad and are not kept; the appendix has the code needed to reproduce the main results.
 
+## Status (2026-12-13, the implementing session)
+
+Added by the session that acted on the review, on branch `review-c`; the review's text below is unchanged. The maintainer was away, so everything that needed a decision was left as a question in `PLAN.md` (Q15) with the review's recommended default and the evidence gathered.
+
+| Item | Status | Where |
+| --- | --- | --- |
+| R1 | **Done, provisional on the maintainer's confirmation** (Q15a). One prior on the groupings' total SD, split by a Dirichlet(0.5), for every crop; all three crops republished from a clean commit. Published / REML field SD away from zero severity: corn ≤ 1.03, soybean ≤ 1.20, alfalfa 0.95 to 1.04 (the review's tested prior: 1.04, 1.20, 1.03). No publish override is needed for the coefficients any more (soybean's max z 0.30). | `pipeline/fit/bayes.py`, `tests/test_fit_bayes.py`, PLAN D23, `pipeline/README.md` (*The prior on the groupings' total SD*, *Published 2026-12-13*) |
+| R2 | **Done; the limit awaits confirmation** (Q15b). The gate `max(0.3 × REML, 0.005)` with `--allow-field-sd`; it fails on the earlier soybean and alfalfa files and passes on the new ones. Field SD and its components beside REML, and the prior-scale refits, in `publish.md` and `bayes.md`. `bayes.json` carries fit.json's hash, the model version and the priors, and `publish` names a stale report. | `pipeline/publish.py`, `tests/test_publish.py` |
+| R3 | **Parts 1 and 2 done; part 3 (the skew) not started: needs the maintainer** (Q15c). The Handoff no longer names the intercept. `validation.md` has year-clustered SEs beside the trial-clustered ones and the by-year table; C3's rule is unchanged and says which SE it uses. | `pipeline/validate.py`, `docs/reviews/2026-12-12-loyo-validation.md` (the last section) |
+| R4 | **Measured; the caveat in the app is the maintainer's** (Q15d). With the program-SD prior halved and doubled, soybean's expected net moves by at most $4.70 and its chance by 0.021; ranks 4 and 5 swap at × 2; the top three and the five that pay hold. Recorded in the parameter file's notes and checks. The prior was not changed. | `publish.py` (`SENSITIVITY`, `served`), `build/soybean/publish.md` |
+| R5 | **Recorded.** The intercept under nested random structures and the none-or-trace class by year are in corn's report from its next refit (no refit was run: fit.json is unchanged). Q14's open part is answered. | `pipeline/fit/published.py` (`random_structures`, `lowest_class_by_year`), PLAN Q14 |
+| R6 | **Not started: needs the maintainer** (Q9, Q15e). The one-station caveat is in the parameter file's notes (not yet in the app). Prepared for the decision, by REML without the RFQ term: the intercept's SE 0.055 → 0.023; the expected benefit's SE at the moderate class 3.8 → about 2.4 points; no program pays either way (Headline at high pressure −$4.78 → −$5.80); the calibration gate fails either way (p 0.018 → 0.020). | PLAN Q9 |
+| R7 | **The lighter option done.** The validation was rerun on the new files, and every score is repeated with the published field-SD function (same verdicts; published / fold RMS 1.04, 0.99, 0.88). The per-fold Bayesian refit was not built. | `pipeline/validate.py` (section 7 of `validation.md`) |
+| R8 | **Recorded** under Q7. No change. | PLAN Q7 |
+
+**What moved in what the tool serves** (before → now, at the defaults): corn's programs expected to pay by class 0 / 3 / 14 / 19 → 0 / 2 / 13 / 19 of 19, no chance moved by more than 0.044; soybean's 0 / 1 / 5 of 8 unchanged, with intervals on the expected net 3 to 16% narrower; alfalfa still has no program that pays, and its best chance by class fell from 0.06 / 0.17 / 0.43 to 0.01 / 0.07 / 0.32.
+
+**One difference from the review's expectation.** The review's sensitivity for alfalfa under the tested prior (0.0500 / 0.0545 / 0.0572 at × 0.5 / 1 / 2) scaled the program SDs with the heterogeneity priors; the publish step scales them separately. Heterogeneity priors alone: 0.0506 / 0.0552 / 0.0560.
+
 ## For the implementing session
 
 - Read `PLAN.md` (Handoff, Q8, Q9, Q12 to Q14, D18, D21, D22) and `pipeline/README.md` first. The rules in `CLAUDE.md` apply: parameter files are generated, a republish runs from a clean commit and is followed by `bin/types`, a rule set after seeing its effect is recorded as such, commit only when asked.

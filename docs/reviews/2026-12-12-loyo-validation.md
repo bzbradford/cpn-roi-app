@@ -341,6 +341,36 @@ The year term does what it was for: the years' mean misses are now within what t
 
 What the year term does **not** do is make a single field's chance much less confident: the trial term had been absorbing the year differences, so the field SD barely moves (corn 0.029 → 0.030). The "about ±$28" interval quoted above was an interval on next year's average; the published interval stays on the long-run average, now with SEs that count years rather than trials.
 
+## After review C: the published field SD and the year as the unit (2026-12-13)
+
+Statistical review C (`2026-12-13-statistical-review-c.md`) found that the published field SD of soybean and alfalfa came largely from the Bayesian model's priors (its R1), and that this validation could not have seen it, because each fold's chances use that fold's REML field SD, not the published one (R7). The prior was changed (PLAN D23), all three crops were republished, and two diagnostics were added to `validate.py`. **The criteria, the frozen rules and the verdict are unchanged**; the additions are reported beside them, and they were designed after the results above, so they are diagnostics.
+
+**1. The reliability's SE with the year as the unit.** Since D22 the model says the trials of one year share a deviation, but C3 clusters its SEs by trial. Each bin now has both SEs, and each held-out year its mean predicted chance beside the share that paid. Corn, all thresholds:
+
+| Year | Trials | Predicted | Paid | Gap |
+| --- | --- | --- | --- | --- |
+| 2019 | 29 | 0.444 | 0.284 | −0.160 |
+| 2020 | 30 | 0.456 | 0.408 | −0.047 |
+| 2021 | 50 | 0.472 | 0.461 | −0.011 |
+| 2022 | 37 | 0.401 | 0.205 | −0.197 |
+| 2023 | 16 | 0.411 | 0.337 | −0.074 |
+| 2024 | 17 | 0.384 | 0.453 | +0.069 |
+| 2025 | 35 | 0.432 | 0.497 | +0.065 |
+
+The mean gap over the seven years is −0.051 (SE 0.039, z −1.3): within what a year effect allows, and carried by 2019 and 2022. The bin that fails C3 (predicted 0.7–0.8, paid 0.19 less often) has an SE of 0.059 by trial and 0.071 by year, so it is still about 2.7 SE out with the year as the unit: it fails either way. Soybean's mean gap is −0.118 (SE 0.095, 6 years, one of them a single trial); alfalfa's −0.023 (SE 0.081, 8 years). Whether C3 should use the year-clustered SE from here on is the maintainer's call (PLAN Q15c); until then the verdict uses the trial-clustered one, as set.
+
+**2. Which field SD.** Every spread and chance score is repeated with the published field SD (the parameter file's function of severity) in place of the fold's REML one, keeping the fold's means and coefficient covariance (validation.md, section 7). It is not a refit of the Bayesian model per fold, which stays the fuller test: the published function was fitted to every year, the held-out one included, so this comparison slightly favours it.
+
+| | Published / fold field SD (RMS over held-out rows; range over folds) | C2–C4 with the fold's field SD | … with the published one |
+| --- | --- | --- | --- |
+| Corn (`2026-12-13-514e566`) | 1.04 (0.99–1.23) | fails C3, C4 | the same: fails C3 (0.7–0.8 bin), C4 (low class); 95% coverage 0.949 |
+| Soybean (`2026-12-12-cb8a73b`) | 0.99 (0.85–1.31) | passes | passes (95% coverage 0.961, Brier skill 0.10) |
+| Alfalfa (`2026-12-12-36599e0`) | 0.88 (0.81–1.03; 2.9 in 2014's fold of 4 rows) | fails C2, C3 | the same: C2 (95% coverage 0.980), C3 (the 0.4–0.5 bin) |
+
+With the parameter files published before D23 the answer differed: soybean failed C2 (its 95% intervals covered every held-out row) and C3, and corn also failed C4 in the none-or-trace class. So the inflated spread was detectable out of sample; the validation simply was not scoring it. Under the new prior the published spread and each fold's agree, and the verdicts above describe what the tool serves.
+
+**What has not changed:** corn's two failures. They are not the intercept (the none-or-trace class is calibrated out of sample) and mostly not the year (above). Review C's R3 puts part of it on right-skewed trial deviations and proposes a skewed predictive for corn's chance; that is a change to the API's contract and waits for the maintainer (Q15c).
+
 ## Files
 
 - `pipeline/validate.py`, `tests/test_validate.py`.
