@@ -91,6 +91,43 @@ def test_reliability_puts_one_in_the_last_bin():
     assert t["bin"].tolist() == ["0.0–0.1", "0.9–1.0"]
 
 
+def test_reliability_year_clustered_se_is_beside_the_trial_clustered_one():
+    """Review C, R3: trials of a year share its deviation, so the SE over years is the larger; the miss
+    rule keeps the trial-clustered SE (the criteria were set before the results)."""
+    rng = np.random.default_rng(1)
+    years = np.repeat(np.arange(6), 100)
+    trials = np.repeat(np.arange(60), 10)
+    shift = np.array([-0.3, -0.3, 0.0, 0.0, 0.1, 0.1])[years]  # two bad years
+    p = np.full(600, 0.75)
+    y = (rng.random(600) < 0.75 + shift).astype(float)
+    plain = v.reliability(p, y, trials)
+    assert "se_year" not in plain.columns
+    t = v.reliability(p, y, trials, year=years).iloc[0]
+    assert t["years"] == 6 and t["se_year"] > 1.5 * t["se"]
+    assert t["se"] == plain.iloc[0]["se"] and t["misses"] == plain.iloc[0]["misses"]
+    by = v.chance_by_year(p, y, years, trials)
+    assert by["year"].tolist() == list(range(6)) and by["trials"].tolist() == [10] * 6
+    assert by["gap"].to_numpy() == pytest.approx(by["paid"].to_numpy() - 0.75)
+    g = v.year_gap(by["gap"].to_numpy())
+    assert g["years"] == 6 and g["mean_gap"] == pytest.approx(y.mean() - 0.75)
+    assert g["se"] == pytest.approx(by["gap"].std(ddof=1) / np.sqrt(6)) and g["z"] == g["mean_gap"] / g["se"]
+    assert np.isnan(v.year_gap(np.array([0.1]))["se"])
+    thr = pd.DataFrame({"p_obs": p, "paid": y, "year": years, "trial_id": trials})
+    b = v.bins_by_year(thr, ["0.7–0.8"])
+    assert len(b) == 6 and b["paid"].to_numpy() == pytest.approx(by["paid"].to_numpy())
+    assert v.bins_by_year(thr, []).empty
+
+
+def test_published_field_var_is_the_parameter_files_closed_form():
+    from cpn_roi.params import FieldSd
+
+    spec = {"input": "severity", "k": 1.0, "log_variance": [-9.0, 1.2, 0.05]}
+    var = v.published_field_var({"field_sd": spec})
+    f = FieldSd(**spec)
+    s = np.array([0.0, 0.4, 5.0, 37.2])
+    assert var(s) == pytest.approx([f.at(float(x)) ** 2 for x in s])
+
+
 def test_deconvolve_recovers_bias_and_spread_through_plot_noise():
     rng = np.random.default_rng(1)
     n = 200_000

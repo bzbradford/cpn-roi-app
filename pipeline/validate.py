@@ -40,6 +40,16 @@ observed benefit (the model's predictive as the prior): its mean matches the pub
 model, and shrinks toward it otherwise, so it understates a gap.
 
 Pass/fail criteria (`CRITERIA`) were set before the first run (the write-up records when).
+
+**Added after the results (2026-12-13, review C R3 and R7): diagnostics, not criteria.** (1) The year as
+the unit of the chance's reliability: each bin's SE clustered by held-out year beside the trial-clustered
+one (C3 still uses the trial-clustered SE, as set), the predicted and observed shares by held-out year, and
+the mean of the years' gaps with its SE over years. The model has had a year term since D22, so the trials
+of a year are not independent. (2) Which field SD: the criteria score each fold's REML field SD, while the
+chance a user sees uses the published one (the posterior's, on all the years). The held-out rows are
+scored again with the published field SD function (the parameter file's `field_sd`, at each row's
+severity; coefficients and θ still the fold's), and C2 to C4 are shown for both. The published function
+saw the held-out year, so that version is not out of sample for the spread.
 """
 
 from __future__ import annotations
@@ -168,10 +178,16 @@ def climatology(
 
 
 def reliability(
-    p: np.ndarray, y: np.ndarray, cluster: np.ndarray, bins: Sequence[float] = P_BINS
+    p: np.ndarray,
+    y: np.ndarray,
+    cluster: np.ndarray,
+    bins: Sequence[float] = P_BINS,
+    year: np.ndarray | None = None,
 ) -> pd.DataFrame:
     """Per bin of predicted chance: rows, trials, mean predicted, observed frequency, the gap and its SE
-    clustered by trial, and whether the bin misses (C3: ≥ 30 rows from ≥ 10 trials, gap > 0.15 and > 2 SE)."""
+    clustered by trial, and whether the bin misses (C3: ≥ 30 rows from ≥ 10 trials, gap > 0.15 and > 2 SE).
+    With `year` (the rows' held-out year): the bin's years and the gap's SE clustered by year, `se_year`, a
+    diagnostic beside the trial-clustered `se` that the miss rule uses (module docstring)."""
     p, y, cluster = np.asarray(p, float), np.asarray(y, float), np.asarray(cluster)
     b = np.clip(np.digitize(p, bins[1:-1], right=False), 0, len(bins) - 2)
     out = []
@@ -181,20 +197,62 @@ def reliability(
             continue
         gap, se, k = clustered_mean(y[s] - p[s], cluster[s])
         judged = bool(s.sum() >= BIN_MIN_ROWS and k >= BIN_MIN_TRIALS)
-        out.append(
-            {
-                "bin": f"{bins[j]:.1f}–{bins[j + 1]:.1f}",
-                "rows": int(s.sum()),
-                "trials": k,
-                "predicted": float(p[s].mean()),
-                "observed": float(y[s].mean()),
-                "gap": gap,
-                "se": se,
-                "judged": judged,
-                "misses": bool(judged and abs(gap) > BIN_TOL and abs(gap) > BIN_SE * se),
-            }
-        )
+        row = {
+            "bin": f"{bins[j]:.1f}–{bins[j + 1]:.1f}",
+            "rows": int(s.sum()),
+            "trials": k,
+            "predicted": float(p[s].mean()),
+            "observed": float(y[s].mean()),
+            "gap": gap,
+            "se": se,
+            "judged": judged,
+            "misses": bool(judged and abs(gap) > BIN_TOL and abs(gap) > BIN_SE * se),
+        }
+        if year is not None:
+            _, se_y, ky = clustered_mean(y[s] - p[s], np.asarray(year)[s])
+            row |= {"years": ky, "se_year": se_y}
+        out.append(row)
     return pd.DataFrame(out)
+
+
+def chance_by_year(p: np.ndarray, y: np.ndarray, year: np.ndarray, trial: np.ndarray) -> pd.DataFrame:
+    """Per held-out year: rows, trials, the mean predicted chance, the share that paid and the gap."""
+    d = pd.DataFrame({"p": np.asarray(p, float), "y": np.asarray(y, float), "year": year, "trial": trial})
+    out = [
+        {
+            "year": k,
+            "rows": len(g),
+            "trials": int(g["trial"].nunique()),
+            "predicted": float(g["p"].mean()),
+            "paid": float(g["y"].mean()),
+            "gap": float((g["y"] - g["p"]).mean()),
+        }
+        for k, g in d.groupby("year")
+    ]
+    return pd.DataFrame(out)
+
+
+def year_gap(gaps: np.ndarray) -> dict:
+    """The years' gaps (paid − predicted) with the year as the unit: their mean, its SE over years (SD / √n)
+    and the mean in SEs."""
+    g = np.asarray(gaps, float)
+    n = len(g)
+    mean = float(g.mean()) if n else float("nan")
+    se = float(g.std(ddof=1) / np.sqrt(n)) if n > 1 else float("nan")
+    return {"years": n, "mean_gap": mean, "se": se, "z": mean / se if n > 1 and se > 0 else float("nan")}
+
+
+def published_field_var(params: dict) -> Callable[[np.ndarray], np.ndarray]:
+    """The parameter file's field variance as a function of the untreated severity (`cpn_roi.params.FieldSd`):
+    exp(c₀ + c₁ z + c₂ z²), z = log(1 + S / k)."""
+    c0, c1, c2 = params["field_sd"]["log_variance"]
+    k = float(params["field_sd"]["k"])
+
+    def var(severity) -> np.ndarray:
+        z = np.log1p(np.clip(np.asarray(severity, float), 0.0, None) / k)
+        return np.exp(c0 + c1 * z + c2 * z * z)
+
+    return var
 
 
 def deconvolve(resid: np.ndarray, sampling_var: np.ndarray, tau2: np.ndarray) -> tuple[float, float]:
@@ -290,6 +348,8 @@ class Setup:
     labels: list[str]
     trend: bool
     form: str
+    field_var: Callable[[np.ndarray], np.ndarray]  # the parameter file's field variance at a severity
+    version: str  # the parameter file's
 
 
 def setup(crop: str) -> Setup:
@@ -335,6 +395,7 @@ def setup(crop: str) -> Setup:
     return Setup(
         crop, rows.reset_index(drop=True), theta_rows, model, [p["name"] for p in params["programs"]], costs,
         revenue, tuple(sp.by), list(sp.cuts), list(sp.labels), trend, fj["model"]["form"]["expression"],
+        published_field_var(params), params["version"],
     )  # fmt: skip
 
 
@@ -530,6 +591,10 @@ def run_crop(crop: str, years: Sequence[int] | None = None) -> dict:
         d["sd_obs"] = np.sqrt(np.diag(Sigma))
         d["resid"] = d["yield_benefit"] - d["pred"]
         d["z"] = d["resid"] / d["sd_obs"]
+        # the same rows with the published field SD in place of the fold's (R7; `_pf`)
+        d["var_field_pf"] = st.field_var(d["severity_unit"].to_numpy(float))
+        d["tau2_pf"] = d["var_coef"] + d["var_theta"] + d["var_field_pf"]
+        d["sd_obs_pf"] = np.sqrt(d["tau2_pf"] + d["var_sampling"])
         d = d[ok].reset_index(drop=True)
         Sigma = Sigma[np.ix_(ok, ok)]
         # the year's trial-weighted mean residual and its model SD
@@ -565,6 +630,10 @@ def run_crop(crop: str, years: Sequence[int] | None = None) -> dict:
                         "p_obs": norm.sf(cv, e["pred"], e["sd_obs"]),
                         "p_pub": norm.sf(cv, e["pred"], np.sqrt(e["tau2"])),
                         "p_post": posterior_chance(e["yield_benefit"], e["pred"], e["tau2"], e["var_sampling"], cv),
+                        "p_obs_pf": norm.sf(cv, e["pred"], e["sd_obs_pf"]),
+                        "p_pub_pf": norm.sf(cv, e["pred"], np.sqrt(e["tau2_pf"])),
+                        "p_post_pf": posterior_chance(e["yield_benefit"], e["pred"], e["tau2_pf"], e["var_sampling"], cv),
+                        "tau_pf": np.sqrt(e["tau2_pf"].to_numpy()),
                         "paid": (e["yield_benefit"].to_numpy() > cv).astype(float),
                         "clim": climatology(train["yield_benefit"].to_numpy(), train_cls, cv, e["class"].to_numpy()),
                         "pred": e["pred"].to_numpy(),
@@ -853,6 +922,28 @@ def decision_summary(dec: pd.DataFrame, st: Setup) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+def bins_by_year(thr: pd.DataFrame, bins: Sequence[str], edges: Sequence[float] = P_BINS) -> pd.DataFrame:
+    """For the named bins of predicted chance (those that miss): per held-out year, the rows, trials, mean
+    predicted chance and the share that paid."""
+    p = thr["p_obs"].to_numpy(float)
+    b = np.clip(np.digitize(p, edges[1:-1], right=False), 0, len(edges) - 2)
+    names = np.array([f"{edges[j]:.1f}–{edges[j + 1]:.1f}" for j in b])
+    out = []
+    for name in bins:
+        for year, g in thr[names == name].groupby("year"):
+            out.append(
+                {
+                    "bin": name,
+                    "year": year,
+                    "rows": len(g),
+                    "trials": int(g["trial_id"].nunique()),
+                    "predicted": float(g["p_obs"].mean()),
+                    "paid": float(g["paid"].mean()),
+                }
+            )
+    return pd.DataFrame(out, columns=["bin", "year", "rows", "trials", "predicted", "paid"])
+
+
 def judge(st: Setup, res: dict, one_year: bool = False) -> dict:
     """The criteria (`CRITERIA`) on the results."""
     pc = pd.DataFrame(res["point_by_class"]).rename(columns={"group": "class"})
@@ -911,7 +1002,8 @@ def summarise(st, d, thr, dec, ranks, full_rank, years_out, checks, one_year: bo
             "class_cuts": st.cuts,
             "published_programs": st.published,
             "validated": "the REML fit (published.fit) per fold; the parameter files carry the Bayesian posterior, "
-            "checked against REML at publishing",
+            "checked against REML at publishing (coefficients and field SD); `published_field_sd` scores the "
+            "same rows with the published field SD (a diagnostic)",
         },
         "defaults": {"revenue": st.revenue, "costs": st.costs, "threshold_grid": list(THRESHOLD_GRID)},
         "folds": yr,
@@ -926,10 +1018,14 @@ def summarise(st, d, thr, dec, ranks, full_rank, years_out, checks, one_year: bo
         "brier_all": brier_table(thr, st, None),
         "brier_by_threshold": brier_table(thr, st, "threshold"),
         "brier_by_class": brier_table(thr, st, "class"),
-        "reliability": reliability(thr["p_obs"].to_numpy(), thr["paid"].to_numpy(), thr["trial_id"].to_numpy()),
+        "reliability": reliability(thr["p_obs"].to_numpy(), thr["paid"].to_numpy(), thr["trial_id"].to_numpy(),
+                                   year=thr["year"].to_numpy()),
         "reliability_cost": reliability(
-            *(thr.loc[thr["threshold"] == "program cost", c].to_numpy() for c in ("p_obs", "paid", "trial_id"))
+            *(thr.loc[thr["threshold"] == "program cost", c].to_numpy() for c in ("p_obs", "paid", "trial_id")),
+            year=thr.loc[thr["threshold"] == "program cost", "year"].to_numpy(),
         ),
+        "chance_by_year": chance_by_year(thr["p_obs"].to_numpy(), thr["paid"].to_numpy(), thr["year"].to_numpy(),
+                                         thr["trial_id"].to_numpy()),
         "chance_by_class": chance_table(thr, st),
         "decisions": decision_summary(dec, st),
         "decisions_detail": dec,
@@ -940,8 +1036,43 @@ def summarise(st, d, thr, dec, ranks, full_rank, years_out, checks, one_year: bo
         "programs_overall": program_overall(d),
         "year_test": yt,
     }  # fmt: skip
+    res["year_gap"] = year_gap(res["chance_by_year"]["gap"].to_numpy())
+    rel = res["reliability"]
+    miss = [b for b, m in zip(rel["bin"], rel["misses"], strict=True) if m]
+    res["missed_bins_by_year"] = bins_by_year(thr, miss)
+    # the published field SD in place of each fold's (R7): C2 to C4 again, a diagnostic
+    alt_d = d.assign(var_field=d["var_field_pf"], z=d["resid"] / d["sd_obs_pf"])
+    alt_thr = thr.assign(
+        p_obs=thr["p_obs_pf"], p_pub=thr["p_pub_pf"], p_post=thr["p_post_pf"], tau=thr["tau_pf"]
+    )
+    alt = {
+        "spread_all": spread_table(alt_d, st, None),
+        "spread_by_class": spread_table(alt_d, st, "class"),
+        "brier_all": brier_table(alt_thr, st, None),
+        "reliability": reliability(alt_thr["p_obs"].to_numpy(), alt_thr["paid"].to_numpy(),
+                                   alt_thr["trial_id"].to_numpy(), year=alt_thr["year"].to_numpy()),
+        "chance_by_class": chance_table(alt_thr, st),
+    }  # fmt: skip
+    res["field_sd_by_fold"] = pd.DataFrame(
+        [
+            {
+                "year": k,
+                "rows": len(g),
+                "fold_reml": float(np.sqrt(g["var_field"].mean())),
+                "published": float(np.sqrt(g["var_field_pf"].mean())),
+                "ratio": float(np.sqrt(g["var_field_pf"].mean() / g["var_field"].mean())),
+            }
+            for k, g in [*d.groupby("fold"), ("all", d)]
+        ]
+    )
+    res["parameters_version"] = st.version
     res = _clean(res)
     res["judgement"] = judge(st, res, one_year)
+    alt = _clean(alt)
+    alt["judgement"] = {
+        k: v for k, v in judge(st, {**res, **alt}, one_year).items() if k in ("C2", "C3", "C4")
+    }
+    res["published_field_sd"] = alt
     res["held_out_years"] = [y["year"] for y in years_out]
     res["_thr"] = thr  # for the figure; dropped before writing
     return res
@@ -966,8 +1097,10 @@ def markdown(res: dict) -> str:
         f"# {crop.capitalize()}: leave-one-year-out validation\n",
         "Generated by `pipeline/validate.py` (module docstring: what is frozen, what is re-estimated, the "
         "predictive). The write-up is `docs/reviews/2026-12-12-loyo-validation.md`. Benefits are proportions "
-        "(0.01 = 1% of the untreated yield). Every SE is clustered by trial; *environments* are trials (alfalfa: "
-        "trial × cut × interval).\n",
+        "(0.01 = 1% of the untreated yield). Every SE is clustered by trial unless it says otherwise; "
+        "*environments* are trials (alfalfa: trial × cut × interval). **Which field SD:** sections 1 to 6 and the "
+        "verdict use each fold's REML field SD (the frozen procedure); section 7 scores the same rows with the "
+        f"published field SD (parameters {res.get('parameters_version', '?')}).\n",
         f"**Verdict: {j['verdict'].upper()}**"
         + (f" (failed: {', '.join(j['failed'])})" if j["failed"] else "")
         + f". Judged classes (≥ {MIN_JUDGED} held-out environments): {', '.join(j['judged_classes']) or 'none'}.\n",
@@ -1007,10 +1140,25 @@ def markdown(res: dict) -> str:
                  "training years' class frequency, 95% trial-bootstrap interval:\n")  # fmt: skip
     parts.append(_md(res["brier_all"] + res["brier_by_threshold"]))
     parts.append(_md(res["brier_by_class"]))
-    parts.append("Reliability, every threshold:\n")
+    parts.append("Reliability, every threshold (`se`: clustered by trial, the one C3's miss rule uses, as the "
+                 "criteria were set; `se_year`: clustered by held-out year, added 2026-12-13 after the results "
+                 "(review C, R3): the model has had a year term since D22, so the trials of a year are not "
+                 "independent and the trial-clustered SE is too small):\n")  # fmt: skip
     parts.append(_md(res["reliability"]))
     parts.append("Reliability, the programs' default costs only:\n")
     parts.append(_md(res["reliability_cost"]))
+    yg = res["year_gap"]
+    parts.append("By held-out year, every threshold (predicted: the mean chance with plot noise; paid: the share "
+                 "of row × threshold cases that cleared the threshold):\n")  # fmt: skip
+    parts.append(_md(res["chance_by_year"]))
+    if yg["years"] > 1:
+        parts.append(
+            f"With the year as the unit: the mean of the {yg['years']} years' gaps is {yg['mean_gap']:+.3f} (SE "
+            f"{yg['se']:.3f} over years, {yg['mean_gap'] / yg['se']:+.1f} SE). A diagnostic, not a criterion.\n"
+        )
+    if res["missed_bins_by_year"]:
+        parts.append("The bins that miss, by held-out year:\n")
+        parts.append(_md(res["missed_bins_by_year"]))
     parts.append("**The published chance (a field's true benefit, no plot noise)** at the default costs: the "
                  "chance implied by the held-out residuals (bias, κ = the true residual SD over the published "
                  "SD), the posterior check, and the observed frequency with plot noise for reference:\n")  # fmt: skip
@@ -1042,6 +1190,30 @@ def markdown(res: dict) -> str:
         f"{yt['df']} df, p = {yt['p']:.3g}; moment estimate of an extra between-year SD "
         f"{yt['extra_year_sd']:.4f} (benefit proportion). Table: `folds` above (`z`).\n"
     )
+    alt = res["published_field_sd"]
+    parts.append("## 7. Which field SD: each fold's REML fit, or the published one\n")
+    parts.append(
+        "The criteria above score each fold's REML field SD. The chance a user sees uses the published field SD "
+        f"(the Bayesian posterior's, parameters {res.get('parameters_version', '?')}). Here the held-out rows are "
+        "scored again with the published field SD function at each row's severity, the coefficients and θ still "
+        "the fold's (review C, R7; added 2026-12-13 after the results: a diagnostic, the verdict is unchanged). "
+        "The published function was estimated on all the years, the held-out one included, so this version is "
+        "not out of sample for the spread.\n"
+    )
+    parts.append("Field SD over each fold's held-out rows (root mean square):\n")
+    parts.append(_md(res["field_sd_by_fold"], 4))
+    parts.append("| criterion | fold REML field SD | published field SD |\n| --- | --- | --- |")
+    for c in ("C2", "C3", "C4"):
+        cells = []
+        for jj in (j, alt["judgement"]):
+            detail = {k: v for k, v in jj[c].items() if k != "pass"}
+            cells.append(f"{'pass' if jj[c]['pass'] else '**fail**'} {json.dumps(detail, default=str)}")
+        parts.append(f"| {c} | {cells[0]} | {cells[1]} |")
+    parts.append("\nWith the published field SD: interval calibration, the reliability of the chance (every "
+                 "threshold) and the published chance against the implied one:\n")  # fmt: skip
+    parts.append(_md(alt["spread_all"] + alt["spread_by_class"]))
+    parts.append(_md(alt["reliability"]))
+    parts.append(_md(alt["chance_by_class"]))
     return "\n".join(parts)
 
 

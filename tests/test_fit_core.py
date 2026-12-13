@@ -149,3 +149,48 @@ def test_random_groups_cross_year_and_site_and_drop_what_cannot_be_told_apart():
     every = prepare.random_groups(d[d["year"] == 2020], drop=False)  # to label held-out rows
     assert list(every) == ["trial", "site_year", "year", "site", "program_year"]
     assert every["program_year"][:2].tolist() == ["p|2020", "q|2020"]
+
+
+def test_random_structures_refits_the_nested_groupings():
+    """Review C, R5: the published model's fixed part under the trial alone, the trial and the year, and
+    every grouping (the published fit itself, not refitted)."""
+    from types import SimpleNamespace
+
+    from pipeline.fit import published as pm
+    from pipeline.fit.meta import fit_meta
+    from pipeline.fit.oracle.make_data import make_meta
+
+    d = make_meta().rename(columns={"program": "published", "y": "yield_benefit"})
+    t = d["trial_id"].str[1:].astype(int)
+    d["trial_id"] = (
+        (2015 + t % 6).astype(str) + "_WI_S" + (t % 9).astype(str) + "_" + (t // 18 + 1).astype(str)
+    )
+    d["year"] = 2015 + t % 6
+    d["severity_check"] = 100 * d.groupby("trial_id")["x"].transform("max")
+
+    def design(r):
+        return pd.DataFrame({"intercept": 1.0, "x": r["x"].to_numpy()})
+
+    spec = SimpleNamespace(
+        design=design, random=["intercept"], cuts=[10.0, 25.0], labels=["low", "mid", "high"]
+    )
+    groups = prepare.random_groups(d)
+    assert list(groups)[:1] == ["trial"] and "year" in groups and len(groups) > 2
+    S = prepare.benefit_sampling_cov(d, variance="moderated")
+    full = fit_meta(design(d), d["yield_benefit"], d["published"], ["intercept"], S, groups, cov="diagonal")
+    pub = SimpleNamespace(rows=d, spec=spec, fit=full)
+    out = pm.random_structures(pub)
+    assert out["groupings"].tolist() == ["trial", "trial + year", " + ".join(groups)]
+    assert out["reml"].iloc[-1] == full.reml and out["intercept"].iloc[-1] == full.beta["intercept"]
+    assert (out["reml"].diff().dropna() <= 1e-6).all()  # nested: a grouping never worsens the criterion
+    assert {"intercept_se", "x", "x_se", "field_sd"} <= set(out.columns)
+
+    by_year, summary = pm.lowest_class_by_year(pub)
+    low = d[d["severity_check"] < 10.0]
+    trial_means = low.groupby(["year", "trial_id"])["yield_benefit"].mean()
+    assert summary["class"] == "low" and summary["trials"] == len(trial_means)
+    assert summary["mean_over_trials"] == pytest.approx(trial_means.mean())
+    assert summary["mean_of_year_means"] == pytest.approx(trial_means.groupby("year").mean().mean())
+    assert by_year["trials"].sum() == len(trial_means)
+    text = pm.structures_section(out, by_year, summary)
+    assert "trial + year" in text and "review C, R5" in text

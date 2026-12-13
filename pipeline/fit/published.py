@@ -204,6 +204,86 @@ def fit(
     )
 
 
+# ── the fixed part under nested random structures (review C, R5) ──
+
+
+def random_structures(pub: Published) -> pd.DataFrame:
+    """The published model refitted under nested random structures: the trial grouping alone (the model
+    before D22), the trial and the year, and every grouping of the design (the published fit, reused). Per
+    structure its REML criterion, field SD at the mean severity and each fixed coefficient with its SE. A
+    year effect moves the fixed part from an average over trials toward an average over years, so the
+    intercept (the benefit without disease) depends on the structure; the table makes that visible."""
+    rows, spec, f = pub.rows, pub.spec, pub.fit
+    groups = prepare.random_groups(rows)
+    X = spec.design(rows)
+    S = prepare.benefit_sampling_cov(rows, variance="moderated")
+    out, seen = [], set()
+    for keep in (("trial",), ("trial", "year"), tuple(groups)):
+        sub = {g: groups[g] for g in keep if g in groups}
+        if not sub or tuple(sub) in seen:
+            continue
+        seen.add(tuple(sub))
+        fit_s = (
+            f
+            if tuple(sub) == tuple(groups)
+            else fit_meta(
+                X, rows["yield_benefit"], rows["published"], list(spec.random), S, sub, cov="diagonal"
+            )
+        )
+        row = {"groupings": " + ".join(sub), "reml": float(fit_s.reml), "field_sd": float(fit_s.field_sd)}
+        for t in fit_s.fixed:
+            row[t] = float(fit_s.beta[t])
+            row[f"{t}_se"] = float(np.sqrt(fit_s.cov_beta.loc[t, t]))
+        out.append(row)
+    return pd.DataFrame(out)
+
+
+def lowest_class_by_year(pub: Published) -> tuple[pd.DataFrame, dict]:
+    """The lowest pressure class's trials by year: per year its trials and the mean of their mean observed
+    benefits; and over the class the mean over trials, the mean of the year means, and the model's mean
+    prediction at those trials (the fit's coefficients at each row, a trial's rows averaged first). Where
+    the two means differ, a year effect moves the intercept (`random_structures`)."""
+    rows, f = pub.rows, pub.fit
+    sev = rows.groupby("trial_id")["severity_check"].transform("mean").to_numpy(float)
+    low = response.class_codes(sev, pub.spec.cuts) == 0
+    X = pub.spec.design(rows).reindex(columns=list(f.fixed)).to_numpy(float)
+    coef = f.coefficients.loc[rows["published"].astype(str)].to_numpy()
+    d = rows.assign(_pred=(X * coef).sum(1))[low]
+    trial = d.groupby(["year", "trial_id"])[["yield_benefit", "_pred"]].mean().reset_index()
+    by_year = (
+        trial.groupby("year")
+        .agg(trials=("trial_id", "size"), mean_benefit=("yield_benefit", "mean"))
+        .reset_index()
+    )
+    summary = {
+        "class": pub.spec.labels[0],
+        "trials": len(trial),
+        "years": len(by_year),
+        "mean_over_trials": float(trial["yield_benefit"].mean()) if len(trial) else float("nan"),
+        "mean_of_year_means": float(by_year["mean_benefit"].mean()) if len(by_year) else float("nan"),
+        "predicted_at_those_trials": float(trial["_pred"].mean()) if len(trial) else float("nan"),
+    }
+    return by_year, summary
+
+
+def structures_section(structures: pd.DataFrame, by_year: pd.DataFrame, summary: dict) -> str:
+    """The report's section on `random_structures` and `lowest_class_by_year`."""
+    from pipeline.fit.report import md_table
+
+    return (
+        "The published model under nested random structures: the trial alone (the model before D22), the trial "
+        "and the year, and every grouping of the design (the published fit). `reml` is −2 log restricted "
+        "likelihood (lower is better; comparable, the fixed part being the same).\n\n"
+        + md_table(structures.assign(reml=structures["reml"].map("{:.2f}".format)), 4)
+        + "\nThe benefit without disease depends on the structure: a year random effect moves the fixed part "
+        "from an average over trials toward an average over years (review C, R5; the open part of Q14). In the "
+        f"lowest class ({summary['class']}; {summary['trials']} trials in {summary['years']} years) the mean "
+        f"observed benefit over trials is {summary['mean_over_trials']:.4f} and the mean of the year means "
+        f"{summary['mean_of_year_means']:.4f}; the model predicts {summary['predicted_at_those_trials']:.4f} at "
+        "those trials. By year:\n\n" + md_table(by_year, 4)
+    )
+
+
 # ── what the parameter file needs, in fit.json ──
 
 

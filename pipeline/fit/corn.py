@@ -882,6 +882,9 @@ def run() -> Path:
     # the form, the linear form and D14's unweighted fit beside it
     pub = pm.fit(spec(form, nuisance), rows)
     main, cov = pub.fit, "diagonal"
+    # review C, R5: the fixed part under nested random structures, and the lowest class by year
+    structures = pm.random_structures(pub)
+    low_by_year, low_summary = pm.lowest_class_by_year(pub)
     _, _, fit_un, fit_diag = choose(rows, "meta", None, design=form.columns(rows))
     if yield_model.boundary(main):
         notes.append(f"Published fit at a boundary: {'; '.join(yield_model.boundary(main))}.")
@@ -1201,6 +1204,11 @@ def run() -> Path:
             "covariance_choice": cov,
             "within_between": mundlak,
             "timing": timing,
+            "random_structures": {
+                "fits": structures,
+                "lowest_class": low_summary,
+                "lowest_class_by_year": low_by_year,
+            },
             **study_model,
         },
         program_extra=program_extra,
@@ -1230,6 +1238,7 @@ def run() -> Path:
         "What D21 changed": pm.d21_section(pub, diag, nc, inoc, nuisance, INOCULATION_RULE)
         + f"\nThe published model without the {rows.loc[rows['inoculated'] == 1, 'trial_id'].nunique()} "
         "inoculated trials (median over programs, each class's mixture):\n\n" + md_table(inoc_sens, 4),
+        "The intercept and the random structure": pm.structures_section(structures, low_by_year, low_summary),
         **sections,
     }
     out = report.write(CROP, fj, sections)
