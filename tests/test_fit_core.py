@@ -142,10 +142,10 @@ def test_random_groups_cross_year_and_site_and_drop_what_cannot_be_told_apart():
     g = prepare.random_groups(d)
     # year has 2 levels (< 5): it and program × year left out; site_year differs from trial only through
     # 2019_IA_S0_2
-    assert list(g) == ["trial", "site_year", "site", "program_site"]
+    assert list(g) == ["trial", "site_year", "site"]
     assert g["site_year"][:4].tolist() == ["2019_IA_S0"] * 4
-    assert g["program_site"][:2].tolist() == ["p|IA_S0", "q|IA_S0"]
     one = d[d["trial_id"] != "2019_IA_S0_2"]  # one trial per site-year: the site-years are the trials
     assert "site_year" not in prepare.random_groups(one)
     every = prepare.random_groups(d[d["year"] == 2020], drop=False)  # to label held-out rows
-    assert list(every) == ["trial", "site_year", "year", "site", "program_year", "program_site"]
+    assert list(every) == ["trial", "site_year", "year", "site", "program_year"]
+    assert every["program_year"][:2].tolist() == ["p|2020", "q|2020"]

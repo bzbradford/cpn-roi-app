@@ -514,7 +514,7 @@ def field_sd_basis(fj: dict, summary: dict) -> str:
     sd = ", ".join(f"{v:.4f} at {k}" for k, v in fv["sd_at"].items())
     return (
         "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, "
-        "trial, program × year and program × site variances and the residual heterogeneity, D22) in the "
+        "trial and program × year variances and the residual heterogeneity, D22) in the "
         "hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity "
         "component scales with exp(b · log(1 + S/k)), b estimated (REML "
         f"{h['b']:.3f}), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + "
@@ -820,15 +820,17 @@ def publish(
     )
     crop_model = bayes.load(crop)
     reml = bayes.reml(crop_model.prob)
-    worst = 0.0
+    worst, where = 0.0, ""
     for p in fj["programs"]:
         for t in crop_model.prob.fixed:
             se = float(np.sqrt(reml.coefficient_cov[p["name"]].loc[t, t]))
-            worst = max(
-                worst, abs(float(reml.coefficients.loc[p["name"], t]) - p["coefficients"][t]) / max(se, 1e-12)
-            )
+            d = abs(float(reml.coefficients.loc[p["name"], t]) - p["coefficients"][t]) / max(se, 1e-12)
+            if d > worst:
+                worst, where = d, f"{p['name']}, {t}"
     if worst > REML_REPRODUCED:
-        raise PublishError(f"{crop}: the Bayesian problem's REML fit differs from fit.json by {worst:.2g} SE")
+        raise PublishError(
+            f"{crop}: the Bayesian problem's REML fit differs from fit.json by {worst:.2g} SE ({where})"
+        )
 
     post = bayes.sample(crop_model.prob, bayes.default_priors(crop_model.prob), seed=SEED)
     summary = bayes.posterior_summary(crop_model, post, published)

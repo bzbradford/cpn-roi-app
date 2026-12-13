@@ -52,6 +52,7 @@ from pipeline.fit.lmm import Covariance, LmmFit
 MODEL = "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity)"
 VERSION = "pipeline.fit.meta 1"
 BOUNDARY_TOL = 1e-4  # a component whose SD is below this share of the typical sampling SD is at 0
+START_AGREE = 1e-4  # two optimiser starts within this of each other in the criterion: the rest are skipped
 HET_BOUNDS = (-3.0, 3.0)  # the heterogeneity's slope b on z = log(1 + S/k): field SD ∝ (1 + S/k)^b
 
 
@@ -345,9 +346,24 @@ class _Problem:
             self._cache = ((rv, hb), w, S, ZtWX, ZtWy, XtWX, XtWy)
         _, w, S, ZtWX, ZtWy, XtWX, XtWy = self._cache
         k = self.P * self.q
-        Tb = np.kron(np.eye(self.P), self.T(theta))
         sds = zip(self.group_sd(theta), self.group_levels.values(), strict=True)
         dg = np.concatenate([np.full(len(lv), sd) for sd, lv in sds] or [np.zeros(0)])
+        T = self.T(theta)
+        if self.cov != "unstructured" or self.q <= 1:
+            # Λ diagonal (diagonal G): A = S ∘ λλᵀ + I in one pass, M filled in place (D22: corn's
+            # groupings made this the fit's inner loop)
+            lam = np.concatenate([np.tile(np.diag(T), self.P), dg])
+            m = len(lam)
+            M = np.empty((m + self.p, m + self.p))
+            A = M[:m, :m]
+            np.multiply(S, np.outer(lam, lam), out=A)
+            A[np.diag_indices(m)] += 1.0
+            M[:m, m:] = ZtWX * lam[:, None]
+            M[m:, :m] = M[:m, m:].T
+            M[m:, m:] = XtWX
+            rhs = np.concatenate([ZtWy * lam, XtWy])
+            return A.copy(), M, rhs, w, rv
+        Tb = np.kron(np.eye(self.P), T)
         A = np.empty_like(S)
         A[:k, :k] = Tb.T @ S[:k, :k] @ Tb
         A[:k, k:] = (Tb.T @ S[:k, k:]) * dg[None, :]
@@ -416,11 +432,16 @@ def fit_meta(
     )
 
     # several starts (the SDs scaled), each a bounded quasi-Newton run; the best is polished by Nelder–Mead
-    best = None
+    # (D22) once two starts reach the same criterion (within START_AGREE) the rest are skipped: the polish
+    # refines the best, and the starts are there to catch a second optimum, which two agreeing starts rule out
+    best, seen = None, []
     for scale in (1.0, 0.1, 3.0, 0.01):
         res = optimize.minimize(prob.reml, prob.theta0 * scale, method="L-BFGS-B", bounds=prob.bounds)
         if best is None or res.fun < best.fun - 1e-9:
             best = res
+        if any(abs(res.fun - f) < START_AGREE for f in seen):
+            break
+        seen.append(res.fun)
     polish = optimize.minimize(
         prob.reml,
         best.x,

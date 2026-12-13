@@ -35,7 +35,7 @@ pressure class first; corn: b0 + b_s · min(S, 2.5) / 2.5 + b1 · 0.5 · tanh(di
 profiled by ML and held fixed) in the meta-analytic model (`pipeline.fit.meta`): each row's known sampling
 covariance from its trial unit's MSE and plot counts, at the unit's mean yield, rows compared with one check
 sharing its error; program random intercept and disease slope (unstructured G; if at the boundary,
-diagonal), the design's random intercepts (trial, site-year, year, site, program × year, program × site:
+diagonal), the design's random intercepts (trial, site-year, year, site, program × year:
 `prepare.random_groups`, D22) and residual heterogeneity by REML. V₀'s MSEs are moderated toward the
 crop's CV by their error df (`prepare.moderation`); the means-only trials enter with the coordinator's MSE
 and plot counts, their df imputed. `study` (`response.study`): the weights (each unit's own MSE, the pooled
