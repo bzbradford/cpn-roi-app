@@ -1528,6 +1528,7 @@ def study(
     by: Sequence[str] = ("trial_id",),
     fine_cuts: Sequence[float] | None = None,
     spec: RealismSpec | None = None,
+    choice: tuple[str, str] | None = None,
     **kw,
 ) -> Study:
     """Weights, forms (`forms`: {name: (form, parameters outside the design)}, `ref` the current one) with
@@ -1535,7 +1536,8 @@ def study(
     pressure classes (`cuts`, `labels`, environments `by`), all with the published V₀ (moderated at the
     unit's mean yield) and the extra fixed columns `extra` (e.g. alfalfa's terms). With `spec`, every form's
     fit is checked for realism (`checks.realism`, the admissibility gate) and the precision of the trials is
-    set against disease pressure (`precision`)."""
+    set against disease pressure (`precision`). `choice`: (form name, why) a maintainer's choice that
+    overrides `RULE`, recorded in the notes and the table (`chosen`, `rule_choice`)."""
     from pipeline.fit import prepare
 
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
@@ -1556,6 +1558,14 @@ def study(
     )  # fmt: skip
     chosen = str(table.loc[table["chosen"], "form"].iloc[0])
     notes = []
+    if choice is not None:
+        name, why = choice
+        if name not in forms:
+            raise ValueError(f"the chosen form {name!r} is not among the forms compared")
+        table["rule_choice"] = table["chosen"]
+        table["chosen"] = table["form"] == name
+        notes.append(f"Chosen by the maintainer, not the rule (which picks {chosen}): {name}. {why}")
+        chosen = name
     if not table["eligible"].any():
         notes.append(
             "No admissible form passes calibration: the rule chose among the admissible forms, and publishing "

@@ -571,6 +571,17 @@ RANGES = {"severity": (0.0, 50.0)}  # the published input range (params/corn.jso
 DEFAULTS = {"severity": 2.7, "yield": 180.0, "price": 5.0, "application_cost": 10.0}
 
 
+# The maintainer's choice (2026-12-12, PLAN Q14): with the design's random effects (D22) no smooth form passes
+# the realism check and the rule falls back to the linear form (17 programs above 0 at zero disease); the
+# log damage form published since D21 fails it on Miravis Neo alone (z 3.3 against 3.01). Kept, and
+# published with `--allow-unrealistic`, recorded.
+FORM_CHOICE = (
+    "disease_diff on a log damage scale, k = 10 (the maintainer's choice, Q14)",
+    "The form published since D21; with the D22 random effects it fails zero-at-zero on Miravis Neo alone "
+    "(z 3.3 against the family-wise 3.01), which the maintainer judged tolerable (PLAN Q14).",
+)
+
+
 def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
     """Weights, the response form, its realism and calibration, moderators and pressure classes (D16 step 2,
     revisited twice on 2026-12-12; `response.study`, `response.RULE`)."""
@@ -608,9 +619,10 @@ def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
         "severity level capped at 2.5% + disease_diff saturating at 0.5 (published until 2026-12-12)": (
             response.level_form(2.5, saturation=0.5), 2),
     }  # fmt: skip
+    forms.setdefault(FORM_CHOICE[0], (response.averted_form(10.0), 1))
     st = response.study(
         rows, forms, "linear in disease_diff", moderator_tests(rows), CLASS_CUTS, CLASS_LABELS, api,
-        fine_cuts=FINE_CUTS, spec=spec,
+        fine_cuts=FINE_CUTS, spec=spec, choice=FORM_CHOICE,
     )  # fmt: skip
     trial_sev = rows.groupby("trial_id")["severity_check"].transform("mean")
     st.leverage = response.leverage(
