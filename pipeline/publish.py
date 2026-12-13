@@ -6,16 +6,31 @@ Bayesian hierarchical model → params/<crop>.json, a new parameter version.
 What is published (the orchestrated decision of session 7, PLAN.md D16):
 - per program, the coefficients are the posterior mean of β + u_p and their covariance the posterior
   covariance (full: the b0–b1 covariance included, L1); the crop's field SD is the posterior root mean
-  square of √(Σ σ_g² + σ_resid²) over the design's groupings (year, site, trial…, D22), so that x·C·x + field_sd² is the posterior predictive variance of a new
-  field's benefit and the API's normal tail (D8, D9) carries the uncertainty in the heterogeneity too
-  (D16 step 3: REML puts soybean's and alfalfa's program-slope SDs at 0, the posterior does not);
+  square of √(Σ σ_g² + σ_resid²) over the design's groupings (year, site, trial…, D22), so that
+  x·C·x + field_sd² is the posterior predictive variance of a new field's benefit and the API's normal
+  tail (D8, D9) carries the uncertainty in the heterogeneity too (D16 step 3: REML puts soybean's and
+  alfalfa's program-slope SDs at 0, the posterior does not). The groupings share one prior on their
+  total SD (`bayes.default_priors`, D23), so a grouping the data cannot estimate adds no variance;
 - the Bayesian model is `pipeline.fit.bayes`, refitted here on exactly the published model (fit.json's
-  rows, form, terms fixed at 0, program deviations, V₀ with moderated weights), seeded (`SEED`), the main
-  model only (the sensitivity variants are `pipeline.fit.bayes`'s report);
+  rows, form, terms fixed at 0, program deviations, V₀ with moderated weights), seeded (`SEED`); its
+  priors go into the parameter file's provenance;
 - REML stays the check: the Bayesian problem's REML fit must reproduce fit.json's coefficients, and every
   posterior mean must lie within `AGREE_SE` REML standard errors of the REML coefficient, the sampler must
   have converged (`CONVERGENCE`): otherwise publishing fails (`--allow-disagreement` overrides the
   agreement check only, and records it);
+- the published field SD must be near REML's (`field_sd_check`): at each pressure class's representative
+  severity, |published − REML| ≤ max(`FIELD_SD_REL` × REML, `FIELD_SD_ABS`), otherwise publishing fails
+  (`--allow-field-sd` overrides it and records the check as flagged). REML is not the truth and the
+  target is not a ratio of 1: the gate catches a spread the priors made (review C, R1, R2). The limit
+  was set after seeing the results (ratios up to 1.92 for soybean and 1.57 for alfalfa under a prior per
+  grouping, at most 1.20 under the prior on the total);
+- prior sensitivity (`SENSITIVITY`; `--no-sensitivity` skips it, for trying things out, and the
+  parameter file then says it was not run): the model is refitted with the heterogeneity priors' scale
+  (the groupings' total and the residual) halved and doubled, and with the program-SD priors' scale
+  halved and doubled; `publish.md` has the field SD by class under each and what the API would serve
+  at the default class (each program's rank, expected net benefit and chance to break even, through
+  `cpn_roi.service`), and the parameter file records the largest changes (an `info` check). This is the
+  direct test that the data, not the prior, set a number (review C, R2, R4);
 - the fit must be calibrated (fit.json `model.calibration`, `response.CALIBRATION_RULE`: its predictions
   match the trials' mean benefit in each pressure class): otherwise publishing fails
   (`--allow-miscalibration` overrides it and records the check as flagged);
@@ -74,6 +89,18 @@ REML_REPRODUCED = 1e-3  # the Bayesian problem's REML vs fit.json, in REML SEs
 CONVERGENCE = {"max_rhat": 1.01, "min_ess": 400, "divergences": 0}
 THIN_BELOW = 10  # D14
 FIELD_TOL = 0.02  # the field variance's closed form may differ from the posterior's by this share
+# The published field SD against REML's, per pressure class: |published − REML| ≤ max(REL × REML, ABS). The
+# absolute floor (half a point of benefit) is there because the ratio is ill-conditioned near zero severity.
+# Set 2026-12-13 after seeing the results (review C, R2), not before.
+FIELD_SD_REL = 0.3
+FIELD_SD_ABS = 0.005
+# The prior-sensitivity refits: label → (`bayes.default_priors` arguments, seed offset).
+SENSITIVITY = {
+    "heterogeneity priors × 0.5": ({"het_scale": 0.5}, 1),
+    "heterogeneity priors × 2": ({"het_scale": 2.0}, 2),
+    "program-SD priors × 0.5": ({"program_scale": 0.5}, 3),
+    "program-SD priors × 2": ({"program_scale": 2.0}, 4),
+}
 
 # ── per crop: names, ids, costs ──
 
@@ -254,6 +281,10 @@ COMMON_NOTES = [
     "The chance to break even is for a field in a year to come: it includes how much years, sites and fields "
     "differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years "
     "of trials.",
+    "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms "
+    "(D23): a term the trials cannot estimate adds no spread. Publishing checks it against the REML "
+    "estimate at every pressure class and records how far it moves when the priors' scales are halved and "
+    "doubled (provenance.fit.checks).",
     "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by "
     "the delta method (θ independent of the yield data given it; D21).",
     "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
@@ -286,6 +317,9 @@ NOTES = {
         "Linear in the white mold the program controls, with an intercept and its uncertainty in every "
         "interval; the legacy 7.3% intercept came from leaving out the zero-disease trials (L5). Programs "
         "differ in their slope (their own yield data under white mold) and θ.",
+        "How far a program's slope may sit from the shared one is weakly estimated (8 programs) and follows "
+        "its prior, so how strongly each program is pulled toward the others is partly a choice; the "
+        "prior-sensitivity check (provenance.fit.checks) says how much the results move with it (review C, R4).",
         "Programs published only with at least 5 trials at DIX 20 or more (D21): Cobra @ R1, Endura @ R1, "
         "Endura @ R2 and fluazinam @ R1 fb R3 stay in the fit but are not published.",
         "Trials weighted by their plot noise relative to their mean yield, not by their own result (heavy "
@@ -305,7 +339,10 @@ NOTES = {
         "the moderate class's more; publish.md has the numbers). No smooth form the API can carry fixes it; "
         "published by override, recorded in the checks (Q9). No program pays in any class either way.",
         "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is "
-        "unconfirmed (L13). Wisconsin research-station trials only.",
+        "unconfirmed (L13).",
+        "The evidence is nearly all one Wisconsin research station: 11 of the 13 trials and 248 of the 252 "
+        "comparisons (review C, R6). With 13 trials the field SD is not pinned down: it still moves by "
+        "several percent with the priors' scale (the prior-sensitivity check, provenance.fit.checks).",
         *COMMON_NOTES,
     ],
 }
@@ -521,7 +558,8 @@ def field_sd_basis(fj: dict, summary: dict) -> str:
         f"c₁ z + c₂ z², z = log(1 + S/{fv['k']:g}), fitted to the posterior over S from 0 to "
         f"{fv['severity_max']:g} (largest relative error {fv['max_relative_error']:.2g}), so that xᵀCx + σ(S)² "
         f"is the posterior predictive variance. Field SD {sd}. The trials' plot-level sampling error is left "
-        "out (D16)."
+        "out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and "
+        "a half-normal on the residual SD (D23; scales in provenance.fit.priors)."
     )
 
 
@@ -626,13 +664,138 @@ def pays_check(params: CropParams) -> dict:
     }
 
 
+def field_sd_check(params: CropParams, reml_at, allow: bool = False) -> tuple[dict, list[dict]]:
+    """The gate on the field SD (review C, R2), on the parameter file: at each pressure class's
+    representative severity, the published field SD beside REML's (`reml_at(severity)`); over the limit
+    max(`FIELD_SD_REL` × REML, `FIELD_SD_ABS`) refuses publishing unless `allow` (recorded as flagged).
+    Returns the check and its rows."""
+    if params.field_sd is None:
+        raise PublishError(f"{params.crop}: no field SD to check")
+    rows = []
+    for c in params.pressure_classes:
+        s = float(c.representative_severity)
+        pub, reml = params.field_sd.at(s), float(reml_at(s))
+        limit = max(FIELD_SD_REL * reml, FIELD_SD_ABS)
+        rows.append(
+            {
+                "class": c.id,
+                "severity": s,
+                "reml": reml,
+                "published": pub,
+                "ratio": pub / reml if reml > 0 else None,
+                "limit": limit,
+                "over": bool(abs(pub - reml) > limit),
+            }
+        )
+    over = [r for r in rows if r["over"]]
+    lines = "; ".join(
+        f"{r['class']} ({r['severity']:g}): published {r['published']:.4f}, REML {r['reml']:.4f}"
+        for r in rows
+    )
+    if over and not allow:
+        raise PublishError(
+            f"{params.crop}: the published field SD is more than {FIELD_SD_REL:.0%} (or {FIELD_SD_ABS:g}) from "
+            f"REML's in {', '.join(r['class'] for r in over)}: {lines}"
+        )
+    check = {
+        "name": f"the published field SD within {FIELD_SD_REL:.0%} (or {FIELD_SD_ABS:g}) of REML's at each "
+        "pressure class (limit set after seeing the results, review C R2)",
+        "result": "flagged" if over else "passed",
+        "detail": lines
+        + (f"; over the limit, published by override: {', '.join(r['class'] for r in over)}" if over else ""),
+    }
+    return check, rows
+
+
+def served(params: CropParams) -> list[dict]:
+    """What the API serves at the defaults (the default pressure class, yield, price and costs): per priced
+    program its rank, expected net benefit with its 95% interval and chance to break even, from the
+    service's own results (one implementation)."""
+    from cpn_roi import service
+
+    values = {k: v.default for k, v in params.inputs.items()}
+    klass = (
+        params.pressure_class(params.default_pressure_class)
+        if params.default_pressure_class is not None
+        else None
+    )
+    results, _ = service._results(params, params.programs, {}, values, service.DEFAULT_LEVEL, klass)
+    return [
+        {
+            "program": r.program,
+            "rank": i + 1,
+            "net": r.economics.net_benefit,
+            "net_lo95": r.economics.net_benefit_low,
+            "net_hi95": r.economics.net_benefit_high,
+            "chance": r.economics.breakeven_probability,
+        }
+        for i, r in enumerate(results)
+    ]
+
+
+def sensitivity_summary(base: list[dict], alternatives: dict[str, list[dict]]) -> dict[str, dict]:
+    """Per alternative fit, against the published one, over the served programs: the largest change in a
+    program's chance to break even and in its expected net benefit, and the programs whose rank changes."""
+    b = {r["program"]: r for r in base}
+    out = {}
+    for label, rows in alternatives.items():
+        a = {r["program"]: r for r in rows}
+        both = [p for p in b if p in a]
+        out[label] = {
+            "programs": len(both),
+            "max_abs_dchance": max((abs(a[p]["chance"] - b[p]["chance"]) for p in both), default=0.0),
+            "max_abs_dnet": max((abs(a[p]["net"] - b[p]["net"]) for p in both), default=0.0),
+            "rank_changes": sorted(p for p in both if a[p]["rank"] != b[p]["rank"]),
+            "pays": sum(a[p]["net"] > 0 for p in both),
+            "top": min(both, key=lambda p: a[p]["rank"]) if both else None,
+        }
+    return out
+
+
+def sensitivity_check(
+    params: CropParams, base: list[dict], summary: dict[str, dict], field: dict[str, float]
+) -> dict:
+    """The prior sensitivity as the parameter file records it (`info`): the field SD at the default severity
+    under the heterogeneity priors' scales, and the largest changes in what is served under each refit."""
+    sev = params.inputs[params.severity_input].default
+    het = [k for k in summary if k.startswith("heterogeneity")]
+    prog = [k for k in summary if k.startswith("program")]
+
+    def changes(keys):
+        return "; ".join(
+            f"{k.split(' priors ')[1]}: chance to break even by at most {summary[k]['max_abs_dchance']:.3f}, "
+            f"expected net by at most ${summary[k]['max_abs_dnet']:.2f}, {len(summary[k]['rank_changes'])} of "
+            f"{summary[k]['programs']} programs change rank, {summary[k]['pays']} expected to pay"
+            for k in keys
+        )
+
+    return {
+        "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD "
+        "priors' scale halved and doubled (review C R2, R4)",
+        "result": "info",
+        "detail": f"field SD at the default severity ({sev:g}): "
+        + " / ".join(f"{field[k]:.4f}" for k in (het[0], "published", het[1]))
+        + " (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, "
+        f"{sum(r['net'] > 0 for r in base)} of {len(base)} programs expected to pay; under the heterogeneity "
+        f"priors {changes(het)}; under the program-SD priors {changes(prog)}.",
+    }
+
+
 # ── publishing ──
 
 
 def build(
-    crop: str, fj: dict, summary: dict, checks: list[dict], sampler: dict, legacy: dict, fitted: dict
+    crop: str,
+    fj: dict,
+    summary: dict,
+    checks: list[dict],
+    sampler: dict,
+    legacy: dict,
+    fitted: dict,
+    priors: dict | None = None,
 ) -> dict:
-    """The parameter file's content. `fitted`: the published model's fit, {"trials", "rows"}."""
+    """The parameter file's content. `fitted`: the published model's fit, {"trials", "rows"}; `priors`: the
+    Bayesian model's (`bayes.Priors.to_dict`)."""
     form = fj["model"]["form"]
     terms = form_terms(form)
     if form["terms"] != [t["name"] for t in terms]:
@@ -724,6 +887,7 @@ def build(
                 "pipeline_commit": git_commit(),
                 "seed": SEED,
                 "sampler": sampler,
+                "priors": priors or {},
                 "checks": checks,
             },
         },
@@ -794,6 +958,8 @@ def publish(
     out_dir: Path = PARAMS_DIR,
     allow_miscalibration: bool = False,
     allow_unrealistic: bool = False,
+    allow_field_sd: bool = False,
+    sensitivity: bool = True,
 ) -> Path:
     bayes = _bayes()
     fj = bayes.fit_json(crop)
@@ -832,7 +998,8 @@ def publish(
             f"{crop}: the Bayesian problem's REML fit differs from fit.json by {worst:.2g} SE ({where})"
         )
 
-    post = bayes.sample(crop_model.prob, bayes.default_priors(crop_model.prob), seed=SEED)
+    priors = bayes.default_priors(crop_model.prob)
+    post = bayes.sample(crop_model.prob, priors, seed=SEED)
     summary = bayes.posterior_summary(crop_model, post, published)
     agree = agreement(fj, summary, published)
     zmax = max(abs(r["z"]) for r in agree)
@@ -889,28 +1056,116 @@ def publish(
         "divergences": summary["divergences"],
     }
     fitted = {"trials": len(set(crop_model.prob.groups["trial"])), "rows": len(crop_model.prob.y)}
-    data = build(crop, fj, summary, checks, sampler, legacy, fitted)
-    params = parse_params(versioned(data))  # validate (the realism and pays checks need the parsed form)
+    prior_record = priors.to_dict(crop_model.prob)
+    data = build(crop, fj, summary, checks, sampler, legacy, fitted, prior_record)
+    params = parse_params(versioned(data))  # validate (the checks below need the parsed form)
+    field_check, field_rows = field_sd_check(params, reml.field_sd_at, allow_field_sd)
+    data["provenance"]["fit"]["checks"].append(field_check)
     data["provenance"]["fit"]["checks"].append(realism_check(params, fj, allow_unrealistic))
     data["provenance"]["fit"]["checks"].append(pays_check(params))
+
+    # prior sensitivity: the same model under other prior scales, through the same build and the service
+    base = served(params)
+    sens: dict = {"served": {"published": base}, "run": sensitivity}
+    if sensitivity:
+        alt_served, alt_sampler = {}, {}
+        sev_default = params.inputs[params.severity_input].default
+        field_at = {"published": params.field_sd.at(sev_default)}  # type: ignore[union-attr]
+        for label, (kw, offset) in SENSITIVITY.items():
+            ps = bayes.sample(
+                crop_model.prob, bayes.default_priors(crop_model.prob, **kw), seed=SEED + offset
+            )
+            ss = bayes.posterior_summary(crop_model, ps, published)
+            alt = parse_params(versioned(build(crop, fj, ss, [], sampler, legacy, fitted, prior_record)))
+            alt_served[label] = served(alt)
+            alt_sampler[label] = {k: ss[k] for k in ("max_rhat", "min_ess", "divergences")}
+            field_at[label] = alt.field_sd.at(sev_default)  # type: ignore[union-attr]
+            for r in field_rows:
+                r[label] = alt.field_sd.at(r["severity"])  # type: ignore[union-attr]
+        sens["served"] |= alt_served
+        sens["sampler"] = alt_sampler
+        sens["summary"] = sensitivity_summary(base, alt_served)
+        data["provenance"]["fit"]["checks"].append(sensitivity_check(params, base, sens["summary"], field_at))
+    else:
+        data["provenance"]["fit"]["checks"].append(
+            {
+                "name": "prior sensitivity (review C R2, R4)",
+                "result": "info",
+                "detail": "not run (--no-sensitivity): not a publish to keep",
+            }
+        )
     data = versioned(data)
     parse_params(data)
 
     out_dir.mkdir(exist_ok=True)
     path = out_dir / f"{crop}.json"
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-    report(crop, data, agree, summary, fj)
+    components = bayes.field_components(crop_model.prob, reml, post)
+    report(
+        crop, data, agree, summary, fj, field_rows, components, sens, comparison_report(crop, prior_record)
+    )
     return path
 
 
-def report(crop: str, data: dict, agree: list[dict], summary: dict, fj: dict) -> None:
+def comparison_report(crop: str, priors: dict) -> str:
+    """Whether `build/<crop>/bayes.md` (the comparison report, `pipeline.fit.bayes`) describes the model
+    being published: the same fit.json, model version and priors. A line for `publish.md`; a stale report
+    is also printed as a warning (review C, R2: reports from before D22 went on being read)."""
+    bayes = _bayes()
+    path = BUILD / crop / "bayes.json"
+    stamp = bayes.fit_stamp(crop)
+    rerun = f"rerun `uv run --group bayes python -m pipeline.fit.bayes {crop}`"
+    if not path.exists():
+        line = f"**No comparison report** (`bayes.md`): {rerun}."
+    else:
+        bj = json.loads(path.read_text())
+        why = []
+        if (bj.get("fit") or {}).get("sha256") != stamp["sha256"]:
+            why.append("it describes another fit.json")
+        if bj.get("version") != stamp["version"]:
+            why.append(f"its model is {bj.get('version')!r}, not {stamp['version']!r}")
+        if (bj.get("model") or {}).get("priors") != json.loads(json.dumps(priors)):
+            why.append("its priors differ")
+        if not why:
+            return (
+                f"The comparison report `bayes.md` (written {bj['fitted']}) describes this model: the same "
+                f"fit.json (sha256 {stamp['sha256'][:12]}), `{stamp['version']}` and priors."
+            )
+        line = f"**The comparison report `bayes.md` is stale** ({'; '.join(why)}): {rerun}."
+    print(f"{crop}: warning: {line.replace('**', '').replace('`', '')}", file=sys.stderr)
+    return line
+
+
+def report(
+    crop: str,
+    data: dict,
+    agree: list[dict],
+    summary: dict,
+    fj: dict,
+    field_rows: list[dict],
+    components,
+    sens: dict,
+    comparison: str,
+) -> None:
     import pandas as pd
 
     from pipeline.fit.report import _clean, md_table
 
     out = BUILD / crop
     (out / "publish.json").write_text(
-        json.dumps(_clean({"version": data["version"], "agreement": agree, "summary": summary}), indent=1)
+        json.dumps(
+            _clean(
+                {
+                    "version": data["version"],
+                    "agreement": agree,
+                    "summary": summary,
+                    "field_sd": field_rows,
+                    "field_components": components,
+                    "sensitivity": sens,
+                }
+            ),
+            indent=1,
+        )
         + "\n"
     )
     a = pd.DataFrame(agree)
@@ -937,10 +1192,73 @@ def report(crop: str, data: dict, agree: list[dict], summary: dict, fj: dict) ->
         "## Posterior vs REML\n",
         f"Per program and term: `z` = (posterior mean − REML) / REML SE; the publish step requires |z| ≤ {AGREE_SE}.\n",
         md_table(a, 4),
+        "## The field SD: published vs REML\n",
+        f"At each pressure class's representative severity. The publish step requires |published − REML| ≤ "
+        f"max({FIELD_SD_REL:g} × REML, {FIELD_SD_ABS:g}) (`limit`; set after seeing the results, review C R2). REML "
+        "is not the truth and the target is not a ratio of 1: the gate catches a spread the priors made. The last "
+        "columns are the field SD with the priors' scales halved and doubled: if the data set the number, it "
+        "does not move with the heterogeneity priors' scale.\n",
+        md_table(pd.DataFrame(field_rows), 4),
+        "Its parts at the mean severity: REML's SD beside the posterior's (root mean square, the published "
+        "summary), and each part's share of the field variance. A grouping REML puts near 0 that holds a large "
+        "posterior share is variance from the prior:\n",
+        md_table(components, 4),
+        "## Prior sensitivity: what the tool would serve\n",
+        *sensitivity_report(sens, md_table),
+        "## The comparison report\n",
+        comparison + "\n",
         "## Programs\n",
         md_table(progs, 4),
     ]
     (out / "publish.md").write_text("\n".join(text))
+
+
+def sensitivity_report(sens: dict, md_table) -> list[str]:
+    """`publish.md`'s section on the prior-sensitivity refits: per program at the defaults, the rank, the
+    expected net benefit and the chance to break even under each."""
+    import pandas as pd
+
+    base = sens["served"]["published"]
+    if not sens["run"]:
+        return ["Not run (`--no-sensitivity`).\n"]
+    labels = [k for k in sens["served"] if k != "published"]
+
+    def table(keys: list[str], fields: list[str]) -> pd.DataFrame:
+        rows = []
+        for r in base:
+            row: dict = {"program": r["program"]}
+            for f in fields:
+                for k in [keys[0], "published", keys[1]]:
+                    alt = {x["program"]: x for x in sens["served"][k]}.get(r["program"])
+                    short = "× 1" if k == "published" else k.split(" priors ")[1]
+                    row[f"{f} {short}"] = None if alt is None else alt[f]
+            rows.append(row)
+        return pd.DataFrame(rows)
+
+    het = [k for k in labels if k.startswith("heterogeneity")]
+    prog = [k for k in labels if k.startswith("program")]
+    s = sens["summary"]
+    lines = [
+        "The model refitted with a prior scale halved and doubled, then built and evaluated as the published "
+        "file is: per priced program at the default pressure class, yield, price and costs (the API's own "
+        "results), in the published order. `× 1` is the published file.\n",
+        "**The heterogeneity priors** (the groupings' total SD and the residual SD), which set the field SD "
+        "and so the chance to break even:\n",
+        md_table(table(het, ["chance", "net"]), 3),
+        "**The program-SD priors** (how far a program may sit from the shared curve beyond its θ), which set "
+        "how strongly each program is pulled toward the others (review C, R4):\n",
+        md_table(table(prog, ["rank", "net", "chance"]), 3),
+    ]
+    for k in labels:
+        v, d = s[k], sens["sampler"][k]
+        lines.append(
+            f"- {k}: chance to break even changes by at most {v['max_abs_dchance']:.3f}, expected net by at most "
+            f"${v['max_abs_dnet']:.2f}; {len(v['rank_changes'])} of {v['programs']} programs change rank"
+            + (f" ({', '.join(v['rank_changes'])})" if v["rank_changes"] else "")
+            + f"; {v['pays']} expected to pay; first: {v['top']}. Sampler: R-hat ≤ {d['max_rhat']:.4f}, ESS ≥ "
+            f"{d['min_ess']:.0f}, divergences {d['divergences']}.\n"
+        )
+    return lines
 
 
 def main(argv: list[str]) -> int:
@@ -961,6 +1279,17 @@ def main(argv: list[str]) -> int:
         action="store_true",
         help="publish even when the parameters fail the realism check (recorded as flagged)",
     )
+    ap.add_argument(
+        "--allow-field-sd",
+        action="store_true",
+        help=f"publish even when the field SD is more than {FIELD_SD_REL:.0%} (or {FIELD_SD_ABS:g}) from REML's "
+        "at a pressure class (recorded as flagged)",
+    )
+    ap.add_argument(
+        "--no-sensitivity",
+        action="store_true",
+        help="skip the prior-sensitivity refits (quicker; the parameter file records that they were not run)",
+    )
     args = ap.parse_args(argv)
     if unknown := set(args.crops) - set(CROPS):
         ap.error(f"unknown crop(s) {', '.join(sorted(unknown))}; expected {', '.join(CROPS)}")
@@ -975,6 +1304,8 @@ def main(argv: list[str]) -> int:
                 args.allow_disagreement,
                 allow_miscalibration=args.allow_miscalibration,
                 allow_unrealistic=args.allow_unrealistic,
+                allow_field_sd=args.allow_field_sd,
+                sensitivity=not args.no_sensitivity,
             )
         except PublishError as e:
             print(f"{crop}: NOT PUBLISHED: {e}", file=sys.stderr)

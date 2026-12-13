@@ -65,6 +65,11 @@ class FitProvenance(Strict):
     pipeline_commit: str = Field(description="The pipeline's git commit; '-dirty' when it had changes.")
     seed: int | None = Field(None, description="The sampler's seed (reproducible publishing).")
     sampler: dict[str, float | int | str] = Field(default_factory=dict)
+    priors: dict[str, float | str | list[str] | dict[str, float]] = Field(
+        default_factory=dict,
+        description="The Bayesian model's priors (pipeline.fit.bayes): the scale of each, and how the "
+        "variance priors were chosen.",
+    )
     checks: list[Check] = Field(default_factory=list, description="The checks the publish step ran.")
 
 

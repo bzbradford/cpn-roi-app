@@ -760,6 +760,74 @@ def field_variance(post: Posterior, severity_max: float) -> dict:
     }
 
 
+def rms_field_sd(post: Posterior, severity: float) -> float:
+    """√E[σ²(S)] over the draws: the field SD the parameter file carries, at `severity`."""
+    return float(np.sqrt((post.flat(post.field_sd_at(severity)) ** 2).mean()))
+
+
+def field_components(prob: Problem, fit: MetaFit, post: Posterior) -> pd.DataFrame:
+    """Each part of the field variance at the mean severity (the groupings, the residual, their sum): its
+    levels, REML's SD beside the posterior's (root mean square, the published summary; median and 95%
+    interval), and its share of the field variance in each. A grouping REML puts at 0 with a large
+    posterior share is variance the prior supplied (review C, R1)."""
+    sg2 = post.flat(post.sd_groups) ** 2
+    sr2 = post.flat(post.sd_resid) ** 2
+    parts = [
+        (g, len(set(np.asarray(labels).astype(str))), float(fit.group_var[g]), sg2[:, j])
+        for j, (g, labels) in enumerate(prob.groups.items())
+    ]
+    parts.append(("residual", len(prob.y), float(max(fit.sigma2, 0.0)), sr2))
+    total_reml = sum(v for _, _, v, _ in parts)
+    total_post = float(sum(d.mean() for *_, d in parts))
+    parts.append(("field SD", None, total_reml, sg2.sum(-1) + sr2))
+    out = []
+    for name, levels, v, d in parts:
+        sd = np.sqrt(d)
+        out.append(
+            {
+                "component": name,
+                "levels": levels,
+                "reml_sd": float(np.sqrt(v)),
+                "posterior_rms": float(np.sqrt(d.mean())),
+                "posterior_median": float(np.median(sd)),
+                "q2.5": float(np.quantile(sd, 0.025)),
+                "q97.5": float(np.quantile(sd, 0.975)),
+                "reml_share": v / total_reml if total_reml > 0 else np.nan,
+                "posterior_share": float(d.mean()) / total_post if total_post > 0 else np.nan,
+            }
+        )
+    return pd.DataFrame(out)
+
+
+def field_sd_table(severities: dict[str, float], fit: MetaFit, posts: dict[str, Posterior]) -> pd.DataFrame:
+    """Per named severity: REML's field SD, and each posterior's (root mean square) with its ratio to REML."""
+    out = []
+    for label, s in severities.items():
+        r = float(fit.field_sd_at(s))
+        row = {"at": label, "severity": float(s), "reml": r}
+        for name, post in posts.items():
+            v = rms_field_sd(post, s)
+            row[name] = v
+            row[f"{name} / reml"] = v / r if r > 0 else np.nan
+        out.append(row)
+    return pd.DataFrame(out)
+
+
+def fit_stamp(crop: str) -> dict:
+    """What identifies the fit a report describes: fit.json's date and checksum, and this model's version.
+    `publish` compares it, so a report from before a refit or a change of the model is not read as current
+    (review C, R2: the reports of 2026-12-12 predated D22 and went on being read)."""
+    import hashlib
+
+    path = BUILD / crop / "fit.json"
+    raw = path.read_bytes()
+    return {
+        "fitted": json.loads(raw)["fitted"],
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "version": VERSION,
+    }
+
+
 # ── the comparison ──
 
 
@@ -957,6 +1025,7 @@ def run(
                 "sds": c["sds"],
                 "economics": c["economics"],
                 "summary": summary_text(crop, fit, c, ps),
+                "post": ps,
             }
     # heavier tails: Student-t trial effects (nu estimated), same priors otherwise
     pr = default_priors(prob, robust=True)
@@ -968,6 +1037,24 @@ def run(
         "economics": ct["economics"],
         "summary": summary_text(crop, fit, ct, pt),
     }
+    # the priors before review C (a half-normal per grouping), to show what the prior on the total changed
+    posts = {"posterior": post} | {
+        k.replace("SD priors", "SD priors' scale"): v["post"] for k, v in sens.items()
+    }
+    if sensitivity:
+        posts["a prior per grouping (before R1)"] = sample(
+            prob, default_priors(prob, per_component=True), seed=seed + 2, warmup=warmup, draws=draws
+        )
+    severities = {label: float(inputs[crop.severity_input]) for label, inputs in crop.points.items()}
+    field = {
+        "components": field_components(prob, fit, post),
+        "by_severity": field_sd_table({"no disease": 0.0, **severities}, fit, posts),
+    }
+    if "a prior per grouping (before R1)" in posts:
+        field["components_per_grouping_prior"] = field_components(
+            prob, fit, posts["a prior per grouping (before R1)"]
+        )
+    stamp = fit_stamp(crop_name)
     secs = time.perf_counter() - t0
 
     out = BUILD / crop_name
@@ -976,6 +1063,8 @@ def run(
         "crop": crop_name,
         "fitted": date.today().isoformat(),
         "version": VERSION,
+        "fit": stamp,
+        "field_sd": field,
         "purpose": "comparison with the REML meta-analytic fit (D16 step 3); not published",
         "model": {
             "likelihood": "meta.py's: rows with known sampling covariance V0 (eigen-rotated per trial unit) + residual heterogeneity",
@@ -1007,15 +1096,19 @@ def run(
         "notes": crop.notes,
     }
     (out / "bayes.json").write_text(json.dumps(_clean(payload), indent=1, allow_nan=False) + "\n")
-    (out / "bayes.md").write_text(markdown(crop, fit, cmp, post, pri, summ, sens, robust, secs, md_table))
+    (out / "bayes.md").write_text(
+        markdown(crop, fit, cmp, post, pri, summ, sens, robust, secs, md_table, field, stamp)
+    )
     return out
 
 
-def markdown(crop, fit, cmp, post, pri, summ, sens, robust, secs, md_table) -> str:
+def markdown(crop, fit, cmp, post, pri, summ, sens, robust, secs, md_table, field, stamp) -> str:
     prob = crop.prob
     e = cmp["economics"]
     parts = [
         f"# {crop.name.capitalize()}: Bayesian hierarchical model vs REML, {date.today().isoformat()}\n",
+        f"Describes `fit.json` fitted {stamp['fitted']} (sha256 {stamp['sha256'][:12]}), model `{stamp['version']}`. "
+        "`pipeline.publish` says in `publish.md` when this report is older than the fit or the model it publishes.\n",
         "The Bayesian hierarchical model beside the REML meta-analytic fit (`pipeline/fit/bayes.py`, D16 steps 3 "
         "and 5). It fits the published model exactly (fit.json: the same rows, form, terms fixed at 0, program "
         "deviations, trial groups and V₀; diagonal G), refitted here on the same data so the two sides match. "
@@ -1043,17 +1136,37 @@ def markdown(crop, fit, cmp, post, pri, summ, sens, robust, secs, md_table) -> s
                     for t, s in zip(prob.random, pri.program, strict=True)
                 ]
                 + [
-                    {"parameter": f"{g} SD", "prior": f"half-normal({s:.3g})"}
-                    for g, s in zip(prob.groups, pri.groups, strict=True)
+                    {
+                        "parameter": f"the groupings' total SD ({', '.join(prob.groups)})",
+                        "prior": f"half-normal({pri.total:.3g}), split by shares ~ Dirichlet({pri.concentration:g})",
+                    },
+                    {"parameter": "residual SD", "prior": f"half-normal({pri.resid:.3g})"},
                 ]
-                + [{"parameter": "residual SD", "prior": f"half-normal({pri.resid:.3g})"}]
             )
+        ),
+        f"The groupings' prior: {PRIOR_CHOSEN}.\n",
+        "## The field SD: the posterior beside REML\n",
+        "The published field SD is the posterior root mean square. Its parts at the mean severity (`reml_share`, "
+        "`posterior_share`: of the field variance). A grouping REML puts near 0 that holds a large posterior share "
+        "is variance from the prior, not the data:\n",
+        md_table(field["components"]),
+        "By severity (no disease and the pressure classes' representative severities): REML, the posterior, the "
+        "posterior with every SD prior's scale halved and doubled (the direct test that the data, not the prior, "
+        "set the number), and with the earlier prior per grouping:\n",
+        md_table(field["by_severity"]),
+        *(
+            [
+                "The parts under the earlier prior per grouping (half-normal(0.1) each), for comparison:\n",
+                md_table(field["components_per_grouping_prior"]),
+            ]
+            if "components_per_grouping_prior" in field
+            else []
         ),
         "## Fixed effects\n",
         md_table(cmp["fixed"]),
         "## Heterogeneity SDs\n",
         "REML point estimate vs the posterior (`reml_at_boundary`: REML puts the component at 0). The field SD is "
-        "√(trial² + residual²), the SD the chance to break even uses.\n",
+        "√(Σ groupings² + residual²), the SD the chance to break even uses.\n",
         md_table(cmp["sds"]),
         "### Prior sensitivity (SD priors' scales halved and doubled)\n",
     ]

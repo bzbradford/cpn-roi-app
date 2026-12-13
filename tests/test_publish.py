@@ -194,3 +194,111 @@ def test_published_terms_evaluate_as_the_fit_built_them() -> None:
                 }
             )
             assert api == pytest.approx(fit_form.columns(r).to_numpy()[0].tolist(), abs=1e-12)
+
+
+def _soybean():
+    return parse_params(json.loads((PARAMS_DIR / "soybean.json").read_text()))
+
+
+def test_field_sd_gate_against_reml() -> None:
+    """Review C, R2: the published field SD against REML's at each class's representative severity."""
+    params = _soybean()
+    published = params.field_sd.at
+
+    check, rows = publish.field_sd_check(params, lambda s: published(s) / 1.1)
+    assert check["result"] == "passed" and "after seeing" in check["name"]  # a post hoc limit, recorded
+    assert [r["class"] for r in rows] == [c.id for c in params.pressure_classes]
+    assert all(r["ratio"] == pytest.approx(1.1) and not r["over"] for r in rows)
+
+    # 1.6 × REML (soybean's and alfalfa's published field SD before R1) is refused: narrower too
+    with pytest.raises(publish.PublishError, match="field SD"):
+        publish.field_sd_check(params, lambda s: published(s) / 1.6)
+    with pytest.raises(publish.PublishError, match="field SD"):
+        publish.field_sd_check(params, lambda s: published(s) * 1.6)
+    check, rows = publish.field_sd_check(params, lambda s: published(s) / 1.6, allow=True)
+    assert check["result"] == "flagged" and "override" in check["detail"] and any(r["over"] for r in rows)
+
+    # near zero severity the ratio is ill-conditioned: the absolute floor (half a point) decides
+    top = max(published(float(c.representative_severity)) for c in params.pressure_classes)
+    small = 0.004 / top  # scales the published SDs to at most 0.4 points
+    monkey = params.model_copy(
+        update={
+            "field_sd": params.field_sd.model_copy(
+                update={
+                    "log_variance": [
+                        params.field_sd.log_variance[0] + 2 * np.log(small),
+                        *params.field_sd.log_variance[1:],
+                    ]
+                }
+            )
+        }
+    )
+    check, rows = publish.field_sd_check(monkey, lambda s: monkey.field_sd.at(s) / 3)
+    assert check["result"] == "passed" and all(r["limit"] == publish.FIELD_SD_ABS for r in rows)
+
+
+def test_served_is_the_services_default_answer() -> None:
+    from cpn_roi import service
+
+    params = _soybean()
+    rows = publish.served(params)
+    calc = service.calculate("soybean")
+    assert [r["program"] for r in rows] == [r.program for r in calc.results]
+    assert [r["rank"] for r in rows] == list(range(1, len(rows) + 1))
+    assert rows[0]["net"] == pytest.approx(calc.results[0].economics.net_benefit)
+    assert rows[0]["chance"] == pytest.approx(calc.results[0].economics.breakeven_probability)
+
+
+def test_sensitivity_summary_and_check() -> None:
+    base = [
+        {"program": "A", "rank": 1, "net": 10.0, "chance": 0.6},
+        {"program": "B", "rank": 2, "net": 5.0, "chance": 0.55},
+        {"program": "C", "rank": 3, "net": -4.0, "chance": 0.4},
+    ]
+    swapped = [
+        {"program": "B", "rank": 1, "net": 9.0, "chance": 0.58},
+        {"program": "A", "rank": 2, "net": 8.5, "chance": 0.57},
+        {"program": "C", "rank": 3, "net": 1.0, "chance": 0.5},
+    ]
+    alts = dict.fromkeys(publish.SENSITIVITY, base) | {"program-SD priors × 2": swapped}
+    s = publish.sensitivity_summary(base, alts)
+    assert s["heterogeneity priors × 0.5"] == {
+        "programs": 3, "max_abs_dchance": 0.0, "max_abs_dnet": 0.0, "rank_changes": [], "pays": 2, "top": "A",
+    }  # fmt: skip
+    moved = s["program-SD priors × 2"]
+    assert moved["rank_changes"] == ["A", "B"] and moved["top"] == "B" and moved["pays"] == 3
+    assert moved["max_abs_dnet"] == pytest.approx(5.0) and moved["max_abs_dchance"] == pytest.approx(0.1)
+    field = {"published": 0.12, **dict.fromkeys(publish.SENSITIVITY, 0.125)}
+    check = publish.sensitivity_check(_soybean(), base, s, field)
+    assert check["result"] == "info" and "0.1250 / 0.1200 / 0.1250" in check["detail"]
+    assert "2 of 3 programs change rank" in check["detail"]
+
+
+def test_a_stale_comparison_report_is_named(tmp_path, monkeypatch, capsys) -> None:
+    """Review C, R2: publish says when bayes.md describes another fit, model version or priors."""
+    from pipeline.fit import bayes
+
+    monkeypatch.setattr(publish, "BUILD", tmp_path)
+    monkeypatch.setattr(bayes, "BUILD", tmp_path)
+    (tmp_path / "corn").mkdir()
+    (tmp_path / "corn" / "fit.json").write_text(json.dumps({"fitted": "2026-12-13"}))
+    priors = {"groups_total_sd_halfnormal": 0.1}
+    assert "No comparison report" in publish.comparison_report("corn", priors)
+    stamp = bayes.fit_stamp("corn")
+    assert stamp["fitted"] == "2026-12-13" and stamp["version"] == bayes.VERSION
+
+    def report(**changes) -> str:
+        current = {
+            "fitted": "2026-12-13",
+            "fit": stamp,
+            "version": bayes.VERSION,
+            "model": {"priors": priors},
+        }
+        (tmp_path / "corn" / "bayes.json").write_text(json.dumps(current | changes))
+        return publish.comparison_report("corn", priors)
+
+    capsys.readouterr()
+    assert "describes this model" in report() and capsys.readouterr().err == ""
+    assert "stale" in report(version="pipeline.fit.bayes 1") and "warning" in capsys.readouterr().err
+    assert "another fit.json" in report(fit={"sha256": "0" * 64})
+    assert "priors differ" in report(model={"priors": {"group_sd_halfnormal": {"trial": 0.1}}})
