@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "parameters_version": "2026-12-12-7412c38",
+  "parameters_version": "2026-12-12-36599e0",
   "yield_units": "dry ton/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -10,18 +10,18 @@
     "input": "defoliation",
     "k": 1.0,
     "log_variance": [
-      -5.983263035742731,
-      0.3291705931281851,
-      0.08003793102710188
+      -6.695459791085321,
+      0.24199016241815527,
+      0.09240843660054648
     ],
-    "at_zero": 0.050205458764309395,
+    "at_zero": 0.0351640897193214,
     "by_class": {
-      "low": 0.060094044215954164,
-      "moderate": 0.08554639747368101,
-      "high": 0.1313277516051118
+      "low": 0.04073981229916194,
+      "moderate": 0.05616768254176239,
+      "high": 0.08524896190606765
     }
   },
-  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.310), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 38.75 (largest relative error 0.0053), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0502 at 0, 0.0574 at 1, 0.0767 at 5, 0.1201 at 20, 0.1606 at 40. The trials' plot-level sampling error is left out (D16).",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.310), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 38.75 (largest relative error 0.015), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0352 at 0, 0.0391 at 1, 0.0507 at 5, 0.0780 at 20, 0.1042 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
   "model": "benefit = b0 + b_40 \u00b7 [interval = 40] + b_def \u00b7 (1 \u2212 \u03b8) \u00b7 defoliation + b_rfq \u00b7 (\u03b8_rfq \u2212 1) \u00b7 RFQ (defoliation in %, RFQ untreated; interval_unlabelled evaluated at 0)",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
@@ -34,19 +34,21 @@
       "The suspect 2016 Arlington cut-3 check plot's unit is left out (DI32); trials without a labelled cutting interval have their own term, evaluated at 0 (D15, DI33).",
       "No program pays at the default inputs (L26).",
       "Calibration by pressure class fails narrowly (the low class's environments gain less than predicted, the moderate class's more; publish.md has the numbers). No smooth form the API can carry fixes it; published by override, recorded in the checks (Q9). No program pays in any class either way.",
-      "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13). Wisconsin research-station trials only.",
+      "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
+      "The evidence is nearly all one Wisconsin research station: 11 of the 13 trials and 248 of the 252 comparisons (review C, R6). With 13 trials the field SD is not pinned down: it still moves by several percent with the priors' scale (the prior-sensitivity check, provenance.fit.checks).",
       "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 severity with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
       "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
       "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
+      "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing checks it against the REML estimate at every pressure class and records how far it moves when the priors' scales are halved and doubled (provenance.fit.checks).",
       "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
     "trials": 13,
     "rows": 252,
-    "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
+    "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 2)",
     "data_export": "alfalfa-foliar, exported 2026-12-12",
-    "pipeline_commit": "87914c76e963b1f5ae2b1712869418f59b8ab1e8",
+    "pipeline_commit": "f06db95a0332389d1fe75f96d29c25c73e6680c1",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -61,17 +63,17 @@
       {
         "name": "posterior means within 0.5 REML SE of REML",
         "result": "passed",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.23 over 16 program terms"
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.25 over 16 program terms"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0063 (\u2264 1.01), min ESS 986 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0055 (\u2264 1.01), min ESS 1179 (\u2265 400), divergences 0"
       },
       {
         "name": "the field variance's closed form against the posterior (D21)",
         "result": "passed",
-        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.0053 over S 0\u201338.75 (limit 0.02)"
+        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.015 over S 0\u201338.75 (limit 0.02)"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -89,6 +91,11 @@
         "detail": "0 programs change rank"
       },
       {
+        "name": "the published field SD within 30% (or 0.005) of REML's at each pressure class (limit set after seeing the results, review C R2)",
+        "result": "passed",
+        "detail": "low (1): published 0.0391, REML 0.0377; moderate (7): published 0.0552, REML 0.0580; high (25): published 0.0852, REML 0.0836"
+      },
+      {
         "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",
         "result": "passed",
         "detail": "28 sweeps, largest kink index 0.00 (limit 2)"
@@ -96,7 +103,12 @@
       {
         "name": "pays nowhere or everywhere (L26) over defoliation 0\u201350 % at the defaults",
         "result": "info",
-        "detail": "nowhere: none; everywhere: none"
+        "detail": "nowhere: Aproach; everywhere: none"
+      },
+      {
+        "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
+        "result": "info",
+        "detail": "field SD at the default severity (7): 0.0506 / 0.0552 / 0.0560 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 0 of 4 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.014, expected net by at most $0.25, 0 of 4 programs change rank, 0 expected to pay; \u00d7 2: chance to break even by at most 0.001, expected net by at most $0.09, 0 of 4 programs change rank, 0 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.003, expected net by at most $0.16, 0 of 4 programs change rank, 0 expected to pay; \u00d7 2: chance to break even by at most 0.001, expected net by at most $0.09, 0 of 4 programs change rank, 0 expected to pay."
       }
     ]
   },
