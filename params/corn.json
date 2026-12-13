@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "version": "2026-12-12-0a1ed29",
+  "version": "2026-12-13-a79fe8d",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019–2025",
@@ -16,6 +16,7 @@
       "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare.benefit_sampling_cov, scale 'unit').",
       "Fitted on the covariate the API evaluates, (1 − θ) · severity with each program's pooled θ, not each trial's observed check − treated difference (D21).",
       "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
       "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by the delta method (θ independent of the yield data given it; D21).",
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
@@ -45,44 +46,44 @@
       "model_version": "pipeline.fit.bayes 1",
       "reml_model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity) (pipeline.fit.meta 1)",
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
-      "fitted": "2026-12-12",
-      "published": "2026-12-12",
-      "pipeline_commit": "2e78aa0d2b327e769d32469961213d65f7ad2d92",
+      "fitted": "2026-12-13",
+      "published": "2026-12-13",
+      "pipeline_commit": "9f121f474be51afe9acfba632a9869ca05ff91f8",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
         "warmup": 1000,
         "draws": 1000,
         "target_accept": 0.99,
-        "max_rhat": 1.0048,
-        "min_ess": 1132,
+        "max_rhat": 1.008,
+        "min_ess": 528,
         "divergences": 0
       },
       "checks": [
         {
           "name": "calibration by pressure class (response.CALIBRATION_RULE)",
           "result": "passed",
-          "detail": "None or trace (under 1%): observed 0.007, predicted 0.010, gap -0.003 (SE 0.009, 25 environments); Low (1–5%): observed 0.020, predicted 0.018, gap +0.002 (SE 0.006, 62 environments); Moderate (5–20%): observed 0.041, predicted 0.035, gap +0.006 (SE 0.007, 68 environments); High (20% or more): observed 0.057, predicted 0.055, gap +0.003 (SE 0.011, 59 environments); joint χ² p = 0.900"
+          "detail": "None or trace (under 1%): observed 0.007, predicted 0.014, gap -0.007 (SE 0.009, 25 environments); Low (1–5%): observed 0.020, predicted 0.022, gap -0.002 (SE 0.006, 62 environments); Moderate (5–20%): observed 0.041, predicted 0.040, gap +0.001 (SE 0.007, 68 environments); High (20% or more): observed 0.057, predicted 0.060, gap -0.003 (SE 0.011, 59 environments); joint χ² p = 0.933"
         },
         {
           "name": "the Bayesian model is the published REML model",
           "result": "passed",
-          "detail": "its REML fit reproduces fit.json's coefficients to 2e-07 SE"
+          "detail": "its REML fit reproduces fit.json's coefficients to 0 SE"
         },
         {
           "name": "posterior means within 0.5 REML SE of REML",
-          "result": "flagged",
-          "detail": "max |posterior mean − REML| / REML SE = 0.60 over 38 program terms; over the limit, published by override: 1"
+          "result": "passed",
+          "detail": "max |posterior mean − REML| / REML SE = 0.37 over 38 program terms"
         },
         {
           "name": "sampler convergence",
           "result": "passed",
-          "detail": "max split R-hat 1.0048 (≤ 1.01), min ESS 1132 (≥ 400), divergences 0"
+          "detail": "max split R-hat 1.0080 (≤ 1.01), min ESS 528 (≥ 400), divergences 0"
         },
         {
           "name": "the field variance's closed form against the posterior (D21)",
           "result": "passed",
-          "detail": "log E[σ²(S)] quadratic in log(1 + S/k): largest relative error 0.0014 over S 0–85.875 (limit 0.02)"
+          "detail": "log E[σ²(S)] quadratic in log(1 + S/k): largest relative error 0.0012 over S 0–85.875 (limit 0.02)"
         },
         {
           "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -97,7 +98,7 @@
         {
           "name": "rank changes across each input",
           "result": "info",
-          "detail": "14 programs change rank: Adastrio (foliar), Aproach Prima (foliar), Delaro (foliar), Delaro Complete (foliar), Headline AMP (foliar), Lucento (foliar), Proline (foliar), Quadris (foliar), Quilt Xcel (foliar), Tilt (foliar), Topguard EQ (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Topguard EQ (foliar)"
+          "detail": "14 programs change rank: Adastrio (foliar), Aproach Prima (foliar), Delaro (foliar), Delaro Complete (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Quadris (foliar), Quilt Xcel (foliar), Tilt (foliar), Topguard EQ (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Topguard EQ (foliar)"
         },
         {
           "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",
@@ -142,12 +143,12 @@
     "input": "severity",
     "k": 1.0,
     "log_variance": [
-      -9.280338063407509,
-      0.996250729758993,
-      0.01231696966938578
+      -9.063199396895012,
+      0.9836928913065172,
+      0.011489014521893326
     ]
   },
-  "field_sd_basis": "The posterior mean of a new field's variance, trial variance + residual heterogeneity, in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b · log(1 + S/k)), b estimated (REML 0.537), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S/1), fitted to the posterior over S from 0 to 85.875 (largest relative error 0.0014), so that xᵀCx + σ(S)² is the posterior predictive variance. Field SD 0.0097 at 0, 0.0137 at 1, 0.0240 at 5, 0.0466 at 20, 0.0668 at 40. The trials' plot-level sampling error is left out (D16).",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program × year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b · log(1 + S/k)), b estimated (REML 0.547), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S/1), fitted to the posterior over S from 0 to 85.875 (largest relative error 0.0012), so that xᵀCx + σ(S)² is the posterior predictive variance. Field SD 0.0108 at 0, 0.0152 at 1, 0.0265 at 5, 0.0507 at 20, 0.0724 at 40. The trials' plot-level sampling error is left out (D16).",
   "severity_input": "severity",
   "severity_scale": "% of ear-leaf area with disease",
   "pressure_classes": [
@@ -481,22 +482,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.02707285406576207,
-          -0.5001804120485787
+          0.018157437298316897,
+          -0.5938605629529636
         ]
       },
       "coefficients": {
-        "intercept": 0.011121863166058775,
-        "disease_diff": 1.2506518435547773
+        "intercept": 0.014009122697349856,
+        "disease_diff": 1.2831712063549359
       },
       "covariance": [
         [
-          2.899899976948854e-05,
-          -0.000687870012475162
+          3.0781230241240016e-05,
+          -0.0003122010290096373
         ],
         [
-          -0.000687870012475162,
-          0.05683664618790578
+          -0.0003122010290096373,
+          0.07138255707490229
         ]
       ],
       "observed_ranges": {
@@ -556,22 +557,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.01777762635137882,
-          -0.22044644816476833
+          0.01238849953693992,
+          -0.29347979684790637
         ]
       },
       "coefficients": {
-        "intercept": 0.009810645781489213,
-        "disease_diff": 1.1625605142344793
+        "intercept": 0.013343442673330305,
+        "disease_diff": 1.2187829733962643
       },
       "covariance": [
         [
-          2.539884950567523e-05,
-          -0.0005498201254636295
+          3.105447619564347e-05,
+          -0.0001818897188924045
         ],
         [
-          -0.0005498201254636295,
-          0.057360032927155045
+          -0.0001818897188924045,
+          0.07246837118126245
         ]
       ],
       "observed_ranges": {
@@ -630,22 +631,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.028327035805526812,
-          -0.3862664366161006
+          0.018051851231699542,
+          -0.5609412107043799
         ]
       },
       "coefficients": {
-        "intercept": 0.010963025345627998,
-        "disease_diff": 1.1765376100340237
+        "intercept": 0.014492383536059932,
+        "disease_diff": 1.2348787105044285
       },
       "covariance": [
         [
-          2.7029634728458065e-05,
-          -0.0006260689231015299
+          3.2550937460368283e-05,
+          -0.00025141029556399015
         ],
         [
-          -0.0006260689231015299,
-          0.055081479938774755
+          -0.00025141029556399015,
+          0.06953702488512245
         ]
       ],
       "observed_ranges": {
@@ -708,22 +709,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0308116712609708,
-          0.014687356586495781
+          0.022148520637333205,
+          -0.11099035390316203
         ]
       },
       "coefficients": {
-        "intercept": 0.008994131528614637,
-        "disease_diff": 1.1491396138635908
+        "intercept": 0.013058008568592492,
+        "disease_diff": 1.2128737664890443
       },
       "covariance": [
         [
-          1.9934739985447703e-05,
-          -0.0005903706945785506
+          2.5987443933799237e-05,
+          -0.0002338479141005018
         ],
         [
-          -0.0005903706945785506,
-          0.05222619215853836
+          -0.0002338479141005018,
+          0.06959651026625115
         ]
       ],
       "observed_ranges": {
@@ -789,22 +790,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.044345978078442344,
-          -0.7507211374258027
+          0.03008161362440427,
+          -1.0877982182488921
         ]
       },
       "coefficients": {
-        "intercept": 0.009803914897615364,
-        "disease_diff": 1.1741946106132075
+        "intercept": 0.013432288739397256,
+        "disease_diff": 1.2340298532721028
       },
       "covariance": [
         [
-          1.789195401494709e-05,
-          -0.0005509119421136117
+          2.542478798544107e-05,
+          -0.00019931808628772702
         ],
         [
-          -0.0005509119421136117,
-          0.051319254172730755
+          -0.00019931808628772702,
+          0.06959589531742529
         ]
       ],
       "observed_ranges": {
@@ -875,22 +876,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.02805348438627165,
-          0.5231122028293012
+          0.02086972035313453,
+          0.4725746458311697
         ]
       },
       "coefficients": {
-        "intercept": 0.006672054723375448,
-        "disease_diff": 1.1184197883923808
+        "intercept": 0.011037060615234807,
+        "disease_diff": 1.190283870815632
       },
       "covariance": [
         [
-          2.0518008061971964e-05,
-          -0.0006207912915219577
+          2.7281692859693103e-05,
+          -0.00025851893093141134
         ],
         [
-          -0.0006207912915219577,
-          0.050816399243668986
+          -0.00025851893093141134,
+          0.06744695900803269
         ]
       ],
       "observed_ranges": {
@@ -957,22 +958,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.028697429995559395,
-          0.4601331718590007
+          0.023497554905368978,
+          0.4979449727859908
         ]
       },
       "coefficients": {
-        "intercept": 0.012799032852897126,
-        "disease_diff": 1.1757734839441285
+        "intercept": 0.01611569272192109,
+        "disease_diff": 1.2291580556479724
       },
       "covariance": [
         [
-          2.8316622864889363e-05,
-          -0.0007621399072920169
+          3.2320569241598244e-05,
+          -0.0004063262508245583
         ],
         [
-          -0.0007621399072920169,
-          0.04826137096066623
+          -0.0004063262508245583,
+          0.06458089336793435
         ]
       ],
       "observed_ranges": {
@@ -1036,22 +1037,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.01669340442205826,
-          0.07583518499387765
+          0.012568695400847277,
+          0.10640363128699981
         ]
       },
       "coefficients": {
-        "intercept": 0.008553982923151559,
-        "disease_diff": 1.1414140455219262
+        "intercept": 0.012248575624041113,
+        "disease_diff": 1.2024609454478377
       },
       "covariance": [
         [
-          2.4288695818707342e-05,
-          -0.0005771784454934955
+          3.018507949287309e-05,
+          -0.0001960960558221442
         ],
         [
-          -0.0005771784454934955,
-          0.05676565757481734
+          -0.0001960960558221442,
+          0.07161791372694087
         ]
       ],
       "observed_ranges": {
@@ -1109,22 +1110,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.016110936306764495,
-          -0.2442280559122878
+          0.01107987451176573,
+          -0.3064711649070073
         ]
       },
       "coefficients": {
-        "intercept": 0.008958766402287648,
-        "disease_diff": 1.1733743283032794
+        "intercept": 0.012681530140184128,
+        "disease_diff": 1.2272487756156012
       },
       "covariance": [
         [
-          2.3935465895267173e-05,
-          -0.0005233385038163732
+          3.0970677175677664e-05,
+          -0.0002138019877074967
         ],
         [
-          -0.0005233385038163732,
-          0.05814128801985943
+          -0.0002138019877074967,
+          0.07447849860789349
         ]
       ],
       "observed_ranges": {
@@ -1183,22 +1184,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.01901176090613344,
-          0.40851690506160665
+          0.014663190245354021,
+          0.46796754051281475
         ]
       },
       "coefficients": {
-        "intercept": 0.005777803423112937,
-        "disease_diff": 1.1505890458568508
+        "intercept": 0.010158844470366177,
+        "disease_diff": 1.2095642140720506
       },
       "covariance": [
         [
-          2.6101109992122723e-05,
-          -0.0006345437114846091
+          3.215315871007944e-05,
+          -0.0003100450080767116
         ],
         [
-          -0.0006345437114846091,
-          0.04853072189501735
+          -0.0003100450080767116,
+          0.06549209117116693
         ]
       ],
       "observed_ranges": {
@@ -1261,22 +1262,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.025702816137049278,
-          0.21870722896388806
+          0.018376445115727766,
+          0.2605574688363532
         ]
       },
       "coefficients": {
-        "intercept": 0.01173554303365389,
-        "disease_diff": 1.1922064490493256
+        "intercept": 0.014809832669298507,
+        "disease_diff": 1.2379317244090682
       },
       "covariance": [
         [
-          3.2220859514437434e-05,
-          -0.0007235336932561125
+          3.365911799130717e-05,
+          -0.00037142238263171174
         ],
         [
-          -0.0007235336932561125,
-          0.047732194310489535
+          -0.00037142238263171174,
+          0.06473011781269819
         ]
       ],
       "observed_ranges": {
@@ -1337,22 +1338,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.014292860699731055,
-          -0.15598811791806
+          0.01023321430513452,
+          -0.23627444987517343
         ]
       },
       "coefficients": {
-        "intercept": 0.008101433014791931,
-        "disease_diff": 1.1367839041041565
+        "intercept": 0.012163395820787659,
+        "disease_diff": 1.2042410818757572
       },
       "covariance": [
         [
-          2.4400734421250337e-05,
-          -0.0004522335536471882
+          3.0272857600404338e-05,
+          -0.00011191208302774292
         ],
         [
-          -0.0004522335536471882,
-          0.061622792203316686
+          -0.00011191208302774292,
+          0.07729267418336049
         ]
       ],
       "observed_ranges": {
@@ -1410,22 +1411,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.014591718149122197,
-          0.2700178792180985
+          0.011071260754471485,
+          0.3157143434118215
         ]
       },
       "coefficients": {
-        "intercept": 0.007746930324220826,
-        "disease_diff": 1.136791464811961
+        "intercept": 0.011803227335026308,
+        "disease_diff": 1.1992635256193274
       },
       "covariance": [
         [
-          2.559006512137246e-05,
-          -0.0006193859650900584
+          3.137326709588571e-05,
+          -0.0002604187393456877
         ],
         [
-          -0.0006193859650900584,
-          0.05497603855156189
+          -0.0002604187393456877,
+          0.07088629556109341
         ]
       ],
       "observed_ranges": {
@@ -1487,22 +1488,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.04019347874494039,
-          0.054887385881885464
+          0.02886916580114446,
+          0.04982046155621589
         ]
       },
       "coefficients": {
-        "intercept": 0.008223199937179926,
-        "disease_diff": 1.193127092395496
+        "intercept": 0.01210153018537606,
+        "disease_diff": 1.2381596733142566
       },
       "covariance": [
         [
-          1.8819389780429064e-05,
-          -0.0005900068273252213
+          2.5334527382168296e-05,
+          -0.0002738516803260822
         ],
         [
-          -0.0005900068273252213,
-          0.04518913239772543
+          -0.0002738516803260822,
+          0.06438193111980595
         ]
       ],
       "observed_ranges": {
@@ -1572,22 +1573,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.008597198165728563,
-          1.9955119892833828
+          0.008334233731538063,
+          2.5466458776035594
         ]
       },
       "coefficients": {
-        "intercept": 0.007700293357596074,
-        "disease_diff": 1.1832674959290612
+        "intercept": 0.01150171553384885,
+        "disease_diff": 1.226311127017416
       },
       "covariance": [
         [
-          2.0842656835415452e-05,
-          -0.0005867117836279558
+          2.6233788969242464e-05,
+          -0.0003318397531330326
         ],
         [
-          -0.0005867117836279558,
-          0.033596318294408234
+          -0.0003318397531330326,
+          0.050466753177710634
         ]
       ],
       "observed_ranges": {
@@ -1656,22 +1657,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.028517249172589285,
-          -0.5174931906282154
+          0.01753930072005694,
+          -0.7809698232463802
         ]
       },
       "coefficients": {
-        "intercept": 0.004266299452475755,
-        "disease_diff": 1.1479042607617336
+        "intercept": 0.009128928001012674,
+        "disease_diff": 1.2145542394339683
       },
       "covariance": [
         [
-          2.1972558675800177e-05,
-          -0.00045023705090155145
+          3.2941433350211565e-05,
+          -0.0001008169479867403
         ],
         [
-          -0.00045023705090155145,
-          0.05880915513283973
+          -0.0001008169479867403,
+          0.07411451188788967
         ]
       ],
       "observed_ranges": {
@@ -1739,22 +1740,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.01209143995687615,
-          0.621640985715155
+          0.00991539277345535,
+          0.7255715122378437
         ]
       },
       "coefficients": {
-        "intercept": 0.00809418852216223,
-        "disease_diff": 1.114379088499033
+        "intercept": 0.012106743346638237,
+        "disease_diff": 1.1852883606564053
       },
       "covariance": [
         [
-          2.5053702731351434e-05,
-          -0.0006392722670473653
+          3.140215640098495e-05,
+          -0.00031432116876711227
         ],
         [
-          -0.0006392722670473653,
-          0.053753226425267475
+          -0.00031432116876711227,
+          0.06830715725140711
         ]
       ],
       "observed_ranges": {
@@ -1821,22 +1822,22 @@
       },
       "theta_gradient": {
         "severity": [
-          -0.0001687187178118707,
-          0.40049715146484033
+          0.001069201220138885,
+          0.49744009593566396
         ]
       },
       "coefficients": {
-        "intercept": 0.004807012039303228,
-        "disease_diff": 1.093771845579865
+        "intercept": 0.009426566904059783,
+        "disease_diff": 1.1690251172283703
       },
       "covariance": [
         [
-          3.717857236799346e-05,
-          -0.0005299006792046249
+          4.690349274295656e-05,
+          -0.00021746409801063574
         ],
         [
-          -0.0005299006792046249,
-          0.06347084298703055
+          -0.00021746409801063574,
+          0.07510836308517052
         ]
       ],
       "observed_ranges": {
@@ -1897,22 +1898,22 @@
       },
       "theta_gradient": {
         "severity": [
-          0.004794531106577793,
-          -0.016794858402890966
+          0.003409027158748565,
+          -0.025851888139083457
         ]
       },
       "coefficients": {
-        "intercept": 0.008819400116862611,
-        "disease_diff": 1.1669385132662913
+        "intercept": 0.01262489996852065,
+        "disease_diff": 1.2211000367174751
       },
       "covariance": [
         [
-          3.1979676583344166e-05,
-          -0.0005427486873999354
+          3.437147312779267e-05,
+          -0.00022666979906490613
         ],
         [
-          -0.0005427486873999354,
-          0.05435952193204893
+          -0.00022666979906490613,
+          0.07010520995199318
         ]
       ],
       "observed_ranges": {

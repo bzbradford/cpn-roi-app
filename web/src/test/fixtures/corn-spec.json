@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "parameters_version": "2026-12-12-0a1ed29",
+  "parameters_version": "2026-12-13-a79fe8d",
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -10,19 +10,19 @@
     "input": "severity",
     "k": 1.0,
     "log_variance": [
-      -9.280338063407509,
-      0.996250729758993,
-      0.01231696966938578
+      -9.063199396895012,
+      0.9836928913065172,
+      0.011489014521893326
     ],
-    "at_zero": 0.009656065308414173,
+    "at_zero": 0.010763444028678307,
     "by_class": {
-      "none-or-trace": 0.011472434563788214,
-      "low": 0.018733124283389368,
-      "moderate": 0.03431286446379395,
-      "high": 0.06849131027217993
+      "none-or-trace": 0.012756994078226731,
+      "low": 0.02068803937776185,
+      "moderate": 0.03753541851338698,
+      "high": 0.07406808662742467
     }
   },
-  "field_sd_basis": "The posterior mean of a new field's variance, trial variance + residual heterogeneity, in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.537), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 85.875 (largest relative error 0.0014), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0097 at 0, 0.0137 at 1, 0.0240 at 5, 0.0466 at 20, 0.0668 at 40. The trials' plot-level sampling error is left out (D16).",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.547), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 85.875 (largest relative error 0.0012), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0108 at 0, 0.0152 at 1, 0.0265 at 5, 0.0507 at 20, 0.0724 at 40. The trials' plot-level sampling error is left out (D16).",
   "model": "benefit = b0 + b1 \u00b7 10 \u00b7 [log(1 + S / 10) \u2212 log(1 + \u03b8 \u00b7 S / 10)] / 100 (the disease averted on a log damage scale), S the untreated severity (% leaf area (untreated))",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
@@ -38,6 +38,7 @@
       "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare.benefit_sampling_cov, scale 'unit').",
       "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 severity with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
       "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
       "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
@@ -46,32 +47,32 @@
     "rows": 1655,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "corn-foliar, exported 2026-12-12",
-    "pipeline_commit": "2e78aa0d2b327e769d32469961213d65f7ad2d92",
+    "pipeline_commit": "9f121f474be51afe9acfba632a9869ca05ff91f8",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
         "result": "passed",
-        "detail": "None or trace (under 1%): observed 0.007, predicted 0.010, gap -0.003 (SE 0.009, 25 environments); Low (1\u20135%): observed 0.020, predicted 0.018, gap +0.002 (SE 0.006, 62 environments); Moderate (5\u201320%): observed 0.041, predicted 0.035, gap +0.006 (SE 0.007, 68 environments); High (20% or more): observed 0.057, predicted 0.055, gap +0.003 (SE 0.011, 59 environments); joint \u03c7\u00b2 p = 0.900"
+        "detail": "None or trace (under 1%): observed 0.007, predicted 0.014, gap -0.007 (SE 0.009, 25 environments); Low (1\u20135%): observed 0.020, predicted 0.022, gap -0.002 (SE 0.006, 62 environments); Moderate (5\u201320%): observed 0.041, predicted 0.040, gap +0.001 (SE 0.007, 68 environments); High (20% or more): observed 0.057, predicted 0.060, gap -0.003 (SE 0.011, 59 environments); joint \u03c7\u00b2 p = 0.933"
       },
       {
         "name": "the Bayesian model is the published REML model",
         "result": "passed",
-        "detail": "its REML fit reproduces fit.json's coefficients to 2e-07 SE"
+        "detail": "its REML fit reproduces fit.json's coefficients to 0 SE"
       },
       {
         "name": "posterior means within 0.5 REML SE of REML",
-        "result": "flagged",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.60 over 38 program terms; over the limit, published by override: 1"
+        "result": "passed",
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.37 over 38 program terms"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0048 (\u2264 1.01), min ESS 1132 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0080 (\u2264 1.01), min ESS 528 (\u2265 400), divergences 0"
       },
       {
         "name": "the field variance's closed form against the posterior (D21)",
         "result": "passed",
-        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.0014 over S 0\u201385.875 (limit 0.02)"
+        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.0012 over S 0\u201385.875 (limit 0.02)"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -86,7 +87,7 @@
       {
         "name": "rank changes across each input",
         "result": "info",
-        "detail": "14 programs change rank: Adastrio (foliar), Aproach Prima (foliar), Delaro (foliar), Delaro Complete (foliar), Headline AMP (foliar), Lucento (foliar), Proline (foliar), Quadris (foliar), Quilt Xcel (foliar), Tilt (foliar), Topguard EQ (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Topguard EQ (foliar)"
+        "detail": "14 programs change rank: Adastrio (foliar), Aproach Prima (foliar), Delaro (foliar), Delaro Complete (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Quadris (foliar), Quilt Xcel (foliar), Tilt (foliar), Topguard EQ (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Topguard EQ (foliar)"
       },
       {
         "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",

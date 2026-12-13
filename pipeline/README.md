@@ -304,12 +304,12 @@ REML SDs at the mean severity (points of benefit):
 
 | | trial | site-year | year | site | program × year | residual | field SD |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Corn (linear form, Q14) | 1.9 | 0.9 | 1.3 | 1.2 | 0.3 | 1.1 | 3.0 (was 2.9, trial + residual) |
+| Corn (linear form; the published log-damage form is within 0.1) | 1.9 | 0.9 | 1.3 | 1.2 | 0.3 | 1.1 | 3.0 (was 2.9, trial + residual) |
 | Soybean | 1.5 | (= trial) | 0.2 | 0 | 0 | 2.1 | about as before |
 | Alfalfa | 0 | 4.2 | 1.9 | (3 sites) | 0.7 | 1.6 | |
 
 - **Little change for one field, a real change for the year.** The trial term had absorbed the year differences, so the field SD and a field's chance move little. The shared year deviation is now modelled: corn's leave-one-year-out year test passes (χ² p 0.34, was 0.0015) with 95% coverage still 94%.
-- **Corn's form (Q14).** With these terms the fixed intercept rises (0.8% → 1.2% in the log-damage form), and that form fails zero-at-zero on Miravis Neo alone (z 3.3 > 3.01). No smooth form passes, so the rule fell back to the linear form (intercept 2.0%, slope 0.27, 17 realism violations), which over-predicts out of sample (C1, C3, C4 fail). Corn is not republished until Q14 is decided.
+- **Corn's form (Q14).** With these terms the fixed intercept rises (0.8% → 1.2% in the log-damage form), and that form fails zero-at-zero on Miravis Neo alone (z 3.3 > 3.01). No smooth form passes, so the rule fell back to the linear form (intercept 2.0%, slope 0.27, 17 realism violations), which over-predicted out of sample (C1, C3, C4 failed). The maintainer kept the log-damage form (`corn.FORM_CHOICE`, `response.study(choice=…)`): published `2026-12-13-a79fe8d`, every publish gate passing on the posterior parameters. Out of sample: C1, C2 and C5 pass (year test p 0.29), C3 and C4 fail (chances of 0.7–0.8 paid 0.54; the low class's published chance 0.33 against 0.19 implied). At the defaults corn now pays in 0 / 3 / 14 / 19 of 19 programs by class (was 0 / 0 / 12 / 18).
 - **Soybean** passes the validation (as before); published with `--allow-disagreement` (z +0.51). **Alfalfa** now fails C2 (95% coverage 0.980) and C3, passes C5; still no program pays.
 - **Run time.** A corn REML fit takes about 14 s (2 s with the trial alone): `meta.py` got a fast path for a diagonal G and stops its optimiser starts once two agree; the rest is the number of criterion evaluations (an analytic gradient would help most). `pipeline.fit.corn` takes about 42 min. The BLAS one-thread cap is set in `pipeline/__init__.py`, so every entry point gives the same numbers.
 

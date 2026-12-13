@@ -333,11 +333,11 @@ The maintainer's answer to the year problem (PLAN Q13, D22): every model now has
 
 | | Before (trial only) | After D22 |
 | --- | --- | --- |
-| Corn | fails C3, C5 | fails C1, C3, C4; **passes C5** (year test p 0.34, was 0.0015); 95% coverage 94% |
+| Corn (published log-damage form) | fails C3, C5 | fails C3, C4; **passes C1, C2, C5** (year test p 0.29, was 0.0015); 95% coverage 94.5% |
 | Soybean | passes | passes |
 | Alfalfa | fails C3, C5 | fails C2 (95% coverage 0.980, limit 0.98), C3; passes C5 (p 0.053) |
 
-The year term does what it was for: the years' mean misses are now within what the model allows. Corn's new failures come from its form, not the year: with the new terms the published log-damage form fails the realism gate on one program by a small margin, the selection rule fell back to the linear form, and that form over-predicts the none-or-trace class by 1.1 points and the high class by 2.3. Corn is not republished; the form is open question Q14, and corn's validation should be rerun on the form chosen there.
+The year term does what it was for: the years' mean misses are now within what the model allows. With the new terms corn's log-damage form failed the realism gate on one program by a small margin and the selection rule fell back to the linear form, which over-predicted the none-or-trace class by 1.1 points and the high class by 2.3 (C1, C3, C4 failed). The maintainer kept the log-damage form (PLAN Q14); on it, corn's class biases pass (within 1.4 points, all under 2 SE) and what still fails is the chance at the high end (predicted 0.7–0.8, paid 0.54: C3) and in the low class (published 0.33 against 0.19 implied: C4).
 
 What the year term does **not** do is make a single field's chance much less confident: the trial term had been absorbing the year differences, so the field SD barely moves (corn 0.029 → 0.030). The "about ±$28" interval quoted above was an interval on next year's average; the published interval stays on the long-run average, now with SEs that count years rather than trials.
 

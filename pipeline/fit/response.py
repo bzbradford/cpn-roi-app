@@ -1564,7 +1564,8 @@ def study(
             raise ValueError(f"the chosen form {name!r} is not among the forms compared")
         table["rule_choice"] = table["chosen"]
         table["chosen"] = table["form"] == name
-        notes.append(f"Chosen by the maintainer, not the rule (which picks {chosen}): {name}. {why}")
+        by_rule = "the rule picks it too" if chosen == name else f"the rule picks {chosen}"
+        notes.append(f"Chosen by the maintainer ({by_rule}): {name}. {why}")
         chosen = name
     if not table["eligible"].any():
         notes.append(
