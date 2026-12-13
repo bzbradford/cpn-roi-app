@@ -59,6 +59,7 @@ import pandas as pd
 
 from pipeline import ingest
 from pipeline.fit import checks, prepare, report, response, yield_model
+from pipeline.fit import published as pm
 from pipeline.fit.lmm import LmmFit
 from pipeline.fit.prepare import Skip
 from pipeline.fit.report import md_table
@@ -278,15 +279,35 @@ def timing_group(row: pd.Series) -> str:
     return "at planting" if not foliar else foliar[0] if len(foliar) == 1 else "two foliar"
 
 
+NEGATIVE_REASON = (
+    "negative-control screen: the trial's additive treatments differ from its check by more than 3 SE "
+    "(prepare.NEGATIVE_RULE, DI38)"
+)
+
+
+def negative_controls(df: pd.DataFrame | None = None, export: dict | None = None) -> pd.DataFrame:
+    """The negative-control screen (`prepare.NEGATIVE_RULE`, D21) over every ingested treatment."""
+    df = ingest.load(CROP) if df is None else df
+    export = ingest.read_export(SYSTEM)[0] if export is None else export
+    types = dict(zip(export["products"]["product"], export["products"]["type"], strict=True))
+    return prepare.negative_controls(df, types)
+
+
 def load_rows() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """(kept rows with `published` and `timing_group`, left-out counts by reason, every row annotated
-    with its reason)."""
+    with its reason). Trials the negative-control screen flags are left out whole (D21, DI38)."""
     df = ingest.load(CROP)
     export, _ = ingest.read_export(SYSTEM)
+    nc = negative_controls(df, export)
+    flagged = set(nc.loc[nc["flagged"], "trial_id"])
     df = annotate(df, export)
-    kept, left = prepare.assign(df, classify)
+
+    def classify_screened(row: pd.Series) -> str | Skip:
+        return Skip(NEGATIVE_REASON) if row["trial_id"] in flagged else classify(row)
+
+    kept, left = prepare.assign(df, classify_screened)
     kept = kept.assign(timing_group=kept.apply(timing_group, axis=1))
-    out = df.apply(classify, axis=1)
+    out = df.apply(classify_screened, axis=1)
     every = df.assign(
         outcome=out.map(lambda o: f"left out: {o.reason}" if isinstance(o, Skip) else f"kept: {o}")
     )
@@ -396,10 +417,109 @@ def add_moderators(rows: pd.DataFrame, export: dict[str, pd.DataFrame]) -> pd.Da
     """Adds `disease` (the trial's main disease, `dominant_disease`; 'unknown' without by-disease ratings)
     and `region` (South: `SOUTH`; else North)."""
     dom = dominant_disease(export)
+    inoc = export["trials"].set_index("trial_id")["inoculated"].astype(str).str.lower().eq("yes")
     return rows.assign(
         disease=rows["trial_id"].map(dom).fillna("unknown"),
         region=np.where(rows["state"].isin(SOUTH), "South", "North"),
+        inoculated=rows["trial_id"].map(inoc).fillna(False).astype(float),
     )
+
+
+# ── inoculation: a trial-design term, evaluated at natural infection (D21 fix 4b, review B I3) ──
+
+INOCULATION_RULE = (
+    "inoculated trials (the export's `inoculated` = Yes) as a moderator of the chosen form: an intercept "
+    "shift, or an intercept and disease-slope shift. A grower's field is naturally infected, so if a term "
+    "passes the moderator rule's gains (leave-trial-out log score ≥ 2 paired SE better and ML AIC ≥ 4 lower; "
+    "askability does not apply: it is evaluated at 0, like alfalfa's unlabelled-interval term), the published "
+    "model carries it as a nuisance term at 0 (natural infection); otherwise the fit without the inoculated "
+    "trials is reported as a sensitivity. Set on 2026-12-12 (D21) before the test was run."
+)
+NUISANCE = {  # nuisance columns from the rows (the API evaluates them at 0)
+    "inoculated": lambda r: r["inoculated"].to_numpy(float),
+    "inoculated × disease_diff": lambda r: (r["inoculated"] * r["disease_diff"]).to_numpy(float),
+}
+INOCULATION_TESTS = {
+    "inoculated (intercept)": ["inoculated"],
+    "inoculated (intercept and slope)": ["inoculated", "inoculated × disease_diff"],
+}
+
+
+def inoculation(rows: pd.DataFrame, form: response.Form) -> tuple[pd.DataFrame, list[str]]:
+    """`INOCULATION_RULE`: the tests on the chosen form, and the nuisance columns adopted (the test with the
+    better leave-trial-out score among those that pass; none if none passes)."""
+    S = prepare.benefit_sampling_cov(rows, variance="moderated")
+    base_ml = response.fit_form(rows, form, S, method="ML")
+    base = response.fit_form(rows, form, S)
+    base_lo = response.loto(base)
+    out = []
+    for name, cols in INOCULATION_TESTS.items():
+        r = response.moderator_test(
+            rows, form, S, {c: NUISANCE[c](rows) for c in cols}, base_ml, base, base_lo
+        )
+        passed = bool(
+            r["loto_gain"] >= response.TIE_SE * r["loto_gain_se"] and r["d_aic"] <= -response.AIC_MARGIN
+        )
+        out.append({"test": name, "terms": ", ".join(cols), **{k: r[k] for k in ("lr", "p", "d_aic", "loto_gain",
+                    "loto_gain_se", "field_sd")}, "estimates": "; ".join(f"{k} {v[0]:+.4f} (SE {v[1]:.4f})"
+                    for k, v in r["estimates"].items()), "passes": passed})  # fmt: skip
+    t = pd.DataFrame(out)
+    ok = t[t["passes"]]
+    adopted = [] if ok.empty else INOCULATION_TESTS[str(ok.loc[ok["loto_gain"].idxmax(), "test"])]
+    return t, adopted
+
+
+# ── the published model on given rows (D21: callable on any subset, for validation) ──
+
+
+def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = ()) -> pm.Spec:
+    """Corn's frozen rules for `pm.fit`: θ per program from the rows, the API's covariates, `form`
+    with the `nuisance` columns (evaluated at 0 by the API), program deviations on the form's random terms
+    (diagonal G), the pressure classes."""
+    nuisance = list(nuisance)
+
+    def design(r: pd.DataFrame) -> pd.DataFrame:
+        X = form.columns(r)
+        for c in nuisance:
+            X[c] = NUISANCE[c](r) if c in r or "inoculated" in r else 0.0
+        return X
+
+    def frame(program: str, inputs: pd.DataFrame) -> pd.DataFrame:
+        return yield_model.api_frame(program, inputs).assign(inoculated=0.0)
+
+    terms = yield_model.form_block(form, "%", "")["terms"]
+    zero = yield_model.form_block(form, "%", "")["fixed_at_zero"]
+    return pm.Spec(
+        CROP, lambda r: {"severity": fit_theta(r, program="published")}, yield_model.api_covariates, design,
+        frame, list(form.random), terms, CLASS_CUTS, CLASS_LABELS, nuisance=nuisance, zero=zero, form=form,
+        form_spec=response.form_spec(form),
+    )  # fmt: skip
+
+
+def fit_rows() -> pd.DataFrame:
+    """The fit's rows: published programs (D14's minimum), the screen applied, moderators added; the
+    observed severities and disease difference as recorded (`pm.fit` replaces them)."""
+    kept, _, _ = load_rows()
+    kept = prepare.responses(kept)
+    data = prepare.describe(kept, inputs=("severity_check", "yield_check", "disease_diff", "yield_benefit"))
+    rows = kept[kept["published"].isin(list(data.index[data["publish"]]))].reset_index(drop=True)
+    return add_moderators(rows, ingest.read_export(SYSTEM)[0])
+
+
+def published_model(
+    rows: pd.DataFrame | None = None,
+    form_spec: dict | None = None,
+    nuisance: list[str] | None = None,
+    gradients: bool = True,
+) -> pm.Published:
+    """The published model on `rows` (default every fit row, `fit_rows`), with the form and nuisance terms
+    of fit.json (the rules as frozen by the last full run) unless given."""
+    if form_spec is None or nuisance is None:
+        fj = json.loads((ROOT / "pipeline" / "build" / CROP / "fit.json").read_text())
+        form_spec = form_spec or fj["model"]["form"]["spec"]
+        nuisance = fj["model"]["form"].get("nuisance", []) if nuisance is None else nuisance
+    rows = fit_rows() if rows is None else rows
+    return pm.fit(spec(response.form_from_spec(form_spec), nuisance), rows, gradients=gradients)
 
 
 def moderator_tests(rows: pd.DataFrame) -> dict[str, tuple[dict[str, np.ndarray], bool]]:
@@ -582,7 +702,8 @@ def economics(
         for s in severities:
             m, se = f.predict(mine, design(mine, {"severity": s}))
             mean, se = float(m[0]), float(se[0])
-            sd = np.sqrt(se**2 + f.field_sd**2)
+            fsd = float(f.field_sd_at(s)) if hasattr(f, "field_sd_at") else f.field_sd
+            sd = np.sqrt(se**2 + fsd**2)
             out.append(
                 {
                     "program": mine,
@@ -729,26 +850,34 @@ def run() -> Path:
     th = fit_theta(rows, program="published")
     mor = mean_of_ratios(rows, program="published")
     theta = th.table["theta"]
+    nc = negative_controls()
+
+    # D21 fix 1: every row at the covariate the API evaluates, (1 − θ_p) · S (observed kept as *_obs)
+    rows = add_moderators(rows, ingest.read_export(SYSTEM)[0])
+    rows = yield_model.api_covariates(rows, theta)
 
     # D16 step 2 (revisited): weights, the response form with its calibration, moderators, classes
-    rows = add_moderators(rows, ingest.read_export(SYSTEM)[0])
     st = study(rows, theta)
     form = st.forms_by_name[st.chosen]
+    inoc, nuisance = inoculation(rows, form)
     form_d = yield_model.form_block(form, "% leaf area (untreated)", response.RULE)
+    form_d["nuisance"] = nuisance
 
-    # the yield model (D16) in the chosen form: unstructured G first, diagonal at the boundary; the linear
-    # form and D14's unweighted fit beside it
-    main, cov, fit_un, fit_diag = choose(rows, "meta", notes, design=form.columns(rows))
+    # the published model (D21, `pm.fit`): the chosen form (+ any nuisance term at 0), diagonal G,
+    # heterogeneity a function of severity, θ's uncertainty carried; the unstructured and diagonal fits of
+    # the form, the linear form and D14's unweighted fit beside it
+    pub = pm.fit(spec(form, nuisance), rows)
+    main, cov = pub.fit, "diagonal"
+    _, _, fit_un, fit_diag = choose(rows, "meta", None, design=form.columns(rows))
     if yield_model.boundary(main):
-        notes.append(f"Chosen fit still at a boundary: {'; '.join(yield_model.boundary(main))}.")
+        notes.append(f"Published fit at a boundary: {'; '.join(yield_model.boundary(main))}.")
     linear = fit(rows, cov)
     d14, cov14, d14_un, d14_diag = choose(rows, "lmm")
     design = make_design(theta, form, main.fixed)
+    api_cal = response.Api(yield_model.api_rows(theta), extra=lambda r: {c: NUISANCE[c](r) for c in nuisance})
     cal = response.calibration(
-        main, rows, response.Api(yield_model.api_rows(theta)).design(form, rows), CLASS_CUTS, CLASS_LABELS,
-        fine_cuts=FINE_CUTS,
-    )  # fmt: skip
-    preds = response.class_predictions(main, design, st.classes)
+        main, rows, api_cal.design(form, rows), CLASS_CUTS, CLASS_LABELS, fine_cuts=FINE_CUTS
+    )
     inp = params["inputs"]
     revenue = inp["yield"]["default"] * inp["price"]["default"]
     legacy_p = {p["name"]: p for p in params["programs"]}
@@ -757,7 +886,22 @@ def run() -> Path:
         for ln, mine in LEGACY_APP.items()
         if mine in main.programs
     }
-    class_econ = response.class_economics(preds, costs, revenue)
+    preds_full = pm.class_predictions(pub)
+    class_econ = pm.class_economics(preds_full, costs, revenue)
+    preds = preds_full.drop(columns=["node_benefit", "node_sd"])
+    diag = pm.diagnostics(pub, costs, revenue)
+    # INOCULATION_RULE: not adopted → the published model without the inoculated trials, as a sensitivity
+    natural = rows[rows["inoculated"] == 0].reset_index(drop=True)
+    pub_nat = pm.fit(spec(form, nuisance), natural, gradients=False)
+    pn = pm.class_predictions(pub_nat).groupby("class", sort=False)["benefit"].median()
+    pa = preds_full.groupby("class", sort=False)["benefit"].median()
+    inoc_sens = pd.DataFrame(
+        {
+            "class": pa.index,
+            "median benefit, all trials": pa.to_numpy(),
+            "median benefit, naturally infected trials only": pn.reindex(pa.index).to_numpy(),
+        }
+    )
     plaus = response.plausibility(cal, class_econ, inp["yield"]["default"], revenue)
     econ_inputs = {
         "yield": inp["yield"]["default"], "price": inp["price"]["default"],
@@ -1048,6 +1192,18 @@ def run() -> Path:
         program_extra=program_extra,
         extra={"left_out_2025": out25, "trial_kinds_2025_in_fit": kinds, **study_top},
     )  # fmt: skip
+    pm.add_to_fit_json(
+        fj,
+        pub,
+        diag,
+        nc,
+        {
+            "rule": INOCULATION_RULE,
+            "tests": inoc,
+            "adopted": nuisance,
+            "without_inoculated_trials": inoc_sens,
+        },
+    )
     sections = _sections(locals())
     sections = report.insert_after(
         sections,
@@ -1056,6 +1212,12 @@ def run() -> Path:
             st, _study_note(st, rows), report.class_table(class_econ), cal=cal, plaus=plaus, real=real
         ),
     )
+    sections = {
+        "What D21 changed": pm.d21_section(pub, diag, nc, inoc, nuisance, INOCULATION_RULE)
+        + f"\nThe published model without the {rows.loc[rows['inoculated'] == 1, 'trial_id'].nunique()} "
+        "inoculated trials (median over programs, each class's mixture):\n\n" + md_table(inoc_sens, 4),
+        **sections,
+    }
     out = report.write(CROP, fj, sections)
     kept.assign(in_fit=kept["published"].isin(published)).to_csv(out / "fit_rows.csv", index=False)
     return out

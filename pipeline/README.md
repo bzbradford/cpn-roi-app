@@ -19,7 +19,7 @@ pipeline/build/<crop>/fit.json, report.md, fit_rows.csv
 params/<crop>.json             served by the API (src/cpn_roi); build/<crop>/publish.md, its checks
 ```
 
-`build/` and `data/` are gitignored. The fits cap BLAS at one thread (`fit/__init__.py`; their matrices are a few hundred square, where threads cost more than they gain): corn runs in about 3 minutes with its form comparison, moderators and sensitivity fits, soybean and alfalfa in 10–15 s. Commands are in CLAUDE.md. Decisions are PLAN.md D12–D16. Findings and their status are in `docs/legacy-audit.md` (L#), and data problems in `trial-data/problems.md` (DI#).
+`build/` and `data/` are gitignored. The fits cap BLAS at one thread (`fit/__init__.py`; their matrices are a few hundred square, where threads cost more than they gain): corn runs in about 12 minutes with its form comparison, moderators, sensitivity fits and θ gradients (every fit now estimates the heterogeneity's severity slope, D21), soybean and alfalfa in about a minute. Commands are in CLAUDE.md. Decisions are PLAN.md D12–D16. Findings and their status are in `docs/legacy-audit.md` (L#), and data problems in `trial-data/problems.md` (DI#).
 
 ## Ingest (`ingest.py`)
 
@@ -247,7 +247,7 @@ It also fits a smooth trend of CV in log(1 + S) with its SE and an F test. **The
 
 `uv run --group bayes python -m pipeline.publish [crop ...]` (about a minute per crop, most of it loading the rows) writes `params/<crop>.json` and `build/<crop>/publish.md`. The module docstring has the rules; in brief:
 
-- **What is published:** per program the posterior mean of β + u_p and its posterior covariance (the full matrix, b0–b1 included), and the crop's field SD as the posterior root mean square of √(σ_trial² + σ_resid²): x·C·x + field_sd² is then the posterior predictive variance of a new field's benefit, and the API's normal tail carries the uncertainty in the heterogeneity (REML puts soybean's and alfalfa's program-slope SDs at 0). The sampler (`bayes.sample`, seed 20261212, 4 × 1000 draws, the main model only) runs here, never in the API.
+- **What is published:** per program the posterior mean of β + u_p and its posterior covariance (the full matrix, b0–b1 included) plus what the other programs' θ uncertainty adds, θ's SE and the gradient of the coefficients with respect to the program's own θ (D21); the crop's field SD as a function of severity, log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S), fitted to the posterior (`bayes.field_variance`, checked to 2%): x·C·x + σ(S)² is then the posterior predictive variance of a new field's benefit at S; each class's trial severities (the API averages over them) and each program's trials per class (for the thin flag). The sampler (`bayes.sample`, seed 20261212, 4 × 1000 draws, the main model only) runs here, never in the API.
 - **Calibration is a gate.** fit.json's `model.calibration` must pass (`response.CALIBRATION_RULE`); `--allow-miscalibration` overrides it and records the check as flagged (alfalfa, 2026-12-12).
 - **Realism is a gate.** The parameter file is swept through the API's own evaluation (`checks.params_realism`, `REALISM_RULE`, with the fit's observed maxima from fit.json `model.realism_spec`); `--allow-unrealistic` overrides it and records the check as flagged (soybean, 2026-12-12: Cobra @ R1 above its own trials' largest benefit).
 - **REML is the check.** The Bayesian problem's REML fit must reproduce fit.json's coefficients; every posterior mean must be within 0.5 REML SE of the REML coefficient (`AGREE_SE`); R-hat ≤ 1.01, ESS ≥ 400, no divergences. Publishing fails otherwise; `--allow-disagreement` overrides the agreement check only, and the parameter file records it as `flagged`. fit.json must be newer than the ingest.
@@ -258,23 +258,32 @@ It also fits a smooth trend of CV in log(1 + S) with its SE and an F test. **The
 
 The legacy app's parameters moved to `pipeline/legacy/params/` (`import_legacy.py`): the parity tests run the core on them, and the fits and the publish step read their costs, labels and citations.
 
-### Published 2026-12-12 (after the admissibility revisit; from an uncommitted tree: republish from a commit)
+### Published 2026-12-12, after the reviews' fixes (D21; from an uncommitted tree: republish from a commit)
 
 | | Corn | Soybean | Alfalfa |
 | --- | --- | --- | --- |
-| Version | 2026-12-12-fe9e7e8 | 2026-12-12-744eb78 | 2026-12-12-6f9b1b6 |
-| Form | b0 + b_s · (1 − exp(−S/5)) + b1 · 0.3 · tanh((1 − θ) S/100 / 0.3) | linear | linear (alfalfa terms) |
-| Programs (thin) | 19 (1) | 15 (9) | 4 (3) |
-| Null default cost | none | 3 | none |
-| Field SD | 0.0417 | 0.1000 | 0.0512 |
-| Calibration | passed (p 0.48) | passed (p 0.82) | **failed** (p 0.03): published by `--allow-miscalibration` |
-| Realism | passed (largest kink index 1.45) | **Cobra @ R1 above its trials' largest benefit** (0.111 at DIX 33 against 0.060): published by `--allow-unrealistic` | passed |
-| Posterior vs REML, max abs. z | 0.21 | **1.03** (8 slopes over 0.5: published by `--allow-disagreement`) | 0.40 |
-| Weights | moderated toward one CV (no trend, p 0.999) | moderated toward a CV trend in DIX (p 0.020) | moderated toward one CV (p 0.19) |
-| Default class | low | moderate or high (low is thin) | moderate |
-| Programs expected to pay by class at the defaults (before → now) | 0 / 4 / 11 / 17 → 0 / 1 / 11 / 18 of 19 | 0 / 1 / 6 → 0 / 1 / 6 of 12 priced | 0 in every class |
+| Version | 2026-12-12-0a1ed29 | 2026-12-12-405c2fa | 2026-12-12-fbf6689 |
+| Form | b0 + b1 · 10 · [log(1 + S/10) − log(1 + θ S/10)] / 100 (the disease averted on a log damage scale) | linear in (1 − θ) · DIX / 100, program slopes from their own data | linear (alfalfa terms) |
+| Programs (thin overall) | 19 (1) | 11 published of 15 fitted (8 priced) | 4 (3) |
+| Field SD at S = 0 / the top class (RMS) | 0.010 / 0.068 | 0.006 / 0.13 | 0.035 / 0.10 |
+| Calibration | passed (p 0.90) | passed (p 0.27) | **failed** (p 0.03): `--allow-miscalibration` (Q9, as before) |
+| Realism | passed (largest kink 1.79) | passed (Cobra @ R1, the earlier override, is no longer published) | passed |
+| Posterior vs REML, max abs. z | **0.60**: `--allow-disagreement` (Xyway LFR fb Lucento's slope, 3 trials in the high class: the posterior shrinks it further) | 0.36 | 0.36 |
+| Programs expected to pay by class at the defaults (before → now) | 0 / 1 / 11 / 18 → 0 / 0 / 12 / 18 of 19 | 0 / 1 / 6 of 12 priced → 0 / 1 / 5 of 8 | 0 in every class |
 
-Soybean's REML puts both program SDs at 0 (every program the common line), the posterior does not (program slopes spread around it), so seven program slopes sit more than 0.5 REML SE from REML (Cobra @ V4/V5 1.32 vs 1.24, SE 0.08). Its 95% intervals of the mean are now ±$22–24/A at every class at the defaults (40 bu/A × $12; the form through the origin gave ±$1–6 at the low class).
+### The reviews' fixes (2026-12-12, D21)
+
+The two independent reviews (`docs/reviews/2026-12-12-statistical-review-a.md`, `-b.md`) agreed the fixes below; each report's first section, *What D21 changed*, has the evidence for its crop, and fit.json carries it (`model.d21`, `published`, `negative_controls`, `model.inoculation`).
+
+1. **The covariate the API evaluates** (`published.py`, `yield_model.api_covariates`). Every row's disease term is now (1 − θ_p) · S with the program's pooled θ, not the row's observed check − treated difference (kept as `*_obs`). θ is estimated from the ratings first and plugged in. Review A's 0.205 → 0.077 for corn's old form was mostly the constant field SD: with the field SD a function of severity the slope barely moves (0.197 → 0.176 on the old form). With the new covariate the realism checks admit one corn form, the disease averted on a log damage scale (k = 10, profiled), which also calibrates best (p 0.90; predicted 1.0 / 1.8 / 3.5 / 5.5% against observed 0.7 / 2.0 / 4.1 / 5.7%).
+2. **Heterogeneity that grows with disease** (`meta.py`; `SamplingCov.het_z`, `prepare.HET_K = 1`). Every heterogeneity component scales with exp(b · (log(1 + S) − z̄)), b by REML (a location-scale meta-analysis; checked against metafor's `rma(scale = ~ z)`, `tests/test_fit_meta.py`). b = 0.54 (corn), 1.06 (soybean), 0.29 (alfalfa); REML improves by 80–100 units for corn and soybean. Leave-trial-out z² by class (≈ 1 when the predictive's spread is right), before → now: corn 0.47 / 0.67 / 0.69 / 2.01 → 0.96 / 1.26 / 0.89 / 1.10; soybean 0.14 / 0.26 / 2.46 → 0.83 / 1.67 / 1.00. The chance to break even against the trials (leave-trial-out, the predictive of the observed result including plot noise; `response.breakeven_calibration`): corn's none-or-trace class 0.40 predicted vs 0.33 observed → 0.33 vs 0.33; soybean's 0.18 vs 0.07 → 0.14 vs 0.07. Still overstated: corn rows predicted 0.6–0.8 pay about 0.49 (z ≈ −2), and the high class by about 0.09 (z −1.6): skewed benefits, not spread, for the validation to judge.
+3. **θ's uncertainty** (`published.fit`: the gradient of the coefficients by refitting the GLS and BLUPs at θ ± h; `cpn_roi.roi`: the delta method). θ's clustered SE is widened by t_{0.975, k−1} / z_{0.975} for few trials (`theta.SMALL_SAMPLE`). θ is taken as independent of the yield data given it.
+4. **Data rules.** (a) The negative-control screen (`prepare.NEGATIVE_RULE`, set before running it): it flags one trial, 2025 AL Escambia (additives +71% over the check, z 6.3; DI38, C26), left out of corn. (b) Inoculated corn trials (`corn.INOCULATION_RULE`): they respond more (intercept and slope shift ΔAIC −23) but the leave-trial-out gain is 10.5 ± 7.6, under 2 SE, so the term is not adopted; the fit without the 31 inoculated trials is the sensitivity in the report.
+5. **Soybean programs** (`soybean.PROGRAM_RULE`): published only with at least 5 trials at DIX 20 or more (D14's minimum; set after seeing review B's counts for five programs, recorded). Cobra @ R1, Endura @ R1, Endura @ R2 and fluazinam @ R1 fb R3 stay in the fit, not published. With the API's covariate the programs' own yield data now separate them (program slope SD 0.29, REML), and every published program's prediction in the heavy class is within 1.2 SE of its own trials. **Classes as mixtures** for every crop: a class's expected benefit is the mean over its trials' severities and its chance the mean of their tails (`published.class_predictions`, `cpn_roi.roi.class_benefit`); `representative_severity` is now the class's median (its mark on the axis).
+6. **Thin flags per class:** a program is flagged when it has under 5 trials in the class used (`data.class_trials`), as well as under 10 overall.
+7. **Zero at zero:** corn predicts 0.5–1.5% at the none-or-trace class (SE about 0.45 points) against 0.73% observed (before: 1.4–2.3%); the rule was not loosened.
+
+**Open (for the maintainer and the validation):** corn's program slopes are partially pooled, so a few programs are predicted well above their own heavy-disease trials: Quilt Xcel 6.1% predicted in the high class against 1.1% in its 8 trials (2019–20), Delaro 5.0 vs 1.7 (14), Xyway LFR fb Lucento 5.8 vs −2.5 (3) (in-sample z −2.2 to −2.3); Quilt Xcel (θ 0.47, cheap) ranks first at moderate and high pressure. No rule was set for this after seeing it.
 
 ## Next: the statistical strategy (D16)
 
@@ -286,6 +295,8 @@ Soybean's REML puts both program SDs at 0 (every program the common line), the p
 ### The Bayesian comparison (2026-12-12, D16 step 3; rerun on the published models for step 5)
 
 `fit/bayes.py` refits each crop's meta-analytic model (same rows, design, diagonal G, trial groups and V₀, likelihood in `meta`'s eigen-rotated form) by NUTS in NumPyro: seeded, 4 chains × 1000 draws, weakly informative priors on the benefit scale (stated in the module docstring), a prior-sensitivity pair (SD priors' scales × 0.5 and × 2) and a Student-t trial-effect variant. It writes `build/<crop>/bayes.json` and `bayes.md`: REML vs posterior for β, the heterogeneity SDs and the programs' coefficients, and at the presets the API's closed form (delta-method interval, normal-tail chance to break even) against the posterior predictive. Pipeline only, never published (D9). NumPyro is in the `bayes` dependency group, not installed by `uv sync`: `uv run --group bayes python -m pipeline.fit.bayes <crop|all>` (about 4 minutes for all three, most of it the t variant's exact predictive quantiles; the sampling itself takes seconds). `tests/test_fit_bayes.py` skips its sampler test without the group.
+
+**Rerun for D21.** `bayes.load` builds each crop's problem from `<crop>.published_model` (the API's covariate, the published form and nuisance terms), and the model carries the heterogeneity's severity slope, b ~ N(0, 1) (trial effects s · v, residual σ_r² s², s = exp(b (z − z̄))); NUTS target acceptance 0.99 (0.9 gave alfalfa 2 divergences with the slope). Posterior b: corn 0.53 (95% 0.40–0.72), soybean 0.97 (0.69–1.34), REML 0.54 and 1.06; the prior-sensitivity fits move it by under 0.03. The closed form's chance to break even against the posterior predictive: max |Δ| 0.020 (corn), 0.069 (soybean, the scale mixture's heavier tails). The full comparison runs in 90 s (soybean, alfalfa) to 5 minutes (corn).
 
 **Rerun for the publish step (D16 step 5).** `bayes.load` now builds each crop's problem from fit.json, so it is exactly the published model: the moderated weights (`yield_model.SAMPLING`; step 3 had each unit's own MSE), and soybean through the origin (the slope alone, program deviations on it; step 3 fitted the linear form). Its REML fit reproduces fit.json's coefficients exactly. The economics points are the pressure classes' representative severities (alfalfa: at the default RFQ and 30-day cutting, plus the most favourable observed inputs), costs the legacy defaults (`pipeline/legacy/params/`). Results (`build/<crop>/bayes.md`; R-hat ≤ 1.006, ESS ≥ 757, no divergences):
 

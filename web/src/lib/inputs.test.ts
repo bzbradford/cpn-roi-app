@@ -50,7 +50,7 @@ const spec: CropSpec = {
   yield_units: 'bu/acre',
   probability_basis: 'field',
   probability_note: '',
-  field_sd: 0.03,
+  field_sd: null,
   field_sd_basis: '',
   model: '',
   provenance: {

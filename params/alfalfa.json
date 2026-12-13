@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "version": "2026-12-12-6f9b1b6",
+  "version": "2026-12-12-fbf6689",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2013–2020",
@@ -12,9 +12,13 @@
       "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with a program intercept and defoliation slope (pooling removes the legacy odd signs, L25); coefficients and field SD from its posterior, REML as the check.",
       "The suspect 2016 Arlington cut-3 check plot's unit is left out (DI32); trials without a labelled cutting interval have their own term, evaluated at 0 (D15, DI33).",
       "No program pays at the default inputs (L26).",
-      "Calibration by pressure class fails narrowly: the low class's environments gain 1.8% against 3.7% predicted and the moderate class's 7.9% against 4.4% (joint p = 0.03). No form tried fixes it (a step in defoliation would, but the API's form has no class terms); published by override, recorded in the checks. No program pays in any class either way.",
-      "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
-      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
+      "Calibration by pressure class fails narrowly (the low class's environments gain less than predicted, the moderate class's more; publish.md has the numbers). No smooth form the API can carry fixes it; published by override, recorded in the checks (Q9). No program pays in any class either way.",
+      "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13). Wisconsin research-station trials only.",
+      "Fitted on the covariate the API evaluates, (1 − θ) · severity with each program's pooled θ, not each trial's observed check − treated difference (D21).",
+      "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by the delta method (θ independent of the yield data given it; D21).",
+      "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
     "data": {
       "system": "alfalfa-foliar",
@@ -35,7 +39,7 @@
       "trials": 24
     },
     "trials": 13,
-    "rows": 258,
+    "rows": 252,
     "fit": {
       "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
       "model_version": "pipeline.fit.bayes 1",
@@ -43,22 +47,22 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
       "fitted": "2026-12-12",
       "published": "2026-12-12",
-      "pipeline_commit": "2fe54fe60627fe74e7003d35d8e5d457cbe61cf2",
+      "pipeline_commit": "104ee372a9ce3637d4db9138774dd5c3721d8af8-dirty",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
         "warmup": 1000,
         "draws": 1000,
-        "target_accept": 0.9,
-        "max_rhat": 1.0016,
-        "min_ess": 997,
+        "target_accept": 0.99,
+        "max_rhat": 1.0017,
+        "min_ess": 1078,
         "divergences": 0
       },
       "checks": [
         {
           "name": "calibration by pressure class (response.CALIBRATION_RULE)",
           "result": "flagged",
-          "detail": "Low (under 5% defoliation): observed 0.018, predicted 0.037, gap -0.019 (SE 0.009, 25 environments); Moderate (5–15%): observed 0.079, predicted 0.044, gap +0.035 (SE 0.023, 14 environments); High (15% or more): observed 0.028, predicted 0.034, gap -0.006 (SE 0.029, 4 environments, not gated); joint χ² p = 0.034; FAILED (Low (under 5% defoliation): gap -0.0193 (SE 0.0093); joint χ² 6.74 on 2 df, p = 0.034), published by override"
+          "detail": "Low (under 5% defoliation): observed 0.019, predicted 0.037, gap -0.018 (SE 0.008, 25 environments); Moderate (5–15%): observed 0.088, predicted 0.050, gap +0.038 (SE 0.023, 14 environments); High (15% or more): observed 0.028, predicted 0.080, gap -0.052 (SE 0.025, 4 environments, not gated); joint χ² p = 0.026; FAILED (Low (under 5% defoliation): gap -0.0179 (SE 0.0083); joint χ² 7.32 on 2 df, p = 0.026), published by override"
         },
         {
           "name": "the Bayesian model is the published REML model",
@@ -68,12 +72,17 @@
         {
           "name": "posterior means within 0.5 REML SE of REML",
           "result": "passed",
-          "detail": "max |posterior mean − REML| / REML SE = 0.40 over 16 program terms"
+          "detail": "max |posterior mean − REML| / REML SE = 0.36 over 16 program terms"
         },
         {
           "name": "sampler convergence",
           "result": "passed",
-          "detail": "max split R-hat 1.0016 (≤ 1.01), min ESS 997 (≥ 400), divergences 0"
+          "detail": "max split R-hat 1.0017 (≤ 1.01), min ESS 1078 (≥ 400), divergences 0"
+        },
+        {
+          "name": "the field variance's closed form against the posterior (D21)",
+          "result": "passed",
+          "detail": "log E[σ²(S)] quadratic in log(1 + S/k): largest relative error 0.01 over S 0–38.75 (limit 0.02)"
         },
         {
           "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -83,7 +92,7 @@
         {
           "name": "losses (L19): a loss predicted within the observed input ranges",
           "result": "flagged",
-          "detail": "9 flagged: Aproach, Headline, Quadris"
+          "detail": "4 flagged: Aproach, Headline"
         },
         {
           "name": "rank changes across each input",
@@ -98,7 +107,7 @@
         {
           "name": "pays nowhere or everywhere (L26) over defoliation 0–50 % at the defaults",
           "result": "info",
-          "detail": "nowhere: Aproach, Headline, Priaxor, Quadris; everywhere: none"
+          "detail": "nowhere: Aproach; everywhere: none"
         }
       ]
     }
@@ -139,8 +148,16 @@
     "fixed_at_zero": [],
     "chosen_by": "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE`: smooth, monotone in severity, 0 at 0 within its interval, no benefit above the largest observed, no collapsed interval) is out; 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart."
   },
-  "field_sd": 0.05123005553215716,
-  "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0454; posterior median 0.0466, 95% interval 0.0234–0.0860.",
+  "field_sd": {
+    "input": "defoliation",
+    "k": 1.0,
+    "log_variance": [
+      -6.7202325448015365,
+      0.31909367046007064,
+      0.10296791575540187
+    ]
+  },
+  "field_sd_basis": "The posterior mean of a new field's variance, trial variance + residual heterogeneity, in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b · log(1 + S/k)), b estimated (REML 0.285), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S/1), fitted to the posterior over S from 0 to 38.75 (largest relative error 0.01), so that xᵀCx + σ(S)² is the posterior predictive variance. Field SD 0.0347 at 0, 0.0398 at 1, 0.0545 at 5, 0.0910 at 20, 0.1278 at 40. The trials' plot-level sampling error is left out (D16).",
   "severity_input": "defoliation",
   "severity_scale": "% defoliation",
   "pressure_classes": [
@@ -151,10 +168,37 @@
       "label": "Low (under 5%)",
       "lower": 0.0,
       "upper": 5.0,
-      "representative_severity": 2,
+      "representative_severity": 1,
       "trials": 25,
       "thin": false,
-      "description": "Untreated severity under 5%: 25 trials. Results at 2%, the mean untreated severity of those trials (1.516 unrounded)."
+      "description": "Untreated severity under 5%: 25 trials. Results average over those trials' severities (median 1%, mean 1.516%).",
+      "severities": [
+        0.0,
+        0.0,
+        0.0,
+        0.2889,
+        0.3125,
+        0.3333,
+        0.5,
+        0.5,
+        0.625,
+        0.625,
+        0.625,
+        1.0,
+        1.25,
+        1.25,
+        1.25,
+        1.5,
+        1.5,
+        1.6667,
+        2.1444,
+        3.5125,
+        3.5775,
+        3.6458,
+        3.6889,
+        3.8111,
+        4.3
+      ]
     },
     {
       "id": "moderate",
@@ -166,7 +210,23 @@
       "representative_severity": 7,
       "trials": 14,
       "thin": false,
-      "description": "Untreated severity 5–15%: 14 trials. Results at 7%, the mean untreated severity of those trials (7.462 unrounded)."
+      "description": "Untreated severity 5–15%: 14 trials. Results average over those trials' severities (median 7%, mean 7.462%).",
+      "severities": [
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        6.25,
+        6.25,
+        6.675,
+        6.875,
+        7.5,
+        8.125,
+        8.8925,
+        9.8,
+        11.875,
+        12.23
+      ]
     },
     {
       "id": "high",
@@ -178,7 +238,13 @@
       "representative_severity": 25,
       "trials": 4,
       "thin": true,
-      "description": "Untreated severity 15% or more: 4 trials (thin: under 5). Results at 25%, the mean untreated severity of those trials (25 unrounded)."
+      "description": "Untreated severity 15% or more: 4 trials (thin: under 5). Results average over those trials' severities (median 25%, mean 25%).",
+      "severities": [
+        16.875,
+        20.0,
+        30.0,
+        33.125
+      ]
     }
   ],
   "default_pressure_class": "moderate",
@@ -255,39 +321,57 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Aproach, 6 fl oz/a)",
       "theta": {
-        "defoliation": 0.6819576175181193,
-        "rfq": 1.012283429719968
+        "defoliation": 0.6899208366145816,
+        "rfq": 1.0073299076917237
+      },
+      "theta_se": {
+        "defoliation": 0.02582580490437539,
+        "rfq": 0.0034604572732608507
+      },
+      "theta_gradient": {
+        "defoliation": [
+          0.017782872306446734,
+          -0.001168591237249439,
+          0.02190147953331882,
+          -0.0016079045265463693
+        ],
+        "rfq": [
+          22.820657691542955,
+          -4.919759844675322,
+          -0.24376392981111625,
+          -15.674481738270499
+        ]
       },
       "coefficients": {
-        "intercept": -0.02724424038515053,
-        "duration_40": 0.0285649693447432,
-        "defoliation": 0.0034181682336333345,
-        "rfq": 0.0006273284046661463
+        "intercept": -0.018959440323086708,
+        "duration_40": 0.018538537271503387,
+        "defoliation": 0.00998464591288669,
+        "rfq": 0.002091688879111556
       },
       "covariance": [
         [
-          0.0007695325127400929,
-          -0.00013905586334870895,
-          -3.1502049107297385e-06,
-          -2.77063356467832e-07
+          0.008629001010354185,
+          -0.0017443553154496837,
+          -5.2260955586728444e-05,
+          -0.00537205742436162
         ],
         [
-          -0.00013905586334870895,
-          0.000252907265694074,
-          -1.6529527810871254e-06,
-          8.201922894536787e-08
+          -0.0017443553154496837,
+          0.0006540422847660443,
+          1.209724964331039e-05,
+          0.0011289526764668846
         ],
         [
-          -3.1502049107297385e-06,
-          -1.6529527810871254e-06,
-          1.4820352675854796e-06,
-          -1.1845920879188705e-07
+          -5.2260955586728444e-05,
+          1.209724964331039e-05,
+          3.741096553913647e-05,
+          6.409152496718765e-05
         ],
         [
-          -2.77063356467832e-07,
-          8.201922894536787e-08,
-          -1.1845920879188705e-07,
-          1.77137559604948e-07
+          -0.00537205742436162,
+          0.0011289526764668846,
+          6.409152496718765e-05,
+          0.0036000604025471818
         ]
       ],
       "observed_ranges": {
@@ -324,7 +408,12 @@
         "first_year": 2015,
         "last_year": 2018,
         "states": 1,
-        "thin": true
+        "thin": true,
+        "class_trials": {
+          "low": 11,
+          "moderate": 4,
+          "high": 4
+        }
       },
       "treatments": [
         "Aproach 12 fl oz/A @ before cut 1 fb Aproach 12 fl oz/A @ before cut 2",
@@ -346,39 +435,57 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Headline, 6 fl oz/a)",
       "theta": {
-        "defoliation": 0.6883137042923024,
-        "rfq": 1.006620935250506
+        "defoliation": 0.6899208366145816,
+        "rfq": 1.0073299076917237
+      },
+      "theta_se": {
+        "defoliation": 0.02582580490437539,
+        "rfq": 0.0034604572732608507
+      },
+      "theta_gradient": {
+        "defoliation": [
+          0.020922532337789776,
+          0.010073711829809706,
+          0.011367340083771882,
+          -0.012523668795195834
+        ],
+        "rfq": [
+          -9.96241575676536,
+          1.954816099130098,
+          0.08740279683804031,
+          6.040438004020344
+        ]
       },
       "coefficients": {
-        "intercept": -0.005347923832272541,
-        "duration_40": 0.0285649693447432,
-        "defoliation": 0.003945703097982269,
-        "rfq": 0.0006273284046661463
+        "intercept": -0.003483012770938178,
+        "duration_40": 0.018538537271503387,
+        "defoliation": 0.012097810962615979,
+        "rfq": 0.002091688879111556
       },
       "covariance": [
         [
-          0.0007686301788581742,
-          -0.00013941594579324984,
-          -4.1224643386296055e-06,
-          1.5332598445566574e-07
+          0.01423497742390932,
+          -0.0029224070738246345,
+          -0.00010905591815914398,
+          -0.009133640965415225
         ],
         [
-          -0.00013941594579324984,
-          0.000252907265694074,
-          -1.1508502342457183e-06,
-          8.201922894536787e-08
+          -0.0029224070738246345,
+          0.0008980539152523804,
+          2.3605080647403017e-05,
+          0.0019110709137972034
         ],
         [
-          -4.1224643386296055e-06,
-          -1.1508502342457183e-06,
-          1.5163329258969144e-06,
-          -5.558597430995775e-08
+          -0.00010905591815914398,
+          2.3605080647403017e-05,
+          3.919174659134562e-05,
+          9.874106109121987e-05
         ],
         [
-          1.5332598445566574e-07,
-          8.201922894536787e-08,
-          -5.558597430995775e-08,
-          1.77137559604948e-07
+          -0.009133640965415225,
+          0.0019110709137972034,
+          9.874106109121987e-05,
+          0.006105108034297337
         ]
       ],
       "observed_ranges": {
@@ -415,7 +522,12 @@
         "first_year": 2013,
         "last_year": 2018,
         "states": 1,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "low": 18,
+          "moderate": 14,
+          "high": 4
+        }
       },
       "treatments": [
         "Headline 6 fl oz/A @ before cut 1 fb Headline 6 fl oz/A @ before cut 2",
@@ -436,39 +548,57 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Priaxor, 4 fl oz/a)",
       "theta": {
-        "defoliation": 0.6214628540384749,
-        "rfq": 1.00704316791476
+        "defoliation": 0.6899208366145816,
+        "rfq": 1.0073299076917237
+      },
+      "theta_se": {
+        "defoliation": 0.02582580490437539,
+        "rfq": 0.0034604572732608507
+      },
+      "theta_gradient": {
+        "defoliation": [
+          0.01635704936345239,
+          0.00574037877251396,
+          0.014943170611840528,
+          -0.005505527601846159
+        ],
+        "rfq": [
+          -14.80874224233538,
+          2.9876019720580755,
+          0.13444840256234858,
+          9.30588402262381
+        ]
       },
       "coefficients": {
-        "intercept": 0.028883289316333747,
-        "duration_40": 0.0285649693447432,
-        "defoliation": 0.003825865993743499,
-        "rfq": 0.0006273284046661463
+        "intercept": 0.04115528168688862,
+        "duration_40": 0.018538537271503387,
+        "defoliation": 0.01101396574033187,
+        "rfq": 0.002091688879111556
       },
       "covariance": [
         [
-          0.0007925039354057228,
-          -0.00013704119911212337,
-          -5.0498057009615275e-06,
-          -5.376388840457534e-09
+          0.012759597272787044,
+          -0.0026124247824675243,
+          -8.181724983526717e-05,
+          -0.00816875179430069
         ],
         [
-          -0.00013704119911212337,
-          0.000252907265694074,
-          -1.1543880710269131e-06,
-          8.201922894536787e-08
+          -0.0026124247824675243,
+          0.0008369749199779787,
+          1.8612670307189275e-05,
+          0.0017194794878671006
         ],
         [
-          -5.0498057009615275e-06,
-          -1.1543880710269131e-06,
-          1.3431779443153135e-06,
-          -5.12164213771496e-08
+          -8.181724983526717e-05,
+          1.8612670307189275e-05,
+          3.737437586289946e-05,
+          8.517969131375305e-05
         ],
         [
-          -5.376388840457534e-09,
-          8.201922894536787e-08,
-          -5.12164213771496e-08,
-          1.77137559604948e-07
+          -0.00816875179430069,
+          0.0017194794878671006,
+          8.517969131375305e-05,
+          0.0055051060074691035
         ]
       ],
       "observed_ranges": {
@@ -505,7 +635,12 @@
         "first_year": 2015,
         "last_year": 2020,
         "states": 1,
-        "thin": true
+        "thin": true,
+        "class_trials": {
+          "low": 19,
+          "moderate": 6,
+          "high": 4
+        }
       },
       "treatments": [
         "Priaxor 4 fl oz/A @ before cut 1 fb Priaxor 4 fl oz/A @ before cut 2",
@@ -525,39 +660,57 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Quadris, 9 fl oz/a)",
       "theta": {
-        "defoliation": 0.7544648681431985,
-        "rfq": 1.008265802166809
+        "defoliation": 0.6899208366145816,
+        "rfq": 1.0073299076917237
+      },
+      "theta_se": {
+        "defoliation": 0.02582580490437539,
+        "rfq": 0.0034604572732608507
+      },
+      "theta_gradient": {
+        "defoliation": [
+          0.019808805434033336,
+          0.00817420215997594,
+          0.012656728010825014,
+          -0.0102315733827886
+        ],
+        "rfq": [
+          -0.9621461436991633,
+          0.06434233668072345,
+          -0.0026852166380014753,
+          0.06564573344063333
+        ]
       },
       "coefficients": {
-        "intercept": -0.0011091341619618516,
-        "duration_40": 0.0285649693447432,
-        "defoliation": 0.004094117612900633,
-        "rfq": 0.0006273284046661463
+        "intercept": 6.756317235557315e-05,
+        "duration_40": 0.018538537271503387,
+        "defoliation": 0.011668104632636964,
+        "rfq": 0.002091688879111556
       },
       "covariance": [
         [
-          0.0007679549205347397,
-          -0.00014228729586736913,
-          -2.9678467156539284e-06,
-          1.1773845793561054e-07
+          0.015250310264214124,
+          -0.0031348973159289486,
+          -0.000111188464048199,
+          -0.009788517152286215
         ],
         [
-          -0.00014228729586736913,
-          0.000252907265694074,
-          -1.7476643313105323e-06,
-          8.201922894536787e-08
+          -0.0031348973159289486,
+          0.000943786698502896,
+          2.382871060692903e-05,
+          0.002052389338412778
         ],
         [
-          -2.9678467156539284e-06,
-          -1.7476643313105323e-06,
-          2.0037271850373696e-06,
-          -3.408590047536859e-08
+          -0.000111188464048199,
+          2.382871060692903e-05,
+          3.8888200650335415e-05,
+          0.00010249635281767692
         ],
         [
-          1.1773845793561054e-07,
-          8.201922894536787e-08,
-          -3.408590047536859e-08,
-          1.77137559604948e-07
+          -0.009788517152286215,
+          0.002052389338412778,
+          0.00010249635281767692,
+          0.006542013149973284
         ]
       ],
       "observed_ranges": {
@@ -594,7 +747,12 @@
         "first_year": 2013,
         "last_year": 2017,
         "states": 1,
-        "thin": true
+        "thin": true,
+        "class_trials": {
+          "low": 16,
+          "moderate": 5,
+          "high": 4
+        }
       },
       "treatments": [
         "Quadris 6 fl oz/A @ before cut 1 fb Quadris 6 fl oz/A @ before cut 2",

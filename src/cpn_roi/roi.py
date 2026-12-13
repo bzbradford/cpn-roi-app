@@ -6,13 +6,20 @@ transform of an input or level off, with its constants fixed in the fit) and β 
 covariance C. With normally distributed coefficients the benefit is normal
 too, and every quantity has a closed form: no simulation (D9; legacy audit L2).
 
-- The interval is for the expected benefit: coefficient uncertainty only, √(xᵀ C x) by the delta method
-  (exact here, the model being linear), at `level` (L1).
+- The interval is for the expected benefit, at `level` (L1): its SE is √(xᵀ C x + Σ_k d_k² Var(θ_k)) by the
+  delta method, where d_k = (∂x/∂θ_k) · β + x · g_k is the change of the benefit with the program's own
+  disease control θ_k (through the covariate (1 − θ) · S and through the coefficients' gradient g_k, which
+  the fit publishes) and C already carries the other programs' θ (D21). θ is taken as independent of the
+  yield data given it.
 - The chance to break even is the chance the yield benefit pays for the program in a field like the
-  user's (D8, L3): N(x · β, xᵀ C x + field_sd²) above cost / revenue, the exact normal tail. Published
-  parameters take β and C from the posterior of the hierarchical model and field_sd as the posterior root
-  mean square of the field-level SD, so that variance is the posterior predictive variance (D16). Without
-  a field SD (null) it covers coefficient uncertainty only, and `probability_basis` says so.
+  user's (D8, L3): N(mean, SE² + σ(S)²) above cost / revenue, the exact normal tail, with σ(S) the field SD
+  at the untreated severity (`params.FieldSd`: it grows with disease, D21). Published parameters take β and
+  C from the posterior of the hierarchical model and σ(S)² as the posterior mean of the field variance, so
+  that variance is the posterior predictive variance (D16). Without a field SD (null) it covers the
+  estimate's uncertainty only, and `probability_basis` says so.
+- A pressure class stands for its trials' severities (D21): its expected benefit is the mean of the
+  predictions over them (x̄ · β, with x̄ the mean design), and its chance to break even the mean of their
+  normal tails (exact: given the severity, the benefit is normal). `class_benefit`.
 """
 
 from __future__ import annotations
@@ -23,7 +30,7 @@ from dataclasses import dataclass
 from statistics import NormalDist
 from typing import Literal
 
-from .params import Form, Program, Term, Transform
+from .params import FieldSd, Form, Program, Term, Transform
 
 STANDARD_NORMAL = NormalDist()
 
@@ -32,10 +39,14 @@ ProbabilityBasis = Literal["field", "mean_response"]
 
 @dataclass(frozen=True)
 class Benefit:
-    """A program's proportional yield benefit as a normal distribution."""
+    """A program's proportional yield benefit: its expected value with the SE of that estimate
+    (coefficients and θ), and a new field's SD around it; for a class, the same per severity (`nodes`), the
+    chance to break even averaging over them."""
 
     mean: float
-    se: float  # coefficient uncertainty only
+    se: float  # the expected benefit's uncertainty: coefficients and θ
+    field_sd: float | None = None  # a new field's SD around the mean (None: not available)
+    nodes: tuple[Benefit, ...] = ()  # a pressure class: one per trial severity in it
 
 
 @dataclass(frozen=True)
@@ -85,9 +96,52 @@ def term_value(term: Term, theta: Mapping[str, float], inputs: Mapping[str, floa
     return v
 
 
+def transform_slope(t: Transform | None, v: float) -> float:
+    """g'(v), the derivative of the term's transform (1 without one)."""
+    if t is None:
+        return 1.0
+    if t.kind == "exp":
+        return math.exp(-v / t.k) / t.k
+    if t.kind == "hyperbolic":
+        return t.k / (v + t.k) ** 2
+    return 1.0 / (1.0 + v / t.k)
+
+
+def term_derivative(term: Term, theta: Mapping[str, float], inputs: Mapping[str, float], key: str) -> float:
+    """∂ term / ∂ θ_key: 0 unless the term's control is that θ."""
+    if term.control is None or term.control.theta != key or term.input is None or term.equals is not None:
+        return 0.0
+    v = float(inputs[term.input])
+    th = theta[term.control.theta]
+    # reduction: g(v) − g(θv), its derivative −v g'(θv); increase: the negative
+    d = -v * transform_slope(term.transform, th * v)
+    if term.control.sign == "increase":
+        d = -d
+    d *= term.scale
+    if term.saturation is not None:
+        u = term_value(term.model_copy(update={"saturation": None}), theta, inputs)
+        d *= 1.0 / math.cosh(u / term.saturation) ** 2
+    return d
+
+
 def terms(form: Form, theta: Mapping[str, float], inputs: Mapping[str, float]) -> list[float]:
     """x: the form's terms, in order."""
     return [term_value(t, theta, inputs) for t in form.terms]
+
+
+def theta_slopes(
+    form: Form, program: Program, inputs: Mapping[str, float], beta: Sequence[float], x: Sequence[float]
+) -> dict[str, float]:
+    """Per measure k with an SE, d_k = (∂x/∂θ_k) · β + x · g_k: how the expected benefit moves with the
+    program's own θ_k."""
+    out = {}
+    for k in program.theta_se:
+        dx = [term_derivative(t, program.theta, inputs, k) for t in form.terms]
+        g = program.theta_gradient.get(k, [0.0] * len(x))
+        out[k] = sum(a * b for a, b in zip(dx, beta, strict=True)) + sum(
+            a * b for a, b in zip(x, g, strict=True)
+        )
+    return out
 
 
 def linear_benefit(
@@ -100,23 +154,72 @@ def linear_benefit(
     return Benefit(mean=mean, se=math.sqrt(max(var, 0.0)))
 
 
-def benefit(form: Form, program: Program, inputs: Mapping[str, float]) -> Benefit:
-    """A program's benefit at the inputs (parameter-file names and units)."""
+def benefit(
+    form: Form, program: Program, inputs: Mapping[str, float], field_sd: FieldSd | None = None
+) -> Benefit:
+    """A program's benefit at the inputs (parameter-file names and units): its mean, the SE with θ's
+    uncertainty, and (`field_sd` given) a new field's SD at the inputs' severity."""
+    beta = list(program.coefficients.values())
     x = terms(form, program.theta, inputs)
-    return linear_benefit(list(program.coefficients.values()), program.covariance, x)
+    b = linear_benefit(beta, program.covariance, x)
+    d = theta_slopes(form, program, inputs, beta, x)
+    var = b.se**2 + sum(d[k] ** 2 * program.theta_se[k] ** 2 for k in d)
+    fsd = field_sd.at(float(inputs[field_sd.input])) if field_sd is not None else None
+    return Benefit(mean=b.mean, se=math.sqrt(max(var, 0.0)), field_sd=fsd)
+
+
+def class_benefit(
+    form: Form,
+    program: Program,
+    inputs: Mapping[str, float],
+    severity_input: str,
+    severities: Sequence[float],
+    field_sd: FieldSd | None = None,
+) -> Benefit:
+    """A program's benefit over a pressure class: the mean over the class's trial severities (each once) of
+    the predictions, its SE from the mean design (coefficients and θ), and each severity's prediction as a
+    node for the chance to break even."""
+    if not severities:
+        raise ValueError("a class needs its severities")
+    beta = list(program.coefficients.values())
+    n = len(beta)
+    nodes, xbar, dbar = [], [0.0] * n, dict.fromkeys(program.theta_se, 0.0)
+    for s in severities:
+        at = {**inputs, severity_input: float(s)}
+        x = terms(form, program.theta, at)
+        nodes.append(benefit(form, program, at, field_sd))
+        xbar = [a + b / len(severities) for a, b in zip(xbar, x, strict=True)]
+        for k, v in theta_slopes(form, program, at, beta, x).items():
+            dbar[k] += v / len(severities)
+    b = linear_benefit(beta, program.covariance, xbar)
+    var = b.se**2 + sum(dbar[k] ** 2 * program.theta_se[k] ** 2 for k in dbar)
+    fsd = (
+        math.sqrt(sum(nd.field_sd**2 for nd in nodes) / len(nodes))  # type: ignore[operator]
+        if field_sd is not None
+        else None
+    )
+    return Benefit(mean=b.mean, se=math.sqrt(max(var, 0.0)), field_sd=fsd, nodes=tuple(nodes))
+
+
+def _tail(threshold: float, mean: float, sd: float) -> float:
+    if sd > 0:
+        # the upper tail by erfc, accurate when small (1 − Φ and Φ by erf both lose it below ~1e-8)
+        return 0.5 * math.erfc((threshold - mean) / (sd * math.sqrt(2)))
+    return 1.0 if mean > threshold else 0.0
 
 
 def economics(
     b: Benefit,
     *,
-    field_sd: float | None,
     crop_yield: float,
     price: float,
     total_cost: float,
     level: float = 0.95,
+    field_sd: float | None = None,
 ) -> Economics:
-    """Dollars from a proportional benefit. `crop_yield` and `price` must be positive. `field_sd`: a new
-    field's SD around the program's mean (None: not available, coefficient uncertainty only)."""
+    """Dollars from a proportional benefit. `crop_yield` and `price` must be positive. A new field's SD
+    around the mean is the benefit's own (`Benefit.field_sd`, per node for a class), else `field_sd` (None:
+    not available, the estimate's uncertainty only)."""
     if crop_yield <= 0 or price <= 0:
         raise ValueError("yield and price must be positive")
     if not 0 < level < 1:
@@ -125,14 +228,14 @@ def economics(
     z = STANDARD_NORMAL.inv_cdf(0.5 + level / 2)
     low, high = b.mean - z * b.se, b.mean + z * b.se
 
-    # P(revenue · (benefit + field deviation) > cost)
-    sd = math.sqrt(b.se**2 + (field_sd or 0.0) ** 2)
+    # P(revenue · (benefit + field deviation) > cost); for a class, averaged over its severities
     threshold = total_cost / revenue
-    if sd > 0:
-        # the upper tail by erfc, accurate when small (1 − Φ and Φ by erf both lose it below ~1e-8)
-        prob = 0.5 * math.erfc((threshold - b.mean) / (sd * math.sqrt(2)))
-    else:
-        prob = 1.0 if b.mean > threshold else 0.0
+    nodes = b.nodes or (b,)
+    fields = [nd.field_sd if nd.field_sd is not None else field_sd for nd in nodes]
+    prob = sum(
+        _tail(threshold, nd.mean, math.sqrt(nd.se**2 + (f or 0.0) ** 2))
+        for nd, f in zip(nodes, fields, strict=True)
+    ) / len(nodes)
 
     return Economics(
         yield_benefit=crop_yield * b.mean,
@@ -143,5 +246,5 @@ def economics(
         net_benefit_high=revenue * high - total_cost,
         breakeven_cost=revenue * b.mean,
         breakeven_probability=prob,
-        probability_basis="mean_response" if field_sd is None else "field",
+        probability_basis="mean_response" if any(f is None for f in fields) else "field",
     )

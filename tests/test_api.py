@@ -29,7 +29,7 @@ def test_get_crop(client: TestClient) -> None:
     assert len(body["programs"]) == len(load_params("alfalfa").programs)
     assert "theta" not in str(body["programs"])  # coefficients only through /parameters
     assert body["severity_input"] == "defoliation"
-    assert body["field_sd"] > 0 and body["probability_basis"] == "field"
+    assert body["field_sd"]["at_zero"] > 0 and body["probability_basis"] == "field"
     assert body["provenance"]["checks"] and body["provenance"]["data_export"]
     first = body["programs"][0]
     assert {"trials", "thin", "observed_ranges", "default_cost_source"} <= set(first)
@@ -40,12 +40,13 @@ def test_get_crop(client: TestClient) -> None:
 
 def test_programs_say_their_cost_basis_and_planting(client: TestClient) -> None:
     programs = {p["name"]: p for p in client.get("/v1/crops/soybean").json()["programs"]}
-    assert programs["Cobra @ R1"]["default_cost_basis"] == "legacy"
-    assert programs["Endura @ R1"]["default_cost_basis"] == "derived"
+    assert programs["Cobra @ V4/V5"]["default_cost_basis"] == "legacy"
+    assert programs["Endura @ Sporecaster"]["default_cost_basis"] == "derived"
     seed = programs["Heads Up @ planting (seed treatment)"]
     assert seed["default_cost"] is None and seed["default_cost_basis"] is None
     assert seed["at_planting"] and seed["applications"] == 0
-    assert not programs["Cobra @ R1"]["at_planting"]
+    assert not programs["Cobra @ V4/V5"]["at_planting"]
+    assert "Cobra @ R1" not in programs  # under 5 trials at DIX 20 or more (D21): not published
 
 
 def test_pressure_classes_have_a_name_and_range(client: TestClient) -> None:
@@ -77,8 +78,10 @@ def test_unknown_crop_is_404(client: TestClient) -> None:
 
 def test_parameters(client: TestClient) -> None:
     body = client.get("/v1/crops/corn/parameters").json()
-    assert [t["name"] for t in body["form"]["terms"]] == ["intercept", "severity_level", "disease_diff"]
-    assert len(body["programs"][0]["covariance"]) == 3
+    names = [t["name"] for t in body["form"]["terms"]]
+    assert names[0] == "intercept" and names[-1] == "disease_diff"
+    assert len(body["programs"][0]["covariance"]) == len(names)
+    assert body["programs"][0]["theta_se"]["severity"] > 0
 
 
 def test_roi_with_defaults(client: TestClient) -> None:
@@ -90,7 +93,7 @@ def test_roi_with_defaults(client: TestClient) -> None:
     assert "field-to-field" in body["probability_note"]
     assert body["severity_given_as"] == "default"
     assert body["pressure_class"]["id"] == load_params("corn").default_pressure_class
-    assert body["field_sd"] == load_params("corn").field_sd
+    assert 0 < body["field_sd"] < 0.2
     assert body["source"]["doi"]
     first = body["results"][0]
     assert first["net_benefit"] == pytest.approx(first["breakeven_cost"] - first["total_cost"], abs=0.011)
@@ -114,7 +117,9 @@ def test_roi_with_a_pressure_class(client: TestClient) -> None:
     assert body["inputs"]["severity"] == c.representative_severity
     same = client.post("/v1/roi/soybean", json={"inputs": {"severity": c.representative_severity}}).json()
     assert same["pressure_class"] is None
-    assert same["results"] == body["results"]
+    # a class averages over its trials' severities (D21), so it differs from its median severity alone
+    assert same["results"] != body["results"]
+    assert body["pressure_class"]["severities"] == c.severities
     for r in body["results"]:
         assert isinstance(r["flags"], list) and "thin" in r and "trials" in r
     bad = client.post("/v1/roi/soybean", json={"pressure_class": "extreme"})

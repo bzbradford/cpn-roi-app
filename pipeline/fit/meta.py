@@ -15,6 +15,15 @@ The field-level SD for the chance to break even (D8, D16) is √(Σ_g σ_g² + �
 true benefit falls from its program's line. It leaves out V₀: plot noise is the trials' measurement
 error, not something a grower's field has.
 
+Heterogeneity that grows with disease (D21, location-scale meta-analysis): with `SamplingCov.het_z` (per
+row, z = log(1 + S/k) of its trial unit's untreated severity S, `prepare.HET_K`), every heterogeneity
+component is scaled by s = exp(b · (z − z̄)): the grouping effects enter as s · v_g and the residual as
+σ_r² s², so the field SD at severity S is field_sd · exp(b · (log(1 + S/k) − z̄)), log-linear in z (a power
+of 1 + S/k). b is estimated with the other variance parameters by REML; z̄ (the rows' mean z) only centres
+it. s is constant within a trial unit (its rows share the check, so the untreated severity), so the
+eigen-rotation below still makes R diagonal. metafor's `rma(..., scale = ~ z)` is the oracle (log τ² =
+α₀ + α₁ z, so α₁ = 2b).
+
 Computation. R = V₀ + σ_r² I is block-diagonal by trial unit, so each block is rotated once by the
 eigenvectors of its V₀ block (V₀_k = Q_k diag(λ_k) Q_kᵀ); in the rotated rows R is diagonal,
 diag(λ + σ_r²), for every σ_r². The model is then a weighted mixed model whose weights depend on σ_r²,
@@ -43,6 +52,7 @@ from pipeline.fit.lmm import Covariance, LmmFit
 MODEL = "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity)"
 VERSION = "pipeline.fit.meta 1"
 BOUNDARY_TOL = 1e-4  # a component whose SD is below this share of the typical sampling SD is at 0
+HET_BOUNDS = (-3.0, 3.0)  # the heterogeneity's slope b on z = log(1 + S/k): field SD ∝ (1 + S/k)^b
 
 
 @dataclass
@@ -53,6 +63,10 @@ class SamplingCov:
     covs: list[np.ndarray]
     imputed: np.ndarray  # per row: its sampling variance was imputed (no MSE or plot counts)
     notes: list[str] = field(default_factory=list)
+    # per row, z = log(1 + S / het_k) of its unit's untreated severity: the heterogeneity's covariate (D21);
+    # None: one field SD for every severity
+    het_z: np.ndarray | None = None
+    het_k: float = 1.0
 
     @property
     def n(self) -> int:
@@ -82,7 +96,12 @@ class SamplingCov:
             if keep.any():
                 blocks.append(pos[b[keep]])
                 covs.append(c[np.ix_(keep, keep)])
-        return SamplingCov(blocks, covs, self.imputed[mask], list(self.notes))
+        hz = None if self.het_z is None else np.asarray(self.het_z)[mask]
+        return SamplingCov(blocks, covs, self.imputed[mask], list(self.notes), hz, self.het_k)
+
+    def constant(self) -> SamplingCov:
+        """The same V₀ without the heterogeneity's covariate: one field SD for every severity."""
+        return SamplingCov(self.blocks, self.covs, self.imputed, list(self.notes), None, self.het_k)
 
 
 @dataclass
@@ -107,6 +126,25 @@ class MetaFit(LmmFit):
     Lam: np.ndarray | None = None
     V0: SamplingCov | None = None
     group_labels: dict[str, np.ndarray] = field(default_factory=dict)
+    program_labels: np.ndarray | None = None
+    # the heterogeneity's severity function (D21): field SD at severity S = field_sd · exp(het_b ·
+    # (log(1 + S / het_k) − het_zc)); het_b None: constant
+    het_b: float | None = None
+    het_zc: float = 0.0
+    het_k: float = 1.0
+    row_scale: np.ndarray | None = None  # per row, exp(het_b · (z − het_zc)) (1 without the function)
+
+    def field_sd_at(self, severity) -> np.ndarray:
+        """The field SD at untreated severity `severity` (array-like): `field_sd` when constant."""
+        s = np.asarray(severity, float)
+        if self.het_b is None:
+            return np.full(s.shape, self.field_sd)
+        return self.field_sd * np.exp(self.het_b * (np.log1p(s / self.het_k) - self.het_zc))
+
+    @property
+    def field_sd_zero(self) -> float:
+        """The field SD without disease (S = 0)."""
+        return float(self.field_sd_at(0.0))
 
     @property
     def aic(self) -> float:
@@ -116,7 +154,8 @@ class MetaFit(LmmFit):
     def marginal_cov(self) -> np.ndarray:
         """V = Z Λ Λᵀ Zᵀ + V₀ + σ_r² I, the rows' marginal covariance (dense)."""
         ZL = np.asarray(self.Z @ self.Lam)
-        return ZL @ ZL.T + self.V0.dense() + self.sigma2 * np.eye(self.n)
+        rs = self.row_scale if self.row_scale is not None else np.ones(self.n)
+        return ZL @ ZL.T + self.V0.dense() + self.sigma2 * np.diag(rs**2)
 
     @property
     def heterogeneity_share(self) -> float:
@@ -125,11 +164,42 @@ class MetaFit(LmmFit):
         f2 = self.field_sd**2
         return float(f2 / (f2 + self.sampling_sd_rms**2))
 
+    def coefficients_at(self, X: np.ndarray) -> pd.DataFrame:
+        """Every program's coefficients (β + u_p) refitted by GLS and BLUP on design `X` (the fit's rows and
+        columns, values changed), the variance components held at this fit's: how the coefficients move
+        when the covariate moves (θ's gradient, D21). The program deviations act on X's random columns."""
+        X = np.asarray(X, float)
+        ri = [self.fixed.index(c) for c in self.random]
+        levels, codes = np.unique(self.program_labels, return_inverse=True)
+        P, q = len(levels), len(ri)
+        G = self.program_cov.to_numpy()
+        n = self.n
+        Zp = np.zeros((n, P * q))
+        for k, j in enumerate(ri):
+            Zp[np.arange(n), codes * q + k] = X[:, j]
+        Gb = np.kron(np.eye(P), G)
+        rs = self.row_scale if self.row_scale is not None else np.ones(n)
+        V = Zp @ Gb @ Zp.T + self.V0.dense() + self.sigma2 * np.diag(rs**2)
+        for g, labels in self.group_labels.items():
+            same = (labels[:, None] == labels[None, :]).astype(float)
+            V += self.group_var[g] * np.outer(rs, rs) * same
+        cf = linalg.cho_factor(V, lower=True, check_finite=False)
+        ViX = linalg.cho_solve(cf, X, check_finite=False)
+        beta = linalg.solve(X.T @ ViX, ViX.T @ self.y, assume_a="pos")
+        u = Gb @ Zp.T @ linalg.cho_solve(cf, self.y - X @ beta, check_finite=False)
+        out = {}
+        for pi, name in enumerate(levels):
+            b = beta.copy()
+            b[ri] += u[pi * q : (pi + 1) * q]
+            out[name] = b
+        return pd.DataFrame(out, index=self.fixed).T
+
 
 class _Problem:
     def __init__(
-        self, X, y, programs, random_idx, groups, sampling: SamplingCov, cov, residual, method="REML"
-    ):
+        self, X, y, programs, random_idx, groups, sampling: SamplingCov, cov, residual, method="REML",
+        het: bool = True,
+    ):  # fmt: skip
         self.n, self.p = X.shape
         self.method = method
         if sampling.n != self.n:
@@ -154,8 +224,12 @@ class _Problem:
             vals.append(np.ones(self.n))
             start += len(levels)
         self.m = start
-        self.Z = sparse.csr_matrix(
-            (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(self.n, self.m)
+        self.Z = (
+            sparse.csr_matrix(
+                (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(self.n, self.m)
+            )
+            if vals
+            else sparse.csr_matrix((self.n, 0))
         )
 
         # rotate each V₀ block to its eigenvectors: R becomes diag(λ + σ_r²)
@@ -176,6 +250,20 @@ class _Problem:
         self.Xr = Rot @ X
         self.yr = Rot @ y
         self.Zr = sparse.csr_matrix(Rot @ self.Z)
+        k = self.P * self.q
+        self.Zr_prog = sparse.csr_matrix(self.Zr[:, :k])
+        self.Zr_grp = sparse.csr_matrix(self.Zr[:, k:])
+        # the heterogeneity's severity function: s = exp(b (z − z̄)) per row, constant within a V₀ block, so
+        # it commutes with the rotation
+        self.het = bool(het and sampling.het_z is not None and (residual or groups))
+        if self.het:
+            z = np.asarray(sampling.het_z, float)
+            for b in sampling.blocks:
+                if np.ptp(z[b]) > 1e-12:
+                    raise ValueError("the heterogeneity's covariate must be constant within a trial unit")
+            self.zc = float(z.mean())
+            self.hz = z - self.zc
+            self.het_k = sampling.het_k
         v = sampling.var
         self.scale = float(np.sqrt(np.median(v))) if np.median(v) > 0 else float(np.std(y)) or 1.0
         if not residual and (lam <= 0).any():
@@ -187,12 +275,15 @@ class _Problem:
             self.tri = (np.arange(self.q), np.arange(self.q))
         self.k_T = len(self.tri[0])
         self.k_g = len(groups)
-        self.n_theta = self.k_T + self.k_g + int(residual)
+        self.n_theta = self.k_T + self.k_g + int(residual) + int(self.het)
         diag = [r == c for r, c in zip(*self.tri, strict=True)]
         self.bounds = [(0.0, None) if d else (None, None) for d in diag] + [(0.0, None)] * (
             self.k_g + int(residual)
         )
         self.theta0 = np.array([1.0 if d else 0.0 for d in diag] + [1.0] * (self.k_g + int(residual)))
+        if self.het:
+            self.bounds.append(HET_BOUNDS)
+            self.theta0 = np.append(self.theta0, 0.0)
 
     # θ → the model's pieces (all in the response's units)
 
@@ -205,7 +296,13 @@ class _Problem:
         return self.scale * np.asarray(theta[self.k_T : self.k_T + self.k_g])
 
     def resid_var(self, theta):
-        return (self.scale * theta[-1]) ** 2 if self.residual else 0.0
+        return (self.scale * theta[self.k_T + self.k_g]) ** 2 if self.residual else 0.0
+
+    def het_b(self, theta) -> float:
+        return float(theta[-1]) if self.het else 0.0
+
+    def row_scale(self, theta) -> np.ndarray:
+        return np.exp(self.het_b(theta) * self.hz) if self.het else np.ones(self.n)
 
     def Lambda(self, theta) -> sparse.csr_matrix:
         T = self.T(theta)
@@ -222,21 +319,30 @@ class _Problem:
             if T[j, j] < 0:
                 T[:, j] = -T[:, j]
         theta[: self.k_T] = T[self.tri]
-        theta[self.k_T :] = np.abs(theta[self.k_T :])
+        end = self.n_theta - int(self.het)
+        theta[self.k_T : end] = np.abs(theta[self.k_T : end])
         return theta
 
     def _system(self, theta):
         """The penalised system M = [[A, B], [Bᵀ, XᵀWX]] and its right-hand side, Λ applied by blocks
         (blockdiag(I_P ⊗ T, diag(group SDs))) rather than as an m × m product."""
         rv = self.resid_var(theta)
-        if self._cache is None or self._cache[0] != rv:  # the weighted cross-products depend on σ_r² only
-            w = 1.0 / (self.lam + rv)
-            ZtW = self.Zr.T.multiply(w).tocsr()  # m × n
-            S = (ZtW @ self.Zr).toarray()
+        hb = self.het_b(theta)
+        # the weighted cross-products depend on σ_r² and the heterogeneity's slope only
+        if self._cache is None or self._cache[0] != (rv, hb):
+            if self.het:
+                s = self.row_scale(theta)
+                w = 1.0 / (self.lam + rv * s**2)
+                Zr = sparse.hstack([self.Zr_prog, sparse.diags(s) @ self.Zr_grp]).tocsr()
+            else:
+                w = 1.0 / (self.lam + rv)
+                Zr = self.Zr
+            ZtW = Zr.T.multiply(w).tocsr()  # m × n
+            S = (ZtW @ Zr).toarray()
             ZtWX = np.asarray(ZtW @ self.Xr)
             ZtWy = np.asarray(ZtW @ self.yr).ravel()
             XtWX, XtWy = self.Xr.T @ (self.Xr * w[:, None]), self.Xr.T @ (w * self.yr)
-            self._cache = (rv, w, S, ZtWX, ZtWy, XtWX, XtWy)
+            self._cache = ((rv, hb), w, S, ZtWX, ZtWy, XtWX, XtWy)
         _, w, S, ZtWX, ZtWy, XtWX, XtWy = self._cache
         k = self.P * self.q
         Tb = np.kron(np.eye(self.P), self.T(theta))
@@ -254,11 +360,11 @@ class _Problem:
         return A, M, rhs, w, rv
 
     def solve(self, theta):
-        A, M, rhs, w, rv = self._system(theta)
+        A, M, rhs, w, _rv = self._system(theta)
         L = linalg.cholesky(M, lower=True, check_finite=False)
         sol = linalg.cho_solve((L, True), rhs, check_finite=False)
         pwrss = float(self.yr @ (w * self.yr) - rhs @ sol)
-        logdet_R = float(np.log(self.lam + rv).sum())
+        logdet_R = float(-np.log(w).sum())
         logdet_M = 2.0 * float(np.log(np.diag(L)).sum())
         return A, M, L, sol, pwrss, logdet_R, logdet_M
 
@@ -285,11 +391,13 @@ def fit_meta(
     cov: Covariance = "unstructured",
     residual: bool = True,
     method: Literal["REML", "ML"] = "REML",
+    het: bool = True,
 ) -> MetaFit:
     """Fit the model by REML (default) or ML (`method`; for comparing fixed effects by AIC: `reml` then
     holds −2 log likelihood and `n_params` counts β and the variance parameters). `design` holds the fixed-effect columns (an `intercept` column if wanted); `random`
     names the columns that vary by program; `sampling` is V₀ for the rows in order; `groups` maps each
-    random-intercept grouping to its labels; `residual` adds the row-level heterogeneity σ_r²."""
+    random-intercept grouping to its labels; `residual` adds the row-level heterogeneity σ_r². With
+    `sampling.het_z` (and `het`), the heterogeneity grows or shrinks with severity (module docstring)."""
     groups = groups or {}
     fixed = list(design.columns)
     missing = set(random) - set(fixed)
@@ -303,7 +411,9 @@ def fit_meta(
         raise ValueError("the sampling covariance must be finite")
     progs = np.asarray(programs).astype(str)
     gmap = {k: np.asarray(v).astype(str) for k, v in groups.items()}
-    prob = _Problem(X, yv, progs, [fixed.index(c) for c in random], gmap, sampling, cov, residual, method)
+    prob = _Problem(
+        X, yv, progs, [fixed.index(c) for c in random], gmap, sampling, cov, residual, method, het
+    )
 
     # several starts (the SDs scaled), each a bounded quasi-Newton run; the best is polished by Nelder–Mead
     best = None
@@ -382,7 +492,12 @@ def fit_meta(
                     if abs(r) > 1 - 1e-3:
                         boundary.append(f"program correlation of {random[j]} and {random[i]} at {r:+.4f}")
 
-    fitted = X @ beta + prob.Z @ u_all
+    rs = prob.row_scale(theta)
+    k = P * q
+    Zs = sparse.hstack(
+        [prob.Z[:, :k], sparse.diags(rs) @ prob.Z[:, k:]]
+    ).tocsr()  # the grouping effects scaled by the severity function
+    fitted = X @ beta + Zs @ u_all
     v0 = sampling.var
     n_params = p + prob.n_theta
     return MetaFit(
@@ -416,8 +531,13 @@ def fit_meta(
         n_params=n_params,
         X=X,
         y=yv,
-        Z=prob.Z,
+        Z=Zs,
         Lam=LamD,
         V0=sampling,
         group_labels=gmap,
+        program_labels=progs,
+        het_b=prob.het_b(theta) if prob.het else None,
+        het_zc=prob.zc if prob.het else 0.0,
+        het_k=prob.het_k if prob.het else 1.0,
+        row_scale=rs,
     )

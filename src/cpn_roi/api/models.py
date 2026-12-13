@@ -26,10 +26,11 @@ from ..service import (
 
 PROBABILITY_NOTES: dict[str, str] = {
     "field": "The chance the program's yield benefit pays for its total cost in a field like yours. It "
-    "includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) "
-    "variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves "
-    "out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, "
-    "and any uncertainty in your own inputs (yield, price, disease pressure).",
+    "includes the uncertainty in the program's estimated response (with the uncertainty in its disease "
+    "control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with "
+    "disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class "
+    "it averages over the untreated severities of the class's trials. It leaves out the plot-level "
+    "measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
     "mean_response": "The chance the program's expected yield benefit pays for its total cost, from the "
     "uncertainty in the trial estimates only; field-to-field variation is not available for this crop, so the "
     "chance in any one field is more uncertain than this suggests.",
@@ -115,10 +116,30 @@ class PressureClassOut(Out):
     label: str = Field(description="Name and range: 'Low (1–5%)'.")
     lower: float = Field(description="Lowest untreated severity in the class (included).")
     upper: float | None = Field(description="Upper bound (excluded); null for the last class.")
-    representative_severity: float = Field(description="The severity the class's results are calculated at.")
+    representative_severity: float = Field(
+        description="The median untreated severity of the class's trials: its mark on the severity scale (the "
+        "class's results average over `severities`)."
+    )
     trials: int
     thin: bool = Field(description="Few trials in the class.")
     description: str
+    severities: list[float] = Field(
+        description="The untreated severity of each of the class's trials: the class's expected benefit is "
+        "the mean of the predictions over them, its chance to break even the mean of their chances."
+    )
+
+
+class FieldSdOut(Out):
+    expression: str = Field(description="The field SD as a function of the untreated severity S, in words.")
+    input: str
+    k: float
+    log_variance: list[float] = Field(
+        description="c₀, c₁, c₂ in σ(S) = √exp(c₀ + c₁ z + c₂ z²), z = log(1 + S/k)."
+    )
+    at_zero: float = Field(description="The field SD without disease.")
+    by_class: dict[str, float] = Field(
+        description="Per pressure class, the root mean square field SD over its trials' severities."
+    )
 
 
 class CropSummary(Out):
@@ -136,8 +157,9 @@ class CropSpecOut(Out):
     yield_units: str
     probability_basis: ProbabilityBasis
     probability_note: str
-    field_sd: float | None = Field(
-        description="SD of a new field's true proportional yield benefit around its program's mean."
+    field_sd: FieldSdOut | None = Field(
+        description="SD of a new field's true proportional yield benefit around its program's mean: it grows "
+        "with the untreated severity."
     )
     field_sd_basis: str
     model: str = Field(description="The response form in words.")
@@ -173,6 +195,24 @@ def _basis(p: CropParams) -> ProbabilityBasis:
 
 def class_out(c: PressureClass) -> PressureClassOut:
     return PressureClassOut(**c.model_dump())
+
+
+def field_sd_out(p: CropParams) -> FieldSdOut | None:
+    f = p.field_sd
+    if f is None:
+        return None
+    by = {}
+    for c in p.pressure_classes:
+        sev = c.severities or [c.representative_severity]
+        by[c.id] = (sum(f.at(s) ** 2 for s in sev) / len(sev)) ** 0.5
+    return FieldSdOut(
+        expression=f"√exp(c₀ + c₁ z + c₂ z²), z = log(1 + {f.input} / {f.k:g})",
+        input=f.input,
+        k=f.k,
+        log_variance=f.log_variance,
+        at_zero=f.at(0.0),
+        by_class=by,
+    )
 
 
 def provenance_out(p: CropParams) -> ProvenanceOut:
@@ -212,7 +252,7 @@ def crop_spec(crop: str) -> CropSpecOut:
         yield_units=p.inputs["yield"].unit,
         probability_basis=basis,
         probability_note=PROBABILITY_NOTES[basis],
-        field_sd=p.field_sd,
+        field_sd=field_sd_out(p),
         field_sd_basis=p.field_sd_basis,
         model=p.form.expression,
         provenance=provenance_out(p),
@@ -259,10 +299,13 @@ def _input_field(spec: NumberInput) -> tuple[Any, Any]:
 
 def _class_field(p: CropParams) -> tuple[Any, Any]:
     ids = tuple(c.id for c in p.pressure_classes)
-    listed = "; ".join(f"`{c.id}`: {c.label}, at {c.representative_severity:g}" for c in p.pressure_classes)
+    listed = "; ".join(
+        f"`{c.id}`: {c.label}, {len(c.severities) or 1} trials, median {c.representative_severity:g}"
+        for c in p.pressure_classes
+    )
     description = (
-        f"A disease-pressure class instead of `inputs.{p.severity_input}` (not both): its results are "
-        f"calculated at the class's representative {p.severity_input} ({p.inputs[p.severity_input].unit}). "
+        f"A disease-pressure class instead of `inputs.{p.severity_input}` (not both): its results average "
+        f"over the untreated {p.severity_input} ({p.inputs[p.severity_input].unit}) of the class's trials. "
         f"{listed}. Default: neither, which uses `{p.default_pressure_class}`."
     )
     kind = Literal[ids] if ids else str  # type: ignore[valid-type]
@@ -407,7 +450,10 @@ class ClassSummaryOut(Out):
 
     pressure_class: str = Field(description="The class id.")
     name: str
-    severity: float = Field(description="The class's representative severity, where this is calculated.")
+    severity: float = Field(
+        description="The class's representative (median) severity; the calculation averages over its trials' "
+        "severities."
+    )
     programs: int = Field(description="Programs compared: the request's, less those left out.")
     n_expected_to_pay: int = Field(description="Programs with a positive expected net benefit.")
     expected_to_pay: list[int] = Field(description="Their program ids, highest expected net benefit first.")
@@ -453,8 +499,9 @@ class RoiResponse(Out):
     probability_basis: ProbabilityBasis
     probability_note: str
     field_sd: float | None = Field(
-        description="SD of a new field's true proportional benefit around a program's mean, as used in the "
-        "chance to break even."
+        description="SD of a new field's true proportional benefit around a program's mean at the severity "
+        "used (a pressure class: the root mean square over its trials' severities), as in the chance to "
+        "break even."
     )
     results: list[ProgramResultOut] = Field(description="Highest expected net benefit first.")
     left_out: list[LeftOutOut] = Field(description="Programs left out, with the reason.")
@@ -549,7 +596,6 @@ class SweepResponse(Out):
     level: float
     probability_basis: ProbabilityBasis
     probability_note: str
-    field_sd: float | None
     series: list[SweepSeriesOut] = Field(description="One per program, in the parameter file's order.")
     left_out: list[LeftOutOut]
     source: SourceOut
@@ -594,7 +640,6 @@ def sweep_response(sw: Sweep) -> SweepResponse:
         level=first.level,
         probability_basis=first.probability_basis,
         probability_note=first.probability_note,
-        field_sd=first.field_sd,
         series=series,
         left_out=first.left_out,
         source=first.source,

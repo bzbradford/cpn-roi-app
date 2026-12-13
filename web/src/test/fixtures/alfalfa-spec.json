@@ -1,12 +1,27 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "parameters_version": "2026-12-12-6f9b1b6",
+  "parameters_version": "2026-12-12-fbf6689",
   "yield_units": "dry ton/acre",
   "probability_basis": "field",
-  "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
-  "field_sd": 0.05123005553215716,
-  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0454; posterior median 0.0466, 95% interval 0.0234\u20130.0860.",
+  "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
+  "field_sd": {
+    "expression": "\u221aexp(c\u2080 + c\u2081 z + c\u2082 z\u00b2), z = log(1 + defoliation / 1)",
+    "input": "defoliation",
+    "k": 1.0,
+    "log_variance": [
+      -6.7202325448015365,
+      0.31909367046007064,
+      0.10296791575540187
+    ],
+    "at_zero": 0.03473122042757834,
+    "by_class": {
+      "low": 0.04192327614501359,
+      "moderate": 0.06178675148800345,
+      "high": 0.10121519648814167
+    }
+  },
+  "field_sd_basis": "The posterior mean of a new field's variance, trial variance + residual heterogeneity, in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.285), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 38.75 (largest relative error 0.01), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0347 at 0, 0.0398 at 1, 0.0545 at 5, 0.0910 at 20, 0.1278 at 40. The trials' plot-level sampling error is left out (D16).",
   "model": "benefit = b0 + b_40 \u00b7 [interval = 40] + b_def \u00b7 (1 \u2212 \u03b8) \u00b7 defoliation + b_rfq \u00b7 (\u03b8_rfq \u2212 1) \u00b7 RFQ (defoliation in %, RFQ untreated; interval_unlabelled evaluated at 0)",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
@@ -18,20 +33,24 @@
       "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with a program intercept and defoliation slope (pooling removes the legacy odd signs, L25); coefficients and field SD from its posterior, REML as the check.",
       "The suspect 2016 Arlington cut-3 check plot's unit is left out (DI32); trials without a labelled cutting interval have their own term, evaluated at 0 (D15, DI33).",
       "No program pays at the default inputs (L26).",
-      "Calibration by pressure class fails narrowly: the low class's environments gain 1.8% against 3.7% predicted and the moderate class's 7.9% against 4.4% (joint p = 0.03). No form tried fixes it (a step in defoliation would, but the API's form has no class terms); published by override, recorded in the checks. No program pays in any class either way.",
-      "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
-      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
+      "Calibration by pressure class fails narrowly (the low class's environments gain less than predicted, the moderate class's more; publish.md has the numbers). No smooth form the API can carry fixes it; published by override, recorded in the checks (Q9). No program pays in any class either way.",
+      "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13). Wisconsin research-station trials only.",
+      "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 severity with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
+      "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
+      "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
     "trials": 13,
-    "rows": 258,
+    "rows": 252,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "alfalfa-foliar, exported 2026-12-12",
-    "pipeline_commit": "2fe54fe60627fe74e7003d35d8e5d457cbe61cf2",
+    "pipeline_commit": "104ee372a9ce3637d4db9138774dd5c3721d8af8-dirty",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
         "result": "flagged",
-        "detail": "Low (under 5% defoliation): observed 0.018, predicted 0.037, gap -0.019 (SE 0.009, 25 environments); Moderate (5\u201315%): observed 0.079, predicted 0.044, gap +0.035 (SE 0.023, 14 environments); High (15% or more): observed 0.028, predicted 0.034, gap -0.006 (SE 0.029, 4 environments, not gated); joint \u03c7\u00b2 p = 0.034; FAILED (Low (under 5% defoliation): gap -0.0193 (SE 0.0093); joint \u03c7\u00b2 6.74 on 2 df, p = 0.034), published by override"
+        "detail": "Low (under 5% defoliation): observed 0.019, predicted 0.037, gap -0.018 (SE 0.008, 25 environments); Moderate (5\u201315%): observed 0.088, predicted 0.050, gap +0.038 (SE 0.023, 14 environments); High (15% or more): observed 0.028, predicted 0.080, gap -0.052 (SE 0.025, 4 environments, not gated); joint \u03c7\u00b2 p = 0.026; FAILED (Low (under 5% defoliation): gap -0.0179 (SE 0.0083); joint \u03c7\u00b2 7.32 on 2 df, p = 0.026), published by override"
       },
       {
         "name": "the Bayesian model is the published REML model",
@@ -41,12 +60,17 @@
       {
         "name": "posterior means within 0.5 REML SE of REML",
         "result": "passed",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.40 over 16 program terms"
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.36 over 16 program terms"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0016 (\u2264 1.01), min ESS 997 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0017 (\u2264 1.01), min ESS 1078 (\u2265 400), divergences 0"
+      },
+      {
+        "name": "the field variance's closed form against the posterior (D21)",
+        "result": "passed",
+        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.01 over S 0\u201338.75 (limit 0.02)"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -56,7 +80,7 @@
       {
         "name": "losses (L19): a loss predicted within the observed input ranges",
         "result": "flagged",
-        "detail": "9 flagged: Aproach, Headline, Quadris"
+        "detail": "4 flagged: Aproach, Headline"
       },
       {
         "name": "rank changes across each input",
@@ -71,7 +95,7 @@
       {
         "name": "pays nowhere or everywhere (L26) over defoliation 0\u201350 % at the defaults",
         "result": "info",
-        "detail": "nowhere: Aproach, Headline, Priaxor, Quadris; everywhere: none"
+        "detail": "nowhere: Aproach; everywhere: none"
       }
     ]
   },
@@ -85,10 +109,37 @@
       "label": "Low (under 5%)",
       "lower": 0.0,
       "upper": 5.0,
-      "representative_severity": 2.0,
+      "representative_severity": 1.0,
       "trials": 25,
       "thin": false,
-      "description": "Untreated severity under 5%: 25 trials. Results at 2%, the mean untreated severity of those trials (1.516 unrounded)."
+      "description": "Untreated severity under 5%: 25 trials. Results average over those trials' severities (median 1%, mean 1.516%).",
+      "severities": [
+        0.0,
+        0.0,
+        0.0,
+        0.2889,
+        0.3125,
+        0.3333,
+        0.5,
+        0.5,
+        0.625,
+        0.625,
+        0.625,
+        1.0,
+        1.25,
+        1.25,
+        1.25,
+        1.5,
+        1.5,
+        1.6667,
+        2.1444,
+        3.5125,
+        3.5775,
+        3.6458,
+        3.6889,
+        3.8111,
+        4.3
+      ]
     },
     {
       "id": "moderate",
@@ -100,7 +151,23 @@
       "representative_severity": 7.0,
       "trials": 14,
       "thin": false,
-      "description": "Untreated severity 5\u201315%: 14 trials. Results at 7%, the mean untreated severity of those trials (7.462 unrounded)."
+      "description": "Untreated severity 5\u201315%: 14 trials. Results average over those trials' severities (median 7%, mean 7.462%).",
+      "severities": [
+        5.0,
+        5.0,
+        5.0,
+        5.0,
+        6.25,
+        6.25,
+        6.675,
+        6.875,
+        7.5,
+        8.125,
+        8.8925,
+        9.8,
+        11.875,
+        12.23
+      ]
     },
     {
       "id": "high",
@@ -112,7 +179,13 @@
       "representative_severity": 25.0,
       "trials": 4,
       "thin": true,
-      "description": "Untreated severity 15% or more: 4 trials (thin: under 5). Results at 25%, the mean untreated severity of those trials (25 unrounded)."
+      "description": "Untreated severity 15% or more: 4 trials (thin: under 5). Results average over those trials' severities (median 25%, mean 25%).",
+      "severities": [
+        16.875,
+        20.0,
+        30.0,
+        33.125
+      ]
     }
   ],
   "default_pressure_class": "moderate",
@@ -161,7 +234,7 @@
       "step": 1.0,
       "description": "Expected defoliation on the day of cutting in an untreated field.",
       "presets": {
-        "Low (under 5%)": 2.0,
+        "Low (under 5%)": 1.0,
         "Moderate (5\u201315%)": 7.0,
         "High (15% or more)": 25.0
       },

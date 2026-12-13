@@ -7,6 +7,11 @@ ratio estimator's, clustered by trial (delta method). Programs are then pooled o
 random-effects model fitted by REML: log θ_p ~ N(μ, τ² + s_p²), and each program's pooled estimate is
 its empirical-Bayes mean, with a variance that includes the uncertainty in μ. τ is the between-program
 SD on the log scale; the legacy τ (SD of treated severity as a proportion of untreated) is not kept.
+
+Few clusters (D21): a clustered SE from k trials is itself uncertain (k − 1 df), and too small on average
+when k is small, so each program's log-scale SE is widened by t_{0.975, k−1} / z_{0.975} before pooling (an
+interval with the right width under a t reference: 1.62× at 4 trials, 1.21× at 8, 1.04× at 30). Set before
+looking at its effect, for the intervals that now carry θ's uncertainty (`SMALL_SAMPLE`).
 """
 
 from __future__ import annotations
@@ -16,6 +21,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from scipy import optimize
+
+SMALL_SAMPLE = True  # widen each program's clustered log-scale SE by t_{0.975, k−1} / z_{0.975} (docstring)
 
 
 @dataclass
@@ -100,6 +107,15 @@ def fit_theta(df: pd.DataFrame, program: str = "program", trial: str = "trial_id
         raise ValueError("no program has θ from at least 2 trials: nothing to pool")
     y = np.log(t.loc[ok, "theta_raw"].to_numpy())
     s2 = (t.loc[ok, "se_raw"] / t.loc[ok, "theta_raw"]).to_numpy() ** 2  # delta method on the log scale
+    t["se_inflation"] = 1.0
+    if SMALL_SAMPLE:
+        from scipy.stats import norm
+        from scipy.stats import t as t_dist
+
+        k = t.loc[ok, "trials"].to_numpy(float)
+        f = t_dist.ppf(0.975, k - 1) / norm.ppf(0.975)
+        t.loc[ok, "se_inflation"] = f
+        s2 = s2 * f**2
     tau2 = _reml_tau2(y, s2) if ok.sum() >= 3 else 0.0
     if ok.sum() < 3:
         notes.append("fewer than 3 programs to pool: no shrinkage")

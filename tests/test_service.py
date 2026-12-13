@@ -29,7 +29,10 @@ def test_defaults_are_applied_and_listed() -> None:
     assert calc.inputs == {name: spec.default for name, spec in params.inputs.items()}
     assert calc.defaults_applied == list(params.inputs)
     assert calc.probability_basis == "field"
-    assert calc.field_sd == params.field_sd
+    klass = params.pressure_class(params.default_pressure_class)
+    assert calc.field_sd == pytest.approx(
+        (sum(params.field_sd.at(s) ** 2 for s in klass.severities) / len(klass.severities)) ** 0.5
+    )
     assert calc.severity_given_as == "default"
     assert calc.pressure_class is not None and calc.pressure_class.id == params.default_pressure_class
     assert {r.program_id for r in calc.results} | {x.program_id for x in calc.left_out} == {
@@ -46,8 +49,7 @@ def test_results_are_the_core_on_the_published_parameters() -> None:
     r = next(r for r in calc.results if r.program_id == p.id)
     assert p.default_cost is not None
     expected = economics(
-        benefit(params.form, p, inputs),
-        field_sd=params.field_sd,
+        benefit(params.form, p, inputs, params.field_sd),
         crop_yield=200,
         price=4.5,
         total_cost=p.default_cost + 12 * p.applications,
@@ -55,15 +57,47 @@ def test_results_are_the_core_on_the_published_parameters() -> None:
     assert r.economics == expected
 
 
-def test_a_pressure_class_is_its_representative_severity() -> None:
+def test_a_pressure_class_averages_over_its_trials() -> None:
+    """D21: a class stands for its trials: the mean of the predictions at their severities, the chance the
+    mean of their chances; the inputs echo its representative (median) severity."""
+    from statistics import NormalDist
+
+    from cpn_roi.roi import terms
+
     params = load_params("corn")
     c = params.pressure_classes[-1]
     by_class = calculate("corn", pressure_class=c.id)
-    by_value = calculate("corn", inputs={"severity": c.representative_severity})
     assert by_class.inputs["severity"] == c.representative_severity
     assert by_class.severity_given_as == "pressure_class" and by_class.pressure_class == c
     assert "severity" not in by_class.defaults_applied
-    assert [r.economics for r in by_class.results] == [r.economics for r in by_value.results]
+    r = by_class.results[0]
+    p = next(x for x in params.programs if x.id == r.program_id)
+    base = dict(by_class.inputs)
+    nodes = [benefit(params.form, p, {**base, "severity": s}, params.field_sd) for s in c.severities]
+    assert r.economics.yield_benefit == pytest.approx(base["yield"] * sum(n.mean for n in nodes) / len(nodes))
+    threshold = r.total_cost / (base["yield"] * base["price"])
+    chance = sum(
+        1 - NormalDist(n.mean, (n.se**2 + n.field_sd**2) ** 0.5).cdf(threshold) for n in nodes
+    ) / len(nodes)
+    assert r.economics.breakeven_probability == pytest.approx(chance, abs=1e-9)
+    # the mean design gives the class's mean benefit (linear in the coefficients)
+    xs = [terms(params.form, p.theta, {**base, "severity": s}) for s in c.severities]
+    xbar = [sum(col) / len(xs) for col in zip(*xs, strict=True)]
+    assert sum(b * v for b, v in zip(p.coefficients.values(), xbar, strict=True)) == pytest.approx(
+        sum(n.mean for n in nodes) / len(nodes)
+    )
+
+
+def test_thin_flag_counts_the_programs_trials_in_the_class() -> None:
+    """D21 (review B I8): a program with few trials in the class used is flagged, whatever its total."""
+    params = load_params("corn")
+    for c in params.pressure_classes:
+        calc = calculate("corn", pressure_class=c.id)
+        for r in calc.results:
+            p = next(x for x in params.programs if x.id == r.program_id)
+            few = p.data.class_trials.get(c.id, 99) < (params.class_thin_below or 0)
+            assert r.thin == (p.data.thin or few)
+            assert any(f.kind == "thin_data" for f in r.flags) == r.thin
 
 
 def test_class_and_severity_together_are_refused() -> None:
@@ -183,8 +217,9 @@ def test_alfalfa_cutting_interval_selects_the_40_day_term() -> None:
     inputs = {"cutting_interval": 40, "rfq": 175, "defoliation": 20}
     calc = calculate("alfalfa", inputs=inputs, programs=[p.id])
     expected = economics(
-        benefit(params.form, p, {**{k: v.default for k, v in params.inputs.items()}, **inputs}),
-        field_sd=params.field_sd,
+        benefit(
+            params.form, p, {**{k: v.default for k, v in params.inputs.items()}, **inputs}, params.field_sd
+        ),
         crop_yield=1,
         price=150,
         total_cost=p.default_cost + 10 * p.applications,

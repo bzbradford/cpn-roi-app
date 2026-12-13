@@ -1,36 +1,56 @@
 {
   "crop": "soybean",
   "name": "Soybean (white mold)",
-  "parameters_version": "2026-12-12-744eb78",
+  "parameters_version": "2026-12-12-405c2fa",
   "yield_units": "bu/acre",
   "probability_basis": "field",
-  "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response and the field-to-field (trial-to-trial) variation in the true benefit, both from the posterior of a hierarchical model of the trials. It leaves out the plot-level measurement noise of the trials, the uncertainty in each program's disease control, and any uncertainty in your own inputs (yield, price, disease pressure).",
-  "field_sd": 0.09998169254525516,
-  "field_sd_basis": "The posterior root mean square of \u221a(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that x\u1d40Cx + field_sd\u00b2 is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0985; posterior median 0.0969, 95% interval 0.0662\u20130.1390.",
+  "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
+  "field_sd": {
+    "expression": "\u221aexp(c\u2080 + c\u2081 z + c\u2082 z\u00b2), z = log(1 + severity / 1)",
+    "input": "severity",
+    "k": 1.0,
+    "log_variance": [
+      -10.341507933184548,
+      1.627453857796086,
+      0.04651075696674711
+    ],
+    "at_zero": 0.0056802844595734,
+    "by_class": {
+      "none-or-trace": 0.008834934231476315,
+      "low": 0.05587981076722657,
+      "moderate-or-high": 0.1802318077694012
+    }
+  },
+  "field_sd_basis": "The posterior mean of a new field's variance, trial variance + residual heterogeneity, in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 1.060), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 82.4444 (largest relative error 0.008), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0057 at 0, 0.0101 at 1, 0.0263 at 5, 0.0839 at 20, 0.1607 at 40. The trials' plot-level sampling error is left out (D16).",
   "model": "benefit = b0 + b1 \u00b7 (1 \u2212 \u03b8) \u00b7 S / 100, S the untreated severity (DIX (0\u2013100, untreated))",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
-    "data_years": "2017\u20132024",
+    "data_years": "2019\u20132024",
     "cost_source": "Legacy app defaults, described as U.S. median prices (check against the soybean program cost workbook, L8); programs new to the refit: each program's default_cost_source (null: no default, the user gives the cost)",
     "citation": "Crop Protection Network. 2025. Soybean White Mold Return on Investment Calculator. North Central Regional Committee on Soybean Diseases (NCERA-137).",
     "doi": "10.31274/cpn-20250918-0",
     "notes": [
       "Refit from the trial data (D12, D16): a meta-analytic hierarchical model; coefficients and field SD from its posterior, REML as the check.",
-      "Linear in the white mold the program controls, with an intercept and its uncertainty in every interval (the form through the origin, published before, fixed it at 0 and left that uncertainty out); the legacy 7.3% intercept came from leaving out the zero-disease trials (L5). Programs differ in their slope (posterior; REML puts the program SDs at 0) and \u03b8.",
+      "Linear in the white mold the program controls, with an intercept and its uncertainty in every interval; the legacy 7.3% intercept came from leaving out the zero-disease trials (L5). Programs differ in their slope (their own yield data under white mold) and \u03b8.",
+      "Programs published only with at least 5 trials at DIX 20 or more (D21): Cobra @ R1, Endura @ R1, Endura @ R2 and fluazinam @ R1 fb R3 stay in the fit but are not published.",
       "Trials weighted by their plot noise relative to their mean yield, not by their own result (heavy white mold leaves low, noisy yields; prepare.benefit_sampling_cov, scale 'unit').",
-      "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28). DIX is a 0\u2013100 index, not a percentage (L7).",
-      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
+      "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28); the moderate-or-high class still averages over them. DIX is a 0\u2013100 index, not a percentage (L7).",
+      "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 severity with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
+      "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
+      "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
     "trials": 25,
     "rows": 157,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "soybean-white-mold, exported 2026-12-12",
-    "pipeline_commit": "2fe54fe60627fe74e7003d35d8e5d457cbe61cf2",
+    "pipeline_commit": "104ee372a9ce3637d4db9138774dd5c3721d8af8-dirty",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
         "result": "passed",
-        "detail": "None or trace (DIX under 5): observed -0.012, predicted -0.015, gap +0.002 (SE 0.013, 12 environments); Low (DIX 5\u201320): observed 0.026, predicted 0.019, gap +0.007 (SE 0.056, 3 environments, not gated); Moderate or high (DIX 20 or more): observed 0.130, predicted 0.110, gap +0.021 (SE 0.034, 10 environments); joint \u03c7\u00b2 p = 0.820"
+        "detail": "None or trace (DIX under 5): observed -0.012, predicted 0.007, gap -0.020 (SE 0.013, 12 environments); Low (DIX 5\u201320): observed 0.026, predicted 0.046, gap -0.020 (SE 0.057, 3 environments, not gated); Moderate or high (DIX 20 or more): observed 0.130, predicted 0.152, gap -0.021 (SE 0.032, 10 environments); joint \u03c7\u00b2 p = 0.269"
       },
       {
         "name": "the Bayesian model is the published REML model",
@@ -39,13 +59,18 @@
       },
       {
         "name": "posterior means within 0.5 REML SE of REML",
-        "result": "flagged",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 1.03 over 30 program terms; over the limit, published by override: 8"
+        "result": "passed",
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.35 over 22 program terms"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0025 (\u2264 1.01), min ESS 1327 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0022 (\u2264 1.01), min ESS 1492 (\u2265 400), divergences 0"
+      },
+      {
+        "name": "the field variance's closed form against the posterior (D21)",
+        "result": "passed",
+        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.008 over S 0\u201382.4444 (limit 0.02)"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -54,23 +79,23 @@
       },
       {
         "name": "losses (L19): a loss predicted within the observed input ranges",
-        "result": "flagged",
-        "detail": "15 flagged: Cobra @ R1, Cobra @ V4/V5, Cobra @ V4/V5 fb Domark @ R3, Delaro Complete @ R3, Endura @ R1, Endura @ R1 fb R3, Endura @ R2, Endura @ R3, Endura @ Sporecaster, Heads Up @ planting (seed treatment), Heads Up @ planting (seed treatment) fb Domark @ R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb R3, fluazinam (Omega/Lektivar) @ R3"
+        "result": "passed",
+        "detail": "0 flagged"
       },
       {
         "name": "rank changes across each input",
         "result": "info",
-        "detail": "13 programs change rank: Cobra @ R1, Cobra @ V4/V5, Cobra @ V4/V5 fb Domark @ R3, Delaro Complete @ R3, Endura @ R2, Endura @ R3, Endura @ Sporecaster, Heads Up @ planting (seed treatment), Heads Up @ planting (seed treatment) fb Domark @ R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb R3, fluazinam (Omega/Lektivar) @ R3"
+        "detail": "11 programs change rank: Cobra @ R1, Cobra @ V4/V5, Delaro Complete @ R3, Endura @ R2, Endura @ R3, Endura @ Sporecaster, Heads Up @ planting (seed treatment), Heads Up @ planting (seed treatment) fb Domark @ R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3"
       },
       {
         "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",
-        "result": "flagged",
-        "detail": "15 sweeps, largest kink index 0.00 (limit 2); FAILED, published by override: 1 violations: Cobra @ R1, severity (defaults): predicts 0.111 at severity 33.3, above the largest observed in its trials (0.060)"
+        "result": "passed",
+        "detail": "11 sweeps, largest kink index 0.00 (limit 2)"
       },
       {
         "name": "pays nowhere or everywhere (L26) over severity 0\u201340 DIX at the defaults",
         "result": "info",
-        "detail": "nowhere: Delaro Complete @ R3, Endura @ R1 fb R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3, fluazinam (Omega/Lektivar) @ R1 fb R3; everywhere: none"
+        "detail": "nowhere: Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3; everywhere: none"
       }
     ]
   },
@@ -84,10 +109,24 @@
       "label": "None or trace (under 5 DIX)",
       "lower": 0.0,
       "upper": 5.0,
-      "representative_severity": 1.0,
+      "representative_severity": 0.0,
       "trials": 12,
       "thin": false,
-      "description": "Untreated severity under 5 DIX: 12 trials. Results at 1 DIX, the mean untreated severity of those trials (0.5555 unrounded)."
+      "description": "Untreated severity under 5 DIX: 12 trials. Results average over those trials' severities (median 0 DIX, mean 0.555 DIX).",
+      "severities": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.1149,
+        0.8739,
+        1.3714,
+        2.0833,
+        2.2222
+      ]
     },
     {
       "id": "low",
@@ -96,10 +135,15 @@
       "label": "Low (5\u201320 DIX)",
       "lower": 5.0,
       "upper": 20.0,
-      "representative_severity": 12.0,
+      "representative_severity": 11.0,
       "trials": 3,
       "thin": true,
-      "description": "Untreated severity 5\u201320 DIX: 3 trials (thin: under 5). Results at 12 DIX, the mean untreated severity of those trials (12.19 unrounded)."
+      "description": "Untreated severity 5\u201320 DIX: 3 trials (thin: under 5). Results average over those trials' severities (median 11 DIX, mean 12.185 DIX).",
+      "severities": [
+        8.3819,
+        10.9596,
+        17.2148
+      ]
     },
     {
       "id": "moderate-or-high",
@@ -108,10 +152,22 @@
       "label": "Moderate or high (20 DIX or more)",
       "lower": 20.0,
       "upper": null,
-      "representative_severity": 40.0,
+      "representative_severity": 32.0,
       "trials": 10,
       "thin": false,
-      "description": "Untreated severity 20 DIX or more: 10 trials. Results at 40 DIX, the mean untreated severity of those trials (40.07 unrounded)."
+      "description": "Untreated severity 20 DIX or more: 10 trials. Results average over those trials' severities (median 32 DIX, mean 40.073 DIX).",
+      "severities": [
+        22.5639,
+        25.375,
+        27.5556,
+        31.4962,
+        31.5891,
+        31.6675,
+        33.3333,
+        37.15,
+        77.5556,
+        82.4444
+      ]
     }
   ],
   "default_pressure_class": "moderate-or-high",
@@ -143,15 +199,15 @@
     "severity": {
       "label": "White mold severity",
       "unit": "DIX",
-      "default": 40.0,
+      "default": 32.0,
       "min": 0.0,
       "max": 40.0,
       "step": 1.0,
       "description": "Expected end-of-season white mold disease severity index (DIX, on a 0\u2013100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28).",
       "presets": {
-        "None or trace (under 5 DIX)": 1.0,
-        "Low (5\u201320 DIX)": 12.0,
-        "Moderate or high (20 DIX or more)": 40.0
+        "None or trace (under 5 DIX)": 0.0,
+        "Low (5\u201320 DIX)": 11.0,
+        "Moderate or high (20 DIX or more)": 32.0
       },
       "choice_only": false
     },
@@ -168,30 +224,6 @@
     }
   },
   "programs": [
-    {
-      "id": 1,
-      "name": "Cobra @ R1",
-      "rate": "6 fl oz",
-      "applications": 1,
-      "at_planting": false,
-      "default_cost": 2.03,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Cobra @ R1, 6 fl oz)",
-      "trials": 11,
-      "years": 4,
-      "thin": false,
-      "observed_ranges": {
-        "severity": {
-          "min": 0.0,
-          "max": 33.3333
-        },
-        "yield": {
-          "min": 50.783,
-          "max": 76.5584
-        }
-      },
-      "notes": []
-    },
     {
       "id": 2,
       "name": "Cobra @ V4/V5",
@@ -387,58 +419,6 @@
       ]
     },
     {
-      "id": 10,
-      "name": "Endura @ R1",
-      "rate": "8 oz",
-      "applications": 1,
-      "at_planting": false,
-      "default_cost": 41.32,
-      "default_cost_basis": "derived",
-      "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
-      "trials": 6,
-      "years": 4,
-      "thin": true,
-      "observed_ranges": {
-        "severity": {
-          "min": 0.0,
-          "max": 27.5556
-        },
-        "yield": {
-          "min": 44.5133,
-          "max": 76.5268
-        }
-      },
-      "notes": [
-        "The same product and rate as Endura @ R3."
-      ]
-    },
-    {
-      "id": 11,
-      "name": "Endura @ R2",
-      "rate": "8 oz",
-      "applications": 1,
-      "at_planting": false,
-      "default_cost": 41.32,
-      "default_cost_basis": "derived",
-      "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
-      "trials": 5,
-      "years": 2,
-      "thin": true,
-      "observed_ranges": {
-        "severity": {
-          "min": 0.0,
-          "max": 77.5556
-        },
-        "yield": {
-          "min": 31.5148,
-          "max": 68.9937
-        }
-      },
-      "notes": [
-        "The same product and rate as Endura @ R3."
-      ]
-    },
-    {
       "id": 12,
       "name": "Endura @ Sporecaster",
       "rate": "8 oz",
@@ -514,32 +494,6 @@
       },
       "notes": [
         "No legacy default for Heads Up or Domark."
-      ]
-    },
-    {
-      "id": 15,
-      "name": "fluazinam (Omega/Lektivar) @ R1 fb R3",
-      "rate": "16 fl oz ea.",
-      "applications": 2,
-      "at_planting": false,
-      "default_cost": 118.08,
-      "default_cost_basis": "derived",
-      "default_cost_source": "derived from legacy defaults: 2 \u00d7 Omega @ R3 ($59.04, 16 fl oz)",
-      "trials": 7,
-      "years": 3,
-      "thin": true,
-      "observed_ranges": {
-        "severity": {
-          "min": 0.0,
-          "max": 77.5556
-        },
-        "yield": {
-          "min": 31.5148,
-          "max": 72.0963
-        }
-      },
-      "notes": [
-        "Two applications of Omega @ R3's product and rate."
       ]
     }
   ]

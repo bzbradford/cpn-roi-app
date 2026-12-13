@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "version": "2026-12-12-a4d4af9",
+  "version": "2026-12-12-0a1ed29",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019–2025",
@@ -11,10 +11,14 @@
     "notes": [
       "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with each trial's known sampling error; coefficients and field SD from its posterior, REML as the check.",
       "Full coefficient covariance, b0–b1 included (L1); the chance to break even includes field-to-field variation (D8, L3).",
-      "Programs pooled across label rates and V10–R3 timings, with partial pooling between programs (L9, D14); the 2025 tank-mix, additive and generic-product trials left out (L20).",
-      "The benefit has a part that grows with the disease the program controls (levelling off gently: 0.3 · tanh(x / 0.3)) and a part that rises smoothly with the untreated severity, 1 − exp(−S / 5), levelling off by 10–15% (constants profiled by ML among values whose curves pass the realism check, and held fixed): the trials gain 2–3% once disease is present, whatever the program's control (L30). Chosen among smooth forms only (no caps, hinges or steps: the form published earlier the same day capped the severity part at 2.5% and drew a dogleg), then by calibration in every pressure class (fit.json `model.calibration`) and leave-trial-out score; the over-50% trials vary widely. Region × slope (South vs North) is not adopted and open with the project lead.",
-      "Trials weighted by their plot noise relative to their mean yield, not by their own result: a trial where disease cut the untreated yield is not down-weighted for it (prepare.benefit_sampling_cov, scale 'unit').",
-      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin (L20, L22). Pressure classes are provisional (Q6)."
+      "Programs pooled across label rates and V10–R3 timings, with partial pooling between programs (L9, D14); the 2025 tank-mix, additive and generic-product treatments left out (L20); 2025 AL Escambia left out by the negative-control screen (its additive treatments gain +71% over its check; DI38, C26).",
+      "The benefit is an intercept plus the disease the program averts on a log damage scale, 10 · [log(1 + S/10) − log(1 + θ · S/10)] / 100: each point of severity costs less yield the more disease there is, so the benefit rises with severity and levels off (bounded by 10 · log(1/θ) / 100 times the slope). Chosen among smooth forms only (realism checks, then calibration in every pressure class and leave-trial-out score; D20, D21). Region × slope (South vs North) is not adopted and open with the project lead (Q7); inoculated trials respond more but the term did not pass the moderator rule (reported as a sensitivity).",
+      "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare.benefit_sampling_cov, scale 'unit').",
+      "Fitted on the covariate the API evaluates, (1 − θ) · severity with each program's pooled θ, not each trial's observed check − treated difference (D21).",
+      "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by the delta method (θ independent of the yield data given it; D21).",
+      "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
     "data": {
       "system": "corn-foliar",
@@ -34,8 +38,8 @@
       "rows": 2015,
       "trials": 237
     },
-    "trials": 215,
-    "rows": 1656,
+    "trials": 214,
+    "rows": 1655,
     "fit": {
       "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
       "model_version": "pipeline.fit.bayes 1",
@@ -43,37 +47,42 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
       "fitted": "2026-12-12",
       "published": "2026-12-12",
-      "pipeline_commit": "2fe54fe60627fe74e7003d35d8e5d457cbe61cf2",
+      "pipeline_commit": "104ee372a9ce3637d4db9138774dd5c3721d8af8-dirty",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
         "warmup": 1000,
         "draws": 1000,
-        "target_accept": 0.9,
-        "max_rhat": 1.0054,
-        "min_ess": 988,
+        "target_accept": 0.99,
+        "max_rhat": 1.0048,
+        "min_ess": 1132,
         "divergences": 0
       },
       "checks": [
         {
           "name": "calibration by pressure class (response.CALIBRATION_RULE)",
           "result": "passed",
-          "detail": "None or trace (under 1%): observed 0.007, predicted 0.016, gap -0.008 (SE 0.009, 25 environments); Low (1–5%): observed 0.020, predicted 0.020, gap -0.000 (SE 0.006, 62 environments); Moderate (5–20%): observed 0.052, predicted 0.031, gap +0.021 (SE 0.013, 69 environments); High (20% or more): observed 0.057, predicted 0.055, gap +0.002 (SE 0.011, 59 environments); joint χ² p = 0.482"
+          "detail": "None or trace (under 1%): observed 0.007, predicted 0.010, gap -0.003 (SE 0.009, 25 environments); Low (1–5%): observed 0.020, predicted 0.018, gap +0.002 (SE 0.006, 62 environments); Moderate (5–20%): observed 0.041, predicted 0.035, gap +0.006 (SE 0.007, 68 environments); High (20% or more): observed 0.057, predicted 0.055, gap +0.003 (SE 0.011, 59 environments); joint χ² p = 0.900"
         },
         {
           "name": "the Bayesian model is the published REML model",
           "result": "passed",
-          "detail": "its REML fit reproduces fit.json's coefficients to 9e-07 SE"
+          "detail": "its REML fit reproduces fit.json's coefficients to 2e-07 SE"
         },
         {
           "name": "posterior means within 0.5 REML SE of REML",
-          "result": "passed",
-          "detail": "max |posterior mean − REML| / REML SE = 0.21 over 57 program terms"
+          "result": "flagged",
+          "detail": "max |posterior mean − REML| / REML SE = 0.60 over 38 program terms; over the limit, published by override: 1"
         },
         {
           "name": "sampler convergence",
           "result": "passed",
-          "detail": "max split R-hat 1.0054 (≤ 1.01), min ESS 988 (≥ 400), divergences 0"
+          "detail": "max split R-hat 1.0048 (≤ 1.01), min ESS 1132 (≥ 400), divergences 0"
+        },
+        {
+          "name": "the field variance's closed form against the posterior (D21)",
+          "result": "passed",
+          "detail": "log E[σ²(S)] quadratic in log(1 + S/k): largest relative error 0.0014 over S 0–85.875 (limit 0.02)"
         },
         {
           "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -88,55 +97,57 @@
         {
           "name": "rank changes across each input",
           "result": "info",
-          "detail": "10 programs change rank: Aproach Prima (foliar), Delaro (foliar), Delaro Complete (foliar), Headline AMP (foliar), Miravis Neo (foliar), Quadris (foliar), Quilt Xcel (foliar), Topguard EQ (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar)"
+          "detail": "14 programs change rank: Adastrio (foliar), Aproach Prima (foliar), Delaro (foliar), Delaro Complete (foliar), Headline AMP (foliar), Lucento (foliar), Proline (foliar), Quadris (foliar), Quilt Xcel (foliar), Tilt (foliar), Topguard EQ (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Topguard EQ (foliar)"
         },
         {
           "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",
           "result": "passed",
-          "detail": "19 sweeps, largest kink index 1.45 (limit 2)"
+          "detail": "19 sweeps, largest kink index 1.79 (limit 2)"
         },
         {
           "name": "pays nowhere or everywhere (L26) over severity 0–50 % at the defaults",
           "result": "info",
-          "detail": "nowhere: Xyway LFR (at planting) fb Lucento (foliar); everywhere: none"
+          "detail": "nowhere: none; everywhere: none"
         }
       ]
     }
   },
   "form": {
-    "name": "level_disease_diff",
-    "expression": "benefit = b0 + b_s · (1 − exp(−S / 5)) + b1 · 0.3 · tanh((1 − θ) · S / 100 / 0.3), S the untreated severity (% leaf area (untreated))",
+    "name": "averted_disease_diff",
+    "expression": "benefit = b0 + b1 · 10 · [log(1 + S / 10) − log(1 + θ · S / 10)] / 100 (the disease averted on a log damage scale), S the untreated severity (% leaf area (untreated))",
     "terms": [
       {
         "name": "intercept",
         "description": "1: the benefit without disease."
       },
       {
-        "name": "severity_level",
-        "description": "1 − exp(−severity / 5): the benefit beside the disease difference that rises smoothly with the untreated severity (the constant 5 profiled in the fit and held fixed).",
-        "input": "severity",
-        "transform": {
-          "kind": "exp",
-          "k": 5.0
-        }
-      },
-      {
         "name": "disease_diff",
-        "description": "0.3 · tanh((1 − θ) · severity / 100 / 0.3): the disease the program prevents, as a proportion, levelling off at 0.3 (the constant profiled in the fit and held fixed).",
+        "description": "the disease the program prevents on a log damage scale, 10 · [log(1 + S / 10) − log(1 + θ · S / 10)] / 100 (each point of severity costing less the more disease there is; k profiled in the fit and held fixed).",
         "input": "severity",
         "scale": 0.01,
         "control": {
           "theta": "severity",
           "sign": "reduction"
         },
-        "saturation": 0.3
+        "transform": {
+          "kind": "log",
+          "k": 10.0
+        }
       }
     ],
     "fixed_at_zero": [],
     "chosen_by": "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE`: smooth, monotone in severity, 0 at 0 within its interval, no benefit above the largest observed, no collapsed interval) is out; 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart."
   },
-  "field_sd": 0.04174276007261859,
-  "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive variance. The trials' plot-level sampling error is left out (D16). REML field SD 0.0414; posterior median 0.0415, 95% interval 0.0358–0.0481.",
+  "field_sd": {
+    "input": "severity",
+    "k": 1.0,
+    "log_variance": [
+      -9.280338063407509,
+      0.996250729758993,
+      0.01231696966938578
+    ]
+  },
+  "field_sd_basis": "The posterior mean of a new field's variance, trial variance + residual heterogeneity, in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b · log(1 + S/k)), b estimated (REML 0.537), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S/1), fitted to the posterior over S from 0 to 85.875 (largest relative error 0.0014), so that xᵀCx + σ(S)² is the posterior predictive variance. Field SD 0.0097 at 0, 0.0137 at 1, 0.0240 at 5, 0.0466 at 20, 0.0668 at 40. The trials' plot-level sampling error is left out (D16).",
   "severity_input": "severity",
   "severity_scale": "% of ear-leaf area with disease",
   "pressure_classes": [
@@ -147,10 +158,37 @@
       "label": "None or trace (under 1%)",
       "lower": 0.0,
       "upper": 1.0,
-      "representative_severity": 0.4,
+      "representative_severity": 0.2,
       "trials": 25,
       "thin": false,
-      "description": "Untreated severity under 1%: 25 trials. Results at 0.4%, the mean untreated severity of those trials (0.4101 unrounded)."
+      "description": "Untreated severity under 1%: 25 trials. Results average over those trials' severities (median 0.2%, mean 0.41%).",
+      "severities": [
+        0.0,
+        0.0,
+        0.0,
+        0.01,
+        0.0425,
+        0.096,
+        0.1,
+        0.125,
+        0.16,
+        0.175,
+        0.175,
+        0.2083,
+        0.25,
+        0.3,
+        0.4,
+        0.625,
+        0.675,
+        0.6833,
+        0.8,
+        0.83,
+        0.8625,
+        0.8889,
+        0.915,
+        0.96,
+        0.97
+      ]
     },
     {
       "id": "low",
@@ -162,7 +200,71 @@
       "representative_severity": 2.7,
       "trials": 62,
       "thin": false,
-      "description": "Untreated severity 1–5%: 62 trials. Results at 2.7%, the mean untreated severity of those trials (2.694 unrounded)."
+      "description": "Untreated severity 1–5%: 62 trials. Results average over those trials' severities (median 2.7%, mean 2.694%).",
+      "severities": [
+        1.0,
+        1.0556,
+        1.07,
+        1.08,
+        1.1,
+        1.1433,
+        1.2,
+        1.25,
+        1.27,
+        1.275,
+        1.375,
+        1.385,
+        1.4175,
+        1.6167,
+        1.63,
+        1.632,
+        1.6992,
+        1.7333,
+        1.7925,
+        2.0,
+        2.0,
+        2.075,
+        2.0825,
+        2.2,
+        2.3,
+        2.325,
+        2.3333,
+        2.5,
+        2.625,
+        2.65,
+        2.6698,
+        2.7,
+        2.78,
+        2.82,
+        2.825,
+        2.85,
+        2.996,
+        3.03,
+        3.0454,
+        3.25,
+        3.275,
+        3.325,
+        3.325,
+        3.3833,
+        3.5,
+        3.6667,
+        3.75,
+        3.8,
+        3.83,
+        3.94,
+        3.95,
+        4.15,
+        4.2,
+        4.2,
+        4.2,
+        4.2667,
+        4.3339,
+        4.3375,
+        4.3438,
+        4.49,
+        4.5,
+        4.5
+      ]
     },
     {
       "id": "moderate",
@@ -171,10 +273,80 @@
       "label": "Moderate (5–20%)",
       "lower": 5.0,
       "upper": 20.0,
-      "representative_severity": 10.7,
-      "trials": 69,
+      "representative_severity": 9.6,
+      "trials": 68,
       "thin": false,
-      "description": "Untreated severity 5–20%: 69 trials. Results at 10.7%, the mean untreated severity of those trials (10.72 unrounded)."
+      "description": "Untreated severity 5–20%: 68 trials. Results average over those trials' severities (median 9.6%, mean 10.744%).",
+      "severities": [
+        5.0,
+        5.0,
+        5.0,
+        5.1667,
+        5.25,
+        5.275,
+        5.3,
+        5.47,
+        5.5,
+        5.5,
+        5.7,
+        5.75,
+        5.7833,
+        5.85,
+        6.0,
+        6.15,
+        6.25,
+        6.5,
+        6.5875,
+        6.6,
+        6.85,
+        6.9667,
+        7.025,
+        7.04,
+        7.405,
+        8.17,
+        8.25,
+        8.275,
+        8.3,
+        8.6,
+        8.75,
+        8.75,
+        8.9,
+        9.5333,
+        9.65,
+        9.77,
+        9.9,
+        10.32,
+        10.425,
+        10.5,
+        10.75,
+        10.9,
+        11.4333,
+        11.5,
+        11.6,
+        12.3625,
+        12.5,
+        12.9,
+        13.0875,
+        15.125,
+        15.825,
+        16.05,
+        16.75,
+        16.75,
+        16.75,
+        16.875,
+        16.875,
+        17.65,
+        17.85,
+        18.25,
+        18.25,
+        18.6,
+        18.75,
+        18.75,
+        18.75,
+        19.25,
+        19.5,
+        19.92
+      ]
     },
     {
       "id": "high",
@@ -183,10 +355,71 @@
       "label": "High (20% or more)",
       "lower": 20.0,
       "upper": null,
-      "representative_severity": 41.5,
+      "representative_severity": 37.2,
       "trials": 59,
       "thin": false,
-      "description": "Untreated severity 20% or more: 59 trials. Results at 41.5%, the mean untreated severity of those trials (41.5 unrounded)."
+      "description": "Untreated severity 20% or more: 59 trials. Results average over those trials' severities (median 37.2%, mean 41.499%).",
+      "severities": [
+        20.0,
+        20.15,
+        21.6667,
+        21.95,
+        23.5,
+        23.525,
+        23.75,
+        24.17,
+        25.0,
+        25.325,
+        25.75,
+        26.12,
+        27.5,
+        28.0,
+        28.75,
+        29.0333,
+        29.25,
+        29.475,
+        29.5,
+        29.5125,
+        30.5,
+        30.75,
+        31.125,
+        32.475,
+        34.0,
+        34.0,
+        34.65,
+        35.75,
+        36.0,
+        37.25,
+        37.5,
+        38.0,
+        38.0,
+        39.0625,
+        39.375,
+        39.8333,
+        40.0,
+        42.0455,
+        42.33,
+        44.5,
+        46.0,
+        46.0,
+        46.875,
+        51.25,
+        52.5,
+        52.5,
+        55.0,
+        57.5,
+        59.125,
+        60.0,
+        60.0,
+        64.83,
+        67.0,
+        71.8,
+        75.0,
+        78.325,
+        84.8,
+        84.975,
+        85.875
+      ]
     }
   ],
   "default_pressure_class": "moderate",
@@ -214,7 +447,7 @@
     "severity": {
       "label": "Disease severity",
       "unit": "%",
-      "default": 10.7,
+      "default": 9.6,
       "min": 0,
       "max": 50,
       "step": 0.1,
@@ -241,28 +474,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Adastrio, 8 fl oz)",
       "theta": {
-        "severity": 0.5709703894350991
+        "severity": 0.5732253631977895
+      },
+      "theta_se": {
+        "severity": 0.06697542447077094
+      },
+      "theta_gradient": {
+        "severity": [
+          0.02707285406576207,
+          -0.5001804120485787
+        ]
       },
       "coefficients": {
-        "intercept": 0.018306120416346713,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.2528742169404666
+        "intercept": 0.011121863166058775,
+        "disease_diff": 1.2506518435547773
       },
       "covariance": [
         [
-          8.597559227243645e-05,
-          -8.380109184956163e-05,
-          -4.0946458335117334e-05
+          2.899899976948854e-05,
+          -0.000687870012475162
         ],
         [
-          -8.380109184956163e-05,
-          0.0001336874664498191,
-          -7.428660662897501e-05
-        ],
-        [
-          -4.0946458335117334e-05,
-          -7.428660662897501e-05,
-          0.0022638815036466952
+          -0.000687870012475162,
+          0.05683664618790578
         ]
       ],
       "observed_ranges": {
@@ -288,7 +522,13 @@
         "first_year": 2022,
         "last_year": 2025,
         "states": 21,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 8,
+          "low": 13,
+          "moderate": 18,
+          "high": 14
+        }
       },
       "treatments": [
         "Adastrio 7 fl oz/A @ VT",
@@ -309,28 +549,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Aproach Prima, 6.8 fl oz)",
       "theta": {
-        "severity": 0.7204040030338882
+        "severity": 0.717739604757062
+      },
+      "theta_se": {
+        "severity": 0.06385939680406308
+      },
+      "theta_gradient": {
+        "severity": [
+          0.01777762635137882,
+          -0.22044644816476833
+        ]
       },
       "coefficients": {
-        "intercept": 0.014471952688866207,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.19558018401000768
+        "intercept": 0.009810645781489213,
+        "disease_diff": 1.1625605142344793
       },
       "covariance": [
         [
-          8.481241225337254e-05,
-          -8.606354913434015e-05,
-          -8.905469164349237e-06
+          2.539884950567523e-05,
+          -0.0005498201254636295
         ],
         [
-          -8.606354913434015e-05,
-          0.0001336874664498191,
-          -5.796233315497321e-05
-        ],
-        [
-          -8.905469164349237e-06,
-          -5.796233315497321e-05,
-          0.0022217462628544168
+          -0.0005498201254636295,
+          0.057360032927155045
         ]
       ],
       "observed_ranges": {
@@ -356,7 +597,13 @@
         "first_year": 2019,
         "last_year": 2024,
         "states": 20,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 5,
+          "low": 9,
+          "moderate": 11,
+          "high": 13
+        }
       },
       "treatments": [
         "Aproach Prima 5.1 fl oz/A @ R1",
@@ -376,28 +623,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Delaro, 8 fl oz)",
       "theta": {
-        "severity": 0.6404863084677458
+        "severity": 0.6399536827052987
+      },
+      "theta_se": {
+        "severity": 0.07208739096022632
+      },
+      "theta_gradient": {
+        "severity": [
+          0.028327035805526812,
+          -0.3862664366161006
+        ]
       },
       "coefficients": {
-        "intercept": 0.016147599796740745,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.19294310391459962
+        "intercept": 0.010963025345627998,
+        "disease_diff": 1.1765376100340237
       },
       "covariance": [
         [
-          8.005271876885616e-05,
-          -8.499986146569327e-05,
-          2.097491481997858e-06
+          2.7029634728458065e-05,
+          -0.0006260689231015299
         ],
         [
-          -8.499986146569327e-05,
-          0.0001336874664498191,
-          -7.571967998769167e-05
-        ],
-        [
-          2.097491481997858e-06,
-          -7.571967998769167e-05,
-          0.0015887636338501104
+          -0.0006260689231015299,
+          0.055081479938774755
         ]
       ],
       "observed_ranges": {
@@ -423,7 +671,13 @@
         "first_year": 2019,
         "last_year": 2020,
         "states": 18,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 6,
+          "low": 11,
+          "moderate": 9,
+          "high": 14
+        }
       },
       "treatments": [
         "Delaro 0.572 L/ha @ VT/R1",
@@ -447,28 +701,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Delaro Complete, 8 fl oz)",
       "theta": {
-        "severity": 0.6279144203551561
+        "severity": 0.6281687759243606
+      },
+      "theta_se": {
+        "severity": 0.05649570866587201
+      },
+      "theta_gradient": {
+        "severity": [
+          0.0308116712609708,
+          0.014687356586495781
+        ]
       },
       "coefficients": {
-        "intercept": 0.013005206887301998,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.19588059417805884
+        "intercept": 0.008994131528614637,
+        "disease_diff": 1.1491396138635908
       },
       "covariance": [
         [
-          7.803777846479984e-05,
-          -8.684479032956675e-05,
-          -1.9010507370846365e-05
+          1.9934739985447703e-05,
+          -0.0005903706945785506
         ],
         [
-          -8.684479032956675e-05,
-          0.0001336874664498191,
-          -5.778866619456232e-05
-        ],
-        [
-          -1.9010507370846365e-05,
-          -5.778866619456232e-05,
-          0.0012930615732736018
+          -0.0005903706945785506,
+          0.05222619215853836
         ]
       ],
       "observed_ranges": {
@@ -494,7 +749,13 @@
         "first_year": 2021,
         "last_year": 2025,
         "states": 22,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 11,
+          "low": 23,
+          "moderate": 28,
+          "high": 27
+        }
       },
       "treatments": [
         "Delaro Complete 12 fl oz/A @ VT/R1",
@@ -521,28 +782,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Headline AMP, 10 fl oz)",
       "theta": {
-        "severity": 0.6587643797542513
+        "severity": 0.658641790115693
+      },
+      "theta_se": {
+        "severity": 0.04547942792563897
+      },
+      "theta_gradient": {
+        "severity": [
+          0.044345978078442344,
+          -0.7507211374258027
+        ]
       },
       "coefficients": {
-        "intercept": 0.013658629180986134,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.18996704905035816
+        "intercept": 0.009803914897615364,
+        "disease_diff": 1.1741946106132075
       },
       "covariance": [
         [
-          7.672543089157532e-05,
-          -8.730617975800508e-05,
-          -3.765644250091059e-06
+          1.789195401494709e-05,
+          -0.0005509119421136117
         ],
         [
-          -8.730617975800508e-05,
-          0.0001336874664498191,
-          -6.231340643834676e-05
-        ],
-        [
-          -3.765644250091059e-06,
-          -6.231340643834676e-05,
-          0.0010724598300603362
+          -0.0005509119421136117,
+          0.051319254172730755
         ]
       ],
       "observed_ranges": {
@@ -568,7 +830,13 @@
         "first_year": 2019,
         "last_year": 2025,
         "states": 23,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 16,
+          "low": 32,
+          "moderate": 33,
+          "high": 43
+        }
       },
       "treatments": [
         "Headline AMP 1 L/ha @ VT/R1",
@@ -600,28 +868,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Lucento, 5 fl oz)",
       "theta": {
-        "severity": 0.5831776223943392
+        "severity": 0.5840723932319613
+      },
+      "theta_se": {
+        "severity": 0.048370620450808366
+      },
+      "theta_gradient": {
+        "severity": [
+          0.02805348438627165,
+          0.5231122028293012
+        ]
       },
       "coefficients": {
-        "intercept": 0.011521658433349789,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.18688869686882748
+        "intercept": 0.006672054723375448,
+        "disease_diff": 1.1184197883923808
       },
       "covariance": [
         [
-          7.771618516302846e-05,
-          -8.697636974748705e-05,
-          -1.7628149134607097e-05
+          2.0518008061971964e-05,
+          -0.0006207912915219577
         ],
         [
-          -8.697636974748705e-05,
-          0.0001336874664498191,
-          -5.681672360781311e-05
-        ],
-        [
-          -1.7628149134607097e-05,
-          -5.681672360781311e-05,
-          0.001103174767469921
+          -0.0006207912915219577,
+          0.050816399243668986
         ]
       ],
       "observed_ranges": {
@@ -647,7 +916,13 @@
         "first_year": 2019,
         "last_year": 2023,
         "states": 20,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 11,
+          "low": 27,
+          "moderate": 19,
+          "high": 28
+        }
       },
       "treatments": [
         "Lucento 5 fl oz/A @ R1",
@@ -675,28 +950,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Miravis Neo, 13.7 fl oz)",
       "theta": {
-        "severity": 0.5346127154017235
+        "severity": 0.5361299278713402
+      },
+      "theta_se": {
+        "severity": 0.04411037714706011
+      },
+      "theta_gradient": {
+        "severity": [
+          0.028697429995559395,
+          0.4601331718590007
+        ]
       },
       "coefficients": {
-        "intercept": 0.021632025020552496,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.1951189753727429
+        "intercept": 0.012799032852897126,
+        "disease_diff": 1.1757734839441285
       },
       "covariance": [
         [
-          8.134354013545651e-05,
-          -8.492966482525453e-05,
-          -3.0873914324365054e-05
+          2.8316622864889363e-05,
+          -0.0007621399072920169
         ],
         [
-          -8.492966482525453e-05,
-          0.0001336874664498191,
-          -6.782062016624298e-05
-        ],
-        [
-          -3.0873914324365054e-05,
-          -6.782062016624298e-05,
-          0.0012641666945894109
+          -0.0007621399072920169,
+          0.04826137096066623
         ]
       ],
       "observed_ranges": {
@@ -722,7 +998,13 @@
         "first_year": 2019,
         "last_year": 2025,
         "states": 22,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 13,
+          "low": 25,
+          "moderate": 32,
+          "high": 26
+        }
       },
       "treatments": [
         "Miravis Neo 13.7 fl oz/A @ R1",
@@ -747,28 +1029,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Proline, 5.7 fl oz)",
       "theta": {
-        "severity": 0.656500920880762
+        "severity": 0.655767300697231
+      },
+      "theta_se": {
+        "severity": 0.06138089680606252
+      },
+      "theta_gradient": {
+        "severity": [
+          0.01669340442205826,
+          0.07583518499387765
+        ]
       },
       "coefficients": {
-        "intercept": 0.013553557282326706,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.2013778076751482
+        "intercept": 0.008553982923151559,
+        "disease_diff": 1.1414140455219262
       },
       "covariance": [
         [
-          8.252680642029129e-05,
-          -8.481222979009582e-05,
-          -1.130444159249715e-06
+          2.4288695818707342e-05,
+          -0.0005771784454934955
         ],
         [
-          -8.481222979009582e-05,
-          0.0001336874664498191,
-          -7.839961241343056e-05
-        ],
-        [
-          -1.130444159249715e-06,
-          -7.839961241343056e-05,
-          0.002224553812105817
+          -0.0005771784454934955,
+          0.05676565757481734
         ]
       ],
       "observed_ranges": {
@@ -794,7 +1077,13 @@
         "first_year": 2023,
         "last_year": 2025,
         "states": 20,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 7,
+          "low": 9,
+          "moderate": 18,
+          "high": 11
+        }
       },
       "treatments": [
         "Proline 5.7 fl oz/A @ R1",
@@ -813,28 +1102,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Quadris, 6 fl oz)",
       "theta": {
-        "severity": 0.7143368768657524
+        "severity": 0.711720750016612
+      },
+      "theta_se": {
+        "severity": 0.06152491305024278
+      },
+      "theta_gradient": {
+        "severity": [
+          0.016110936306764495,
+          -0.2442280559122878
+        ]
       },
       "coefficients": {
-        "intercept": 0.013394838584625271,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.21400168007228068
+        "intercept": 0.008958766402287648,
+        "disease_diff": 1.1733743283032794
       },
       "covariance": [
         [
-          8.833764169391638e-05,
-          -8.715935622511029e-05,
-          2.260977405407057e-06
+          2.3935465895267173e-05,
+          -0.0005233385038163732
         ],
         [
-          -8.715935622511029e-05,
-          0.0001336874664498191,
-          -7.119421981406105e-05
-        ],
-        [
-          2.260977405407057e-06,
-          -7.119421981406105e-05,
-          0.002341308385729495
+          -0.0005233385038163732,
+          0.05814128801985943
         ]
       ],
       "observed_ranges": {
@@ -860,7 +1150,13 @@
         "first_year": 2019,
         "last_year": 2024,
         "states": 18,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 5,
+          "low": 8,
+          "moderate": 11,
+          "high": 9
+        }
       },
       "treatments": [
         "Quadris 10 fl oz/A @ VT",
@@ -880,28 +1176,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Quilt Xcel, 10.5 fl oz)",
       "theta": {
-        "severity": 0.5072667001486185
+        "severity": 0.5117378215361779
+      },
+      "theta_se": {
+        "severity": 0.05541592352413683
+      },
+      "theta_gradient": {
+        "severity": [
+          0.01901176090613344,
+          0.40851690506160665
+        ]
       },
       "coefficients": {
-        "intercept": 0.012750946766281116,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.20476782526515552
+        "intercept": 0.005777803423112937,
+        "disease_diff": 1.1505890458568508
       },
       "covariance": [
         [
-          8.372476567366706e-05,
-          -8.673095554346075e-05,
-          -1.2541030167071314e-05
+          2.6101109992122723e-05,
+          -0.0006345437114846091
         ],
         [
-          -8.673095554346075e-05,
-          0.0001336874664498191,
-          -6.523398355637689e-05
-        ],
-        [
-          -1.2541030167071314e-05,
-          -6.523398355637689e-05,
-          0.0016024111669118305
+          -0.0006345437114846091,
+          0.04853072189501735
         ]
       ],
       "observed_ranges": {
@@ -927,7 +1224,13 @@
         "first_year": 2019,
         "last_year": 2020,
         "states": 16,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 3,
+          "low": 11,
+          "moderate": 11,
+          "high": 8
+        }
       },
       "treatments": [
         "Quilt Xcel 10.5 fl oz/A @ R1",
@@ -951,28 +1254,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Revytek, 8 fl oz)",
       "theta": {
-        "severity": 0.5002857435214926
+        "severity": 0.5031555832161358
+      },
+      "theta_se": {
+        "severity": 0.0456020751638194
+      },
+      "theta_gradient": {
+        "severity": [
+          0.025702816137049278,
+          0.21870722896388806
+        ]
       },
       "coefficients": {
-        "intercept": 0.020450020866988893,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.23518389458514163
+        "intercept": 0.01173554303365389,
+        "disease_diff": 1.1922064490493256
       },
       "covariance": [
         [
-          8.732222919316937e-05,
-          -8.403380310655088e-05,
-          -4.942923212663812e-05
+          3.2220859514437434e-05,
+          -0.0007235336932561125
         ],
         [
-          -8.403380310655088e-05,
-          0.0001336874664498191,
-          -6.480180613267846e-05
-        ],
-        [
-          -4.942923212663812e-05,
-          -6.480180613267846e-05,
-          0.001423595227732299
+          -0.0007235336932561125,
+          0.047732194310489535
         ]
       ],
       "observed_ranges": {
@@ -998,7 +1302,13 @@
         "first_year": 2019,
         "last_year": 2025,
         "states": 20,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 5,
+          "low": 12,
+          "moderate": 13,
+          "high": 17
+        }
       },
       "treatments": [
         "Revytek 15 fl oz/A @ VT",
@@ -1020,28 +1330,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Tilt, 4 fl oz)",
       "theta": {
-        "severity": 0.8156954616562759
+        "severity": 0.8134186605115269
+      },
+      "theta_se": {
+        "severity": 0.04380485824711709
+      },
+      "theta_gradient": {
+        "severity": [
+          0.014292860699731055,
+          -0.15598811791806
+        ]
       },
       "coefficients": {
-        "intercept": 0.010345738053401506,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.17716195603667662
+        "intercept": 0.008101433014791931,
+        "disease_diff": 1.1367839041041565
       },
       "covariance": [
         [
-          8.957865799585086e-05,
-          -8.771966441208194e-05,
-          -2.1942270994091328e-05
+          2.4400734421250337e-05,
+          -0.0004522335536471882
         ],
         [
-          -8.771966441208194e-05,
-          0.0001336874664498191,
-          -6.315785463806609e-05
-        ],
-        [
-          -2.1942270994091328e-05,
-          -6.315785463806609e-05,
-          0.003184744694735542
+          -0.0004522335536471882,
+          0.061622792203316686
         ]
       ],
       "observed_ranges": {
@@ -1067,7 +1378,13 @@
         "first_year": 2019,
         "last_year": 2024,
         "states": 17,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 5,
+          "low": 9,
+          "moderate": 8,
+          "high": 12
+        }
       },
       "treatments": [
         "Tilt 4 fl oz/A @ R1",
@@ -1086,28 +1403,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Topguard EQ, 5 fl oz)",
       "theta": {
-        "severity": 0.5752218924632356
+        "severity": 0.5764162104005672
+      },
+      "theta_se": {
+        "severity": 0.049374816818914584
+      },
+      "theta_gradient": {
+        "severity": [
+          0.014591718149122197,
+          0.2700178792180985
+        ]
       },
       "coefficients": {
-        "intercept": 0.012889089395189395,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.20322122436789797
+        "intercept": 0.007746930324220826,
+        "disease_diff": 1.136791464811961
       },
       "covariance": [
         [
-          8.587611372175052e-05,
-          -8.608491538326276e-05,
-          -1.1583196953977621e-05
+          2.559006512137246e-05,
+          -0.0006193859650900584
         ],
         [
-          -8.608491538326276e-05,
-          0.0001336874664498191,
-          -6.95447787967756e-05
-        ],
-        [
-          -1.1583196953977621e-05,
-          -6.95447787967756e-05,
-          0.001963098447959261
+          -0.0006193859650900584,
+          0.05497603855156189
         ]
       ],
       "observed_ranges": {
@@ -1133,7 +1451,13 @@
         "first_year": 2019,
         "last_year": 2023,
         "states": 14,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 3,
+          "low": 13,
+          "moderate": 16,
+          "high": 11
+        }
       },
       "treatments": [
         "Topguard EQ 5 fl oz/A @ R1",
@@ -1156,54 +1480,61 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Trivapro, 13.7 fl oz)",
       "theta": {
-        "severity": 0.5650367369431291
+        "severity": 0.5658196056759958
+      },
+      "theta_se": {
+        "severity": 0.04206379724275976
+      },
+      "theta_gradient": {
+        "severity": [
+          0.04019347874494039,
+          0.054887385881885464
+        ]
       },
       "coefficients": {
-        "intercept": 0.01525601155670923,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.21601660462877886
+        "intercept": 0.008223199937179926,
+        "disease_diff": 1.193127092395496
       },
       "covariance": [
         [
-          7.467477789813749e-05,
-          -8.599345026214872e-05,
-          5.197866817538608e-06
+          1.8819389780429064e-05,
+          -0.0005900068273252213
         ],
         [
-          -8.599345026214872e-05,
-          0.0001336874664498191,
-          -7.415005718249275e-05
-        ],
-        [
-          5.197866817538608e-06,
-          -7.415005718249275e-05,
-          0.0008648108503798021
+          -0.0005900068273252213,
+          0.04518913239772543
         ]
       ],
       "observed_ranges": {
         "severity": {
           "min": 0.0,
-          "p05": 0.3949998000000002,
+          "p05": 0.37166645000000065,
           "median": 8.3,
           "p95": 60.0,
           "max": 85.875
         },
         "yield": {
           "min": 37.5721,
-          "p05": 128.177,
-          "median": 205.24,
-          "p95": 282.47939999999994,
+          "p05": 130.28505,
+          "median": 205.265,
+          "p95": 282.98984999999976,
           "max": 294.965
         }
       },
       "data": {
-        "trials": 142,
-        "rows": 209,
+        "trials": 141,
+        "rows": 208,
         "years": 7,
         "first_year": 2019,
         "last_year": 2025,
         "states": 23,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 16,
+          "low": 38,
+          "moderate": 43,
+          "high": 44
+        }
       },
       "treatments": [
         "Trivapro 13.7 fl oz/A @ R1",
@@ -1234,28 +1565,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Veltyma, 7 fl oz)",
       "theta": {
-        "severity": 0.45131182544245385
+        "severity": 0.45279303716013786
+      },
+      "theta_se": {
+        "severity": 0.03049220990214705
+      },
+      "theta_gradient": {
+        "severity": [
+          0.008597198165728563,
+          1.9955119892833828
+        ]
       },
       "coefficients": {
-        "intercept": 0.017267336377206483,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.2574631269229565
+        "intercept": 0.007700293357596074,
+        "disease_diff": 1.1832674959290612
       },
       "covariance": [
         [
-          7.356677587314506e-05,
-          -8.463126127743831e-05,
-          -1.6709074688940937e-05
+          2.0842656835415452e-05,
+          -0.0005867117836279558
         ],
         [
-          -8.463126127743831e-05,
-          0.0001336874664498191,
-          -6.45209612407703e-05
-        ],
-        [
-          -1.6709074688940937e-05,
-          -6.45209612407703e-05,
-          0.0008912803691004735
+          -0.0005867117836279558,
+          0.033596318294408234
         ]
       ],
       "observed_ranges": {
@@ -1281,7 +1613,13 @@
         "first_year": 2019,
         "last_year": 2025,
         "states": 24,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 21,
+          "low": 51,
+          "moderate": 51,
+          "high": 46
+        }
       },
       "treatments": [
         "Veltyma 7 fl oz/A @ R1",
@@ -1311,28 +1649,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Xyway LFR, 15.2 fl oz)",
       "theta": {
-        "severity": 0.746756702948601
+        "severity": 0.745671575983056
+      },
+      "theta_se": {
+        "severity": 0.044614506009393866
+      },
+      "theta_gradient": {
+        "severity": [
+          0.028517249172589285,
+          -0.5174931906282154
+        ]
       },
       "coefficients": {
-        "intercept": 0.006717285946806903,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.17548060536855528
+        "intercept": 0.004266299452475755,
+        "disease_diff": 1.1479042607617336
       },
       "covariance": [
         [
-          8.72479817652139e-05,
-          -8.818967985152606e-05,
-          -1.9898246498469146e-05
+          2.1972558675800177e-05,
+          -0.00045023705090155145
         ],
         [
-          -8.818967985152606e-05,
-          0.0001336874664498191,
-          -8.489756151247477e-05
-        ],
-        [
-          -1.9898246498469146e-05,
-          -8.489756151247477e-05,
-          0.002915438262192367
+          -0.00045023705090155145,
+          0.05880915513283973
         ]
       ],
       "observed_ranges": {
@@ -1358,7 +1697,13 @@
         "first_year": 2019,
         "last_year": 2022,
         "states": 17,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 8,
+          "low": 22,
+          "moderate": 28,
+          "high": 13
+        }
       },
       "treatments": [
         "Xyway LFR 10.5 fl oz/A @ planting [in-furrow]",
@@ -1387,28 +1732,29 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Xyway LFR + Topguard EQ, 15.2 + 5 fl oz)",
       "theta": {
-        "severity": 0.5435130325854478
+        "severity": 0.5456039378645984
+      },
+      "theta_se": {
+        "severity": 0.048877735299604465
+      },
+      "theta_gradient": {
+        "severity": [
+          0.01209143995687615,
+          0.621640985715155
+        ]
       },
       "coefficients": {
-        "intercept": 0.014279753736970649,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.19596424815802818
+        "intercept": 0.00809418852216223,
+        "disease_diff": 1.114379088499033
       },
       "covariance": [
         [
-          8.412509895640627e-05,
-          -8.63030796423707e-05,
-          -7.204402369917415e-06
+          2.5053702731351434e-05,
+          -0.0006392722670473653
         ],
         [
-          -8.63030796423707e-05,
-          0.0001336874664498191,
-          -7.948520510768694e-05
-        ],
-        [
-          -7.204402369917415e-06,
-          -7.948520510768694e-05,
-          0.0020574522315422532
+          -0.0006392722670473653,
+          0.053753226425267475
         ]
       ],
       "observed_ranges": {
@@ -1434,7 +1780,13 @@
         "first_year": 2020,
         "last_year": 2022,
         "states": 13,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 3,
+          "low": 12,
+          "moderate": 17,
+          "high": 7
+        }
       },
       "treatments": [
         "Xyway LFR 10.5 fl oz/A @ planting [in-furrow] fb Topguard EQ 5 fl oz/A @ R1",
@@ -1462,28 +1814,29 @@
       "default_cost_basis": "derived",
       "default_cost_source": "derived from legacy defaults: Xyway LFR ($22.98, 15.2 fl oz) + Lucento ($18.55, 5 fl oz)",
       "theta": {
-        "severity": 0.47976668290293023
+        "severity": 0.5034829023578188
+      },
+      "theta_se": {
+        "severity": 0.08514101690978132
+      },
+      "theta_gradient": {
+        "severity": [
+          -0.0001687187178118707,
+          0.40049715146484033
+        ]
       },
       "coefficients": {
-        "intercept": 0.00840763871970913,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.17703266114363506
+        "intercept": 0.004807012039303228,
+        "disease_diff": 1.093771845579865
       },
       "covariance": [
         [
-          0.00011307130815790095,
-          -8.818532547852995e-05,
-          -4.3709728180347066e-05
+          3.717857236799346e-05,
+          -0.0005299006792046249
         ],
         [
-          -8.818532547852995e-05,
-          0.0001336874664498191,
-          -5.6176274537598986e-05
-        ],
-        [
-          -4.3709728180347066e-05,
-          -5.6176274537598986e-05,
-          0.002773149322724711
+          -0.0005299006792046249,
+          0.06347084298703055
         ]
       ],
       "observed_ranges": {
@@ -1509,7 +1862,13 @@
         "first_year": 2019,
         "last_year": 2021,
         "states": 11,
-        "thin": false
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 4,
+          "low": 3,
+          "moderate": 3,
+          "high": 3
+        }
       },
       "treatments": [
         "Xyway LFR 5.9 fl oz/A @ planting [in-furrow] fb Lucento 5 fl oz/A @ R1",
@@ -1531,28 +1890,29 @@
       "default_cost_basis": "derived",
       "default_cost_source": "derived from legacy defaults: Xyway LFR ($22.98, 15.2 fl oz) + Trivapro ($20.23, 13.7 fl oz)",
       "theta": {
-        "severity": 0.5421796133452547
+        "severity": 0.5673469679549268
+      },
+      "theta_se": {
+        "severity": 0.09700332480904851
+      },
+      "theta_gradient": {
+        "severity": [
+          0.004794531106577793,
+          -0.016794858402890966
+        ]
       },
       "coefficients": {
-        "intercept": 0.014820416745686113,
-        "severity_level": 0.009628373103642942,
-        "disease_diff": 0.21097069933998117
+        "intercept": 0.008819400116862611,
+        "disease_diff": 1.1669385132662913
       },
       "covariance": [
         [
-          0.00010333968322001962,
-          -8.634716355591788e-05,
-          2.2469524870352984e-06
+          3.1979676583344166e-05,
+          -0.0005427486873999354
         ],
         [
-          -8.634716355591788e-05,
-          0.0001336874664498191,
-          -8.454226518311565e-05
-        ],
-        [
-          2.2469524870352984e-06,
-          -8.454226518311565e-05,
-          0.0024189615596330086
+          -0.0005427486873999354,
+          0.05435952193204893
         ]
       ],
       "observed_ranges": {
@@ -1578,7 +1938,13 @@
         "first_year": 2020,
         "last_year": 2022,
         "states": 4,
-        "thin": true
+        "thin": true,
+        "class_trials": {
+          "none-or-trace": 0,
+          "low": 0,
+          "moderate": 4,
+          "high": 1
+        }
       },
       "treatments": [
         "Xyway LFR 11.4 fl oz/A @ planting [2x2] fb Trivapro 13.7 fl oz/A @ R3",

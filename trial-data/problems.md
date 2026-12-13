@@ -48,6 +48,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI35 | corn | 21_MI_1-Xy is the upload-tool trial 2021_MI_Foliar728: in the legacy fit twice | data, analysis | worked around | C25 |
 | DI36 | alfalfa | 3 trials and one cut named in the analyst's trial list, with no data anywhere | data | open | A10 |
 | DI37 | corn | found by the D16 fits: a low check (2025 AL Escambia) and a weaker response in the South | data, analysis | open | C26, C27 |
+| DI38 | corn | the negative-control screen (D21): 2025 AL Escambia's additive treatments gain +71% over its check | data | open (left out of the fit) | C26 |
 
 ## Corn
 
@@ -230,6 +231,13 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Found** (2026-12-12, the trial summaries and `pipeline/build/corn/report.md`): 2025 AL Escambia's untreated check averages 38.6 bu/A, and its treatments gain 64–100% (C26). The yield response per point of disease difference is 0.200 in northern trials and 0.052 in southern ones (ΔAIC −27.8, but a cross-validated gain of only 13.4 ± 12.9 log-score units, carried by a few trials); the rating time is one possible cause (C27).
 - **Done:** kept in the fit as recorded; the region term is reported, not adopted.
 - **Settles it:** the trial teams' answers.
+
+### DI38. Corn: a trial whose negative controls respond (the negative-control screen)
+
+- **Kind:** data · **Status:** open (the trial is left out of the ROI fit) · **Questions:** C26
+- **Found** (2026-12-12, D21, review B I4): a treatment whose products are all additives or foliar nutrients (the export's product types `other` and `nutrient`: Impact SIX, Monty's Liquid Carbon, NanoStress, Super Mn, Hydrogen) should yield about what the untreated check does. The ROI pipeline now screens every trial with such treatments (`pipeline/fit/prepare.py`, `NEGATIVE_RULE`, set before looking at which trials it catches): the GLS mean of their yield benefits over the check, with each unit's own sampling covariance, and a trial with |z| > 3 is left out whole. Of 11 corn trials with negative controls (2025) and 5 soybean trials, it catches one: **2025 AL Escambia**, where Impact SIX and Monty's Liquid Carbon gain +71% over a 38.6 bu/A check (z = 6.3; the other ten corn trials −4% to +2%, |z| ≤ 1.1; soybean |z| ≤ 1.6). So the check (or its plots) cannot be trusted as the trial's baseline, and its fungicide rows (Trivapro +83% at 8.8% severity) would carry that error.
+- **Done:** 2025 AL Escambia left out of the corn fit (`corn.NEGATIVE_REASON`), recorded in each report's *What D21 changed* and fit.json `negative_controls`.
+- **Settles it:** the trial team's answer to C26 (is the check right?); if it is, the trial returns.
 
 ## Soybean
 

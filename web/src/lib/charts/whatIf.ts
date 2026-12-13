@@ -77,7 +77,7 @@ export function nearestIndex(values: number[], at: number): number {
   return best
 }
 
-/** A named point on the swept axis: a pressure class at the severity its results are calculated at */
+/** A named point on the swept axis: a pressure class at its trials’ median severity */
 export interface AxisMark {
   name: string
   value: number
@@ -128,7 +128,9 @@ export function whatIfNotes(
     notes.push('Dashed: outside the range of that program’s trials, so the estimate extrapolates.')
   if (beyondTrials(sweep).length) notes.push('Shaded: beyond the range of every program’s trials.')
   if (marks.length)
-    notes.push('Dotted lines: the disease-pressure classes, at the severity each class is calculated at.')
+    notes.push(
+      'Dotted lines: the disease-pressure classes, at their trials’ median severity (a class’s results average over its trials, so they can differ from the curve there).',
+    )
   return notes
 }
 

@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 
 from pipeline.fit import prepare
-from pipeline.fit.meta import fit_meta
+from pipeline.fit.meta import SamplingCov, fit_meta
 
 FIX = Path(__file__).parent / "fixtures" / "fit"
 DATA = pd.read_csv(FIX / "meta_data.csv")
@@ -177,3 +177,28 @@ def test_refuses_bad_input():
         fit_meta(X, DATA["y"], DATA["program"], ["slope"], V0)
     with pytest.raises(ValueError):
         fit_meta(X.iloc[:10], DATA["y"].iloc[:10], DATA["program"].iloc[:10], ["intercept"], V0)
+
+
+def test_heterogeneity_function_matches_metafor_location_scale():
+    """D21: the heterogeneity as a function of severity, log τ² = α₀ + α₁ z, against metafor's `rma(scale =
+    ~ z)` on seeded synthetic rows (`pipeline/fit/oracle/metafor_scale_fixture.R`)."""
+    d = pd.read_csv(FIX / "meta_scale_data.csv")
+    ref = json.loads((FIX / "metafor_scale.json").read_text())
+    n = len(d)
+    S = SamplingCov(
+        [np.array([i]) for i in range(n)], [np.array([[v]]) for v in d["vi"]], np.zeros(n, bool),
+        het_z=d["z"].to_numpy(),
+    )  # fmt: skip
+    X = pd.DataFrame({"intercept": 1.0, "x": d["x"]})
+    for method, key in (("REML", "reml"), ("ML", "ml")):
+        f = fit_meta(X, d["y"], np.zeros(n), [], S, {}, method=method)
+        r = ref[key]
+        assert np.allclose(f.beta.to_numpy(), r["beta"], atol=1e-6)
+        assert np.allclose(f.cov_beta.to_numpy(), r["vb"], rtol=1e-3)
+        assert 2 * f.het_b == pytest.approx(r["alpha"][1], abs=1e-3)
+        assert 2 * np.log(f.field_sd_zero) == pytest.approx(r["alpha"][0], abs=1e-3)
+        if method == "ML":
+            assert f.reml == pytest.approx(r["m2ll"], abs=1e-4)
+    # without the covariate the same rows give one SD (and a worse likelihood)
+    f0 = fit_meta(X, d["y"], np.zeros(n), [], S.constant(), {}, method="ML")
+    assert f0.het_b is None and f0.reml > ref["ml"]["m2ll"]

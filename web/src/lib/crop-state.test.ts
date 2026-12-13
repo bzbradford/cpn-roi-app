@@ -109,17 +109,17 @@ describe('CropState disease pressure', () => {
     expect(s.pressureClass).toBe(spec.default_pressure_class)
     expect(s.request?.pressure_class).toBe('moderate')
     expect(s.request?.inputs).not.toHaveProperty('severity')
-    expect(s.values.severity).toBe(10.7) // the class's severity, for the charts' marks
+    expect(s.values.severity).toBe(9.6) // the class's severity, for the charts' marks
   })
 
   it('sets a class’s severity, and sends a custom value instead of a class', () => {
     const s = new CropState(spec)
     s.choosePressure('high')
-    expect(s.values.severity).toBe(41.5)
+    expect(s.values.severity).toBe(37.2)
     expect(s.fieldChanged).toBe(true)
     s.choosePressure('custom')
     expect(s.pressureClass).toBeNull()
-    expect(s.values.severity).toBe(41.5) // the box opens at the last value
+    expect(s.values.severity).toBe(37.2) // the box opens at the last value
     s.values.severity = 3
     expect(s.request?.inputs.severity).toBe(3)
     expect(s.request).not.toHaveProperty('pressure_class')

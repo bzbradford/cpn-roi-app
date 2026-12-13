@@ -63,19 +63,20 @@
         <dt class="font-semibold">95% interval</dt>
         <dd>
           The range in which the program’s <em>average</em> net benefit lies, with 95% probability given the trials:
-          the uncertainty in the estimate. It is about the average field with your inputs; any one field varies
-          more than this.
+          the uncertainty in the estimate, including the uncertainty in how well the program controls the disease.
+          It is about the average field with your inputs; any one field varies more than this.
         </dd>
       </div>
       <div>
         <dt class="font-semibold">Chance to break even</dt>
         <dd>
           The chance that the program pays for itself in a field like yours. It includes both the uncertainty
-          in the program’s estimate and the field-to-field variation in how much a program helps, so a program
-          whose average just pays still has a fair chance of losing money in a given field. It leaves out the
-          plot-to-plot noise of the trials, the uncertainty in each program’s disease control, and any
-          uncertainty in your own inputs (yield, price, disease pressure). Shown as a whole percent, and as
-          “&lt;1%” or “&gt;99%” at the extremes.
+          in the program’s estimate (including how well it controls the disease) and the field-to-field
+          variation in how much a program helps, which is small without disease and grows with disease
+          pressure, so a program whose average just pays still has a fair chance of losing money in a given
+          field. For a disease-pressure class it is averaged over the trials in that class. It leaves out the
+          plot-to-plot noise of the trials and any uncertainty in your own inputs (yield, price). Shown as a
+          whole percent, and as “&lt;1%” or “&gt;99%” at the extremes.
         </dd>
       </div>
       <div>
@@ -135,9 +136,10 @@
       relative to its average yield, not from its own result, so a trial where disease cut the untreated yield
       hard is not discounted for it. The model separates two kinds of variation: the noise among plots within
       a trial, which averages out, and real differences between fields and years in how much a program helps,
-      which a grower meets in any one field. That field-to-field variation is estimated from the trials and
-      goes into the chance to break even. Programs share information: one with few trials is pulled toward the
-      others, rather than resting on its own few results.
+      which a grower meets in any one field. That field-to-field variation is estimated from the trials, grows
+      with disease pressure (trials agree closely when there is little disease and differ widely under heavy
+      disease), and goes into the chance to break even. Programs share information: one with few trials is
+      pulled toward the others, rather than resting on its own few results.
     </p>
     <p>
       How the benefit depends on disease pressure was chosen for each crop among several candidates. First, a
@@ -149,15 +151,16 @@
     </p>
     <ul class="list-disc space-y-1 pl-5">
       <li>
-        <strong>Corn:</strong> a part that grows with the disease the program controls (the untreated severity on
-        the ear leaf times the program’s disease control), levelling off gently at high severity, plus a part that
-        rises smoothly with the untreated severity and levels off by about 10–15%: in the trials, fungicides gained
-        about 2–3% of yield once disease was present at all, whatever the program’s control.
+        <strong>Corn:</strong> a small baseline plus a part that grows with the disease the program prevents (the
+        untreated severity on the ear leaf times the program’s disease control), measured on a scale where each
+        point of severity costs less yield the more disease there already is, so the benefit rises with disease
+        and levels off.
       </li>
       <li>
         <strong>Soybean (white mold):</strong> a baseline plus a part that grows in a straight line with the white
-        mold the program controls. Severity is the disease index (DIX, 0–100), capped at 40 because too few trials
-        lie above it.
+        mold the program prevents, each program with its own slope from its own trials. Only programs tested in
+        at least 5 trials with white mold of 20 DIX or more are shown. Severity is the disease index (DIX, 0–100),
+        capped at 40 because too few trials lie above it.
       </li>
       <li>
         <strong>Alfalfa:</strong> a baseline benefit, plus parts for the defoliation the program prevents, the forage
@@ -172,9 +175,10 @@
     </p>
     <h3 class="text-lg font-bold">What are the disease-pressure classes?</h3>
     <p>
-      Ranges of the disease in untreated plots at the end of the season. Each class’s results are calculated
-      at the average untreated disease of the trials in that class. The classes and their cut points are
-      provisional, pending review with the working groups. You can also enter your own value.
+      Ranges of the disease in untreated plots at the end of the season. Each class stands for the trials in
+      it: its expected benefit is the average of the estimates at each of those trials’ untreated disease, and
+      its chance to break even the average of their chances. The classes and their cut points are provisional,
+      pending review with the working groups. You can also enter your own value.
     </p>
     <h3 class="text-lg font-bold">The data behind each crop</h3>
     {#await facts}
@@ -218,7 +222,7 @@
               {#if c.fieldSd}
                 <div>
                   <dt class="inline font-semibold">Field-to-field spread:</dt>
-                  <dd class="inline">±{c.fieldSd} of yield (one standard deviation)</dd>
+                  <dd class="inline">{c.fieldSd} of yield (one standard deviation)</dd>
                 </div>
               {/if}
               <div>

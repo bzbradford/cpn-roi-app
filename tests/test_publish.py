@@ -26,7 +26,13 @@ def classes(cuts=(0.0, 1.0, 5.0), reps=(0.41, 2.694, 12.0)) -> dict:
                 "thin": 4 + i < 5,
             }
         )
-    return {"pressure_classes": {"classes": out, "thin_below": 5}}
+    published = {
+        "classes": [
+            {"id": f"c{i}", "median": rep, "mean": rep + 0.1, "severities": [rep * 0.5, rep, rep * 1.5]}
+            for i, rep in enumerate(reps)
+        ]
+    }
+    return {"pressure_classes": {"classes": out, "thin_below": 5}, "published": published}
 
 
 def test_class_severities_round_to_the_inputs_step() -> None:
@@ -37,6 +43,7 @@ def test_class_severities_round_to_the_inputs_step() -> None:
     ]
     assert [c["representative_severity"] for c in publish.pressure_classes(classes(), 1, "DIX")] == [0, 3, 12]
     c = publish.pressure_classes(classes(), 0.1, "%")
+    assert c[1]["severities"] == [1.347, 2.694, 4.041]  # the class's trials (D21): the API averages over them
     assert c[0]["thin"] and "thin" in c[0]["description"] and not c[1]["thin"]
     assert "5% or more" in c[2]["description"]
 

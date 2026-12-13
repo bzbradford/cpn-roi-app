@@ -19,7 +19,8 @@ def test_published_params_load(crop: str) -> None:
     assert p.crop == crop
     assert p.programs
     assert p.provenance.source
-    assert p.field_sd is not None and p.field_sd > 0  # every published crop has a field SD (D8, D16)
+    assert p.field_sd is not None and p.field_sd.at(0) > 0  # every published crop has a field SD (D8, D16)
+    assert p.field_sd.at(40) > p.field_sd.at(0)  # it grows with disease (D21)
     assert p.provenance.data is not None and p.provenance.data.tables  # export checksums
     assert p.provenance.fit is not None and p.provenance.fit.seed is not None
     assert p.pressure_classes and p.default_pressure_class

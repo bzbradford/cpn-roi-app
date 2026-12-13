@@ -58,6 +58,9 @@ class Loto:
     per_trial: pd.DataFrame  # trial, rows, log_score, mean_error, mean_se, z2
     rmse_trial_mean: float  # RMSE of each trial's mean benefit predicted from the others
     z2_mean: float  # mean squared standardised error of the trial means (≈ 1 when calibrated)
+    # per row (the fit's order): its benefit predicted from the other trials and the predictive SD (the
+    # field SD at its severity, its sampling error and the coefficients' uncertainty); NaN where unscored
+    per_row: pd.DataFrame | None = None
 
     def diff(self, other: Loto) -> tuple[float, float, int]:
         """(summed log score minus `other`'s, its paired SE, trials left out) over the trials both score
@@ -89,6 +92,8 @@ def loto(fit: MetaFit, trial: Sequence[str] | np.ndarray | None = None) -> Loto:
     XtX = X.T @ X
     p = X.shape[1]
     out = []
+    row_pred = np.full(len(y), np.nan)
+    row_sd = np.full(len(y), np.nan)
     for t in pd.unique(trial):
         idx = np.flatnonzero(trial == t)
         Xk = X[idx]
@@ -106,6 +111,8 @@ def loto(fit: MetaFit, trial: Sequence[str] | np.ndarray | None = None) -> Loto:
         r = Py[idx]
         C = linalg.cho_solve((Lp, True), np.eye(len(idx)))  # predictive covariance P_kk⁻¹
         e = C @ r  # observed − predicted
+        row_pred[idx] = y[idx] - e
+        row_sd[idx] = np.sqrt(np.diag(C))
         ls = float(np.log(np.diag(Lp)).sum() - 0.5 * len(idx) * LOG2PI - 0.5 * r @ e)
         w = np.full(len(idx), 1 / len(idx))
         m_se = float(np.sqrt(w @ C @ w))
@@ -125,7 +132,69 @@ def loto(fit: MetaFit, trial: Sequence[str] | np.ndarray | None = None) -> Loto:
         per_trial=pt,
         rmse_trial_mean=float(np.sqrt((pt["mean_error"] ** 2).mean())),
         z2_mean=float(pt["z2"].mean()),
+        per_row=pd.DataFrame({"trial": trial, "pred": row_pred, "sd": row_sd, "y": y}),
     )
+
+
+def z2_by_class(lo: Loto, rows: pd.DataFrame, cuts: Sequence[float], labels: Sequence[str]) -> pd.DataFrame:
+    """Review A's diagnostic: per pressure class (a trial's class by its mean untreated severity), the mean
+    of the trials' leave-trial-out z² (each trial's mean benefit against its prediction from the others,
+    standardised by its predictive SD): ≈ 1 in every class when the predictive's spread is right."""
+    sev = rows.groupby("trial_id")["severity_check"].mean()
+    pt = lo.per_trial.dropna(subset=["z2"]).copy()
+    pt["class"] = class_codes(sev.reindex(pt["trial"].astype(str)).to_numpy(), cuts)
+    out = []
+    for j, lab in enumerate(labels):
+        g = pt[pt["class"] == j]
+        out.append({"class": lab, "trials": len(g), "z2_mean": float(g["z2"].mean()) if len(g) else np.nan,
+                    "z2_median": float(g["z2"].median()) if len(g) else np.nan})  # fmt: skip
+    return pd.DataFrame(out)
+
+
+BREAKEVEN_BINS = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
+
+
+def breakeven_calibration(
+    lo: Loto,
+    rows: pd.DataFrame,
+    costs: dict[str, float],
+    revenue: float,
+    cuts: Sequence[float],
+    labels: Sequence[str],
+) -> dict[str, pd.DataFrame]:
+    """Does the chance to break even match the trials? For each row of a priced program: the predicted
+    chance that its *observed* benefit clears the program's break-even (cost / revenue at the default
+    inputs), from its leave-trial-out predictive (mean, and SD with the field SD at its severity, its own
+    sampling error and the coefficients' uncertainty: the observed result carries plot noise, so it is
+    compared with the predictive of the observed result, not the API's chance for a field's true benefit);
+    against the share of rows that did. By predicted bin and by pressure class (a row's class by its trial's
+    mean severity); SEs clustered by trial."""
+    from scipy.stats import norm
+
+    pr = lo.per_row.reset_index(drop=True)
+    d = rows.reset_index(drop=True).assign(pred=pr["pred"], sd=pr["sd"])
+    d = d[d["published"].isin(costs) & d["pred"].notna()].copy()
+    d["threshold"] = d["published"].map(costs) / revenue
+    d["p"] = norm.sf(d["threshold"], d["pred"], d["sd"])
+    d["paid"] = (d["yield_benefit"] > d["threshold"]).astype(float)
+    sev = rows.groupby("trial_id")["severity_check"].transform("mean").reset_index(drop=True)
+    d["class"] = class_codes(sev.loc[d.index].to_numpy(), cuts)
+
+    def summary(g: pd.DataFrame, label: str) -> dict:
+        diff = (g["paid"] - g["p"]).groupby(g["trial_id"]).sum()
+        k = len(diff)
+        se = float(np.sqrt(k / (k - 1) * (diff**2).sum()) / len(g)) if k > 1 else np.nan
+        gap = float((g["paid"] - g["p"]).mean())
+        return {"group": label, "rows": len(g), "trials": int(g["trial_id"].nunique()),
+                "predicted": float(g["p"].mean()), "observed": float(g["paid"].mean()), "gap": gap, "se": se,
+                "z": gap / se if se and se > 0 else np.nan}  # fmt: skip
+
+    bins = pd.cut(d["p"], list(BREAKEVEN_BINS), include_lowest=True)
+    by_bin = pd.DataFrame([summary(g, str(b)) for b, g in d.groupby(bins, observed=True)])
+    by_class = pd.DataFrame(
+        [summary(d[d["class"] == j], lab) for j, lab in enumerate(labels) if (d["class"] == j).any()]
+    )
+    return {"by_bin": by_bin, "by_class": by_class, "all": pd.DataFrame([summary(d, "all")])}
 
 
 # ── forms ──
@@ -799,6 +868,9 @@ class PressureClasses:
     severity_range: list[tuple[float, float]]  # observed min, max of the class's trials
     basis: str  # how `representative` was chosen
     medians: list[float] = field(default_factory=list)  # the class's median environment severity
+    # each environment's mean untreated severity, per class: the nodes a class's prediction averages over
+    # (D21: a class stands for its trials, not one severity; `published.class_predictions`)
+    severities: list[list[float]] = field(default_factory=list)
 
     def code(self, severity: float | np.ndarray) -> np.ndarray:
         return class_codes(np.atleast_1d(severity), self.cuts)
@@ -820,14 +892,18 @@ class PressureClasses:
                     "trials": n,
                     "observed_min": rng[0],
                     "observed_max": rng[1],
+                    "median_severity": med,
+                    "severities": sev,
                 }
-                for lab, lo, hi, rep, n, rng in zip(
+                for lab, lo, hi, rep, n, rng, med, sev in zip(
                     self.labels,
                     lows,
                     highs,
                     self.representative,
                     self.trials,
                     self.severity_range,
+                    self.medians or [float("nan")] * len(self.labels),
+                    self.severities or [[] for _ in self.labels],
                     strict=True,
                 )
             ],
@@ -853,9 +929,10 @@ def pressure_classes(
     each cut its own pressure), counted once, its severity the mean over its rows."""
     t = rows.groupby(list(by), dropna=False)[severity].mean()
     codes = class_codes(t.to_numpy(), cuts)
-    reps, ns, rng, meds = [], [], [], []
+    reps, ns, rng, meds, sevs = [], [], [], [], []
     for j in range(len(cuts) + 1):
         s = t.to_numpy()[codes == j]
+        sevs.append(sorted(float(x) for x in s))
         reps.append(float(s.mean()) if len(s) else float("nan"))
         meds.append(float(np.median(s)) if len(s) else float("nan"))
         ns.append(len(s))
@@ -864,7 +941,7 @@ def pressure_classes(
     return PressureClasses(
         list(labels), [float(c) for c in cuts], reps, ns, rng,
         f"the mean untreated severity of the class's environments (each {unit} once, the mean of its rows)",
-        meds,
+        meds, sevs,
     )  # fmt: skip
 
 
@@ -890,7 +967,7 @@ def class_predictions(
                     "severity": rep,
                     "benefit": float(m[0]),
                     "se": float(se[0]),
-                    "field_sd": fit.field_sd,
+                    "field_sd": float(fit.field_sd_at(rep)) if hasattr(fit, "field_sd_at") else fit.field_sd,
                 }
             )
     return pd.DataFrame(out)

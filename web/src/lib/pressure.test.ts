@@ -26,7 +26,9 @@ const [none, low, moderate, high] = cornSpec.pressure_classes
 
 describe('class labels', () => {
   it('says where a class is calculated and how many trials it holds', () => {
-    expect(classDetail(low!, '%')).toBe('Calculated at 2.7% · 62 trials')
+    expect(classDetail(low!, '%')).toBe(
+      `Averages its ${low!.trials} trials · median ${low!.representative_severity}%`,
+    )
     expect(describeClass(high!)).toBe('high disease pressure (20% or more)')
   })
 
@@ -49,7 +51,7 @@ describe('choosing a class', () => {
   })
 
   it('sets the class’s severity, or keeps a custom value', () => {
-    expect(severityFor(cornSpec, 'high', 3)).toBe(41.5)
+    expect(severityFor(cornSpec, 'high', 3)).toBe(37.2)
     expect(severityFor(cornSpec, 'custom', 3)).toBe(3)
   })
 })

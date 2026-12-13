@@ -20,7 +20,8 @@ export interface CropFacts {
   scale: string | null
   /** A class with fewer trials than this is marked as having few trials */
   classThinBelow: number | null
-  /** A new field's spread around a program's mean benefit, as a share of yield: "3.4%" */
+  /** A new field's spread around a program's mean benefit, as a share of yield, which grows with disease:
+   * "±0.9% without disease to ±6.8% at high pressure" */
   fieldSd: string | null
   model: string
   version: string
@@ -41,10 +42,22 @@ export function cropFacts(spec: CropSpec): CropFacts {
     classes: classes.map((c) => `${c.name}: ${c.range}`).join(' · '),
     scale: classes.length ? spec.severity_scale : null,
     classThinBelow: spec.class_thin_below,
-    fieldSd: spec.field_sd === null ? null : formatPercentFine(spec.field_sd),
+    fieldSd: spread(spec),
     model: spec.model,
     version: spec.parameters_version,
   }
+}
+
+/** The field-to-field spread, from no disease to the highest pressure class */
+function spread(spec: CropSpec): string | null {
+  const f = spec.field_sd
+  if (f === null) return null
+  const top = spec.pressure_classes.at(-1)
+  const high = top ? f.by_class[top.id] : undefined
+  const zero = `±${formatPercentFine(f.at_zero)}`
+  return high === undefined
+    ? zero
+    : `${zero} without disease to ±${formatPercentFine(high)} at ${top!.name.toLowerCase()} pressure`
 }
 
 /** A small share to one decimal: 0.034 → "3.4%" */

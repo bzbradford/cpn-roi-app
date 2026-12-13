@@ -74,7 +74,7 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **C25. 2021 MI Ingham Xyway trial (21_MI_1-Xy, uploaded as 2021_MI_Foliar728): Xyway LFR rate.** *Open · DI35.* The plot workbook has Xyway LFR fb Topguard EQ at 15.2 + 5 fl oz/A; the ANOVA workbook has 10.5 fb 5, the Xyway protocol's rate for that program. Which was applied?
 
-**C26. 2025 AL Escambia: a low untreated yield.** *Open · DI37.* The untreated check averages 38.6 bu/A and the treatments gain 64–100% over it, the largest gains in the corn data. Is the check right (stand, lodging, a plot or entry error), and was disease the reason?
+**C26. 2025 AL Escambia: a low untreated yield.** *Open · DI37, DI38.* The untreated check averages 38.6 bu/A and the treatments gain 64–100% over it, the largest gains in the corn data. The additive treatments, which control no disease (Impact SIX, Monty's Liquid Carbon), gain +71% too, where in the other ten 2025 trials with them they gain −4% to +2%; so the trial is left out of the fit for now. Is the check right (stand, lodging, a plot or entry error), and was disease the reason? Future protocols: please keep a non-fungicide entry (an additive or a water spray); it is a free negative control.
 
 **C27. When were the southern trials rated?** *Open · DI37.* In the ROI fit the yield response per point of disease is about a quarter as large in southern trials (AL, AR, KY, LA, MS, NC, TN, TX, VA) as in northern ones. One explanation is that southern trials are rated later in the season, when severity is higher for the same yield effect. At what growth stage was foliar disease rated in your trials, and on which leaves?
 

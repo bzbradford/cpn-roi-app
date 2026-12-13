@@ -1,7 +1,8 @@
 /**
  * Disease pressure: a few named classes on the crop's severity scale (provisional, PLAN Q6), or a custom
- * value of the severity input. A class stands for its representative severity, the mean untreated severity
- * of its trials; the request sends the class id or the value, never both.
+ * value of the severity input. A class stands for its trials: the API averages its results over their
+ * untreated severities, and its representative severity (their median) is its mark on the scale; the request
+ * sends the class id or the value, never both.
  */
 import type { PressureClass, RoiRequest, RoiResponse } from './api/client'
 import type { CropSpec, InputSpec } from './catalog'
@@ -36,9 +37,9 @@ export function formatSeverity(value: number, unit: string): string {
   return formatWithUnit(value, unit)
 }
 
-/** The class's second line: where its results are calculated, and how many trials it holds */
+/** The class's second line: its results average over its trials (D21); how many, and their median severity */
 export function classDetail(c: PressureClass, unit: string): string {
-  return `Calculated at ${formatSeverity(c.representative_severity, unit)} · ${c.trials} trials`
+  return `Averages its ${c.trials} trials · median ${formatSeverity(c.representative_severity, unit)}`
 }
 
 /** The class in a sentence: "low disease pressure (1–5%)" */

@@ -50,6 +50,7 @@ import pandas as pd
 
 from pipeline import ingest
 from pipeline.fit import checks, prepare, report, response, yield_model
+from pipeline.fit import published as pm
 from pipeline.fit.lmm import LmmFit
 from pipeline.fit.meta import MetaFit
 from pipeline.fit.prepare import Skip
@@ -372,6 +373,63 @@ def coef_table(f: LmmFit, programs: list[str]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+# ── the published model on given rows (D21: callable on any subset, for validation) ──
+
+
+def covariates(r: pd.DataFrame, theta: dict[str, pd.Series]) -> pd.DataFrame:
+    """The rows at the API's covariates (D21 fix 1): (1 − θ) · defoliation and (θ_rfq − 1) · RFQ from each
+    program's θs and the row's untreated values; the observed differences kept once as `*_obs`."""
+    out = r.copy()
+    for c in ("defoliation_diff", "rfq_diff"):
+        if f"{c}_obs" not in out and c in out:
+            out[f"{c}_obs"] = out[c]
+    td = out["published"].map(theta["defoliation"]).to_numpy(float)
+    tr = out["published"].map(theta["rfq"]).to_numpy(float)
+    out["defoliation_diff"] = (1 - td) * out["severity_check"].to_numpy(float)
+    out["rfq_diff"] = (tr - 1) * out["rfq_check"].to_numpy(float)
+    return out
+
+
+def spec() -> pm.Spec:
+    """Alfalfa's frozen rules for `pm.fit`: θ for defoliation and RFQ per program (from every row of the
+    program with the measure), the API's covariates, the five fixed columns (the unlabelled-interval term
+    evaluated at 0), program deviations on the intercept and defoliation (diagonal G), classes per trial ×
+    cut × interval."""
+    api_ = api(pd.Series(dtype=float), pd.Series(dtype=float))
+    return pm.Spec(
+        CROP, lambda r: {"defoliation": theta_for(r, "severity"), "rfq": theta_for(r, "rfq")}, covariates,
+        design_matrix, api_.frame, list(RANDOM), list(TERMS), CLASS_CUTS, CLASS_LABELS, by=ENVIRONMENT,
+        nuisance=["interval_unlabelled"], severity_input="defoliation",
+        defaults={k: DEFAULTS[k] for k in ("rfq", "cutting_interval")},
+    )  # fmt: skip
+
+
+def fit_rows() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(the fit's rows, the rows θ comes from: every row with a fungicide program before its cut)."""
+    raw = ingest.load(CROP)
+    kinds, labels = product_tables()
+    rows, _ = prepare.assign(raw, lambda r: classify(r, kinds, labels))
+    by_program, _ = prepare.assign(raw, lambda r: program_of(r, kinds, labels))
+    return model_frame(rows).reset_index(drop=True), by_program
+
+
+def published_model(
+    rows: pd.DataFrame | None = None, theta_rows: pd.DataFrame | None = None, gradients: bool = True
+) -> pm.Published:
+    """The published model on `rows` with θ from `theta_rows` (defaults: every row, `fit_rows`)."""
+    if rows is None or theta_rows is None:
+        r, t = fit_rows()
+        rows = r if rows is None else rows
+        theta_rows = t if theta_rows is None else theta_rows
+    return pm.fit(spec(), rows, theta_rows, gradients=gradients)
+
+
+def negative_controls() -> pd.DataFrame:
+    tables, _ = ingest.read_export(ingest.CROPS[CROP].system)
+    types = dict(zip(tables["products"]["product"], tables["products"]["type"], strict=True))
+    return prepare.negative_controls(ingest.load(CROP), types)
+
+
 # ── the run ──
 
 
@@ -397,10 +455,14 @@ def run() -> dict:
     rate = pd.Series([cut_application(r)[1] for _, r in m.iterrows()], index=m.index)
     rates = {p: {k: int(v) for k, v in g.value_counts().items()} for p, g in rate.groupby(m["published"])}
 
-    tried = structures(m)
-    lmm = fit(m)
     th_def = theta_for(by_program, "severity")
     th_rfq = theta_for(by_program, "rfq")
+    # D21 fix 1: the rows at the API's covariates (programs without a θ can't be evaluated: left out)
+    pub = pm.fit(spec(), m, by_program)
+    dropped = sorted(set(m["published"]) - set(pub.rows["published"]))
+    m = pub.rows
+    tried = structures(m)
+    lmm = pub.fit
     published = [p for p in lmm.programs if bool(data.loc[p, "publish"])]
 
     # ── checks ──
@@ -436,8 +498,11 @@ def run() -> dict:
         lp = legacy.get(p) or legacy.get({v: k for k, v in LEGACY_NAMES.items()}.get(p, ""))
         if lp:
             costs[p] = lp["default_cost"] + lp["applications"] * app_inputs["application_cost"]
-    class_econ = response.class_economics(preds, costs, app_inputs["yield"] * app_inputs["price"])
-    class_econ_2t = response.class_economics(preds, costs, 600.0)
+    preds_full = pm.class_predictions(pub, published, inputs=defaults)
+    class_econ = pm.class_economics(preds_full, costs, app_inputs["yield"] * app_inputs["price"])
+    class_econ_2t = pm.class_economics(preds_full, costs, 600.0)
+    preds = preds_full.drop(columns=["node_benefit", "node_sd"])
+    diag = pm.diagnostics(pub, costs, app_inputs["yield"] * app_inputs["price"])
     plaus = response.plausibility(
         cal, class_econ, app_inputs["yield"], app_inputs["yield"] * app_inputs["price"], unit="t/A"
     )
@@ -483,7 +548,11 @@ def run() -> dict:
         ),
         "random RFQ slope too": fit(m, ["intercept", "defoliation", "rfq"]),
         "published programs only": fit(m[m["published"].isin(published)]),
-        "suspect unit kept": fit(model_frame(with_suspect(raw, kinds, labels))),
+        "suspect unit kept": fit(
+            (lambda r: r[r["published"].isin(m["published"].unique())].reset_index(drop=True))(
+                covariates(model_frame(with_suspect(raw, kinds, labels)), pub.theta)
+            )
+        ),
     }
     fits = {"main": lmm, **sens}
     sens_beta = pd.DataFrame(
@@ -514,9 +583,9 @@ def run() -> dict:
             for k, f in fits.items()
         ]
     )
-    legacy_ours = per_program_ols(m, published, legacy)
+    legacy_ours = per_program_ols(pm.observed_rows(m), published, legacy)
 
-    par = parity(m, model_frame(by_program), lmm, th_def, th_rfq, legacy, legacy_ours)
+    par = parity(pm.observed_rows(m), model_frame(by_program), lmm, th_def, th_rfq, legacy, legacy_ours)
 
     fit_json = report.payload(
         CROP,
@@ -569,6 +638,9 @@ def run() -> dict:
         prog["rates"] = rates.get(p, {})
         prog["observed_ranges"] = ranges.get(p)
     fit_json["excluded_units"] = [[*k, v] for k, v in SUSPECT_UNITS.items()]
+    nc = negative_controls()
+    pm.add_to_fit_json(fit_json, pub, diag, nc)
+    fit_json["model"]["programs_without_theta"] = dropped
 
     sections = build_report(
         d14,
@@ -612,6 +684,15 @@ def run() -> dict:
             real=real,
         ),
     )
+    sections = {
+        "What D21 changed": pm.d21_section(pub, diag, nc)
+        + (
+            f"\nPrograms without a θ (fewer than 2 trials with the measure), left out of the fit: {', '.join(dropped)}.\n"
+            if dropped
+            else ""
+        ),
+        **sections,
+    }
     out = report.write(CROP, fit_json, sections)
     return {"out": out, "fit": lmm, "published": published, "econ": econ}
 
@@ -671,7 +752,8 @@ def economics(f: LmmFit, dsg, published, legacy, app_inputs, defaults, best=None
         lp = legacy.get(p) or legacy.get({v: k for k, v in LEGACY_NAMES.items()}.get(p, ""))
         cost = (lp["default_cost"] if lp else np.nan) + app_inputs["application_cost"]
         mean, se = f.predict(p, dsg(p, defaults)[:, : len(f.fixed)])  # without the nuisance column if absent
-        sd = float(np.sqrt(se[0] ** 2 + f.field_sd**2))
+        fsd = float(f.field_sd_at(defaults["defoliation"])) if hasattr(f, "field_sd_at") else f.field_sd
+        sd = float(np.sqrt(se[0] ** 2 + fsd**2))
         prob = 1 - NormalDist().cdf((cost / revenue - mean[0]) / sd) if np.isfinite(cost) else np.nan
         out.append(
             {

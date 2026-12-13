@@ -143,6 +143,28 @@ def make_design(theta: pd.Series, form=None, fixed: list[str] | None = None):
     return design
 
 
+def api_covariates(rows: pd.DataFrame, theta, scale: float = 0.01) -> pd.DataFrame:
+    """The rows at the covariates the API evaluates (D21 fix 1): each row's treated severity θ_p · S and
+    disease difference (1 − θ_p) · S · `scale` from its program's θ (`theta`: a Series by program, or
+    {"severity": Series}) and its untreated severity S, the observed ones kept once as `severity_treated_obs`
+    and `disease_diff_obs`."""
+    th = theta["severity"] if isinstance(theta, dict) else theta
+    out = rows.copy()
+    for c in ("severity_treated", "disease_diff"):
+        if f"{c}_obs" not in out and c in out:
+            out[f"{c}_obs"] = out[c]
+    t = out["published"].map(th).to_numpy(float)
+    s = out["severity_check"].to_numpy(float)
+    out["severity_treated"] = t * s
+    out["disease_diff"] = (1.0 - t) * s * scale
+    return out
+
+
+def api_frame(program: str, inputs: pd.DataFrame) -> pd.DataFrame:
+    """Rows of `program` at the API's inputs (corn and soybean: the untreated severity)."""
+    return pd.DataFrame({"published": program, "severity_check": inputs["severity"].to_numpy(float)})
+
+
 def api_rows(theta: pd.Series, scale: float = 0.01):
     """`response.Api.rows` for corn and soybean: each row's treated severity and disease difference as the
     API computes them, θ_program · untreated severity and (1 − θ_program) · untreated severity · `scale`."""
@@ -340,7 +362,12 @@ def economics(
         for label, inputs in points.items():
             m, se = f.predict(p, design(p, inputs))
             mean, se = float(m[0]), float(se[0])
-            sd = float(np.sqrt(se**2 + f.field_sd**2))
+            fsd = (
+                float(f.field_sd_at(inputs["severity"]))
+                if hasattr(f, "field_sd_at") and "severity" in inputs
+                else f.field_sd
+            )
+            sd = float(np.sqrt(se**2 + fsd**2))
             out.append(
                 {
                     "program": p,

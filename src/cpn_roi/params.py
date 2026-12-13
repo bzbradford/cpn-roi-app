@@ -7,8 +7,10 @@ Every crop has one form: a program's proportional yield benefit is x · coeffici
 form's terms evaluated at the inputs (`Term`: a constant, an input's value or an indicator of it, or a
 smooth transform of it, the change the program's disease control makes to it, scaled, possibly levelling
 off), and its coefficients have a full covariance. A new field's
-benefit varies around that by the crop's `field_sd`. The core (`cpn_roi.roi`) evaluates any form the
-same way, so a new crop or term is a parameter-file change, not code.
+benefit varies around that by the crop's `field_sd`, a function of the untreated severity (`FieldSd`).
+Each program's disease control θ carries its SE and the gradient of the coefficients with respect to it,
+so intervals include θ's uncertainty (D21). The core (`cpn_roi.roi`) evaluates any form the same way, so a
+new crop or term is a parameter-file change, not code.
 """
 
 from __future__ import annotations
@@ -122,9 +124,32 @@ class PressureClass(Strict):
     trials: int = Field(ge=0, description="Trials (alfalfa: trial × cut × interval) in the class.")
     thin: bool = Field(description="Fewer trials than the crop's threshold: few data behind the class.")
     description: str
+    severities: list[float] = Field(
+        default_factory=list,
+        description="The untreated severity of each of the class's trials (each once): a class's results "
+        "average over them (D21): the expected benefit is the mean of the predictions, the chance to break "
+        "even the mean of their chances. Empty: the class is evaluated at its representative severity.",
+    )
 
 
 # The response form -----------------------------------------------------------------------------------
+
+
+class FieldSd(Strict):
+    """A new field's SD around its program's mean as a function of the untreated severity S (D21): the
+    field-to-field variation grows with disease. σ(S) = √exp(c₀ + c₁ z + c₂ z²), z = log(1 + S / k): the
+    posterior mean of the field variance, E[σ²(S)], of a model whose heterogeneity is log-linear in z."""
+
+    input: str = Field(description="The severity input S is read from.")
+    k: float = Field(gt=0, description="The constant in z = log(1 + S / k), in the input's units.")
+    log_variance: list[float] = Field(
+        min_length=3, max_length=3, description="c₀, c₁, c₂: log of the field variance as a quadratic in z."
+    )
+
+    def at(self, value: float) -> float:
+        z = math.log1p(max(value, 0.0) / self.k)
+        c0, c1, c2 = self.log_variance
+        return math.exp(0.5 * (c0 + c1 * z + c2 * z * z))
 
 
 class Control(Strict):
@@ -214,6 +239,11 @@ class DataSummary(Strict):
     last_year: int | None = None
     states: int | None = None
     thin: bool = Field(description="Fewer trials than the crop's threshold (D14: 10): an uncertain estimate.")
+    class_trials: dict[str, int] = Field(
+        default_factory=dict,
+        description="The program's trials in each pressure class (by class id): the results in a class with "
+        "few of them are flagged (D21).",
+    )
 
 
 DefaultCostBasis = Literal["legacy", "derived"]
@@ -241,8 +271,21 @@ class Program(Strict):
     theta: dict[str, float] = Field(
         description="Disease control: the measure with this program as a proportion of untreated (by measure)."
     )
+    theta_se: dict[str, float] = Field(
+        default_factory=dict,
+        description="θ's standard error per measure (D21): the intervals and the chance to break even carry "
+        "it by the delta method. Absent: θ taken as known.",
+    )
+    theta_gradient: dict[str, list[float]] = Field(
+        default_factory=dict,
+        description="Per measure, the gradient of the coefficients with respect to this program's own θ, in "
+        "the form's term order (the fit's coefficients move when the covariate (1 − θ) · S does).",
+    )
     coefficients: dict[str, float]
-    covariance: list[list[float]] = Field(description="Coefficient covariance, in the form's term order.")
+    covariance: list[list[float]] = Field(
+        description="Coefficient covariance, in the form's term order: the posterior covariance plus what the "
+        "other programs' θ uncertainty adds through the shared fit (D21)."
+    )
     observed_ranges: dict[str, ObservedRange] = Field(
         default_factory=dict, description="Each input's range in this program's trials (L12)."
     )
@@ -260,10 +303,10 @@ class CropParams(Strict):
     version: str
     provenance: Provenance
     form: Form
-    field_sd: float | None = Field(
-        ge=0,
-        description="SD of a new field's true proportional benefit around its program's mean; null when "
-        "not available (the chance to break even then covers coefficient uncertainty only).",
+    field_sd: FieldSd | None = Field(
+        description="SD of a new field's true proportional benefit around its program's mean, as a function "
+        "of the untreated severity; null when not available (the chance to break even then covers the "
+        "estimate's uncertainty only).",
     )
     field_sd_basis: str = Field(description="What the field SD includes, and how it was estimated.")
     severity_input: str = Field(description="The input the pressure classes set.")
@@ -304,6 +347,8 @@ def _problems(p: CropParams) -> list[str]:
         out.append("form: fixed_at_zero names an unknown term")
     if p.severity_input not in p.inputs:
         out.append(f"severity_input {p.severity_input!r} is not an input")
+    if p.field_sd is not None and p.field_sd.input not in p.inputs:
+        out.append(f"field_sd: unknown input {p.field_sd.input!r}")
     ids = [x.id for x in p.programs]
     if len(ids) != len(set(ids)):
         out.append("duplicate program ids")
@@ -337,6 +382,14 @@ def _problems(p: CropParams) -> list[str]:
                 out.append(f"{where}: no theta {t.control.theta!r} for term {t.name}")
         if any(v <= 0 for v in x.theta.values()):
             out.append(f"{where}: theta must be positive")
+        if not set(x.theta_se) <= set(x.theta) or not set(x.theta_gradient) <= set(x.theta):
+            out.append(f"{where}: theta_se and theta_gradient must name measures in theta")
+        if any(v < 0 or not math.isfinite(v) for v in x.theta_se.values()):
+            out.append(f"{where}: theta_se must be finite and non-negative")
+        if any(len(g) != n or not all(math.isfinite(v) for v in g) for g in x.theta_gradient.values()):
+            out.append(f"{where}: each theta_gradient must have one finite value per term")
+        if not set(x.data.class_trials) <= {c.id for c in p.pressure_classes}:
+            out.append(f"{where}: class_trials names an unknown pressure class")
         if (x.default_cost is None) != (x.default_cost_basis is None):
             out.append(f"{where}: default_cost_basis must be null exactly when default_cost is")
         if x.applications == 0 and not x.at_planting:

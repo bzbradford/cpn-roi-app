@@ -24,6 +24,12 @@ Scale = Literal["row", "unit"]
 # the unit's mean yield (`unit_mean_yield`), so a row's weight does not depend on its own estimate; `row`,
 # each row's own treated and check means (the textbook formula; the metafor oracle's).
 SCALE: Scale = "unit"
+# The heterogeneity's covariate (D21): every row carries z = log(1 + S / HET_K) of its unit's untreated
+# severity S (percent, or DIX), and the meta-analytic model lets the field SD grow or shrink as a power of
+# 1 + S / HET_K (`meta`). HET_K = 1 on every crop's severity scale, set before the fits (as the moderation's
+# trend, log(1 + S)); HETEROGENEITY False gives one field SD for every severity (the fits before D21).
+HET_K = 1.0
+HETEROGENEITY = True
 
 
 def unit_mean_yield(df: pd.DataFrame) -> np.ndarray:
@@ -288,6 +294,7 @@ def benefit_sampling_cov(
     variance: Variance = "own",
     scale: Scale = SCALE,
     trend: bool | None = None,
+    heterogeneity: bool | None = None,
 ) -> SamplingCov:
     """V₀, the sampling covariance of `yield_benefit` = T / C − 1 (delta method), block-diagonal by trial
     unit (`UNIT`): Var = MSE / (C² n_T) + a², and two rows of one unit share the check's error,
@@ -306,7 +313,10 @@ def benefit_sampling_cov(
     CV, `pooled_cv2`, MSE = CV² · C², and the median plot counts, flagged `imputed`); `pooled`, every row
     the pooled CV's (`pooled=True` is the same); `moderated`, the unit's squared CV moderated toward the
     crop's by its error df (`moderation`; `trend` as there: toward a CV that follows untreated severity when
-    the crop's plot CV does)."""
+    the crop's plot CV does).
+
+    `heterogeneity` (default `HETEROGENEITY`): carry each row's z = log(1 + S / `HET_K`) of its unit's
+    untreated severity, so the meta-analytic model lets the field SD vary with severity (D21)."""
     if pooled:
         variance = "pooled"
     d = df.reset_index(drop=True)
@@ -363,7 +373,13 @@ def benefit_sampling_cov(
             raise ValueError(f"rows of one unit with different checks: {d.loc[b[0], keys].to_dict()}")
         blocks.append(b)
         covs.append(np.diag(own[b]) + np.outer(a[b], a[b]))
-    return SamplingCov(blocks, covs, imputed, notes)
+    het = HETEROGENEITY if heterogeneity is None else heterogeneity
+    z = None
+    if het and "severity_check" in d:
+        sev = unit_severity(d)
+        if np.isfinite(sev).all():
+            z = np.log1p(np.clip(sev, 0, None) / HET_K)
+    return SamplingCov(blocks, covs, imputed, notes, z, HET_K)
 
 
 def describe(df: pd.DataFrame, by: str = "published", inputs: tuple[str, ...] = ()) -> pd.DataFrame:
@@ -391,3 +407,67 @@ def describe(df: pd.DataFrame, by: str = "published", inputs: tuple[str, ...] = 
     d["publish"] = (d["trials"] >= PUBLISH_MIN_TRIALS) & (d["years"] >= PUBLISH_MIN_YEARS)
     d["thin"] = d["trials"] < THIN_TRIALS
     return d.sort_values("trials", ascending=False)
+
+
+# ── the negative-control screen (D21, review B I4) ──
+
+# Treatments none of whose products is meant to control disease or to act on the crop like a fungicide:
+# additives and foliar nutrients (the export's product types). Biologicals and herbicides are not negative
+# controls: in soybean they are white-mold programs (Cobra, Heads Up, Contans).
+NEGATIVE_TYPES = frozenset({"other", "nutrient"})
+NEGATIVE_Z = 3.0
+NEGATIVE_RULE = (
+    "a treatment whose products are all additives or foliar nutrients (product types 'other' and "
+    "'nutrient'; adjuvants ignored) is a negative control: it should yield about what the untreated check "
+    "does. Per trial with negative controls, the GLS mean of their yield benefits (T / C − 1) over the trial's "
+    "rows, with each unit's own sampling covariance (its MSE at the unit's mean yield, rows sharing the "
+    "check), and its z = mean / SE; a trial with |z| > 3 has a check (or plots) that cannot be trusted and is "
+    "left out of the fit whole, pending its trial team. Set on 2026-12-12 (D21) before looking at which "
+    "trials it catches."
+)
+
+
+def negative_control(products: str, types: dict[str, str]) -> bool:
+    """True when every product of the treatment (`products`: ' fb '-joined applications of ' + '-joined
+    products) is a negative control's (`NEGATIVE_TYPES`); adjuvants are ignored, at least one product left."""
+    names = [p.strip() for a in str(products).split(" fb ") for p in a.split(" + ") if p.strip()]
+    named = [p for p in names if types.get(p) != "adjuvant"]
+    return bool(named) and all(types.get(p) in NEGATIVE_TYPES for p in named)
+
+
+def negative_controls(df: pd.DataFrame, types: dict[str, str]) -> pd.DataFrame:
+    """`NEGATIVE_RULE` over the ingested rows `df` (every treatment, with `products`, yields, MSE, plot
+    counts): one row per trial with negative controls: rows, their products, mean benefit, SE, z, and
+    `flagged`."""
+    d = df[df["yield_treated"].notna() & df["yield_check"].notna() & (df["yield_check"] > 0)].reset_index(
+        drop=True
+    )
+    neg = d["products"].map(lambda s: negative_control(s, types)).to_numpy(bool)
+    if not neg.any():
+        return pd.DataFrame(columns=["trial_id", "rows", "products", "mean_benefit", "se", "z", "flagged"])
+    trials = set(d.loc[neg, "trial_id"])
+    sub = d[d["trial_id"].isin(trials)].reset_index(drop=True)
+    neg = sub["products"].map(lambda s: negative_control(s, types)).to_numpy(bool)
+    y = (sub["yield_treated"] / sub["yield_check"] - 1).to_numpy(float)
+    V = benefit_sampling_cov(sub, variance="own", heterogeneity=False).dense()
+    out = []
+    for t in sorted(trials):
+        idx = np.flatnonzero((sub["trial_id"] == t).to_numpy() & neg)
+        Vk = V[np.ix_(idx, idx)]
+        one = np.ones(len(idx))
+        w = np.linalg.solve(Vk, one)
+        se = float(1 / np.sqrt(one @ w))
+        mean = float(w @ y[idx] / (one @ w))
+        out.append(
+            {
+                "trial_id": t,
+                "rows": len(idx),
+                "products": "; ".join(sorted(set(sub.loc[idx, "products"]))),
+                "check_yield": float(sub.loc[idx, "yield_check"].mean()),
+                "mean_benefit": mean,
+                "se": se,
+                "z": mean / se,
+                "flagged": bool(abs(mean / se) > NEGATIVE_Z),
+            }
+        )
+    return pd.DataFrame(out)

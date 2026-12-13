@@ -73,6 +73,7 @@ AGREE_SE = 0.5  # |posterior mean − REML| / REML SE, per program and term
 REML_REPRODUCED = 1e-3  # the Bayesian problem's REML vs fit.json, in REML SEs
 CONVERGENCE = {"max_rhat": 1.01, "min_ess": 400, "divergences": 0}
 THIN_BELOW = 10  # D14
+FIELD_TOL = 0.02  # the field variance's closed form may differ from the posterior's by this share
 
 # ── per crop: names, ids, costs ──
 
@@ -245,6 +246,17 @@ def form_terms(form: dict) -> list[dict]:
     return out
 
 
+COMMON_NOTES = [
+    "Fitted on the covariate the API evaluates, (1 − θ) · severity with each program's pooled θ, not each "
+    "trial's observed check − treated difference (D21).",
+    "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, "
+    "estimated with the model (D21, `field_sd`).",
+    "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by "
+    "the delta method (θ independent of the yield data given it; D21).",
+    "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+    "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the "
+    "pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6).",
+]
 NOTES = {
     "corn": [
         "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with each trial's known "
@@ -252,34 +264,32 @@ NOTES = {
         "Full coefficient covariance, b0–b1 included (L1); the chance to break even includes field-to-field "
         "variation (D8, L3).",
         "Programs pooled across label rates and V10–R3 timings, with partial pooling between programs (L9, "
-        "D14); the 2025 tank-mix, additive and generic-product trials left out (L20).",
-        "The benefit has a part that grows with the disease the program controls (levelling off gently: "
-        "0.3 · tanh(x / 0.3)) and a part that rises smoothly with the untreated severity, 1 − exp(−S / 5), "
-        "levelling off by 10–15% (constants profiled by ML among values whose curves pass the realism check, "
-        "and held fixed): the trials gain 2–3% once disease is present, whatever the program's control (L30). "
-        "Chosen among smooth forms only (no caps, hinges or steps: the form published earlier the same day "
-        "capped the severity part at 2.5% and drew a dogleg), then by calibration in every pressure class "
-        "(fit.json `model.calibration`) and leave-trial-out score; the over-50% trials vary widely. Region × "
-        "slope (South vs North) is not adopted and open with the project lead.",
-        "Trials weighted by their plot noise relative to their mean yield, not by their own result: a trial "
-        "where disease cut the untreated yield is not down-weighted for it (prepare.benefit_sampling_cov, "
-        "scale 'unit').",
-        "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin "
-        "(L20, L22). Pressure classes are provisional (Q6).",
+        "D14); the 2025 tank-mix, additive and generic-product treatments left out (L20); 2025 AL Escambia "
+        "left out by the negative-control screen (its additive treatments gain +71% over its check; DI38, C26).",
+        "The benefit is an intercept plus the disease the program averts on a log damage scale, "
+        "10 · [log(1 + S/10) − log(1 + θ · S/10)] / 100: each point of severity costs less yield the more "
+        "disease there is, so the benefit rises with severity and levels off (bounded by 10 · log(1/θ) / 100 "
+        "times the slope). Chosen among smooth forms only (realism checks, then calibration in every pressure "
+        "class and leave-trial-out score; D20, D21). Region × slope (South vs North) is not adopted and open "
+        "with the project lead (Q7); inoculated trials respond more but the term did not pass the moderator "
+        "rule (reported as a sensitivity).",
+        "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare."
+        "benefit_sampling_cov, scale 'unit').",
+        *COMMON_NOTES,
     ],
     "soybean": [
         "Refit from the trial data (D12, D16): a meta-analytic hierarchical model; coefficients and field SD "
         "from its posterior, REML as the check.",
         "Linear in the white mold the program controls, with an intercept and its uncertainty in every "
-        "interval (the form through the origin, published before, fixed it at 0 and left that uncertainty "
-        "out); the legacy 7.3% intercept came from leaving out the zero-disease trials (L5). Programs differ "
-        "in their slope (posterior; REML puts the program SDs at 0) and θ.",
+        "interval; the legacy 7.3% intercept came from leaving out the zero-disease trials (L5). Programs "
+        "differ in their slope (their own yield data under white mold) and θ.",
+        "Programs published only with at least 5 trials at DIX 20 or more (D21): Cobra @ R1, Endura @ R1, "
+        "Endura @ R2 and fluazinam @ R1 fb R3 stay in the fit but are not published.",
         "Trials weighted by their plot noise relative to their mean yield, not by their own result (heavy "
         "white mold leaves low, noisy yields; prepare.benefit_sampling_cov, scale 'unit').",
-        "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28). DIX is a 0–100 "
-        "index, not a percentage (L7).",
-        "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin "
-        "(L20, L22). Pressure classes are provisional (Q6).",
+        "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28); the "
+        "moderate-or-high class still averages over them. DIX is a 0–100 index, not a percentage (L7).",
+        *COMMON_NOTES,
     ],
     "alfalfa": [
         "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with a program intercept "
@@ -288,14 +298,12 @@ NOTES = {
         "The suspect 2016 Arlington cut-3 check plot's unit is left out (DI32); trials without a labelled "
         "cutting interval have their own term, evaluated at 0 (D15, DI33).",
         "No program pays at the default inputs (L26).",
-        "Calibration by pressure class fails narrowly: the low class's environments gain 1.8% against 3.7% "
-        "predicted and the moderate class's 7.9% against 4.4% (joint p = 0.03). No form tried fixes it "
-        "(a step in defoliation would, but the API's form has no class terms); published by override, "
-        "recorded in the checks. No program pays in any class either way.",
+        "Calibration by pressure class fails narrowly (the low class's environments gain less than predicted, "
+        "the moderate class's more; publish.md has the numbers). No smooth form the API can carry fixes it; "
+        "published by override, recorded in the checks (Q9). No program pays in any class either way.",
         "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is "
-        "unconfirmed (L13).",
-        "Inputs outside a program's trials are flagged (L12); programs with under 10 trials are flagged thin "
-        "(L20, L22). Pressure classes are provisional (Q6).",
+        "unconfirmed (L13). Wisconsin research-station trials only.",
+        *COMMON_NOTES,
     ],
 }
 
@@ -387,13 +395,23 @@ def class_name(label: str) -> str:
 
 
 def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
+    """The classes: each stands for its trials (D21): `severities` their untreated severities (the API
+    averages over them), `representative_severity` their median rounded to the input's step (the class's
+    mark on the scale, kept inside the class)."""
     pc = fj["pressure_classes"]
+    nodes = {c["id"]: c for c in fj["published"]["classes"]}
     out = []
     digits = max(0, -int(np.floor(np.log10(step)))) if step < 1 else 0
     for c in pc["classes"]:
-        rep = round(round(c["representative_severity"] / step) * step, digits)
+        med = nodes[c["id"]]["median"]
+        rep = round(round(med / step) * step, digits)
+        if rep < c["lower"]:
+            rep = round(rep + step, digits)
+        if c["upper"] is not None and rep >= c["upper"]:
+            rep = round(rep - step, digits)
         rng = class_range(c["lower"], c["upper"], unit)
         name = class_name(c["label"])
+        sev = [round(float(x), 4) for x in nodes[c["id"]]["severities"]]
         out.append(
             {
                 "id": c["id"],
@@ -407,8 +425,9 @@ def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
                 "thin": bool(c["thin"]),
                 "description": f"Untreated severity {rng}: {int(c['trials'])} trials"
                 + (f" (thin: under {pc['thin_below']})" if c["thin"] else "")
-                + f". Results at {with_unit(rep, unit)}, the mean untreated severity of those trials "
-                f"({c['representative_severity']:.4g} unrounded).",
+                + f". Results average over those trials' severities (median {with_unit(rep, unit)}, mean "
+                f"{with_unit(round(nodes[c['id']]['mean'], 3), unit)}).",
+                "severities": sev,
             }
         )
     return out
@@ -479,6 +498,27 @@ def data_summary(p: dict) -> dict:
         "states": int(d["states"]),
         "thin": bool(d["trials"] < THIN_BELOW),
     }
+
+
+def theta_key(crop: str, k: str) -> str:
+    """fit.json's θ measure → the parameter file's (`theta`)."""
+    return k
+
+
+def field_sd_basis(fj: dict, summary: dict) -> str:
+    fv = summary["field_variance"]
+    h = fj["published"]["heterogeneity"]
+    sd = ", ".join(f"{v:.4f} at {k}" for k, v in fv["sd_at"].items())
+    return (
+        "The posterior mean of a new field's variance, trial variance + residual heterogeneity, in the "
+        "hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity "
+        "component scales with exp(b · log(1 + S/k)), b estimated (REML "
+        f"{h['b']:.3f}), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + "
+        f"c₁ z + c₂ z², z = log(1 + S/{fv['k']:g}), fitted to the posterior over S from 0 to "
+        f"{fv['severity_max']:g} (largest relative error {fv['max_relative_error']:.2g}), so that xᵀCx + σ(S)² "
+        f"is the posterior predictive variance. Field SD {sd}. The trials' plot-level sampling error is left "
+        "out (D16)."
+    )
 
 
 def theta(crop: str, p: dict) -> dict:
@@ -564,8 +604,7 @@ def pays_check(params: CropParams) -> dict:
         total = p.default_cost + base["application_cost"] * p.applications
         nets = [
             economics(
-                benefit(params.form, p, {**base, sev: float(s)}),
-                field_sd=params.field_sd,
+                benefit(params.form, p, {**base, sev: float(s)}, params.field_sd),
                 crop_yield=base["yield"],
                 price=base["price"],
                 total_cost=total,
@@ -615,6 +654,11 @@ def build(
             else NEW[crop][p["name"]].id
         )
         s = summary["programs"][p["name"]]
+        extra = fj["published"]["programs"][p["name"]]
+        if fj["published"]["terms"] != summary["terms"]:
+            raise PublishError(f"{crop}: the published block's terms differ from the posterior's")
+        cov = np.asarray(s["covariance"]) + np.asarray(extra["theta_covariance"])
+        cov = (cov + cov.T) / 2
         programs.append(
             {
                 "id": pid,
@@ -626,10 +670,14 @@ def build(
                 "default_cost_basis": c.basis,
                 "default_cost_source": c.source,
                 "theta": theta(crop, p),
+                "theta_se": {theta_key(crop, k): float(v) for k, v in extra["theta_se"].items()},
+                "theta_gradient": {
+                    theta_key(crop, k): [float(v) for v in g] for k, g in extra["theta_gradient"].items()
+                },
                 "coefficients": dict(zip(summary["terms"], (float(v) for v in s["mean"]), strict=True)),
-                "covariance": [[float(v) for v in row] for row in s["covariance"]],
+                "covariance": [[float(v) for v in row] for row in cov],
                 "observed_ranges": observed_ranges(crop, p),
-                "data": data_summary(p),
+                "data": {**data_summary(p), "class_trials": extra["class_trials"]},
                 "treatments": p["members"],
                 "notes": c.notes,
             }
@@ -682,13 +730,12 @@ def build(
             "fixed_at_zero": form.get("fixed_at_zero", []),
             "chosen_by": form["chosen_by"],
         },
-        "field_sd": summary["field_sd"],
-        "field_sd_basis": "The posterior root mean square of √(trial variance + residual heterogeneity) in the "
-        "hierarchical meta-analytic model: the spread of a new field's true benefit around its program's mean, "
-        "with the uncertainty in that spread folded in, so that xᵀCx + field_sd² is the posterior predictive "
-        "variance. The trials' plot-level sampling error is left out (D16). REML field SD "
-        f"{fj['model']['field_sd']:.4f}; posterior median {summary['field_sd_median']:.4f}, 95% interval "
-        f"{summary['field_sd_q'][0]:.4f}–{summary['field_sd_q'][1]:.4f}.",
+        "field_sd": {
+            "input": sev,
+            "k": summary["field_variance"]["k"],
+            "log_variance": summary["field_variance"]["log_variance"],
+        },
+        "field_sd_basis": field_sd_basis(fj, summary),
         "severity_input": sev,
         "severity_scale": SEVERITY_SCALE[crop],
         "pressure_classes": classes,
@@ -817,6 +864,13 @@ def publish(
             + (f"; over the limit, published by override: {len(disagree)}" if disagree else ""),
         },
         {"name": "sampler convergence", "result": "passed", "detail": conv},
+        {
+            "name": "the field variance's closed form against the posterior (D21)",
+            "result": "passed" if summary["field_variance"]["max_relative_error"] <= FIELD_TOL else "flagged",
+            "detail": f"log E[σ²(S)] quadratic in log(1 + S/k): largest relative error "
+            f"{summary['field_variance']['max_relative_error']:.2g} over S 0–"
+            f"{summary['field_variance']['severity_max']:g} (limit {FIELD_TOL:g})",
+        },
         *behaviour_checks(fj),
     ]
     sampler = {
@@ -871,7 +925,7 @@ def report(crop: str, data: dict, agree: list[dict], summary: dict, fj: dict) ->
     text = [
         f"# {crop.capitalize()}: published parameters {data['version']}\n",
         f"`params/{crop}.json` from `pipeline/build/{crop}/fit.json` (fitted {fj['fitted']}) and the Bayesian "
-        f"model's posterior (seed {SEED}). Field SD {data['field_sd']:.4f} (REML {fj['model']['field_sd']:.4f}).\n",
+        f"model's posterior (seed {SEED}). {data['field_sd_basis']}\n",
         "## Checks\n",
         md_table(checks),
         "## Posterior vs REML\n",

@@ -17,6 +17,12 @@ with the likelihood in the rotated form `meta` uses (each V₀ block turned to i
 rows are independent with variance λ + σ_r²: exact, not an approximation). Random effects are
 non-centred. Sampled by NUTS (NumPyro), 4 chains, seeded.
 
+The heterogeneity grows with severity as in `meta` (D21): with z = log(1 + S/k) per row (its unit's
+untreated severity), the trial effects enter as s · v and the residual as σ_r² s², s = exp(b · (z − z̄)),
+b ~ N(0, 1) (a field SD that changes by a factor e per unit of z is one prior SD; the REML estimates are
+about 0.5 for corn and 1 for soybean). The rows' covariates are the API's (1 − θ_p) · S, from
+`<crop>.published_model` (the published model on the fit's rows), so this is exactly the published model.
+
 Priors (weakly informative, on the benefit scale; r_j = the 95th percentile of |x_j| over the rows, 1 for
 the intercept and indicator columns):
   - fixed effects: N(0, 0.1) for the intercept and indicators, N(0, 0.5 / r_j) for a continuous term
@@ -65,6 +71,7 @@ FIXED_LEVEL = 0.1
 FIXED_RANGE = 0.5
 PROGRAM_SD = 0.05
 HETEROGENEITY_SD = 0.1
+HET_SLOPE_SD = 1.0  # N(0, 1) on b, the heterogeneity's slope on z = log(1 + S/k)
 NU_PRIOR = (2.0, 0.1)  # Gamma(2, rate 0.1) on the Student-t degrees of freedom (Juárez and Steel 2010)
 T_GRID = 128  # quantile points of the t's mixing distribution in the predictive
 
@@ -81,7 +88,7 @@ class Problem:
     programs: np.ndarray  # labels per row
     random: list[str]  # columns with program deviations (diagonal G)
     groups: dict[str, np.ndarray]  # random-intercept groupings
-    sampling: SamplingCov
+    sampling: SamplingCov  # with `het_z`: the heterogeneity a function of severity (D21)
 
     @property
     def fixed(self) -> list[str]:
@@ -140,6 +147,10 @@ class Arrays:
     yr: np.ndarray  # rotated responses
     lam: np.ndarray  # eigenvalues (1 in padding)
     mask: np.ndarray  # real entries
+    hz: np.ndarray | None = None  # per row z − z̄ (the heterogeneity's covariate), None: constant
+    hz_block: np.ndarray | None = None  # blocks × width: the same per rotated entry (0 in padding)
+    zc: float = 0.0
+    het_k: float = 1.0
 
 
 def arrays(prob: Problem) -> Arrays:
@@ -168,7 +179,17 @@ def arrays(prob: Problem) -> Arrays:
         mask[k, :m] = True
     X = prob.design.to_numpy(float)
     ri = np.array([prob.fixed.index(c) for c in prob.random], int)
-    return Arrays(X, prog, list(levels), ri, gcodes, glevels, idx, Qt, yr, lam, mask)
+    hz = hzb = None
+    zc = 0.0
+    if prob.sampling.het_z is not None:
+        z = np.asarray(prob.sampling.het_z, float)
+        zc = float(z.mean())
+        hz = z - zc
+        hzb = np.zeros((B, width))
+        for k, b in enumerate(blocks):
+            hzb[k, : len(b)] = hz[b]
+    return Arrays(X, prog, list(levels), ri, gcodes, glevels, idx, Qt, yr, lam, mask, hz, hzb, zc,
+                  prob.sampling.het_k)  # fmt: skip
 
 
 # ── the model and the sampler ──
@@ -181,6 +202,12 @@ def _model(a: Arrays, pri: Priors):
 
     P, q = len(a.prog_levels), len(a.ri)
     X = jnp.asarray(a.X)
+    if a.hz is not None:
+        b_het = numpyro.sample("het_b", dist.Normal(0.0, HET_SLOPE_SD))
+        s_row = jnp.exp(b_het * jnp.asarray(a.hz))
+        s_blk = jnp.exp(b_het * jnp.asarray(a.hz_block))
+    else:
+        s_row, s_blk = 1.0, 1.0
     beta = numpyro.sample("beta", dist.Normal(0.0, jnp.asarray(pri.beta)))
     mu = X @ beta
     if q:
@@ -198,11 +225,11 @@ def _model(a: Arrays, pri: Priors):
             base = dist.StudentT(nu, 0.0, 1.0)
         z_g = numpyro.sample(f"z_group_{g}", base.expand([len(levels)]).to_event(1))
         v_g = numpyro.deterministic(f"v_group_{g}", sd_g * z_g)
-        mu = mu + v_g[codes]
+        mu = mu + v_g[codes] * s_row
     sd_r = numpyro.sample("sd_resid", dist.HalfNormal(pri.resid))
     mu_pad = jnp.concatenate([mu, jnp.zeros(1)])
     mr = jnp.einsum("bij,bj->bi", jnp.asarray(a.Qt), mu_pad[a.idx])
-    sd = jnp.sqrt(jnp.asarray(a.lam) + sd_r**2)
+    sd = jnp.sqrt(jnp.asarray(a.lam) + sd_r**2 * s_blk**2)
     with numpyro.handlers.mask(mask=jnp.asarray(a.mask)):
         numpyro.sample("y", dist.Normal(mr, sd), obs=jnp.asarray(a.yr))
 
@@ -221,19 +248,34 @@ class Posterior:
     seconds: float
     settings: dict = field(default_factory=dict)
     nu: np.ndarray | None = None  # chains × draws × groupings: Student-t degrees of freedom
+    het_b: np.ndarray | None = None  # chains × draws: the heterogeneity's slope on z (D21)
+    het_zc: float = 0.0
+    het_k: float = 1.0
 
     @property
     def field_sd(self) -> np.ndarray:
-        """√(Σ σ_g² + σ_r²): the scale of a new field's deviation (its SD when the effects are normal)."""
+        """√(Σ σ_g² + σ_r²): the scale of a new field's deviation (its SD when the effects are normal), at
+        z = z̄ when the heterogeneity varies with severity (`field_sd_at`)."""
         return np.sqrt((self.sd_groups**2).sum(-1) + self.sd_resid**2)
 
-    def field_sds(self) -> np.ndarray:
+    def scale_at(self, severity: float) -> np.ndarray:
+        """Per draw (chains × draws), the heterogeneity's factor exp(b (log(1 + S/k) − z̄)) at `severity`."""
+        if self.het_b is None:
+            return np.ones(self.sd_resid.shape)
+        return np.exp(self.het_b * (np.log1p(severity / self.het_k) - self.het_zc))
+
+    def field_sd_at(self, severity: float) -> np.ndarray:
+        return self.field_sd * self.scale_at(severity)
+
+    def field_sds(self, severity: float | None = None) -> np.ndarray:
         """Per flattened draw, the SDs of the normal components whose equal mixture is a new field's
-        deviation: one (the field SD) when the effects are normal; with Student-t group effects (scale
-        mixtures of normals, σ²/W, W ~ Gamma(nu/2, rate nu/2)), `T_GRID` midpoint quantiles of each W."""
+        deviation at `severity` (None: z̄): one (the field SD) when the effects are normal; with Student-t
+        group effects (scale mixtures of normals, σ²/W, W ~ Gamma(nu/2, rate nu/2)), `T_GRID` midpoint
+        quantiles of each W."""
+        sc = self.flat(self.scale_at(severity)) if severity is not None else 1.0
         sg2, sr2 = self.flat(self.sd_groups) ** 2, self.flat(self.sd_resid) ** 2
         if self.nu is None:
-            return np.sqrt(sg2.sum(-1) + sr2)[:, None]
+            return (np.sqrt(sg2.sum(-1) + sr2) * sc)[:, None]
         from scipy.stats import gamma
 
         nu = self.flat(self.nu)
@@ -243,7 +285,7 @@ class Posterior:
             # the groupings' W at the same quantiles: exact for one grouping (every crop has the trial only)
             w = gamma.ppf(u[None, :], nu[:, g : g + 1] / 2, scale=2 / nu[:, g : g + 1])
             var = var + sg2[:, g : g + 1] / w
-        return np.sqrt(var)
+        return np.sqrt(var) * (sc[:, None] if np.ndim(sc) else sc)
 
     def flat(self, x: np.ndarray) -> np.ndarray:
         return x.reshape(-1, *x.shape[2:])
@@ -256,7 +298,7 @@ def sample(
     chains: int = 4,
     warmup: int = 1000,
     draws: int = 1000,
-    target_accept: float = 0.9,
+    target_accept: float = 0.99,  # 0.9 before D21: with the heterogeneity slope alfalfa had 2 divergences at 0.9, 1 at 0.95
     progress: bool = False,
 ) -> Posterior:
     import jax
@@ -282,6 +324,9 @@ def sample(
     q, P = len(a.ri), len(a.prog_levels)
     g = len(a.group_codes)
     return Posterior(
+        het_b=s.get("het_b"),
+        het_zc=a.zc,
+        het_k=a.het_k,
         beta=s["beta"],
         sd_program=s["sd_program"] if q else np.zeros((C, D, 0)),
         u_program=s["u_program"] if q else np.zeros((C, D, P, 0)),
@@ -365,12 +410,13 @@ def predictive(means: np.ndarray, sds: np.ndarray, threshold: float) -> dict:
     }
 
 
-def closed_form(fit: MetaFit, program: str, x: np.ndarray, threshold: float) -> dict:
+def closed_form(fit: MetaFit, program: str, x: np.ndarray, threshold: float, severity: float = 0.0) -> dict:
     """The API's numbers (D8, D9) from the REML fit: mean, its delta-method SE, the predictive SD
-    √(se² + field SD²), its 95% interval and the normal tail above the threshold."""
+    √(se² + field SD²) (the field SD at `severity`), its 95% interval and the normal tail above the
+    threshold (θ held at its point estimate in both, as the comparison is of the yield model's posterior)."""
     m, se = fit.predict(program, x)
     m, se = float(m[0]), float(se[0])
-    sd = float(np.sqrt(se**2 + fit.field_sd**2))
+    sd = float(np.sqrt(se**2 + float(fit.field_sd_at(severity)) ** 2))
     return {
         "mean": m,
         "se": se,
@@ -395,6 +441,8 @@ class Crop:
     points: dict[str, dict[str, float]]  # named input sets
     notes: list[str] = field(default_factory=list)
     variance: str = "moderated"  # the MSE behind V₀
+    severity_input: str = "severity"
+    severity_max: float = 100.0  # the largest untreated severity in the rows (the field-variance grid's end)
 
 
 def fit_json(crop: str) -> dict:
@@ -431,16 +479,12 @@ def _points(fj: dict, base: dict[str, float], severity: str, unit: str) -> dict[
 
 def _linear_crop(name: str, module, variance: str) -> Crop:
     from pipeline import import_legacy
-    from pipeline.fit import prepare, response
 
     fj = fit_json(name)
-    loaded = module.load_rows()
-    kept = prepare.responses(loaded[0])
-    data = prepare.describe(kept, inputs=("severity_check", "yield_check", "disease_diff", "yield_benefit"))
-    rows = kept[kept["published"].isin(list(data.index[data["publish"]]))].reset_index(drop=True)
+    pub = module.published_model(gradients=False)
+    rows = pub.rows
     fixed, random, terms = _published_model(fj)
-    form = response.form_from_spec(fj["model"]["form"].get("spec", {"kind": "linear"}))
-    full = form.columns(rows).reset_index(drop=True)
+    full = pub.spec.design(rows).reset_index(drop=True)
     prob = Problem(
         design=full[fixed],
         y=rows["yield_benefit"].to_numpy(float),
@@ -449,7 +493,6 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
         groups={"trial": rows["trial_id"].to_numpy()},
         sampling=_sampling(rows, variance),
     )
-    theta = {p["name"]: p["theta"] for p in fj["programs"]}
     params = import_legacy.load(name)
     inp = params["inputs"]
     legacy = {p["name"]: p for p in params["programs"]}
@@ -462,16 +505,8 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
     unit = inp["severity"]["unit"]
 
     def design(p: str, inputs: dict[str, float]) -> np.ndarray:
-        sev = float(inputs["severity"])
-        th = float(theta[p])
-        r = pd.DataFrame(
-            {
-                "severity_check": [sev],
-                "severity_treated": [th * sev],
-                "disease_diff": [(1.0 - th) * sev / 100.0],
-            }
-        )
-        return form.columns(r)[fixed].to_numpy(float)[0]
+        x = pub.design_at(p, pd.DataFrame({k: [float(v)] for k, v in inputs.items()}))[0]
+        return np.array([x[list(pub.fit.fixed).index(c)] for c in fixed])
 
     return Crop(
         name,
@@ -482,22 +517,21 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
         inp["yield"]["default"] * inp["price"]["default"],
         _points(fj, {}, "severity", unit),
         notes=[
-            "θ from fit.json (point estimates, as the API uses them); costs: the legacy default product cost "
-            "+ passes × application cost (programs without one left out); points: the pressure classes' "
-            "representative severities."
+            "θ from the published model (point estimates; the API adds θ's uncertainty by the delta method, "
+            "outside this comparison); costs: the legacy default product cost + passes × application cost "
+            "(programs without one left out); points: the pressure classes' representative severities."
         ],
+        severity_max=float(rows["severity_check"].max()),
     )
 
 
 def _alfalfa(variance: str) -> Crop:
-    from pipeline import import_legacy, ingest
+    from pipeline import import_legacy
     from pipeline.fit import alfalfa, prepare
 
     fj = fit_json("alfalfa")
-    raw = ingest.load("alfalfa")
-    kinds, labels = alfalfa.product_tables()
-    rows, _ = prepare.assign(raw, lambda r: alfalfa.classify(r, kinds, labels))
-    m = alfalfa.model_frame(rows).reset_index(drop=True)
+    pub = alfalfa.published_model(gradients=False)
+    m = pub.rows
     data = prepare.describe(m, inputs=("severity_check", "rfq_check", "yield_check"))
     fixed, random, terms = _published_model(fj)
     prob = Problem(
@@ -508,7 +542,7 @@ def _alfalfa(variance: str) -> Crop:
         groups={"trial": m["trial_id"].to_numpy()},
         sampling=_sampling(m, variance),
     )
-    th = {p["name"]: (p["theta"], p["rfq_theta"]) for p in fj["programs"]}
+    {p["name"]: (p["theta"], p["rfq_theta"]) for p in fj["programs"]}
     params = import_legacy.load("alfalfa")
     app = {k: v["default"] for k, v in params["inputs"].items()}
     legacy = {p["name"]: p for p in params["programs"]}
@@ -525,8 +559,8 @@ def _alfalfa(variance: str) -> Crop:
     points[f"most favourable observed (defoliation {best['defoliation']:g}%, 40-day)"] = best
 
     def design(p: str, inputs: dict[str, float]) -> np.ndarray:
-        x = dict(zip(alfalfa.design_matrix(m).columns, alfalfa.design(*th[p], inputs)[0], strict=True))
-        return np.array([x[c] for c in fixed])
+        x = pub.design_at(p, pd.DataFrame({k: [float(v)] for k, v in inputs.items()}))[0]
+        return np.array([x[list(pub.fit.fixed).index(c)] for c in fixed])
 
     return Crop(
         "alfalfa",
@@ -541,6 +575,8 @@ def _alfalfa(variance: str) -> Crop:
             "application; points: the pressure classes at the default RFQ and the 30-day cutting, and the most "
             "favourable observed inputs."
         ],
+        severity_input="defoliation",
+        severity_max=float(m["severity_check"].max()),
     )
 
 
@@ -610,10 +646,13 @@ def posterior_summary(crop: Crop, post: Posterior, programs: list[str]) -> dict:
         named[f"coef: {p}"] = coefficients(post, crop.prob, p)
         cov = np.atleast_2d(np.cov(d, rowvar=False))
         progs[p] = {"mean": d.mean(0), "covariance": (cov + cov.T) / 2}
+    if post.het_b is not None:
+        named["het_b"] = post.het_b
     diag = diagnostics(named)
     return {
         "terms": crop.terms,
         "programs": progs,
+        "field_variance": field_variance(post, crop.severity_max),
         "field_sd": float(np.sqrt((post.field_sd**2).mean())),
         "field_sd_median": float(np.median(post.field_sd)),
         "field_sd_q": [float(q) for q in np.quantile(post.field_sd, [0.025, 0.975])],
@@ -623,6 +662,36 @@ def posterior_summary(crop: Crop, post: Posterior, programs: list[str]) -> dict:
         "draws": int(post.beta.shape[0] * post.beta.shape[1]),
         "settings": post.settings,
         "variance": crop.variance,
+    }
+
+
+FIELD_GRID = 41  # points of z = log(1 + S/k) from 0 to the rows' largest severity
+
+
+def field_variance(post: Posterior, severity_max: float) -> dict:
+    """The posterior mean of a new field's variance as a function of severity, in closed form for the API:
+    log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S/k). With the heterogeneity log-linear in z and (log σ², b)
+    about normal in the posterior, E[σ²] is exactly the exponential of a quadratic in z (a lognormal's
+    mean); the quadratic is fitted by least squares to the draws' E[σ²(z)] on `FIELD_GRID` points from S = 0 to
+    the data's largest severity, and its largest relative error there is recorded (the check that the
+    closed form is the posterior's). x·C·x + E[σ²(S)] is then the posterior predictive variance at S."""
+    k = post.het_k
+    z = np.linspace(0.0, np.log1p(severity_max / k), FIELD_GRID)
+    f2 = post.flat(post.field_sd) ** 2
+    b = post.flat(post.het_b) if post.het_b is not None else np.zeros_like(f2)
+    ev = np.array([(f2 * np.exp(2 * b * (zz - post.het_zc))).mean() for zz in z])
+    A = np.column_stack([np.ones_like(z), z, z**2])
+    c, *_ = np.linalg.lstsq(A, np.log(ev), rcond=None)
+    rel = np.exp(A @ c) / ev - 1
+    return {
+        "k": k,
+        "log_variance": [float(v) for v in c],
+        "max_relative_error": float(np.abs(rel).max()),
+        "severity_max": float(severity_max),
+        "sd_at": {
+            f"{s:g}": float(np.sqrt(np.exp(c @ [1, np.log1p(s / k), np.log1p(s / k) ** 2])))
+            for s in (0, 1, 5, 20, 40)
+        },
     }
 
 
@@ -666,7 +735,11 @@ def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
     for j, g in enumerate(prob.groups):
         sds.append({"component": g, "reml": float(np.sqrt(fit.group_var[g])), **_q(post.sd_groups[..., j])})
     sds.append({"component": "residual", "reml": float(np.sqrt(max(fit.sigma2, 0))), **_q(post.sd_resid)})
-    sds.append({"component": "field SD", "reml": fit.field_sd, **_q(post.field_sd)})
+    sds.append({"component": "field SD (at z̄)", "reml": fit.field_sd, **_q(post.field_sd)})
+    if post.het_b is not None:
+        sds.append(
+            {"component": "heterogeneity slope b on log(1 + S/k)", "reml": fit.het_b, **_q(post.het_b)}
+        )
     if post.nu is not None:
         for j, g in enumerate(prob.groups):
             sds.append({"component": f"{g}: t degrees of freedom nu", "reml": np.nan, **_q(post.nu[..., j])})
@@ -692,14 +765,15 @@ def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
     coefs = pd.DataFrame(coefs)
 
     econ, means_named = [], {}
-    fsd = post.field_sds()
     R = crop.revenue
     for p, cost in crop.costs.items():
         draws = post.flat(coefficients(post, prob, p))
         for label, inputs in crop.points.items():
             x = crop.design[p](p, inputs)
             thr = cost / R
-            cf = closed_form(fit, p, x, thr)
+            sev = float(inputs[crop.severity_input])
+            fsd = post.field_sds(sev)
+            cf = closed_form(fit, p, x, thr, sev)
             ms = draws @ x
             means_named[f"mean benefit: {p} @ {label}"] = (coefficients(post, prob, p) @ x)[..., None]
             pr = predictive(ms, fsd, thr)

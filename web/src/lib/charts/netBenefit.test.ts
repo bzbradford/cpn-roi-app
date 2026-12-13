@@ -26,8 +26,8 @@ describe('netBenefitOption', () => {
 
   it('puts the highest expected net benefit at the top', () => {
     // the category axis draws its first item at the bottom
-    expect(option.yAxis[0]!.data.at(-1)).toBe(results[0]!.program)
-    expect(option.yAxis[0]!.data[0]).toBe(results.at(-1)!.program)
+    expect(option.yAxis[0]!.data.at(-1)!.startsWith(results[0]!.program)).toBe(true)
+    expect(option.yAxis[0]!.data[0]!.startsWith(results.at(-1)!.program)).toBe(true)
   })
 
   it('draws each estimate and interval from the results', () => {

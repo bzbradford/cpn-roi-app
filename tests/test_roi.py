@@ -179,3 +179,31 @@ def test_rejects_nonpositive_revenue(crop_yield: float, price: float) -> None:
         economics(
             Benefit(mean=0.04, se=0.01), field_sd=None, crop_yield=crop_yield, price=price, total_cost=10
         )
+
+
+def test_theta_uncertainty_enters_by_the_delta_method():
+    """D21: the benefit's SE adds (∂x/∂θ · β + x · g)² Var(θ) to xᵀCx; ∂x/∂θ matches a finite difference."""
+    from cpn_roi.params import load_params
+    from cpn_roi.roi import linear_benefit, term_derivative, term_value, terms
+
+    for crop in ("corn", "soybean", "alfalfa"):
+        params = load_params(crop)
+        p = params.programs[0]
+        inputs = {k: v.default for k, v in params.inputs.items()}
+        beta = list(p.coefficients.values())
+        x = terms(params.form, p.theta, inputs)
+        var = linear_benefit(beta, p.covariance, x).se ** 2
+        for k, se in p.theta_se.items():
+            h = 1e-6
+            for t in params.form.terms:
+                up = term_value(t, {**p.theta, k: p.theta[k] + h}, inputs)
+                dn = term_value(t, {**p.theta, k: p.theta[k] - h}, inputs)
+                assert term_derivative(t, p.theta, inputs, k) == pytest.approx((up - dn) / (2 * h), abs=1e-6)
+            dx = [term_derivative(t, p.theta, inputs, k) for t in params.form.terms]
+            d = sum(a * b for a, b in zip(dx, beta, strict=True)) + sum(
+                a * b for a, b in zip(x, p.theta_gradient[k], strict=True)
+            )
+            var += d**2 * se**2
+        b = benefit(params.form, p, inputs, params.field_sd)
+        assert b.se == pytest.approx(var**0.5)
+        assert b.field_sd == pytest.approx(params.field_sd.at(inputs[params.field_sd.input]))

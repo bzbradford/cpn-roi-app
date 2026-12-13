@@ -227,7 +227,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5%), at 2; `moderate`: Moderate (5–15%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 25 trials, median 1; `moderate`: Moderate (5–15%), 14 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("low" | "moderate" | "high") | null;
             /**
@@ -254,7 +254,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results are calculated at the class's representative defoliation (%). `low`: Low (under 5%), at 2; `moderate`: Moderate (5–15%), at 7; `high`: High (15% or more), at 25. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 25 trials, median 1; `moderate`: Moderate (5–15%), 14 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("low" | "moderate" | "high") | null;
             /**
@@ -333,7 +333,7 @@ export interface components {
             programs: number;
             /**
              * Severity
-             * @description The class's representative severity, where this is calculated.
+             * @description The class's representative (median) severity; the calculation averages over its trials' severities.
              */
             severity: number;
         };
@@ -354,7 +354,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 10.7.
+             * @description Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 9.6.
              */
             severity?: number | null;
             /**
@@ -381,7 +381,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (%). `none-or-trace`: None or trace (under 1%), at 0.4; `low`: Low (1–5%), at 2.7; `moderate`: Moderate (5–20%), at 10.7; `high`: High (20% or more), at 41.5. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 25 trials, median 0.2; `low`: Low (1–5%), 62 trials, median 2.7; `moderate`: Moderate (5–20%), 68 trials, median 9.6; `high`: High (20% or more), 59 trials, median 37.2. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
             /**
@@ -408,7 +408,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (%). `none-or-trace`: None or trace (under 1%), at 0.4; `low`: Low (1–5%), at 2.7; `moderate`: Moderate (5–20%), at 10.7; `high`: High (20% or more), at 41.5. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 25 trials, median 0.2; `low`: Low (1–5%), 62 trials, median 2.7; `moderate`: Moderate (5–20%), 68 trials, median 9.6; `high`: High (20% or more), 59 trials, median 37.2. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
             /**
@@ -439,11 +439,8 @@ export interface components {
             crop: string;
             /** Default Pressure Class */
             default_pressure_class: string | null;
-            /**
-             * Field Sd
-             * @description SD of a new field's true proportional yield benefit around its program's mean.
-             */
-            field_sd: number | null;
+            /** @description SD of a new field's true proportional yield benefit around its program's mean: it grows with the untreated severity. */
+            field_sd: components["schemas"]["FieldSdOut"] | null;
             /** Field Sd Basis */
             field_sd_basis: string;
             /**
@@ -507,6 +504,35 @@ export interface components {
             parameters_version: string;
             /** Programs */
             programs: number;
+        };
+        /** FieldSdOut */
+        FieldSdOut: {
+            /**
+             * At Zero
+             * @description The field SD without disease.
+             */
+            at_zero: number;
+            /**
+             * By Class
+             * @description Per pressure class, the root mean square field SD over its trials' severities.
+             */
+            by_class: {
+                [key: string]: number;
+            };
+            /**
+             * Expression
+             * @description The field SD as a function of the untreated severity S, in words.
+             */
+            expression: string;
+            /** Input */
+            input: string;
+            /** K */
+            k: number;
+            /**
+             * Log Variance
+             * @description c₀, c₁, c₂ in σ(S) = √exp(c₀ + c₁ z + c₂ z²), z = log(1 + S/k).
+             */
+            log_variance: number[];
         };
         /** FlagOut */
         FlagOut: {
@@ -611,9 +637,14 @@ export interface components {
             range: string;
             /**
              * Representative Severity
-             * @description The severity the class's results are calculated at.
+             * @description The median untreated severity of the class's trials: its mark on the severity scale (the class's results average over `severities`).
              */
             representative_severity: number;
+            /**
+             * Severities
+             * @description The untreated severity of each of the class's trials: the class's expected benefit is the mean of the predictions over them, its chance to break even the mean of their chances.
+             */
+            severities: number[];
             /**
              * Thin
              * @description Few trials in the class.
@@ -811,7 +842,7 @@ export interface components {
             defaults_applied: string[];
             /**
              * Field Sd
-             * @description SD of a new field's true proportional benefit around a program's mean, as used in the chance to break even.
+             * @description SD of a new field's true proportional benefit around a program's mean at the severity used (a pressure class: the root mean square over its trials' severities), as in the chance to break even.
              */
             field_sd: number | null;
             /**
@@ -890,7 +921,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28). Default 40.
+             * @description White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28). Default 32.
              */
             severity?: number | null;
             /**
@@ -917,7 +948,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (under 5 DIX), at 1; `low`: Low (5–20 DIX), at 12; `moderate-or-high`: Moderate or high (20 DIX or more), at 40. Default: neither, which uses `moderate-or-high`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5–20 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate-or-high") | null;
             /**
@@ -944,7 +975,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results are calculated at the class's representative severity (DIX). `none-or-trace`: None or trace (under 5 DIX), at 1; `low`: Low (5–20 DIX), at 12; `moderate-or-high`: Moderate or high (20 DIX or more), at 40. Default: neither, which uses `moderate-or-high`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5–20 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate-or-high") | null;
             /**
@@ -970,8 +1001,6 @@ export interface components {
             crop: string;
             /** Defaults Applied */
             defaults_applied: string[];
-            /** Field Sd */
-            field_sd: number | null;
             /**
              * Inputs
              * @description Every other input used, defaults included.

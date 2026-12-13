@@ -18,21 +18,43 @@ const roi = soyRoi as RoiResponse
 const spec = soybean as CropSpec
 const byName = (name: string) => roi.results.find((r) => r.program === name)!
 
-// in the soybean fixture (default class: moderate or high, DIX 40): Cobra @ R1 is outside its trials' white mold
-// and yields; Endura @ R2 has few trials; Endura @ R1 both
-const outside = byName('Cobra @ R1')
-const thin = byName('Endura @ R2')
-const both = byName('Endura @ R1')
+// in the soybean fixture (default class: moderate or high): Delaro Complete @ R3 has few trials; the
+// extrapolation flags are built here (no program in the fixture is outside its trials at the defaults)
+const thin = byName('Delaro Complete @ R3')
+const severityFlag = {
+  kind: 'outside_observed_range' as const,
+  input: 'severity',
+  value: 45,
+  observed_min: 0,
+  observed_max: 33.3,
+  message:
+    'White mold severity 45 DIX is outside this program’s trials (0–33.3 DIX): the estimate extrapolates.',
+}
+const yieldFlag = {
+  kind: 'outside_observed_range' as const,
+  input: 'yield',
+  value: 40,
+  observed_min: 50.8,
+  observed_max: 76.6,
+  message:
+    'Yield 40 bu/acre is outside this program’s trials (50.8–76.6 bu/acre): the estimate extrapolates.',
+}
 const plain: ProgramResult = { ...thin, flags: [], thin: false, trials: 30 }
+const outside: ProgramResult = { ...plain, program: 'Cobra @ V4/V5', flags: [severityFlag, yieldFlag] }
+const both: ProgramResult = {
+  ...thin,
+  program: 'Miravis Neo @ R3',
+  flags: [...thin.flags, severityFlag, yieldFlag],
+}
 
 describe('flags', () => {
   it('turns a result’s caveats into short tags with the whole message', () => {
     expect(flagTags(plain)).toEqual([])
     expect(flagTags(thin, spec)).toEqual([
-      { kind: 'thin_data', short: '5 trials', message: thin.flags[0]!.message },
+      { kind: 'thin_data', short: '9 trials', message: thin.flags[0]!.message },
     ])
     expect(flagTags(both, spec).map((t) => t.short)).toEqual([
-      '6 trials',
+      '9 trials',
       'white mold severity outside trials',
       'yield outside trials',
     ])
@@ -44,19 +66,21 @@ describe('flags', () => {
     expect(flagMarks(both)).toBe('*†')
     expect(flagLegend([plain])).toEqual([])
     expect(flagLegend([thin, plain])).toHaveLength(1)
-    expect(flagLegend(roi.results).map((l) => l[0])).toEqual(['*', '†'])
+    expect(flagLegend([thin, outside]).map((l) => l[0])).toEqual(['*', '†'])
   })
 
   it('puts the leading programs’ caveats in a sentence', () => {
     expect(cautionSentence(plain, spec)).toBeNull()
     expect(cautionSentence(outside, spec)).toBe(
-      'Cobra @ R1 extrapolates: your white mold severity is outside its trials (0 DIX to 33.3 DIX), and ' +
+      'Cobra @ V4/V5 extrapolates: your white mold severity is outside its trials (0 DIX to 33.3 DIX), and ' +
         'extrapolates: your yield is outside its trials (50.8 bu/acre to 76.6 bu/acre).',
     )
-    expect(cautionSentence(both, spec)).toMatch(/^Endura @ R1 rests on only 6 trials, and extrapolates: /)
-    expect(cautionSentence(thin, spec)).toBe('Endura @ R2 rests on only 5 trials.')
+    expect(cautionSentence(both, spec)).toMatch(
+      /^Miravis Neo @ R3 rests on only 9 trials, and extrapolates: /,
+    )
+    expect(cautionSentence(thin, spec)).toBe('Delaro Complete @ R3 rests on only 9 trials.')
     expect(leadersCaution([plain, plain])).toBeNull()
-    expect(leadersCaution([thin, thin], spec)).toBe('Endura @ R2 rests on only 5 trials.')
+    expect(leadersCaution([thin, thin], spec)).toBe('Delaro Complete @ R3 rests on only 9 trials.')
   })
 })
 
@@ -78,6 +102,8 @@ describe('left out and costs', () => {
   it('says where a default cost comes from, or that there is none', () => {
     const p = (name: string) => spec.programs.find((x) => x.name === name)!
     expect(costNote(p('Heads Up @ planting (seed treatment)'))).toMatch(/^No default cost is published/)
-    expect(costNote(p('Endura @ R1'))).toMatch(/^Default cost: derived from legacy defaults.*Endura @ R3\.$/)
+    expect(costNote(p('Endura @ Sporecaster'))).toMatch(
+      /^Default cost: derived from legacy defaults.*Endura @ R3\.$/,
+    )
   })
 })

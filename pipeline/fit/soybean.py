@@ -46,6 +46,7 @@ import pandas as pd
 
 from pipeline import ingest
 from pipeline.fit import checks, prepare, report, response, yield_model
+from pipeline.fit import published as pm
 from pipeline.fit.lmm import LmmFit
 from pipeline.fit.prepare import Skip
 from pipeline.fit.theta import ThetaFit, fit_theta
@@ -420,10 +421,84 @@ def legacy_beta_theta(rows: pd.DataFrame, by: str = "published", min_rows: int =
 # ── the fit ──
 
 
+NEGATIVE_REASON = (
+    "negative-control screen: the trial's additive or nutrient treatments differ from its check by more "
+    "than 3 SE (prepare.NEGATIVE_RULE, DI38)"
+)
+HEAVY = 20.0  # DIX: the moderate-or-high class, where white mold costs yield
+PROGRAM_MIN_HEAVY = 5
+PROGRAM_RULE = (
+    "a soybean program is published only if at least 5 of its trials (D14's minimum) had white mold at DIX "
+    "20 or more in the untreated check (the moderate-or-high class, by the trial's mean untreated DIX): in the "
+    "API a soybean program differs from the others only through its yield response under white mold, which "
+    "only those trials measure; the other programs stay in the fit (they inform the common response) but are "
+    "not published. Set on 2026-12-12 (D21), after seeing review B's heavy-mold trial counts for five "
+    "programs (Cobra @ R1 4, Miravis Neo @ R3 5, Cobra @ V4/V5 7, Endura @ R1 fb R3 9, Endura @ R2 2): "
+    "D14's minimum, chosen for consistency rather than tuned (recorded as set after partial sight)."
+)
+
+
+def negative_controls(df: pd.DataFrame | None = None, export: dict | None = None) -> pd.DataFrame:
+    """The negative-control screen (`prepare.NEGATIVE_RULE`, D21) over every ingested treatment."""
+    df = ingest.load(CROP) if df is None else df
+    export = ingest.read_export(SYSTEM)[0] if export is None else export
+    types = dict(zip(export["products"]["product"], export["products"]["type"], strict=True))
+    return prepare.negative_controls(df, types)
+
+
 def load_rows() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(kept rows with `published`, left-out counts by reason); trials the negative-control screen flags are
+    left out whole (D21)."""
     df = ingest.load(CROP)
     export, _ = ingest.read_export(SYSTEM)
-    return prepare.assign(annotate(df, export), classify)
+    nc = negative_controls(df, export)
+    flagged = set(nc.loc[nc["flagged"], "trial_id"])
+
+    def classify_screened(row: pd.Series) -> str | Skip:
+        return Skip(NEGATIVE_REASON) if row["trial_id"] in flagged else classify(row)
+
+    return prepare.assign(annotate(df, export), classify_screened)
+
+
+def heavy_trials(rows: pd.DataFrame) -> pd.Series:
+    """Per program, its trials with a mean untreated DIX of `HEAVY` or more (`PROGRAM_RULE`)."""
+    sev = rows.groupby("trial_id")["severity_check"].transform("mean")
+    return (
+        rows[sev >= HEAVY]
+        .groupby("published")["trial_id"]
+        .nunique()
+        .reindex(sorted(rows["published"].unique()), fill_value=0)
+    )
+
+
+def spec(form: response.Form) -> pm.Spec:
+    """Soybean's frozen rules for `pm.fit` (as corn's: θ from the rows, the API's covariate, `form`,
+    program deviations on its random terms, diagonal G, the pressure classes)."""
+    fb = yield_model.form_block(form, "DIX", "")
+    return pm.Spec(
+        CROP, lambda r: {"severity": fit_theta(r, program="published")}, yield_model.api_covariates,
+        form.columns, yield_model.api_frame, list(form.random), fb["terms"], CLASS_CUTS, CLASS_LABELS,
+        zero=fb["fixed_at_zero"], form=form, form_spec=response.form_spec(form),
+    )  # fmt: skip
+
+
+def fit_rows() -> pd.DataFrame:
+    """The fit's rows: D14's published programs, the screen applied (observed severities as recorded)."""
+    kept, _ = load_rows()
+    kept = prepare.responses(kept)
+    data = prepare.describe(kept, inputs=("severity_check", "yield_check", "disease_diff", "yield_benefit"))
+    return kept[kept["published"].isin(list(data.index[data["publish"]]))].reset_index(drop=True)
+
+
+def published_model(
+    rows: pd.DataFrame | None = None, form_spec: dict | None = None, gradients: bool = True
+) -> pm.Published:
+    """The published model on `rows` (default every fit row), in fit.json's form unless given."""
+    if form_spec is None:
+        fj = json.loads((ROOT / "pipeline" / "build" / CROP / "fit.json").read_text())
+        form_spec = fj["model"]["form"]["spec"]
+    rows = fit_rows() if rows is None else rows
+    return pm.fit(spec(response.form_from_spec(form_spec)), rows, gradients=gradients)
 
 
 def program_table(fit: LmmFit, theta: ThetaFit, data: pd.DataFrame) -> pd.DataFrame:
@@ -475,21 +550,31 @@ def run() -> Path:
 
     th = fit_theta(rows, program="published")
     theta = th.table["theta"]
+    nc = negative_controls()
+    # D21 fix 1: every row at the covariate the API evaluates, (1 − θ_p) · DIX (observed kept as *_obs)
+    rows = yield_model.api_covariates(rows, theta)
 
-    # the yield model (D16) in the form the revisited D16 step 2 chooses (`study`): unstructured G first,
-    # diagonal at the boundary; the linear form and D14's unweighted fit beside it
+    # the yield model (D16) in the form the revisited D16 step 2 chooses (`study`); the published model
+    # (D21, `pm.fit`: diagonal G, heterogeneity a function of DIX, θ's uncertainty carried); the
+    # linear form's unstructured and diagonal fits and D14's unweighted fit beside it
     st = study(rows, theta)
     form = st.forms_by_name[st.chosen]
     form_d = yield_model.form_block(form, "DIX (0–100, untreated)", response.RULE)
     lin, cov, fit_un, fit_diag = _choose(rows, "meta", notes)
     if yield_model.boundary(lin):
         notes.append(f"Linear form at a boundary: {'; '.join(yield_model.boundary(lin))}.")
-    if form.kind == "origin":
-        fit = fit_origin(rows)
-    elif form.kind == "linear":
-        fit = lin
-    else:
-        fit, cov, fit_un, fit_diag = _choose(rows, "meta", notes, design=form.columns(rows))
+    pub = pm.fit(spec(form), rows)
+    cov = "diagonal"
+    fit = response.zero_terms(pub.fit, ["intercept"]) if form.kind == "origin" else pub.fit
+    heavy = heavy_trials(rows)
+    for p in data.index:
+        if bool(data.loc[p, "publish"]) and heavy.get(p, 0) < PROGRAM_MIN_HEAVY:
+            data.loc[p, "publish"] = False
+            notes.append(
+                f"{p}: {int(heavy.get(p, 0))} trials at DIX {HEAVY:g} or more (under {PROGRAM_MIN_HEAVY}): in the "
+                "fit, not published (PROGRAM_RULE)."
+            )
+    data["heavy_trials"] = heavy.reindex(data.index).fillna(0).astype(int)
     d14, cov14, _, _ = _choose(rows, "lmm")
     design = make_design(theta, form, fit.fixed)
     cal = response.calibration(
@@ -634,8 +719,10 @@ def run() -> Path:
     )
 
     # pressure classes and observed ranges (D16 step 2)
-    preds = response.class_predictions(fit, design, st.classes)
-    class_econ = response.class_economics(preds, costs, revenue)
+    preds_full = pm.class_predictions(pub)
+    class_econ = pm.class_economics(preds_full, costs, revenue)
+    preds = preds_full.drop(columns=["node_benefit", "node_sd"])
+    diag = pm.diagnostics(pub, costs, revenue)
     plaus = response.plausibility(cal, class_econ, inp["yield"]["default"], revenue)
     econ_inputs = {
         "yield": inp["yield"]["default"], "price": inp["price"]["default"],
@@ -688,6 +775,11 @@ def run() -> Path:
         },
     )  # fmt: skip
 
+    pm.add_to_fit_json(fj, pub, diag, nc)
+    fj["model"]["program_rule"] = {
+        "rule": PROGRAM_RULE,
+        "heavy_trials": {k: int(v) for k, v in heavy.items()},
+    }
     sections = _sections(
         kept, left, rows, data, fit, fit_un, fit_diag, cov, th, flagged, lo, rk, sens, bridge_df, mundlak,
         trial_means, parity_df, benefit_cmp, leg, lb, notes, defaults, grid, d14, econ, revenue, lin, form_d,
@@ -697,6 +789,14 @@ def run() -> Path:
         sections, "The model", report.study_sections(st, _study_note(st, rows), report.class_table(class_econ),
                                                      unit="DIX", cal=cal, plaus=plaus, real=real),
     )  # fmt: skip
+    sections = {
+        "What D21 changed": pm.d21_section(pub, diag, nc)
+        + "\n**5. Soybean programs.** "
+        + PROGRAM_RULE
+        + "\n\n"
+        + report.md_table(data.reset_index()[["published", "trials", "heavy_trials", "publish"]]),
+        **sections,
+    }
     out = report.write(CROP, fj, sections)
     kept.assign(in_fit=kept["published"].isin(published)).to_csv(out / "fit_rows.csv", index=False)
     return out

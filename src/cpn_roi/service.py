@@ -4,12 +4,14 @@ The REST API and the MCP tools both call `calculate`, so every client gets the s
 validation and the same provenance. Inputs use the parameter files' names and units (severity and
 defoliation in percent, soybean's DIX on its 0–100 scale); the form's terms carry any scaling.
 
-Disease pressure is given either as a value of the crop's severity input or as a pressure class, which
-stands for its representative severity; the result says which was given and the severity used. Each
-program's result is flagged when an input lies outside that program's trials (L12) or its data are thin
-(D14); a program with no default cost and no cost given is left out, with the reason. Each calculation
-also says, per pressure class, which of its programs would pay at that class's severity with the other
-inputs as given (`by_pressure_class`): where programs pay, without a second call.
+Disease pressure is given either as a value of the crop's severity input or as a pressure class. A class
+stands for its trials (D21): its results average over their untreated severities (`roi.class_benefit`);
+the inputs echo its representative severity, the median of those trials, and the result says which was
+given. Each program's result is flagged when an input lies outside that program's trials (L12), its data
+are thin (D14), or few of its trials fall in the pressure class used (D21); a program with no default
+cost and no cost given is left out, with the reason. Each calculation also says, per pressure class, which
+of its programs would pay in that class with the other inputs as given (`by_pressure_class`): where
+programs pay, without a second call.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from .params import CROPS, CropParams, NumberInput, PressureClass, Program, load_params
-from .roi import Economics, ProbabilityBasis, benefit, economics
+from .roi import Economics, ProbabilityBasis, benefit, class_benefit, economics
 
 DEFAULT_LEVEL = 0.95
 
@@ -95,7 +97,7 @@ class Calculation:
     probability_basis: ProbabilityBasis
     results: list[ProgramResult]  # highest expected net benefit first
     left_out: list[LeftOut] = field(default_factory=list)
-    field_sd: float | None = None
+    field_sd: float | None = None  # a new field's SD at the severity used (a class: the root mean square)
     severity_input: str = "severity"
     severity_given_as: SeverityGivenAs = "value"
     pressure_class: PressureClass | None = None  # the class given (or the default one), else None
@@ -194,7 +196,7 @@ def calculate(
         raise InputError(problems)
 
     chosen = [by_id[pid] for pid in selected]
-    results, left_out = _results(params, chosen, costs, values, level)
+    results, left_out = _results(params, chosen, costs, values, level, klass)
     summaries = (
         [_class_summary(params, k, chosen, costs, values, level) for k in params.pressure_classes]
         if by_class
@@ -209,12 +211,32 @@ def calculate(
         probability_basis="mean_response" if params.field_sd is None else "field",
         results=results,
         left_out=left_out,
-        field_sd=params.field_sd,
+        field_sd=field_sd_used(params, values, klass),
         severity_input=sev,
         severity_given_as=given_as,
         pressure_class=klass,
         by_pressure_class=summaries,
     )
+
+
+def field_sd_used(
+    params: CropParams, values: Mapping[str, float], klass: PressureClass | None
+) -> float | None:
+    """A new field's SD at the severity used; over a class's severities, its root mean square."""
+    f = params.field_sd
+    if f is None:
+        return None
+    sev = klass.severities if klass is not None and klass.severities else [values[params.severity_input]]
+    return math.sqrt(sum(f.at(float(s)) ** 2 for s in sev) / len(sev))
+
+
+def program_benefit(
+    params: CropParams, p: Program, values: Mapping[str, float], klass: PressureClass | None = None
+):
+    """A program's benefit at the values, or over a class's trial severities (D21)."""
+    if klass is not None and klass.severities:
+        return class_benefit(params.form, p, values, params.severity_input, klass.severities, params.field_sd)
+    return benefit(params.form, p, values, params.field_sd)
 
 
 def _results(
@@ -223,8 +245,10 @@ def _results(
     costs: Mapping[int, float | None],
     values: Mapping[str, float],
     level: float,
+    klass: PressureClass | None = None,
 ) -> tuple[list[ProgramResult], list[LeftOut]]:
-    """Each program's result at these values, highest expected net benefit first, and those left out."""
+    """Each program's result at these values (over the class's severities when `klass`), highest expected
+    net benefit first, and those left out."""
     appl = values["application_cost"]
     results: list[ProgramResult] = []
     left_out: list[LeftOut] = []
@@ -236,8 +260,7 @@ def _results(
             continue
         total = product + appl * p.applications
         e = economics(
-            benefit(params.form, p, values),
-            field_sd=params.field_sd,
+            program_benefit(params, p, values, klass),
             crop_yield=values["yield"],
             price=values["price"],
             total_cost=total,
@@ -255,8 +278,8 @@ def _results(
                 total_cost=total,
                 economics=e,
                 trials=p.data.trials,
-                thin=p.data.thin,
-                flags=flags(params, p, values),
+                thin=p.data.thin or class_thin(params, p, values, klass)[0],
+                flags=flags(params, p, values, klass),
             )
         )
     results.sort(key=lambda r: r.economics.net_benefit, reverse=True)
@@ -272,7 +295,7 @@ def _class_summary(
     level: float,
 ) -> ClassSummary:
     at = {**values, params.severity_input: klass.representative_severity}
-    results, _ = _results(params, programs, costs, at, level)
+    results, _ = _results(params, programs, costs, at, level, klass)
     return ClassSummary(
         pressure_class=klass,
         severity=klass.representative_severity,
@@ -282,8 +305,31 @@ def _class_summary(
     )
 
 
-def flags(params: CropParams, p: Program, values: Mapping[str, float]) -> list[Flag]:
-    """A program's caveats at these inputs: each input outside its trials' range (L12), thin data (D14)."""
+def class_of(params: CropParams, severity: float) -> PressureClass | None:
+    """The pressure class a severity falls in."""
+    for c in params.pressure_classes:
+        if severity >= c.lower and (c.upper is None or severity < c.upper):
+            return c
+    return None
+
+
+def class_thin(
+    params: CropParams, p: Program, values: Mapping[str, float], klass: PressureClass | None = None
+) -> tuple[bool, PressureClass | None, int | None]:
+    """(few of the program's trials in the class used, the class, its trials there): the class given, or
+    the one the severity falls in (D21; review B I8). Unknown counts are not flagged."""
+    c = klass or class_of(params, values[params.severity_input])
+    if c is None or params.class_thin_below is None or c.id not in p.data.class_trials:
+        return False, c, None
+    n = p.data.class_trials[c.id]
+    return n < params.class_thin_below, c, n
+
+
+def flags(
+    params: CropParams, p: Program, values: Mapping[str, float], klass: PressureClass | None = None
+) -> list[Flag]:
+    """A program's caveats at these inputs: each input outside its trials' range (L12) (a class: its
+    representative severity), thin data overall (D14) and few trials in the class used (D21)."""
     out = []
     for name, r in p.observed_ranges.items():
         v = values[name]
@@ -300,12 +346,18 @@ def flags(params: CropParams, p: Program, values: Mapping[str, float]) -> list[F
                     f"({r.min:.3g}–{r.max:.3g} {spec.unit}): the estimate extrapolates.",
                 )
             )
-    if p.data.thin:
+    thin_class, c, n = class_thin(params, p, values, klass)
+    if p.data.thin or thin_class:
+        parts = []
+        if p.data.thin:
+            parts.append(f"{p.data.trials} trials in all (under {params.thin_below})")
+        if thin_class and c is not None:
+            parts.append(f"{n} at {c.name.lower()} disease pressure (under {params.class_thin_below})")
         out.append(
             Flag(
                 kind="thin_data",
-                message=f"Few trials: {p.data.trials} (under {params.thin_below}), so this estimate is "
-                "less certain and leans on the other programs.",
+                message=f"Few trials: {' and '.join(parts)}, so this estimate is less certain and leans on "
+                "the other programs.",
             )
         )
     return out
