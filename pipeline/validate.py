@@ -1207,7 +1207,9 @@ def markdown(res: dict) -> str:
         cells = []
         for jj in (j, alt["judgement"]):
             detail = {k: v for k, v in jj[c].items() if k != "pass"}
-            cells.append(f"{'pass' if jj[c]['pass'] else '**fail**'} {json.dumps(detail, default=str)}")
+            cells.append(
+                f"{'pass' if jj[c]['pass'] else '**fail**'} {json.dumps(detail, default=str, ensure_ascii=False)}"
+            )
         parts.append(f"| {c} | {cells[0]} | {cells[1]} |")
     parts.append("\nWith the published field SD: interval calibration, the reliability of the chance (every "
                  "threshold) and the published chance against the implied one:\n")  # fmt: skip
