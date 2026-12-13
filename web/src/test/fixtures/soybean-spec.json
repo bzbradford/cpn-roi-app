@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
   "name": "Soybean (white mold)",
-  "parameters_version": "2026-12-12-405c2fa",
+  "parameters_version": "2026-12-12-ff9df34",
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -10,18 +10,18 @@
     "input": "severity",
     "k": 1.0,
     "log_variance": [
-      -10.341507933184548,
-      1.627453857796086,
-      0.04651075696674711
+      -9.192772157036776,
+      1.5353333548732482,
+      0.03693481090207662
     ],
-    "at_zero": 0.0056802844595734,
+    "at_zero": 0.010088228009546509,
     "by_class": {
-      "none-or-trace": 0.008834934231476315,
-      "low": 0.05587981076722657,
-      "moderate-or-high": 0.1802318077694012
+      "none-or-trace": 0.015120639917281187,
+      "low": 0.0847397930030938,
+      "moderate-or-high": 0.24578191158367008
     }
   },
-  "field_sd_basis": "The posterior mean of a new field's variance, trial variance + residual heterogeneity, in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 1.060), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 82.4444 (largest relative error 0.008), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0057 at 0, 0.0101 at 1, 0.0263 at 5, 0.0839 at 20, 0.1607 at 40. The trials' plot-level sampling error is left out (D16).",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 1.060), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 82.4444 (largest relative error 0.0055), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0101 at 0, 0.0173 at 1, 0.0424 at 5, 0.1239 at 20, 0.2252 at 40. The trials' plot-level sampling error is left out (D16).",
   "model": "benefit = b0 + b1 \u00b7 (1 \u2212 \u03b8) \u00b7 S / 100, S the untreated severity (DIX (0\u2013100, untreated))",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
@@ -37,6 +37,7 @@
       "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28); the moderate-or-high class still averages over them. DIX is a 0\u2013100 index, not a percentage (L7).",
       "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 severity with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
       "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
       "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
@@ -45,12 +46,12 @@
     "rows": 157,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 1)",
     "data_export": "soybean-white-mold, exported 2026-12-12",
-    "pipeline_commit": "2e78aa0d2b327e769d32469961213d65f7ad2d92",
+    "pipeline_commit": "87914c76e963b1f5ae2b1712869418f59b8ab1e8",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
         "result": "passed",
-        "detail": "None or trace (DIX under 5): observed -0.012, predicted 0.007, gap -0.020 (SE 0.013, 12 environments); Low (DIX 5\u201320): observed 0.026, predicted 0.046, gap -0.020 (SE 0.057, 3 environments, not gated); Moderate or high (DIX 20 or more): observed 0.130, predicted 0.152, gap -0.021 (SE 0.032, 10 environments); joint \u03c7\u00b2 p = 0.269"
+        "detail": "None or trace (DIX under 5): observed -0.012, predicted 0.007, gap -0.020 (SE 0.013, 12 environments); Low (DIX 5\u201320): observed 0.026, predicted 0.046, gap -0.020 (SE 0.057, 3 environments, not gated); Moderate or high (DIX 20 or more): observed 0.130, predicted 0.152, gap -0.021 (SE 0.032, 10 environments); joint \u03c7\u00b2 p = 0.268"
       },
       {
         "name": "the Bayesian model is the published REML model",
@@ -59,18 +60,18 @@
       },
       {
         "name": "posterior means within 0.5 REML SE of REML",
-        "result": "passed",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.35 over 22 program terms"
+        "result": "flagged",
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.51 over 22 program terms; over the limit, published by override: 1"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0022 (\u2264 1.01), min ESS 1492 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0026 (\u2264 1.01), min ESS 1159 (\u2265 400), divergences 0"
       },
       {
         "name": "the field variance's closed form against the posterior (D21)",
         "result": "passed",
-        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.008 over S 0\u201382.4444 (limit 0.02)"
+        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.0055 over S 0\u201382.4444 (limit 0.02)"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",

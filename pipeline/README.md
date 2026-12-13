@@ -296,6 +296,23 @@ The two independent reviews (`docs/reviews/2026-12-12-statistical-review-a.md`, 
 
 **Results (2026-12-12):** corn **fails** (C3: chances of 0.6–0.8 paid about 0.52–0.56; C5: χ² 23.3 on 7 df, p 0.0015, an extra between-year SD of about 1.5 points); soybean **passes** (only its none-or-trace class has ≥ 10 held-out trials; the heavy class has 9); alfalfa **fails** (C3, C5 on 2014's two trials). Corn's class means are on target out of sample (within 1.1 points, all |bias| < 1.2 SE); its 95% intervals cover 94%; its ranking is stable (Spearman ≥ 0.92 with the all-years ranking). The open concern above holds out of sample in size, but is the year: Quilt Xcel's and Delaro's high-class trials are all from 2019–20, when every program fell 4–5 points short at high pressure; beyond the year's shared miss they are within 0.2 points. Alfalfa's RFQ term is ill-conditioned (θ_RFQ pools to about 1, so its coefficient swings 0.005 → 0.26 between folds and θ's delta-method variance explodes in the 2016 fold). Not acted on: the published intervals on the expected return leave out the year (2–4× too narrow for corn).
 
+## The design's random effects (`prepare.random_groups`, 2026-12-12, D22)
+
+The validation found corn's years beyond the model: the only grouping was the trial. Every yield model now has the design's random intercepts, each scaled with disease like the other heterogeneity: **trial, site-year, year, site** (`<state>_<site>` from the trial id, `prepare.site`) and **program × year**. A grouping is left out when it splits the rows as an earlier one does, has under 5 levels (`RANDOM_MIN_LEVELS`) or one per row; program × year also when year has under 5. Program × site was tried (corn REML −15) and left out by the maintainer: 556 levels made every corn fit 79 s. The field SD sums every grouping, so the chance to break even is for a field in a year and site to come; the coefficients' SEs now count years and sites, not only trials.
+
+REML SDs at the mean severity (points of benefit):
+
+| | trial | site-year | year | site | program × year | residual | field SD |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Corn (linear form, Q14) | 1.9 | 0.9 | 1.3 | 1.2 | 0.3 | 1.1 | 3.0 (was 2.9, trial + residual) |
+| Soybean | 1.5 | (= trial) | 0.2 | 0 | 0 | 2.1 | about as before |
+| Alfalfa | 0 | 4.2 | 1.9 | (3 sites) | 0.7 | 1.6 | |
+
+- **Little change for one field, a real change for the year.** The trial term had absorbed the year differences, so the field SD and a field's chance move little. The shared year deviation is now modelled: corn's leave-one-year-out year test passes (χ² p 0.34, was 0.0015) with 95% coverage still 94%.
+- **Corn's form (Q14).** With these terms the fixed intercept rises (0.8% → 1.2% in the log-damage form), and that form fails zero-at-zero on Miravis Neo alone (z 3.3 > 3.01). No smooth form passes, so the rule fell back to the linear form (intercept 2.0%, slope 0.27, 17 realism violations), which over-predicts out of sample (C1, C3, C4 fail). Corn is not republished until Q14 is decided.
+- **Soybean** passes the validation (as before); published with `--allow-disagreement` (z +0.51). **Alfalfa** now fails C2 (95% coverage 0.980) and C3, passes C5; still no program pays.
+- **Run time.** A corn REML fit takes about 14 s (2 s with the trial alone): `meta.py` got a fast path for a diagonal G and stops its optimiser starts once two agree; the rest is the number of criterion evaluations (an analytic gradient would help most). `pipeline.fit.corn` takes about 42 min. The BLAS one-thread cap is set in `pipeline/__init__.py`, so every entry point gives the same numbers.
+
 ## Next: the statistical strategy (D16)
 
 1. ~~Meta-analytic model in the core, for all crops~~ (done, above).

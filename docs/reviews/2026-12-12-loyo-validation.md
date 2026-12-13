@@ -327,6 +327,20 @@ Given the LOYO results, the most likely 2026 outcome for corn is a pass of C1–
 year mean anywhere within about ±3 points: one year can't show that the year effect is modelled, only whether
 2026 was an ordinary year.
 
+## After D22: the design's random effects (added later the same day)
+
+The maintainer's answer to the year problem (PLAN Q13, D22): every model now has random intercepts for the trials' design (trial, site-year, year, site, program × year), not only the trial. This changes the model **after** these results, so rerunning the validation is a diagnostic, not a pass; the 2026 trials remain the test.
+
+| | Before (trial only) | After D22 |
+| --- | --- | --- |
+| Corn | fails C3, C5 | fails C1, C3, C4; **passes C5** (year test p 0.34, was 0.0015); 95% coverage 94% |
+| Soybean | passes | passes |
+| Alfalfa | fails C3, C5 | fails C2 (95% coverage 0.980, limit 0.98), C3; passes C5 (p 0.053) |
+
+The year term does what it was for: the years' mean misses are now within what the model allows. Corn's new failures come from its form, not the year: with the new terms the published log-damage form fails the realism gate on one program by a small margin, the selection rule fell back to the linear form, and that form over-predicts the none-or-trace class by 1.1 points and the high class by 2.3. Corn is not republished; the form is open question Q14, and corn's validation should be rerun on the form chosen there.
+
+What the year term does **not** do is make a single field's chance much less confident: the trial term had been absorbing the year differences, so the field SD barely moves (corn 0.029 → 0.030). The "about ±$28" interval quoted above was an interval on next year's average; the published interval stays on the long-run average, now with SEs that count years rather than trials.
+
 ## Files
 
 - `pipeline/validate.py`, `tests/test_validate.py`.

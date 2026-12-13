@@ -259,6 +259,8 @@ All three yield fits are OLS on rows that share trials or environments (soybean:
 
 *Refit (2026-12-11):* every fit has a trial random intercept. Corn corr(b0, b1) is −0.14 to −0.31 per program. But the trial and residual variances also absorb each trial's own sampling error: L30.
 
+*D22 (2026-12-12):* trials also cluster by year and by site, which the trial intercept alone left out (the leave-one-year-out validation found corn's year means beyond the model, χ² p 0.0015). Every fit now has the design's random intercepts: trial, site-year, year, site and program × year (`prepare.random_groups`). With them corn's year test passes out of sample (p 0.34).
+
 ### L27. The per-trial step: pooled treatments, a mixed model, one check (fixed in the ingest)
 
 How the legacy pipelines turned plots into per-trial rows (the corn upload tool's notebook, `New Corn Fungicide/processing_tx_tankmix_2025_fixed_v2.ipynb`; the soybean and alfalfa upstream pipelines, by their outputs):
