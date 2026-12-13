@@ -17,7 +17,7 @@ it('sums up each crop’s data for the About page', () => {
     thinBelow: 10,
     classThinBelow: 5,
     scale: '% of ear-leaf area with disease',
-    fieldSd: '±1.0% without disease to ±6.8% at high pressure',
+    fieldSd: '±1.1% without disease to ±7.4% at high pressure',
     version: (corn as CropSpec).parameters_version,
   })
   expect(c.programTrials[0]).toBeLessThan(c.programTrials[1])
