@@ -928,6 +928,26 @@
             "title": "Pressure Class",
             "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 25 trials, median 0.2; `low`: Low (1\u20135%), 62 trials, median 2.7; `moderate`: Moderate (5\u201320%), 68 trials, median 9.6; `high`: High (20% or more), 59 trials, median 37.2. Default: neither, which uses `moderate`."
           },
+          "disease": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "gray-leaf-spot",
+                  "southern-rust",
+                  "northern-corn-leaf-blight",
+                  "tar-spot",
+                  "curvularia-leaf-spot"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disease",
+            "description": "The main disease in the field (D27): `gray-leaf-spot`: Gray leaf spot; `southern-rust`: Southern rust; `northern-corn-leaf-blight`: Northern corn leaf blight; `tar-spot`: Tar spot; `curvularia-leaf-spot`: Curvularia leaf spot. Each program's control of it replaces its control over the trials' mix of diseases, and the severity input is that disease's. Default (or `unknown`): the trials' mix."
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -993,6 +1013,26 @@
             ],
             "title": "Pressure Class",
             "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 25 trials, median 0.2; `low`: Low (1\u20135%), 62 trials, median 2.7; `moderate`: Moderate (5\u201320%), 68 trials, median 9.6; `high`: High (20% or more), 59 trials, median 37.2. Default: neither, which uses `moderate`."
+          },
+          "disease": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "gray-leaf-spot",
+                  "southern-rust",
+                  "northern-corn-leaf-blight",
+                  "tar-spot",
+                  "curvularia-leaf-spot"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disease",
+            "description": "The main disease in the field (D27): `gray-leaf-spot`: Gray leaf spot; `southern-rust`: Southern rust; `northern-corn-leaf-blight`: Northern corn leaf blight; `tar-spot`: Tar spot; `curvularia-leaf-spot`: Curvularia leaf spot. Each program's control of it replaces its control over the trials' mix of diseases, and the severity input is that disease's. Default (or `unknown`): the trials' mix."
           },
           "costs": {
             "additionalProperties": {
@@ -1188,6 +1228,38 @@
             },
             "type": "array",
             "title": "Programs"
+          },
+          "diseases": {
+            "items": {
+              "$ref": "#/components/schemas/DiseaseOut"
+            },
+            "type": "array",
+            "title": "Diseases",
+            "description": "Diseases a request may name (`disease`): each program's control of that disease is used in place of its control over the trials' mix. Empty when the crop has no disease choice."
+          },
+          "disease_thin_below": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disease Thin Below",
+            "description": "A program with fewer trials of the named disease is flagged."
+          },
+          "disease_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disease Note",
+            "description": "What naming a disease changes, in words."
           }
         },
         "additionalProperties": false,
@@ -1250,6 +1322,25 @@
           "inputs"
         ],
         "title": "CropSummary"
+      },
+      "DiseaseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "DiseaseOut"
       },
       "EfficacyDisease": {
         "properties": {
@@ -1820,10 +1911,11 @@
             "type": "string",
             "enum": [
               "outside_observed_range",
-              "thin_data"
+              "thin_data",
+              "thin_disease_data"
             ],
             "title": "Kind",
-            "description": "outside_observed_range: an input lies outside this program's trials (the estimate extrapolates); thin_data: few trials behind the program."
+            "description": "outside_observed_range: an input lies outside this program's trials (the estimate extrapolates); thin_data: few trials behind the program; thin_disease_data: few of its trials had the disease named."
           },
           "message": {
             "type": "string",
@@ -2187,6 +2279,14 @@
             "title": "Thin",
             "description": "Fewer trials than the crop's threshold: an uncertain estimate."
           },
+          "disease_trials": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Disease Trials",
+            "description": "Its trials of each disease the crop offers (by disease id); empty without diseases."
+          },
           "observed_ranges": {
             "additionalProperties": {
               "$ref": "#/components/schemas/ObservedRangeOut"
@@ -2548,6 +2648,17 @@
               }
             ],
             "description": "The class given (or the default one); null when a severity value was given."
+          },
+          "disease": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiseaseOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The disease named; null: none named (the trials' mix of diseases)."
           },
           "yield_units": {
             "type": "string",
@@ -2972,6 +3083,17 @@
             "type": "array",
             "title": "Pressure Classes",
             "description": "The crop's classes: named points on the severity input's range."
+          },
+          "disease": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiseaseOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The disease named; null: the trials' mix."
           },
           "yield_units": {
             "type": "string",

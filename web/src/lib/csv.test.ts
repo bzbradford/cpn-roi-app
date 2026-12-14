@@ -19,6 +19,7 @@ it('writes a header and one row per program, with the inputs on each row', () =>
   expect(first[header.indexOf('input_yield')]).toBe('180')
   expect(first[header.indexOf('breakeven_probability')]).toBe(String(r.breakeven_probability))
   expect(first[header.indexOf('pressure_class')]).toBe('moderate')
+  expect(first[header.indexOf('disease')]).toBe('')
   expect(first[header.indexOf('trials')]).toBe(String(r.trials))
   expect(first.at(-1)).toBe(result.parameters_version)
 })
@@ -38,4 +39,13 @@ it('says which programs are checked, in display order', () => {
   const lines = resultsCsv(result, [b!, a!], new Set([a!.program_id])).split('\r\n')
   expect(lines[1]!.startsWith(`${b!.program},yes,`)).toBe(true)
   expect(lines[2]!.startsWith(`${a!.program},no,`)).toBe(true)
+})
+
+it('carries the main disease by id, when one was named', () => {
+  const named: RoiResponse = { ...result, disease: { id: 'tar-spot', name: 'Tar spot' } }
+  const [header, first] = resultsCsv(named)
+    .trimEnd()
+    .split('\r\n')
+    .map((l) => l.split(','))
+  expect(first![header!.indexOf('disease')]).toBe('tar-spot')
 })

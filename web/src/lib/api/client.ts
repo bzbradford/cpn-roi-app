@@ -21,17 +21,20 @@ export type PressureClass = Schemas['PressureClassOut']
 export type ResultFlag = Schemas['FlagOut']
 export type LeftOut = Schemas['LeftOutOut']
 export type ClassSummary = Schemas['ClassSummaryOut']
+export type Disease = Schemas['DiseaseOut']
 /** Fungicide efficacy by disease (GET /v1/efficacy/{crop}): percent control per program and disease */
 export type Efficacy = Schemas['EfficacyParams']
 export type EfficacyEstimate = Schemas['EfficacyEstimate']
 
 /**
  * What the calculator takes for every crop: inputs by name, cost overrides by program id, a program subset,
- * and the disease pressure as a class id instead of the severity input's value (never both)
+ * the disease pressure as a class id instead of the severity input's value (never both), and the main
+ * disease by id (only for a crop with diseases; omitted for unknown)
  */
 export interface RoiRequest {
   inputs: Record<string, number>
   pressure_class?: string
+  disease?: string
   costs: Record<string, number | null>
   programs?: number[]
 }

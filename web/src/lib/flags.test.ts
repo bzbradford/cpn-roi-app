@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import cornRoi from '../test/fixtures/corn-roi.json'
+import corn from '../test/fixtures/corn-spec.json'
 import soyRoi from '../test/fixtures/soybean-roi.json'
 import soybean from '../test/fixtures/soybean-spec.json'
 import type { ProgramResult, RoiResponse } from './api/client'
@@ -105,5 +107,39 @@ describe('left out and costs', () => {
     expect(costNote(p('Endura @ Sporecaster'))).toMatch(
       /^Default cost: derived from legacy defaults.*Endura @ R3\.$/,
     )
+  })
+})
+
+describe('few trials of the disease named', () => {
+  const cornSpec = corn as CropSpec
+  const tarSpot = { id: 'tar-spot', name: 'Tar spot' }
+  const base = (cornRoi as RoiResponse).results[0]!
+  const n = cornSpec.programs.find((p) => p.id === base.program_id)!.disease_trials!['tar-spot']!
+  const flagged: ProgramResult = {
+    ...base,
+    flags: [
+      {
+        kind: 'thin_disease_data',
+        message: `${n} of its trials had Tar spot (under 5): its control of Tar spot leans on the other programs.`,
+      },
+    ],
+  }
+
+  it('tags it with the count of the disease’s trials, and its own mark and legend line', () => {
+    expect(flagTags(flagged, cornSpec, tarSpot)).toEqual([
+      { kind: 'thin_disease_data', short: `${n} tar spot trials`, message: flagged.flags[0]!.message },
+    ])
+    expect(flagTags(flagged)[0]!.short).toBe('few disease trials')
+    expect(flagMarks(flagged)).toBe('‡')
+    expect(flagLegend([flagged])).toEqual([
+      '‡ Few of the program’s trials had the disease you named: its control of it is less certain.',
+    ])
+  })
+
+  it('says so in the caution', () => {
+    expect(cautionSentence(flagged, cornSpec, tarSpot)).toBe(
+      `${base.program} has only ${n} trial${n === 1 ? '' : 's'} with tar spot.`,
+    )
+    expect(cautionSentence(flagged)).toBe(`${base.program} has few trials with the disease named.`)
   })
 })

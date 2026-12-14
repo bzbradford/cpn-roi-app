@@ -1,16 +1,24 @@
 /**
- * Caveats on results, from the API: few trials behind a program's estimate (thin_data), or an input outside
- * the range of the program's trials (outside_observed_range: the estimate extrapolates, L12); programs left
- * out of the results, and why; where a program's default cost comes from.
+ * Caveats on results, from the API: few trials behind a program's estimate (thin_data), few of its trials
+ * with the disease the user named (thin_disease_data, D27), or an input outside the range of the program's
+ * trials (outside_observed_range: the estimate extrapolates, L12); programs left out of the results, and
+ * why; where a program's default cost comes from.
  */
-import type { LeftOut, ProgramResult, ResultFlag } from './api/client'
+import type { Disease, LeftOut, ProgramResult, ResultFlag } from './api/client'
 import type { CropSpec, ProgramSpec } from './catalog'
 import { formatWithUnit } from './format'
 
 export type FlagKind = ResultFlag['kind']
 
 /** The footnote marks the ranking chart puts after a program's name */
-export const FLAG_MARKS: Record<FlagKind, string> = { thin_data: '*', outside_observed_range: '†' }
+export const FLAG_MARKS: Record<FlagKind, string> = {
+  thin_data: '*',
+  thin_disease_data: '‡',
+  outside_observed_range: '†',
+}
+
+/** The order caveats show in: few trials, few trials of the disease, then extrapolation */
+const ORDER: FlagKind[] = ['thin_data', 'thin_disease_data', 'outside_observed_range']
 
 export interface FlagTag {
   kind: FlagKind
@@ -25,23 +33,42 @@ function inputLabel(name: string | null | undefined, spec?: CropSpec): string {
   return spec?.inputs[name]?.label.toLowerCase() ?? name
 }
 
-/** A result's caveats as tags, few trials first */
-export function flagTags(r: ProgramResult, spec?: CropSpec): FlagTag[] {
-  const order: FlagKind[] = ['thin_data', 'outside_observed_range']
+/** How many of a program's trials had the named disease, from the crop spec; null when unknown */
+export function diseaseTrials(r: ProgramResult, disease?: Disease | null, spec?: CropSpec): number | null {
+  if (!disease) return null
+  const p = spec?.programs.find((x) => x.id === r.program_id)
+  return p?.disease_trials?.[disease.id] ?? null
+}
+
+/** "4 tar spot trials"; "few disease trials" without the disease or its count */
+function diseaseShort(r: ProgramResult, disease?: Disease | null, spec?: CropSpec): string {
+  const n = diseaseTrials(r, disease, spec)
+  return disease && n !== null ? `${n} ${disease.name.toLowerCase()} trials` : 'few disease trials'
+}
+
+/**
+ * A result's caveats as tags, few trials first. `disease`: the disease named in the request (the response's
+ * `disease`), for the count on its tag.
+ */
+export function flagTags(r: ProgramResult, spec?: CropSpec, disease?: Disease | null): FlagTag[] {
   return [...r.flags]
-    .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+    .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
     .map((f) => ({
       kind: f.kind,
-      short: f.kind === 'thin_data' ? `${r.trials} trials` : `${inputLabel(f.input, spec)} outside trials`,
+      short:
+        f.kind === 'thin_data'
+          ? `${r.trials} trials`
+          : f.kind === 'thin_disease_data'
+            ? diseaseShort(r, disease, spec)
+            : `${inputLabel(f.input, spec)} outside trials`,
       message: f.message,
     }))
 }
 
-/** The marks for a result's caveats: "", "*", "†", "*†" */
+/** The marks for a result's caveats: "", "*", "‡", "†", "*‡†" */
 export function flagMarks(r: ProgramResult): string {
   const kinds = new Set(r.flags.map((f) => f.kind))
-  return (['thin_data', 'outside_observed_range'] as const)
-    .filter((k) => kinds.has(k))
+  return ORDER.filter((k) => kinds.has(k))
     .map((k) => FLAG_MARKS[k])
     .join('')
 }
@@ -52,6 +79,10 @@ export function flagLegend(results: ProgramResult[]): string[] {
   const lines: string[] = []
   if (kinds.has('thin_data'))
     lines.push(`${FLAG_MARKS.thin_data} Few trials behind the estimate: less certain than the others.`)
+  if (kinds.has('thin_disease_data'))
+    lines.push(
+      `${FLAG_MARKS.thin_disease_data} Few of the program’s trials had the disease you named: its control of it is less certain.`,
+    )
   if (kinds.has('outside_observed_range'))
     lines.push(
       `${FLAG_MARKS.outside_observed_range} One of your inputs is outside the range of the program’s trials: the estimate extrapolates.`,
@@ -61,11 +92,20 @@ export function flagLegend(results: ProgramResult[]): string[] {
 
 /**
  * One program's caveats in a sentence: "Endura @ R1 rests on only 6 trials, and extrapolates: your yield is
- * outside its trials (50.8 bu/acre to 76.6 bu/acre)."
+ * outside its trials (50.8 bu/acre to 76.6 bu/acre)."; with a disease named, "… has only 4 trials with tar
+ * spot …"
  */
-export function cautionSentence(r: ProgramResult, spec?: CropSpec): string | null {
+export function cautionSentence(r: ProgramResult, spec?: CropSpec, disease?: Disease | null): string | null {
   const parts: string[] = []
   if (r.flags.some((f) => f.kind === 'thin_data')) parts.push(`rests on only ${r.trials} trials`)
+  if (r.flags.some((f) => f.kind === 'thin_disease_data')) {
+    const n = diseaseTrials(r, disease, spec)
+    parts.push(
+      disease && n !== null
+        ? `has only ${n} trial${n === 1 ? '' : 's'} with ${disease.name.toLowerCase()}`
+        : 'has few trials with the disease named',
+    )
+  }
   for (const f of r.flags) {
     if (f.kind !== 'outside_observed_range') continue
     const unit = (f.input && spec?.inputs[f.input]?.unit) || ''
@@ -80,12 +120,16 @@ export function cautionSentence(r: ProgramResult, spec?: CropSpec): string | nul
 }
 
 /** Caveats on the leading programs (the best and the likeliest), for the answer; null when none */
-export function leadersCaution(leaders: ProgramResult[], spec?: CropSpec): string | null {
+export function leadersCaution(
+  leaders: ProgramResult[],
+  spec?: CropSpec,
+  disease?: Disease | null,
+): string | null {
   const seen = new Set<number>()
   const sentences = leaders.flatMap((r) => {
     if (seen.has(r.program_id)) return []
     seen.add(r.program_id)
-    const s = cautionSentence(r, spec)
+    const s = cautionSentence(r, spec, disease)
     return s ? [s] : []
   })
   return sentences.length ? sentences.join(' ') : null

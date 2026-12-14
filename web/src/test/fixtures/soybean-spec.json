@@ -250,6 +250,7 @@
       "trials": 13,
       "years": 4,
       "thin": false,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -274,6 +275,7 @@
       "trials": 9,
       "years": 3,
       "thin": true,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -298,6 +300,7 @@
       "trials": 17,
       "years": 4,
       "thin": false,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -322,6 +325,7 @@
       "trials": 21,
       "years": 5,
       "thin": false,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -346,6 +350,7 @@
       "trials": 9,
       "years": 3,
       "thin": true,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -370,6 +375,7 @@
       "trials": 12,
       "years": 3,
       "thin": false,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -394,6 +400,7 @@
       "trials": 8,
       "years": 2,
       "thin": true,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -418,6 +425,7 @@
       "trials": 7,
       "years": 2,
       "thin": true,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -444,6 +452,7 @@
       "trials": 15,
       "years": 4,
       "thin": false,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -470,6 +479,7 @@
       "trials": 8,
       "years": 2,
       "thin": true,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -496,6 +506,7 @@
       "trials": 8,
       "years": 2,
       "thin": true,
+      "disease_trials": {},
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -510,5 +521,8 @@
         "No legacy default for Heads Up or Domark."
       ]
     }
-  ]
+  ],
+  "diseases": [],
+  "disease_thin_below": null,
+  "disease_note": null
 }

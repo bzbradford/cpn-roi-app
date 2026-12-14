@@ -1,4 +1,4 @@
-import type { RoiRequest } from './api/client'
+import type { Disease, RoiRequest } from './api/client'
 import { APPLICATION_COST, type CropSpec, type InputSpec, type ProgramSpec } from './catalog'
 
 /** Every input's default value, by input name */
@@ -76,12 +76,15 @@ export function selectionState(programs: ProgramSpec[], selected: Selection): 'a
  * default (so the API reports which costs are the user's); null leaves a program out. Unchecked programs
  * are still calculated: the results show them muted, below the checked ones. With a pressure class, the
  * request names the class instead of sending the severity input's value (the API takes one or the other).
+ * With a main disease chosen, the request names it, but only for a crop that offers it (the other crops'
+ * requests forbid the key); no disease (not sure, mixed) sends nothing.
  */
 export function buildRoiRequest(
   spec: CropSpec,
   values: Record<string, number | null>,
   costs: Costs,
   pressureClass: string | null = null,
+  disease: string | null = null,
 ): RoiRequest {
   const inputs: Record<string, number> = {}
   for (const name of Object.keys(spec.inputs)) {
@@ -95,9 +98,17 @@ export function buildRoiRequest(
     if (cost === undefined || cost === p.default_cost) continue
     overrides[String(p.id)] = cost
   }
-  return pressureClass === null
-    ? { inputs, costs: overrides }
-    : { inputs, pressure_class: pressureClass, costs: overrides }
+  const request: RoiRequest = { inputs, costs: overrides }
+  if (pressureClass !== null) request.pressure_class = pressureClass
+  const named = findDisease(spec, disease)
+  if (named) request.disease = named.id
+  return request
+}
+
+/** The crop's disease with this id; null for none, an unknown id, or a crop without diseases */
+export function findDisease(spec: CropSpec, id: string | null | undefined): Disease | null {
+  if (!id) return null
+  return spec.diseases?.find((d) => d.id === id) ?? null
 }
 
 /** The preset a value matches, by name; null for a custom value */
@@ -109,4 +120,29 @@ export function presetName(value: number | null | undefined, input: InputSpec): 
 /** A preset's button label: "Low (1%)", "High (30 RFQ)" */
 export function presetLabel(name: string, value: number, unit: string): string {
   return `${name} (${value}${unit === '%' ? '%' : ` ${unit}`})`
+}
+
+/** The main-disease choice's value for not sure or mixed (the trials' mix of diseases): sends no disease */
+export const MIXED = ''
+
+/** The main-disease choices, "Not sure / mixed" first; empty for a crop without diseases */
+export function diseaseOptions(spec: CropSpec): { value: string; label: string }[] {
+  const diseases = spec.diseases ?? []
+  if (diseases.length === 0) return []
+  return [
+    { value: MIXED, label: 'Not sure / mixed' },
+    ...diseases.map((d) => ({ value: d.id, label: d.name })),
+  ]
+}
+
+/** What naming the main disease does, in plain words, for the choice's help */
+export const DISEASE_HELP =
+  'Pick the disease you expect to do the most damage. Each program’s control of that disease, from the ' +
+  'trials, is used in place of its control of the mix of diseases its trials had, and disease pressure means ' +
+  'that disease’s severity. Not sure, or more than one disease: leave it on Not sure / mixed.'
+
+/** The line under the choice: what the disease pressure now means; null for not sure or mixed */
+export function diseaseHint(spec: CropSpec, id: string | null): string | null {
+  const d = findDisease(spec, id)
+  return d ? `Disease pressure below is ${d.name.toLowerCase()} severity.` : null
 }

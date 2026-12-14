@@ -387,7 +387,7 @@ def test_published_files_pass_realism_through_the_api():
 
     for crop in ("corn", "soybean", "alfalfa"):
         r = checks.params_realism(load_params(crop))  # without the fit's maxima: the shape rules
-        assert not r.shape_violations, (crop, r.violations[:3])
+        assert not r.gated, (crop, r.violations[:3])  # zero at zero is a diagnostic since D28
 
 
 def test_moderation_follows_a_trend_in_severity():

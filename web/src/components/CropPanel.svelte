@@ -8,6 +8,7 @@
 
   import ChoiceField from './ChoiceField.svelte'
   import CostTable from './CostTable.svelte'
+  import DiseaseField from './DiseaseField.svelte'
   import NumberField from './NumberField.svelte'
   import PressureField from './PressureField.svelte'
   import Results from './Results.svelte'
@@ -79,6 +80,9 @@
       </div>
       {#key resets}
         {#each fieldInputs(spec) as [name, input] (name)}
+          {#if name === spec.severity_input && spec.diseases?.length}
+            <DiseaseField {crop} id={`${spec.crop}-disease`} />
+          {/if}
           {#if name === spec.severity_input && spec.pressure_classes.length}
             <PressureField {crop} id={`${spec.crop}-${name}`} />
           {:else if input.choice_only}

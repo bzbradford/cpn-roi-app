@@ -179,4 +179,5 @@ Answers needed from the original analyst (the merged 2019–2025 corn dataset an
 
 ### Later
 
+- **Streamline the paper trail (the maintainer, 2026-12-13).** One methods document stating the strategy and the statistical approach of each step. The chosen models get a full discussion: the data and their cleaning, efficacy by disease, the yield model, the Bayesian publication, calibration and validation, the diagnostics. The paths not taken get a short paragraph each with the reason: the legacy fits, the D14 unweighted mixed model, the step and hinge forms, region and the other moderators, the skewed chance, the per-grouping priors, the gates D28 retired. PLAN.md's decisions, pipeline/README.md's dated sections and the reviews then shrink to pointers and history.
 - Point the CPN agent at this API instead of its own `roi.py`.

@@ -1,9 +1,9 @@
 """Fungicide efficacy by disease: the published files (`params/efficacy/<crop>.json`) and the one query on them.
 
 The pipeline writes them (`pipeline/publish_efficacy.py`, from `pipeline/fit/efficacy.py`, D26); the API and
-MCP serve them through `query`. Each estimate is a program's percent control of one disease in the trials,
-100 · (1 − θ), θ the disease left on treated plots as a share of the untreated check's, with a 95% interval
-on the mean and a 95% prediction interval for a new trial. No calculation happens here: the numbers are the
+MCP serve them through `query`. Each estimate is a program's percent control of one disease in a typical
+trial (the median over trials), 100 · (1 − θ), θ the disease left on treated plots as a share of the
+untreated check's, with its 95% interval and a 95% prediction interval for one new trial. No calculation happens here: the numbers are the
 fit's, so every client gets the same ones.
 """
 
@@ -25,8 +25,11 @@ class EfficacyDisease(Strict):
     trials: int = Field(ge=0, description="Trials in the fit with this disease on the untreated check.")
     rows: int = Field(ge=0, description="Treated-vs-check comparisons in the fit.")
     programs: int = Field(ge=0, description="Programs with at least one trial of this disease.")
-    control: float = Field(description="Mean percent control over the programs (the disease's β).")
-    control_ci: tuple[float, float] = Field(description="95% interval of the mean percent control.")
+    control: float = Field(
+        description="Percent control in a typical trial (the median over trials) for a typical program (the "
+        "disease's β on the log scale)."
+    )
+    control_ci: tuple[float, float] = Field(description="Its 95% interval.")
 
 
 class NotFitted(Strict):
@@ -39,9 +42,12 @@ class EfficacyEstimate(Strict):
     trials: int = Field(ge=0)
     rows: int = Field(ge=0)
     control: float = Field(
-        description="Percent control, 100 · (1 − θ): negative when treated plots had more."
+        description="Percent control in a typical trial (the median over trials), 100 · (1 − θ): negative when "
+        "treated plots had more. The mean over trials is lower, the spread between trials being wide."
     )
-    control_ci: tuple[float, float] = Field(description="95% interval of the program's mean percent control.")
+    control_ci: tuple[float, float] = Field(
+        description="95% interval of the typical trial's percent control."
+    )
     control_pi: tuple[float, float] = Field(
         description="95% prediction interval: the percent control to expect in one new trial."
     )
@@ -67,7 +73,7 @@ class EfficacyFitInfo(Strict):
     model: str
     model_version: str
     covariance: str = Field(description="Between-disease covariance of the program effects.")
-    new_trial_sd: float = Field(ge=0, description="SD of log θ between trials, around a program's mean.")
+    new_trial_sd: float = Field(ge=0, description="SD of log θ between trials, around a program's typical θ.")
     fitted: str
     published: str
     pipeline_commit: str

@@ -67,6 +67,14 @@ it('describes the inputs behind a result, the disease pressure by its class', ()
   expect(describeInputs(custom, corn as CropSpec)).toBe('180 bu/acre · $5.00/bu · disease severity 3%')
 })
 
+it('names the main disease, when one was named, just before the pressure', () => {
+  const named: RoiResponse = { ...base, disease: { id: 'tar-spot', name: 'Tar spot' } }
+  expect(describeInputs(named, corn as CropSpec)).toBe(
+    '180 bu/acre · $5.00/bu · main disease tar spot · moderate disease pressure (5–20%)',
+  )
+  expect(describeInputs({ ...base, disease: null }, corn as CropSpec)).not.toMatch(/main disease/)
+})
+
 it('answers for the checked programs only', () => {
   const all = withResults([row('A', 10, -5, 25, 0.8), row('B', 2, -9, 13, 0.6), row('C', -4, -12, 4, 0.2)])
   const checked = all.results.slice(1)

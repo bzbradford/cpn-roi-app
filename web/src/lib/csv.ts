@@ -1,7 +1,8 @@
 /**
  * The results as CSV, one row per program. Each row also carries the inputs (and the pressure class, when
- * one set the severity) and parameter version that produced it, and the result's caveats, so a downloaded
- * file explains itself. The chance to break even stays as the API gives it (4 decimals), not as a percent.
+ * one set the severity; the main disease by id, when one was named, blank for the trials' mix) and the
+ * parameter version that produced it, and the result's caveats, so a downloaded file explains itself. The
+ * chance to break even stays as the API gives it (4 decimals), not as a percent.
  */
 import type { ProgramResult, RoiResponse } from './api/client'
 
@@ -43,6 +44,7 @@ export function resultsCsv(
     'crop',
     ...inputNames.map((n) => `input_${n}`),
     'pressure_class',
+    'disease',
     'probability_basis',
     'parameters_version',
   ]
@@ -68,6 +70,7 @@ export function resultsCsv(
     result.crop,
     ...inputNames.map((n) => result.inputs[n] ?? null),
     result.pressure_class?.id ?? null,
+    result.disease?.id ?? null,
     result.probability_basis,
     result.parameters_version,
   ])

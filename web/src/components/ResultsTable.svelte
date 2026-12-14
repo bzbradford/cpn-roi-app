@@ -52,7 +52,7 @@
           {#if !off}<span class="text-ink-muted">{i + 1}.</span>{/if}
           {r.program}{#if off}<span class="sr-only"> (not checked)</span>{/if}
           <span class="block text-xs font-normal text-ink-muted">{r.rate}</span>
-          <FlagTags tags={flagTags(r, spec)} />
+          <FlagTags tags={flagTags(r, spec, result.disease)} />
         </p>
         <p
           class={[
@@ -135,7 +135,7 @@
           <th scope="row" class="py-2 pr-3 text-left font-normal">
             {r.program}{#if off}<span class="sr-only"> (not checked)</span>{/if}
             <span class="block text-xs text-ink-muted">{r.rate}</span>
-            <FlagTags tags={flagTags(r, spec)} />
+            <FlagTags tags={flagTags(r, spec, result.disease)} />
           </th>
           <td class="py-2 pr-3 text-right tabular-nums">
             {formatDollars(r.total_cost)}

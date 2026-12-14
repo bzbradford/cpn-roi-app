@@ -34,7 +34,8 @@ not the trials' plot-level noise. Results flag inputs outside a program's trials
 trials.
 
 Fungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each
-disease's severity in the same trials, partially pooled, with 95% intervals on the mean and for a new trial.
+disease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%
+intervals on that and for one new trial.
 
 Estimates, not predictions. Every response carries the parameter version, citation and caveats.
 The same operations are available as MCP tools at `/mcp`.
@@ -115,9 +116,9 @@ def list_efficacy() -> list[models.EfficacySummary]:
     "/v1/efficacy/{crop}",
     tags=["efficacy"],
     summary="Fungicide efficacy by disease for a crop",
-    description="Each program's percent control of each disease's severity in the trials, 100 · (1 − θ) "
-    "with θ the disease left on treated plots as a share of the untreated check's: the estimate, a 95% "
-    "interval on the program's mean (`control_ci`) and a 95% prediction interval for one new trial "
+    description="Each program's percent control of each disease's severity in a typical trial (the median over "
+    "trials), 100 · (1 − θ) with θ the disease left on treated plots as a share of the untreated check's: the "
+    "estimate, its 95% interval (`control_ci`) and a 95% prediction interval for one new trial "
     "(`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program × "
     "disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name "
     "or ROI program id) narrow the answer. The numbers are severity control, not yield.",

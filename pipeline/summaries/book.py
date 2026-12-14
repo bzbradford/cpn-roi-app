@@ -455,7 +455,9 @@ class Chapter:
             f"at least {num(rules['check_min'], 0)}% severity: below that the ratio is mostly rating noise. "
             f"That leaves {num(data['rows'])} comparisons from {data['trials']} trials "
             f"({data['first_year']}–{data['last_year']}, {data['states']} states).\n",
-            "These are model estimates, not raw averages. Rates and timings of a product are pooled. "
+            "These are model estimates, not raw averages: each is the control in a typical trial (the median over "
+            "trials; the model averages the log of the disease left, and the mean over trials is lower because "
+            "control varies widely between trials). Rates and timings of a product are pooled. "
             f"A program with few trials for a disease is pulled {pooled}, so its estimate is less extreme "
             f"than its raw average. Programs with fewer than {rules['report_min']} trials for a disease "
             f"are not shown; under {rules['thin_below']} they are marked thin.\n",
@@ -465,11 +467,12 @@ class Chapter:
             return
         self.add(
             "### Diseases\n",
-            "Mean control over the programs, with its 95% interval.\n"
+            "Control in a typical trial (the median over trials) for a typical program, with its 95% interval.\n"
             if level == 95
-            else f"Mean control over the programs, with its {level}% interval.\n",
+            else f"Control in a typical trial (the median over trials) for a typical program, with its {level}% "
+            "interval.\n",
             table(
-                ["Disease", "Trials", "Comparisons", "Programs", "Mean control (%)", f"{level}% interval"],
+                ["Disease", "Trials", "Comparisons", "Programs", "Control (%)", f"{level}% interval"],
                 [
                     [
                         r.disease,
@@ -519,7 +522,7 @@ class Chapter:
                     f"Percent control of {d} by program, best first. Dashed line: the disease's mean over "
                     "programs.",
                     f"Forest plot of percent control of {d} for {len(sub)} corn fungicide programs, with 95% "
-                    "intervals on the mean and for a new trial",
+                    "intervals on the typical trial's control and for a new trial",
                 )
             )
         sd = model.get("new_trial_sd")
@@ -529,7 +532,8 @@ class Chapter:
             self.add(
                 "The thin lines are wide because control varies a lot from trial to trial, beyond the plot "
                 f"error: in a single trial, the disease left on treated plots varies roughly ×{k:.1f} either "
-                f"way around the program's mean ({level}% of trials). A program averaging 60% control could show "
+                f"way around the program's typical value ({level}% of trials). A program at 60% control in a typical "
+                "trial could show "
                 f"anything from about {num(100 * (1 - t0 * k), 0)}% to {num(100 * (1 - t0 / k), 0)}% in one "
                 "trial; a negative value means more disease than on the untreated check.\n"
             )
@@ -547,7 +551,7 @@ class Chapter:
                 )
 
             self.add(
-                f"All programs: percent control [{level}% interval on the mean] (trials). † thin, under "
+                f"All programs: percent control in a typical trial [{level}% interval] (trials). † thin, under "
                 f"{rules['thin_below']} trials. Blank: fewer than {rules['report_min']} trials for that "
                 "disease.\n",
                 table(

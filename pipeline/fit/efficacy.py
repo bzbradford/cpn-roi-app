@@ -14,7 +14,10 @@ Every rule below was set on 2026-12-13 (D26) before the fit was run; the explora
 
 - **What is measured.** θ, the disease left on treated plots as a share of the untreated check's, per
   program and disease, at the plot's last rating (the ingest's leaf position: whole plot, else the ear
-  leaf, else the mean of the leaves around it). Reported as percent control, 100 · (1 − θ). It is not
+  leaf, else the mean of the leaves around it). Reported as percent control, 100 · (1 − θ). The model
+  averages log θ, so a program's θ is its control in a typical trial: the median over trials (with the
+  between-trial spread of about 0.67 on the log scale, the mean of θ over trials is about 25% higher,
+  i.e. the mean percent control lower). It is not
   yield, and it is the same θ the ROI model uses (pooled there over diseases; by disease once D26's second
   step is done).
 - **Rows.** The corn fit's in-fit rows (label rates, V10–R3 foliar timings or at planting, the published
@@ -43,7 +46,8 @@ Every rule below was set on 2026-12-13 (D26) before the fit was run; the explora
   all at one value). Kept as a sensitivity.
 - **Diseases fitted.** Named diseases with at least `MIN_DISEASE_TRIALS` (10) trials at the check
   threshold; the others are listed with their counts.
-- **Intervals.** 95% on the mean, from the prediction-error variance of β + u (normal on the log scale);
+- **Intervals.** 95% on the typical trial's θ (the median over trials), from the prediction-error variance
+  of β + u (normal on the log scale);
   95% prediction for a new trial adds the trial, trial × disease and residual variances.
 - **Reported cells.** A program × disease with at least `REPORT_MIN` (3) trials; under `THIN_BELOW` (5),
   flagged as thin.
@@ -81,8 +85,8 @@ Z = float(stats.norm.ppf(0.5 + LEVEL / 2))
 EXCLUDED_DISEASES = {"total foliar"}
 VERSION = "pipeline.fit.efficacy 1"
 MEASURE = (
-    "θ: disease severity on treated plots as a share of the untreated check's, at the last rating; "
-    "percent control = 100 · (1 − θ)"
+    "θ: disease severity on treated plots as a share of the untreated check's, at the last rating, in a typical "
+    "trial (the median over trials: the model averages log θ); percent control = 100 · (1 − θ)"
 )
 
 

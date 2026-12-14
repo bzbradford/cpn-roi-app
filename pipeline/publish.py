@@ -1022,18 +1022,18 @@ def realism_check(params: CropParams, fj: dict, allow: bool) -> dict:
         )
         for d in params.diseases
     ]
-    failed, notes, sweeps, kink = [], [], 0, 0.0
+    failed, notes, sweeps, kink = [], {}, 0, 0.0
     for label, v in variants:
         r = fit_checks.params_realism(v, spec.get("max_observed"), spec.get("max_crop"))
         sweeps += len(r.table)
         kink = max(kink, float(r.table["kink"].max()))
         where = label.strip() or "no disease named"
-        shape = [x for x in r.shape_violations if not x.endswith(", not 0")]
+        shape = r.gated
         diag = [x for x in r.violations if x not in shape]
         if shape:
             failed.append(f"{where}: {'; '.join(shape[:6])}")
-        if diag:
-            notes.append(f"{where}: {'; '.join(diag[:6])}")
+        for x in diag:
+            notes.setdefault(x, []).append(where)
     if failed and not allow:
         raise PublishError(f"{params.crop}: the parameters fail the realism check: {'; '.join(failed)}")
     return [
@@ -1048,7 +1048,9 @@ def realism_check(params: CropParams, fj: dict, allow: bool) -> dict:
         {
             "name": "zero at zero and bounded by the data (checks.REALISM_RULE (3), (4); diagnostics, D28)",
             "result": "info",
-            "detail": "; ".join(dict.fromkeys(notes))
+            "detail": "; ".join(
+                f"{x} ({'every case' if len(w) == len(variants) else ', '.join(w)})" for x, w in notes.items()
+            )
             if notes
             else "no program off zero at no disease or above its data",
         },

@@ -28,3 +28,14 @@ it('drops the pressure class when the severity itself is varied', () => {
   })
   expect(sweepRequest(request, 'price', 'severity')).toEqual({ ...request, vary: 'price' })
 })
+
+it('keeps the main disease in the sweep, whichever input is varied', () => {
+  const request = { inputs: { yield: 180 }, pressure_class: 'low', disease: 'tar-spot', costs: {} }
+  expect(sweepRequest(request, 'price', 'severity')?.disease).toBe('tar-spot')
+  expect(sweepRequest(request, 'severity', 'severity')).toEqual({
+    inputs: { yield: 180 },
+    disease: 'tar-spot',
+    costs: {},
+    vary: 'severity',
+  })
+})

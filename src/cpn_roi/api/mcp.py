@@ -150,7 +150,8 @@ def sweep_roi(
 @mcp_server.tool()
 def get_efficacy(crop: str, disease: str | None = None, program: str | None = None) -> EfficacyParams:
     """Fungicide efficacy by disease from the same trials (corn so far): each program's percent control of
-    each disease's severity, 100 · (1 − θ), with a 95% interval on the program's mean (control_ci) and a 95%
+    each disease's severity in a typical trial (the median over trials), 100 · (1 − θ), with its 95% interval
+    (control_ci) and a 95%
     prediction interval for one new trial (control_pi), trials, years, states, timings and a thin flag.
     Severity control, not yield: for yield and return use calculate_roi. Only program × disease pairs with
     at least report_min trials are listed; the diseases not fitted are listed with their trial counts.

@@ -45,6 +45,7 @@
       12.23
     ]
   },
+  "disease": null,
   "yield_units": "dry ton/acre",
   "level": 0.95,
   "probability_basis": "field",

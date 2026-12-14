@@ -32,7 +32,7 @@
       ? [
           result.source.caution,
           classCaution(result.pressure_class),
-          leadersCaution([s.best, s.likeliest], spec),
+          leadersCaution([s.best, s.likeliest], spec, result.disease),
         ]
           .filter(Boolean)
           .join(' ') || null

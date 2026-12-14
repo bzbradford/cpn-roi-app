@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import corn from '../test/fixtures/corn-spec.json'
+import soybean from '../test/fixtures/soybean-spec.json'
 import type { CropSpec, InputSpec, ProgramSpec } from './catalog'
 import {
+  diseaseHint,
+  diseaseOptions,
+  findDisease,
+  MIXED,
   defaultCosts,
   defaultValues,
   fieldInputs,
@@ -179,6 +185,44 @@ it('sends a pressure class instead of the severity value, never both', () => {
   const custom = buildRoiRequest(withSeverity, values, {})
   expect(custom).not.toHaveProperty('pressure_class')
   expect(custom.inputs.severity).toBe(2.7)
+})
+
+describe('the main disease', () => {
+  const cornSpec = corn as CropSpec
+  const soySpec = soybean as CropSpec
+  const values = (sp: CropSpec) => defaultValues(sp)
+
+  it('sends no disease when none is chosen (not sure or mixed)', () => {
+    const req = buildRoiRequest(cornSpec, values(cornSpec), {}, 'moderate', null)
+    expect(req).not.toHaveProperty('disease')
+    expect(buildRoiRequest(cornSpec, values(cornSpec), {}, 'moderate')).not.toHaveProperty('disease')
+  })
+
+  it('sends the chosen disease by id, beside the pressure class', () => {
+    const req = buildRoiRequest(cornSpec, values(cornSpec), {}, 'moderate', 'tar-spot')
+    expect(req.disease).toBe('tar-spot')
+    expect(req.pressure_class).toBe('moderate')
+  })
+
+  it('never sends a disease for a crop without diseases, or one the crop doesn’t offer', () => {
+    expect(soySpec.diseases ?? []).toEqual([])
+    expect(buildRoiRequest(soySpec, values(soySpec), {}, null, 'tar-spot')).not.toHaveProperty('disease')
+    expect(buildRoiRequest(cornSpec, values(cornSpec), {}, null, 'white-mold')).not.toHaveProperty('disease')
+  })
+
+  it('offers Not sure / mixed first, then each disease by name; nothing without diseases', () => {
+    const options = diseaseOptions(cornSpec)
+    expect(options[0]).toEqual({ value: MIXED, label: 'Not sure / mixed' })
+    expect(options.slice(1).map((o) => o.label)).toEqual(cornSpec.diseases!.map((d) => d.name))
+    expect(diseaseOptions(soySpec)).toEqual([])
+  })
+
+  it('finds a disease by id and says what the pressure then means', () => {
+    expect(findDisease(cornSpec, 'southern-rust')?.name).toBe('Southern rust')
+    expect(findDisease(cornSpec, null)).toBeNull()
+    expect(diseaseHint(cornSpec, 'tar-spot')).toBe('Disease pressure below is tar spot severity.')
+    expect(diseaseHint(cornSpec, null)).toBeNull()
+  })
 })
 
 describe('presets', () => {

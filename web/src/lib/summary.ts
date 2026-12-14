@@ -1,5 +1,5 @@
 /** The answer at the top of the results: which programs pay at these inputs, and how sure that is. */
-import type { ProgramResult, RoiResponse } from './api/client'
+import type { Disease, ProgramResult, RoiResponse } from './api/client'
 import { APPLICATION_COST, type CropSpec } from './catalog'
 import { formatProbability, formatSignedDollars, formatWithUnit } from './format'
 import { describeClass } from './pressure'
@@ -69,18 +69,29 @@ export function summarize(result: RoiResponse, checked: ProgramResult[] = result
 
 /**
  * The field inputs behind a result, for the line above the answer: "180 bu/acre · $5.00/bu · low disease
- * pressure (1–5%)", or with a custom severity "… · disease severity 3%"
+ * pressure (1–5%)", or with a custom severity "… · disease severity 3%". A named main disease goes just
+ * before the severity, which is then that disease's: "… · main disease tar spot · low disease pressure (1–5%)"
  */
 export function describeInputs(result: RoiResponse, spec: CropSpec): string {
   return Object.entries(result.inputs)
     .filter(([name]) => name !== APPLICATION_COST)
-    .map(([name, value]) => {
+    .flatMap(([name, value]) => {
       const input = spec.inputs[name]
-      if (!input) return `${name} ${value}`
-      if (name === result.severity_input && result.pressure_class) return describeClass(result.pressure_class)
+      if (!input) return [`${name} ${value}`]
+      if (name === result.severity_input) {
+        const severity = result.pressure_class
+          ? describeClass(result.pressure_class)
+          : `${input.label.toLowerCase()} ${formatWithUnit(value, input.unit)}`
+        return result.disease ? [describeDisease(result.disease), severity] : [severity]
+      }
       // yield and price read on their own; the rest need their name
-      if (name === 'yield' || name === 'price') return formatWithUnit(value, input.unit)
-      return `${input.label.toLowerCase()} ${formatWithUnit(value, input.unit)}`
+      if (name === 'yield' || name === 'price') return [formatWithUnit(value, input.unit)]
+      return [`${input.label.toLowerCase()} ${formatWithUnit(value, input.unit)}`]
     })
     .join(' · ')
+}
+
+/** The main disease named in a request, in a few words: "main disease tar spot" */
+export function describeDisease(disease: Disease): string {
+  return `main disease ${disease.name.toLowerCase()}`
 }

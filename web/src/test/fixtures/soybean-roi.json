@@ -39,6 +39,7 @@
       82.4444
     ]
   },
+  "disease": null,
   "yield_units": "bu/acre",
   "level": 0.95,
   "probability_basis": "field",

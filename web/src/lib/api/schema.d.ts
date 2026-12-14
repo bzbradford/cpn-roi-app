@@ -404,6 +404,11 @@ export interface components {
             costs?: {
                 [key: string]: number | null;
             };
+            /**
+             * Disease
+             * @description The main disease in the field (D27): `gray-leaf-spot`: Gray leaf spot; `southern-rust`: Southern rust; `northern-corn-leaf-blight`: Northern corn leaf blight; `tar-spot`: Tar spot; `curvularia-leaf-spot`: Curvularia leaf spot. Each program's control of it replaces its control over the trials' mix of diseases, and the severity input is that disease's. Default (or `unknown`): the trials' mix.
+             */
+            disease?: ("unknown" | "gray-leaf-spot" | "southern-rust" | "northern-corn-leaf-blight" | "tar-spot" | "curvularia-leaf-spot") | null;
             inputs?: components["schemas"]["CornInputs"];
             /**
              * Level
@@ -431,6 +436,11 @@ export interface components {
             costs?: {
                 [key: string]: number | null;
             };
+            /**
+             * Disease
+             * @description The main disease in the field (D27): `gray-leaf-spot`: Gray leaf spot; `southern-rust`: Southern rust; `northern-corn-leaf-blight`: Northern corn leaf blight; `tar-spot`: Tar spot; `curvularia-leaf-spot`: Curvularia leaf spot. Each program's control of it replaces its control over the trials' mix of diseases, and the severity input is that disease's. Default (or `unknown`): the trials' mix.
+             */
+            disease?: ("unknown" | "gray-leaf-spot" | "southern-rust" | "northern-corn-leaf-blight" | "tar-spot" | "curvularia-leaf-spot") | null;
             inputs?: components["schemas"]["CornInputs"];
             /**
              * Level
@@ -471,6 +481,21 @@ export interface components {
             crop: string;
             /** Default Pressure Class */
             default_pressure_class: string | null;
+            /**
+             * Disease Note
+             * @description What naming a disease changes, in words.
+             */
+            disease_note?: string | null;
+            /**
+             * Disease Thin Below
+             * @description A program with fewer trials of the named disease is flagged.
+             */
+            disease_thin_below?: number | null;
+            /**
+             * Diseases
+             * @description Diseases a request may name (`disease`): each program's control of that disease is used in place of its control over the trials' mix. Empty when the crop has no disease choice.
+             */
+            diseases?: components["schemas"]["DiseaseOut"][];
             /** @description SD of a new field's true proportional yield benefit around its program's mean: it grows with the untreated severity. */
             field_sd: components["schemas"]["FieldSdOut"] | null;
             /** Field Sd Basis */
@@ -536,6 +561,13 @@ export interface components {
             parameters_version: string;
             /** Programs */
             programs: number;
+        };
+        /** DiseaseOut */
+        DiseaseOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** EfficacyDisease */
         EfficacyDisease: {
@@ -802,10 +834,10 @@ export interface components {
             input?: string | null;
             /**
              * Kind
-             * @description outside_observed_range: an input lies outside this program's trials (the estimate extrapolates); thin_data: few trials behind the program.
+             * @description outside_observed_range: an input lies outside this program's trials (the estimate extrapolates); thin_data: few trials behind the program; thin_disease_data: few of its trials had the disease named.
              * @enum {string}
              */
-            kind: "outside_observed_range" | "thin_data";
+            kind: "outside_observed_range" | "thin_data" | "thin_disease_data";
             /** Message */
             message: string;
             /** Observed Max */
@@ -954,6 +986,13 @@ export interface components {
             default_cost_basis: ("legacy" | "derived") | null;
             /** Default Cost Source */
             default_cost_source: string | null;
+            /**
+             * Disease Trials
+             * @description Its trials of each disease the crop offers (by disease id); empty without diseases.
+             */
+            disease_trials?: {
+                [key: string]: number;
+            };
             /** Id */
             id: number;
             /** Name */
@@ -1117,6 +1156,8 @@ export interface components {
             crop: string;
             /** Defaults Applied */
             defaults_applied: string[];
+            /** @description The disease named; null: none named (the trials' mix of diseases). */
+            disease?: components["schemas"]["DiseaseOut"] | null;
             /**
              * Field Sd
              * @description SD of a new field's true proportional benefit around a program's mean at the severity used (a pressure class: the root mean square over its trials' severities), as in the chance to break even.
@@ -1283,6 +1324,8 @@ export interface components {
             crop: string;
             /** Defaults Applied */
             defaults_applied: string[];
+            /** @description The disease named; null: the trials' mix. */
+            disease?: components["schemas"]["DiseaseOut"] | null;
             /**
              * Inputs
              * @description Every other input used, defaults included.

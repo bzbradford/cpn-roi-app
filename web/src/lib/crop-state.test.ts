@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import corn from '../test/fixtures/corn-spec.json'
+import soybean from '../test/fixtures/soybean-spec.json'
 import type { CropSpec } from './catalog'
 import { CropState } from './crop-state.svelte'
 
@@ -127,4 +128,25 @@ describe('CropState disease pressure', () => {
     expect(s.pressureClass).toBe('moderate')
     expect(s.fieldChanged).toBe(false)
   })
+})
+
+it('keeps the main disease among the field choices and sends it with the request', () => {
+  const s = new CropState(spec)
+  expect(s.disease).toBeNull()
+  expect(s.request).not.toHaveProperty('disease')
+  s.chooseDisease('gray-leaf-spot')
+  expect(s.request?.disease).toBe('gray-leaf-spot')
+  expect(s.fieldChanged).toBe(true)
+  s.chooseDisease('not-a-disease')
+  expect(s.disease).toBeNull()
+  s.chooseDisease('tar-spot')
+  s.resetField()
+  expect(s.disease).toBeNull()
+  expect(s.request).not.toHaveProperty('disease')
+})
+
+it('never sends a stale disease for a crop without diseases', () => {
+  const s = new CropState(soybean as CropSpec)
+  s.disease = 'tar-spot'
+  expect(s.request).not.toHaveProperty('disease')
 })

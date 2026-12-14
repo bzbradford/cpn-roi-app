@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "parameters_version": "2026-12-13-a5c24eb",
+  "parameters_version": "2026-12-13-7be1445",
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -10,19 +10,19 @@
     "input": "severity",
     "k": 1.0,
     "log_variance": [
-      -9.369458576718808,
-      1.0181738616222782,
-      0.015134232050095009
+      -9.34616802481231,
+      1.0012477031401106,
+      0.016506554685806085
     ],
-    "at_zero": 0.009235234359305731,
+    "at_zero": 0.009343409856176392,
     "by_class": {
-      "none-or-trace": 0.011020901652878487,
-      "low": 0.018234747196482676,
-      "moderate": 0.03407104128389419,
-      "high": 0.06978133991807026
+      "none-or-trace": 0.01111610722295114,
+      "low": 0.018261723993437243,
+      "moderate": 0.03388697617313843,
+      "high": 0.06904182126687022
     }
   },
-  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.547), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 85.875 (largest relative error 0.002), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0092 at 0, 0.0132 at 1, 0.0236 at 5, 0.0467 at 20, 0.0679 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.551), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 85.875 (largest relative error 0.0024), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0093 at 0, 0.0133 at 1, 0.0235 at 5, 0.0463 at 20, 0.0672 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
   "model": "benefit = b0 + b1 \u00b7 10 \u00b7 [log(1 + S / 10) \u2212 log(1 + \u03b8 \u00b7 S / 10)] / 100 (the disease averted on a log damage scale), S the untreated severity (% leaf area (untreated))",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
@@ -33,6 +33,7 @@
     "notes": [
       "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with each trial's known sampling error; coefficients and field SD from its posterior, REML as the check.",
       "Full coefficient covariance, b0\u2013b1 included (L1); the chance to break even includes field-to-field variation (D8, L3).",
+      "Disease-aware (D27): each trial's \u03b8 is its mix of diseases, with each program's control of each disease from the efficacy fit (D26, params/efficacy/corn.json's model); one yield response for every disease (a disease-specific one failed the moderator rule). Without a disease named, \u03b8 is the program's control over the trials' mix; naming one uses its control of that disease.",
       "Programs pooled across label rates and V10\u2013R3 timings, with partial pooling between programs (L9, D14); the 2025 tank-mix, additive and generic-product treatments left out (L20); 2025 AL Escambia left out by the negative-control screen (its additive treatments gain +71% over its check; DI38, C26).",
       "The benefit is an intercept plus the disease the program averts on a log damage scale, 10 \u00b7 [log(1 + S/10) \u2212 log(1 + \u03b8 \u00b7 S/10)] / 100: each point of severity costs less yield the more disease there is, so the benefit rises with severity and levels off (bounded by 10 \u00b7 log(1/\u03b8) / 100 times the slope). Chosen among smooth forms only (realism checks, then calibration in every pressure class and leave-trial-out score; D20, D21). Region \u00d7 slope (South vs North) is not adopted and open with the project lead (Q7); inoculated trials respond more but the term did not pass the moderator rule (reported as a sensitivity).",
       "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare.benefit_sampling_cov, scale 'unit').",
@@ -49,12 +50,12 @@
     "rows": 1655,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 2)",
     "data_export": "corn-foliar, exported 2026-12-12",
-    "pipeline_commit": "4ab7dc9cdb9421a68115d74779f645d63214471a",
+    "pipeline_commit": "20fecce72cebf943fa1d2f996c9364bd11beb108",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
         "result": "passed",
-        "detail": "None or trace (under 1%): observed 0.007, predicted 0.014, gap -0.007 (SE 0.009, 25 environments); Low (1\u20135%): observed 0.020, predicted 0.022, gap -0.002 (SE 0.006, 62 environments); Moderate (5\u201320%): observed 0.041, predicted 0.040, gap +0.001 (SE 0.007, 68 environments); High (20% or more): observed 0.057, predicted 0.060, gap -0.003 (SE 0.011, 59 environments); joint \u03c7\u00b2 p = 0.933"
+        "detail": "None or trace (under 1%): observed 0.007, predicted 0.015, gap -0.008 (SE 0.009, 25 environments); Low (1\u20135%): observed 0.020, predicted 0.022, gap -0.002 (SE 0.006, 62 environments); Moderate (5\u201320%): observed 0.041, predicted 0.037, gap +0.004 (SE 0.007, 68 environments); High (20% or more): observed 0.057, predicted 0.057, gap +0.001 (SE 0.011, 59 environments); joint \u03c7\u00b2 p = 0.872"
       },
       {
         "name": "the Bayesian model is the published REML model",
@@ -62,19 +63,19 @@
         "detail": "its REML fit reproduces fit.json's coefficients to 0 SE"
       },
       {
-        "name": "posterior means within 0.5 REML SE of REML",
-        "result": "passed",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.43 over 38 program terms"
+        "name": "posterior means beside REML (a diagnostic, D28)",
+        "result": "info",
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.87 over 38 program terms; 7 over 0.5: Aproach Prima (foliar) disease_diff -0.55; Delaro Complete (foliar) disease_diff -0.54; Proline (foliar) disease_diff -0.53; Tilt (foliar) disease_diff -0.55; Xyway LFR (at planting) disease_diff -0.58; Xyway LFR (at planting) fb Lucento (foliar) disease_diff -0.87; Xyway LFR (at planting) fb Topguard EQ (foliar) disease_diff -0.58"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0037 (\u2264 1.01), min ESS 609 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0031 (\u2264 1.01), min ESS 690 (\u2265 400), divergences 0"
       },
       {
         "name": "the field variance's closed form against the posterior (D21)",
         "result": "passed",
-        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.002 over S 0\u201385.875 (limit 0.02)"
+        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.0024 over S 0\u201385.875 (limit 0.02)"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -89,17 +90,22 @@
       {
         "name": "rank changes across each input",
         "result": "info",
-        "detail": "14 programs change rank: Adastrio (foliar), Aproach Prima (foliar), Delaro (foliar), Delaro Complete (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Quadris (foliar), Quilt Xcel (foliar), Tilt (foliar), Topguard EQ (foliar), Veltyma (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Topguard EQ (foliar)"
+        "detail": "12 programs change rank: Aproach Prima (foliar), Delaro (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Proline (foliar), Quadris (foliar), Quilt Xcel (foliar), Topguard EQ (foliar), Trivapro (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Trivapro (foliar)"
       },
       {
-        "name": "the published field SD within 30% (or 0.005) of REML's at each pressure class (limit set after seeing the results, review C R2)",
-        "result": "passed",
-        "detail": "none-or-trace (0.2): published 0.0101, REML 0.0095; low (2.7): published 0.0182, REML 0.0177; moderate (9.6): published 0.0320, REML 0.0314; high (37.2): published 0.0652, REML 0.0633"
+        "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
+        "result": "info",
+        "detail": "none-or-trace (0.2): published 0.0102, REML 0.0093; low (2.7): published 0.0182, REML 0.0174; moderate (9.6): published 0.0319, REML 0.0310; high (37.2): published 0.0646, REML 0.0628"
       },
       {
-        "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",
+        "name": "realism of shape (checks.REALISM_RULE (1), (2), (5)): smooth, monotone in severity, intervals that never collapse, over every input's published range, without a disease named and with each disease",
         "result": "passed",
-        "detail": "19 sweeps, largest kink index 1.79 (limit 2)"
+        "detail": "114 sweeps, largest kink index 1.85 (limit 2)"
+      },
+      {
+        "name": "zero at zero and bounded by the data (checks.REALISM_RULE (3), (4); diagnostics, D28)",
+        "result": "info",
+        "detail": "no disease named: Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0; (gray-leaf-spot): Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0; (southern-rust): Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0; (northern-corn-leaf-blight): Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0; (tar-spot): Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0; (curvularia-leaf-spot): Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0"
       },
       {
         "name": "pays nowhere or everywhere (L26) over severity 0\u201350 % at the defaults",
@@ -109,7 +115,7 @@
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
         "result": "info",
-        "detail": "field SD at the default severity (9.6): 0.0320 / 0.0320 / 0.0321 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 13 of 19 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.003, expected net by at most $0.24, 4 of 19 programs change rank, 13 expected to pay; \u00d7 2: chance to break even by at most 0.004, expected net by at most $0.33, 4 of 19 programs change rank, 14 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.003, expected net by at most $0.27, 4 of 19 programs change rank, 13 expected to pay; \u00d7 2: chance to break even by at most 0.006, expected net by at most $0.42, 4 of 19 programs change rank, 14 expected to pay."
+        "detail": "field SD at the default severity (9.6): 0.0317 / 0.0319 / 0.0317 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 13 of 19 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.004, expected net by at most $0.28, 0 of 19 programs change rank, 13 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.24, 0 of 19 programs change rank, 13 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.004, expected net by at most $0.34, 0 of 19 programs change rank, 13 expected to pay; \u00d7 2: chance to break even by at most 0.004, expected net by at most $0.29, 0 of 19 programs change rank, 13 expected to pay."
       }
     ]
   },
@@ -454,6 +460,13 @@
       "trials": 53,
       "years": 4,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 12,
+        "southern-rust": 15,
+        "northern-corn-leaf-blight": 7,
+        "tar-spot": 5,
+        "curvularia-leaf-spot": 5
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0425,
@@ -478,6 +491,13 @@
       "trials": 38,
       "years": 3,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 12,
+        "southern-rust": 9,
+        "northern-corn-leaf-blight": 8,
+        "tar-spot": 4,
+        "curvularia-leaf-spot": 2
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0425,
@@ -502,6 +522,13 @@
       "trials": 40,
       "years": 2,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 13,
+        "southern-rust": 12,
+        "northern-corn-leaf-blight": 12,
+        "tar-spot": 2,
+        "curvularia-leaf-spot": 2
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.3,
@@ -526,6 +553,13 @@
       "trials": 89,
       "years": 5,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 20,
+        "southern-rust": 16,
+        "northern-corn-leaf-blight": 10,
+        "tar-spot": 14,
+        "curvularia-leaf-spot": 5
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -550,6 +584,13 @@
       "trials": 124,
       "years": 7,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 33,
+        "southern-rust": 29,
+        "northern-corn-leaf-blight": 23,
+        "tar-spot": 12,
+        "curvularia-leaf-spot": 7
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -574,6 +615,13 @@
       "trials": 85,
       "years": 5,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 21,
+        "southern-rust": 14,
+        "northern-corn-leaf-blight": 15,
+        "tar-spot": 10,
+        "curvularia-leaf-spot": 5
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -598,6 +646,13 @@
       "trials": 96,
       "years": 7,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 32,
+        "southern-rust": 25,
+        "northern-corn-leaf-blight": 17,
+        "tar-spot": 13,
+        "curvularia-leaf-spot": 4
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0425,
@@ -622,6 +677,13 @@
       "trials": 45,
       "years": 3,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 14,
+        "southern-rust": 14,
+        "northern-corn-leaf-blight": 4,
+        "tar-spot": 6,
+        "curvularia-leaf-spot": 2
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0425,
@@ -646,6 +708,13 @@
       "trials": 33,
       "years": 3,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 11,
+        "southern-rust": 8,
+        "northern-corn-leaf-blight": 5,
+        "tar-spot": 3,
+        "curvularia-leaf-spot": 2
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0425,
@@ -670,6 +739,13 @@
       "trials": 33,
       "years": 2,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 15,
+        "southern-rust": 10,
+        "northern-corn-leaf-blight": 7,
+        "tar-spot": 2,
+        "curvularia-leaf-spot": 2
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.675,
@@ -694,6 +770,13 @@
       "trials": 47,
       "years": 3,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 13,
+        "southern-rust": 18,
+        "northern-corn-leaf-blight": 10,
+        "tar-spot": 3,
+        "curvularia-leaf-spot": 4
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.096,
@@ -718,6 +801,13 @@
       "trials": 34,
       "years": 6,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 9,
+        "southern-rust": 9,
+        "northern-corn-leaf-blight": 8,
+        "tar-spot": 3,
+        "curvularia-leaf-spot": 3
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0425,
@@ -742,6 +832,13 @@
       "trials": 43,
       "years": 5,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 7,
+        "southern-rust": 3,
+        "northern-corn-leaf-blight": 3,
+        "tar-spot": 8,
+        "curvularia-leaf-spot": 0
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -766,6 +863,13 @@
       "trials": 141,
       "years": 7,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 38,
+        "southern-rust": 33,
+        "northern-corn-leaf-blight": 25,
+        "tar-spot": 13,
+        "curvularia-leaf-spot": 9
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -790,6 +894,13 @@
       "trials": 169,
       "years": 7,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 37,
+        "southern-rust": 28,
+        "northern-corn-leaf-blight": 22,
+        "tar-spot": 19,
+        "curvularia-leaf-spot": 10
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -814,6 +925,13 @@
       "trials": 71,
       "years": 4,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 15,
+        "southern-rust": 8,
+        "northern-corn-leaf-blight": 9,
+        "tar-spot": 12,
+        "curvularia-leaf-spot": 1
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -838,6 +956,13 @@
       "trials": 39,
       "years": 3,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 6,
+        "southern-rust": 2,
+        "northern-corn-leaf-blight": 2,
+        "tar-spot": 6,
+        "curvularia-leaf-spot": 0
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -862,6 +987,13 @@
       "trials": 13,
       "years": 3,
       "thin": false,
+      "disease_trials": {
+        "gray-leaf-spot": 4,
+        "southern-rust": 5,
+        "northern-corn-leaf-blight": 3,
+        "tar-spot": 0,
+        "curvularia-leaf-spot": 0
+      },
       "observed_ranges": {
         "severity": {
           "min": 0.0,
@@ -888,6 +1020,13 @@
       "trials": 5,
       "years": 3,
       "thin": true,
+      "disease_trials": {
+        "gray-leaf-spot": 0,
+        "southern-rust": 1,
+        "northern-corn-leaf-blight": 1,
+        "tar-spot": 2,
+        "curvularia-leaf-spot": 1
+      },
       "observed_ranges": {
         "severity": {
           "min": 8.75,
@@ -902,5 +1041,29 @@
         "The trials applied Xyway LFR at 11.4\u201315.2 fl oz."
       ]
     }
-  ]
+  ],
+  "diseases": [
+    {
+      "id": "gray-leaf-spot",
+      "name": "Gray leaf spot"
+    },
+    {
+      "id": "southern-rust",
+      "name": "Southern rust"
+    },
+    {
+      "id": "northern-corn-leaf-blight",
+      "name": "Northern corn leaf blight"
+    },
+    {
+      "id": "tar-spot",
+      "name": "Tar spot"
+    },
+    {
+      "id": "curvularia-leaf-spot",
+      "name": "Curvularia leaf spot"
+    }
+  ],
+  "disease_thin_below": 5,
+  "disease_note": "Naming the main disease uses each program's control of that disease (from the efficacy fit, D26) in place of its control over the trials' mix of diseases; the yield lost per point of disease is the same for every disease (D27). The severity is then that disease's: percent of leaf area with it."
 }

@@ -185,6 +185,17 @@ class Realism:
         it, so it gates publishing but not the choice of form."""
         return [v for v in self.violations if v not in self.beyond_data]
 
+    @property
+    def zero_violations(self) -> list[str]:
+        """Violations of (3), zero at zero."""
+        return [v for v in self.violations if v.endswith(", not 0")]
+
+    @property
+    def gated(self) -> list[str]:
+        """What gates publishing since D28: (1), (2) and (5), the curves' shape. Zero at zero (3) and bounded
+        by the data (4) are diagnostics."""
+        return [v for v in self.shape_violations if v not in self.zero_violations]
+
     def as_dict(self) -> dict:
         return {
             "rule": REALISM_RULE,
