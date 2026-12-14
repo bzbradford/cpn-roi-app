@@ -19,6 +19,9 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // ECharts (about 575 kB minified, 190 kB gzipped) is its own chunk, loaded with the first chart: above
+  // Vite's 500 kB warning, but off the first page load, so the limit is raised rather than the chunk split.
+  build: { chunkSizeWarningLimit: 650 },
   // ECharts is loaded on demand with the chart; prebundle it so the dev server doesn't reload on first use
   optimizeDeps: {
     include: [
