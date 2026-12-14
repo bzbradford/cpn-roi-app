@@ -91,6 +91,9 @@ SEED = 20261212
 AGREE_SE = 0.5  # |posterior mean − REML| / REML SE, per program and term
 REML_REPRODUCED = 1e-3  # the Bayesian problem's REML vs fit.json, in REML SEs
 CONVERGENCE = {"max_rhat": 1.01, "min_ess": 400, "divergences": 0}
+# Chain length (per chain, 4 chains): 2000 warmup and 2000 draws since 2026-12-14, when corn on the plot-level
+# 2021–22 data missed the R-hat limit at 1000 + 1000 (1.0125); longer chains, not another seed.
+SAMPLER = {"warmup": 2000, "draws": 2000}
 THIN_BELOW = 10  # D14
 FIELD_TOL = 0.02  # the field variance's closed form may differ from the posterior's by this share
 # The published field SD against REML's, per pressure class: |published − REML| ≤ max(REL × REML, ABS). The
@@ -1102,7 +1105,7 @@ def publish(
         )
 
     priors = bayes.default_priors(crop_model.prob)
-    post = bayes.sample(crop_model.prob, priors, seed=SEED)
+    post = bayes.sample(crop_model.prob, priors, seed=SEED, **SAMPLER)
     summary = bayes.posterior_summary(crop_model, post, published)
     agree = agreement(fj, summary, published)
     zmax = max(abs(r["z"]) for r in agree)
@@ -1178,7 +1181,7 @@ def publish(
         field_at = {"published": params.field_sd.at(sev_default)}  # type: ignore[union-attr]
         for label, (kw, offset) in SENSITIVITY.items():
             ps = bayes.sample(
-                crop_model.prob, bayes.default_priors(crop_model.prob, **kw), seed=SEED + offset
+                crop_model.prob, bayes.default_priors(crop_model.prob, **kw), seed=SEED + offset, **SAMPLER
             )
             ss = bayes.posterior_summary(crop_model, ps, published)
             alt = parse_params(versioned(build(crop, fj, ss, [], sampler, legacy, fitted, prior_record)))
