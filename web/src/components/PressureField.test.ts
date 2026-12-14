@@ -26,7 +26,7 @@ it('offers the pressure classes and a custom value, starting at the default clas
   await fireEvent.click(screen.getByRole('radio', { name: /^Custom value/ }))
   expect(crop.pressureClass).toBeNull()
   const box = screen.getByRole('textbox', { name: /Disease severity/ })
-  expect(box).toHaveValue('37.2')
+  expect(box).toHaveValue('36.6')
   await fireEvent.input(box, { target: { value: '3' } })
   expect(crop.request?.inputs.severity).toBe(3)
 })

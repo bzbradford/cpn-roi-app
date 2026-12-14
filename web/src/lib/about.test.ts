@@ -12,13 +12,13 @@ it('sums up each crop’s data for the About page', () => {
     name: 'Corn',
     years: '2019–2025',
     trials: 214,
-    comparisons: 1655,
+    comparisons: 1669,
     programs: 19,
     thin: 1,
     thinBelow: 10,
     classThinBelow: 5,
     scale: '% of ear-leaf area with disease',
-    fieldSd: '±0.9% without disease to ±6.9% at high pressure',
+    fieldSd: '±1.1% without disease to ±6.6% at high pressure',
     version: (corn as CropSpec).parameters_version,
   })
   expect(c.programTrials[0]).toBeLessThan(c.programTrials[1])

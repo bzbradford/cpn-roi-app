@@ -883,7 +883,7 @@
               }
             ],
             "title": "Severity",
-            "description": "Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 9.6."
+            "description": "Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 9.7."
           },
           "application_cost": {
             "anyOf": [
@@ -926,7 +926,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 25 trials, median 0.2; `low`: Low (1\u20135%), 62 trials, median 2.7; `moderate`: Moderate (5\u201320%), 68 trials, median 9.6; `high`: High (20% or more), 59 trials, median 37.2. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 27 trials, median 0.2; `low`: Low (1\u20135%), 61 trials, median 2.6; `moderate`: Moderate (5\u201320%), 68 trials, median 9.7; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`."
           },
           "disease": {
             "anyOf": [
@@ -1012,7 +1012,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 25 trials, median 0.2; `low`: Low (1\u20135%), 62 trials, median 2.7; `moderate`: Moderate (5\u201320%), 68 trials, median 9.6; `high`: High (20% or more), 59 trials, median 37.2. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 27 trials, median 0.2; `low`: Low (1\u20135%), 61 trials, median 2.6; `moderate`: Moderate (5\u201320%), 68 trials, median 9.7; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`."
           },
           "disease": {
             "anyOf": [

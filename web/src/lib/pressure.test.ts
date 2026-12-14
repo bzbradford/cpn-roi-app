@@ -51,7 +51,7 @@ describe('choosing a class', () => {
   })
 
   it('sets the class’s severity, or keeps a custom value', () => {
-    expect(severityFor(cornSpec, 'high', 3)).toBe(37.2)
+    expect(severityFor(cornSpec, 'high', 3)).toBe(36.6)
     expect(severityFor(cornSpec, 'custom', 3)).toBe(3)
   })
 })
