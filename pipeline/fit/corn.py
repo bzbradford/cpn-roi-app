@@ -426,6 +426,10 @@ def paired_timing(rows: pd.DataFrame) -> pd.DataFrame:
 
 EFFICACY = ROOT / "pipeline" / "build" / CROP / "efficacy.json"
 MIX = "severity"  # the θ key of the program's θ over the trials' disease mix: the API's default (unknown)
+# θ is capped at 1 (D29): a fungicide does not add disease, so a program × disease estimate above 1 (more
+# disease on treated plots than on the check, within its interval of 1) means no control: the disease term
+# is 0 and the benefit the program's intercept. The efficacy table still reports the estimate as fitted.
+THETA_MAX = 1.0
 
 
 def theta_key(disease_id: str) -> str:
@@ -488,10 +492,16 @@ def efficacy_thetas(rows: pd.DataFrame, ej: dict | None = None) -> dict[str, The
     exp(Σ_d s_d log θ_p,d) with s_d the rows' mean share of each fitted disease (renormalised), its SE by the
     delta method with the diseases' estimates taken as independent (an approximation). `severity` is what a
     row without ratings by disease, and the API without a disease, uses (D27 (1), amended: on the efficacy
-    fit's scale, not the pooled ratio of sums)."""
+    fit's scale, not the pooled ratio of sums). Each estimate is capped at `THETA_MAX` before both (D29); its
+    SE is the delta method's at the capped value."""
     ej = ej or efficacy_json()
     names = fitted_diseases(ej)
     cells = pd.DataFrame(ej["cells"])
+    capped = cells[cells["log_theta"] > np.log(THETA_MAX)]
+    cells = cells.assign(
+        log_theta=np.minimum(cells["log_theta"], np.log(THETA_MAX)),
+        theta=np.minimum(cells["theta"], THETA_MAX),
+    )
     shares = {i: float(rows[f"w:{i}"].mean()) for i in names}
     tot = sum(shares.values())
     out, lm, lv = {}, 0.0, 0.0
@@ -505,7 +515,12 @@ def efficacy_thetas(rows: pd.DataFrame, ej: dict | None = None) -> dict[str, The
         lv = lv + (shares[i] / tot * c["log_se"]) ** 2
     mix = pd.DataFrame({"theta": np.exp(lm), "se": np.exp(lm) * np.sqrt(lv)})
     note = "θ over the trials' disease mix: " + ", ".join(f"{names[i]} {shares[i] / tot:.3f}" for i in names)
-    out = {MIX: ThetaFit(mix, float("nan"), float("nan"), float("nan"), [note]), **out}
+    notes = [note] + [
+        f"θ capped at {THETA_MAX:g} (D29): {r.program}, {r.disease} (estimated {r.theta:.3f}, 95% CI "
+        f"{r.ci_lo:.2f}–{r.ci_hi:.2f})"
+        for r in capped.itertuples()
+    ]
+    out = {MIX: ThetaFit(mix, float("nan"), float("nan"), float("nan"), notes), **out}
     return out
 
 
