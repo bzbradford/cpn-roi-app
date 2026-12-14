@@ -1,0 +1,2201 @@
+{
+  "crop": "corn",
+  "name": "Corn foliar diseases",
+  "version": "2026-12-13-a035afb",
+  "level": 0.95,
+  "report_min": 3,
+  "thin_below": 5,
+  "provenance": {
+    "source": "pipeline/publish_efficacy.py: pipeline/build/corn/efficacy.json (pipeline/fit/efficacy.py), from the trial-data export below",
+    "data_years": "2019\u20132025",
+    "measure": "\u03b8: disease severity on treated plots as a share of the untreated check's, at the last rating; percent control = 100 \u00b7 (1 \u2212 \u03b8)",
+    "notes": [
+      "Percent control of each disease's severity at the last rating, not yield; the ROI calculator's yield response uses the same kind of \u03b8 (pooled over diseases for now).",
+      "From the trials in the corn ROI fit: label rates, foliar applications V10\u2013R3 (most at VT\u2013R1) or at planting, rates and timings pooled within a program. Rows where the untreated check had under 2% of the disease are left out; trials known only from their means have no ratings by disease.",
+      "Partially pooled (D26): a program with few trials of a disease is pulled toward the disease's mean and toward the program's control of the other diseases, so thin estimates differ from the raw trial averages.",
+      "Severity was rated on the ear leaf or the whole plot, on dates set by each trial team; diseases arriving late may be rated when their damage is already done."
+    ],
+    "caution": null,
+    "export": {
+      "system": "corn-foliar",
+      "exported": "2026-12-12",
+      "tables": {
+        "harvests.csv": "db23efc3a92493c48ea3bed0f3bb953ababbc2aa0d1f1ed76aa183338c2440e0",
+        "ingredients.csv": "dd05cb9988b8f983aaa218a2fe355b832f701701068b5329aac8e46881599072",
+        "label-rates.csv": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8",
+        "plots.csv": "62a55f714dddf17b4b81f57f4f6093a14c223373f99fd551b9d9e6ee122dd669",
+        "products.csv": "3baeb648ba8d4b884e106658082f73d9674d958ea4227465f0a9502a31b380da",
+        "ratings.csv": "8cbaa3de2fe584839340edd49f690ce115b58b0ad8c50697a680bd8b3addede5",
+        "treatments.csv": "fd54cc65e18277bd684fa9139054075454186a6ee570c70a316d8853c438529a",
+        "trial_means.csv": "408fa8d3c0b2d56d16259e7a0a3243958989c205a8f4a4ead56749a749c1fea9",
+        "trials.csv": "6e8eeab18856fadcccc37a48651b55174ebe7ecaa2b0b065c3f67e13fc21a501"
+      }
+    },
+    "trials": 129,
+    "rows": 1342,
+    "fit": {
+      "model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity)",
+      "model_version": "pipeline.fit.efficacy 1",
+      "covariance": "unstructured",
+      "new_trial_sd": 0.6656867321329187,
+      "fitted": "2026-12-13",
+      "published": "2026-12-13",
+      "pipeline_commit": "57232eee68078cc7e0b56ffcca234469c8aeb15e",
+      "rules": {
+        "check_min": 2.0,
+        "offset": 0.1,
+        "df_prior": 4.0,
+        "min_disease_trials": 10,
+        "report_min": 3,
+        "thin_below": 5,
+        "excluded_ratings": [
+          "total foliar"
+        ]
+      },
+      "sensitivity": [
+        {
+          "variant": "check \u2265 1%",
+          "cells": 76,
+          "median_shift_points": 1.622400577185637,
+          "max_shift_points": 6.249809531371886,
+          "beyond_half_ci": 0,
+          "largest": "Topguard EQ (foliar), northern corn leaf blight"
+        },
+        {
+          "variant": "check \u2265 5%",
+          "cells": 67,
+          "median_shift_points": 2.4624582513821993,
+          "max_shift_points": 13.995881318081027,
+          "beyond_half_ci": 1,
+          "largest": "Delaro Complete (foliar), tar spot"
+        },
+        {
+          "variant": "offset 0.5",
+          "cells": 76,
+          "median_shift_points": 3.6362741315065614,
+          "max_shift_points": 9.090347019190581,
+          "beyond_half_ci": 3,
+          "largest": "Xyway LFR (at planting), southern rust"
+        },
+        {
+          "variant": "diagonal G",
+          "cells": 76,
+          "median_shift_points": 1.8442520677446979,
+          "max_shift_points": 10.122852432358053,
+          "beyond_half_ci": 0,
+          "largest": "Tilt (foliar), tar spot"
+        },
+        {
+          "variant": "VT\u2013R1 foliar only",
+          "cells": 76,
+          "median_shift_points": 2.2643235604982994,
+          "max_shift_points": 27.45292156196417,
+          "beyond_half_ci": 0,
+          "largest": "Xyway LFR (at planting), southern rust"
+        }
+      ]
+    }
+  },
+  "diseases": [
+    {
+      "id": "gray-leaf-spot",
+      "name": "gray leaf spot",
+      "trials": 51,
+      "rows": 437,
+      "programs": 18,
+      "control": 63.250806514641454,
+      "control_ci": [
+        55.83313992133875,
+        69.4227024647197
+      ]
+    },
+    {
+      "id": "southern-rust",
+      "name": "southern rust",
+      "trials": 39,
+      "rows": 362,
+      "programs": 19,
+      "control": 66.83775817827498,
+      "control_ci": [
+        55.08518749741786,
+        75.51510912843409
+      ]
+    },
+    {
+      "id": "northern-corn-leaf-blight",
+      "name": "northern corn leaf blight",
+      "trials": 32,
+      "rows": 271,
+      "programs": 19,
+      "control": 51.02573350136085,
+      "control_ci": [
+        33.86767138887813,
+        63.73212875682162
+      ]
+    },
+    {
+      "id": "tar-spot",
+      "name": "tar spot",
+      "trials": 27,
+      "rows": 184,
+      "programs": 18,
+      "control": 39.870954119475066,
+      "control_ci": [
+        24.220292423167045,
+        52.289309709508714
+      ]
+    },
+    {
+      "id": "curvularia-leaf-spot",
+      "name": "Curvularia leaf spot",
+      "trials": 10,
+      "rows": 88,
+      "programs": 16,
+      "control": 23.299371283697944,
+      "control_ci": [
+        -6.324909541464274,
+        44.66972536495044
+      ]
+    }
+  ],
+  "not_fitted": [
+    {
+      "name": "southern corn leaf blight",
+      "trials": 5
+    },
+    {
+      "name": "common rust",
+      "trials": 3
+    },
+    {
+      "name": "Bizarro spot",
+      "trials": 2
+    },
+    {
+      "name": "Diplodia leaf streak",
+      "trials": 1
+    },
+    {
+      "name": "Physoderma brown spot",
+      "trials": 1
+    },
+    {
+      "name": "Langston leaf spot",
+      "trials": 1
+    },
+    {
+      "name": "eyespot",
+      "trials": 1
+    },
+    {
+      "name": "bacterial leaf streak",
+      "trials": 1
+    }
+  ],
+  "programs": [
+    {
+      "name": "Adastrio (foliar)",
+      "roi_program_id": 1,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 12,
+          "rows": 12,
+          "control": 66.4503880143486,
+          "control_ci": [
+            58.26296665499908,
+            73.03170891223441
+          ],
+          "control_pi": [
+            -25.95116065024492,
+            91.06338950290908
+          ],
+          "theta": 0.33549611985651395,
+          "theta_log_se": 0.11141200967079257,
+          "thin": false,
+          "first_year": 2023,
+          "last_year": 2025,
+          "states": 8,
+          "median_check_severity": 5.4,
+          "timings": {
+            "VT\u2013R1": 12
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 15,
+          "rows": 15,
+          "control": 74.85176086182832,
+          "control_ci": [
+            65.09290755712195,
+            81.88236580329387
+          ],
+          "control_pi": [
+            3.4478620512384706,
+            93.44981949455857
+          ],
+          "theta": 0.2514823913817168,
+          "theta_log_se": 0.16730008984819222,
+          "thin": false,
+          "first_year": 2023,
+          "last_year": 2025,
+          "states": 8,
+          "median_check_severity": 10.5,
+          "timings": {
+            "VT\u2013R1": 15
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 7,
+          "rows": 7,
+          "control": 59.27073477588802,
+          "control_ci": [
+            38.715399960043825,
+            72.93164931133582
+          ],
+          "control_pi": [
+            -59.83593395831181,
+            89.62140111666803
+          ],
+          "theta": 0.4072926522411197,
+          "theta_log_se": 0.20846388527067683,
+          "thin": false,
+          "first_year": 2023,
+          "last_year": 2025,
+          "states": 5,
+          "median_check_severity": 16.75,
+          "timings": {
+            "VT\u2013R1": 7
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 5,
+          "rows": 5,
+          "control": 42.50116149316129,
+          "control_ci": [
+            22.088525472850517,
+            57.56573149589859
+          ],
+          "control_pi": [
+            -119.5085631836069,
+            84.93855373254786
+          ],
+          "theta": 0.5749883850683871,
+          "theta_log_se": 0.15500718118996526,
+          "thin": false,
+          "first_year": 2024,
+          "last_year": 2025,
+          "states": 4,
+          "median_check_severity": 3.04,
+          "timings": {
+            "VT\u2013R1": 4,
+            "R2\u2013R3": 1
+          }
+        },
+        {
+          "disease": "curvularia-leaf-spot",
+          "trials": 5,
+          "rows": 5,
+          "control": 26.12908280351246,
+          "control_ci": [
+            -2.6728064160655096,
+            46.851434202187534
+          ],
+          "control_pi": [
+            -183.7059397556594,
+            80.76560394840496
+          ],
+          "theta": 0.7387091719648754,
+          "theta_log_se": 0.16797660061354627,
+          "thin": false,
+          "first_year": 2022,
+          "last_year": 2025,
+          "states": 2,
+          "median_check_severity": 34.0,
+          "timings": {
+            "VT\u2013R1": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "Aproach Prima (foliar)",
+      "roi_program_id": 2,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 12,
+          "rows": 13,
+          "control": 57.40495092695388,
+          "control_ci": [
+            47.196803094053074,
+            65.63961442018544
+          ],
+          "control_pi": [
+            -59.816913585794175,
+            88.64739554264249
+          ],
+          "theta": 0.42595049073046126,
+          "theta_log_se": 0.10961104921120396,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2024,
+          "states": 9,
+          "median_check_severity": 7.91,
+          "timings": {
+            "VT\u2013R1": 12,
+            "V10\u2013V15": 1
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 9,
+          "rows": 9,
+          "control": 60.04037403693015,
+          "control_ci": [
+            40.098417305932834,
+            73.34341372474964
+          ],
+          "control_pi": [
+            -56.640768922170935,
+            89.80615507638485
+          ],
+          "theta": 0.39959625963069845,
+          "theta_log_se": 0.20655141460974782,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2024,
+          "states": 7,
+          "median_check_severity": 7.04,
+          "timings": {
+            "VT\u2013R1": 9
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 8,
+          "rows": 8,
+          "control": 31.261934697319592,
+          "control_ci": [
+            -0.520138034410067,
+            52.99527324626116
+          ],
+          "control_pi": [
+            -167.53535743202286,
+            82.33907597519668
+          ],
+          "theta": 0.6873806530268041,
+          "theta_log_se": 0.1939091549619643,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2024,
+          "states": 5,
+          "median_check_severity": 34.33125,
+          "timings": {
+            "VT\u2013R1": 8
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 4,
+          "rows": 4,
+          "control": 34.939266708622874,
+          "control_ci": [
+            11.801755993993158,
+            52.00699215595017
+          ],
+          "control_pi": [
+            -148.40276648128832,
+            82.95953351739115
+          ],
+          "theta": 0.6506073329137713,
+          "theta_log_se": 0.15524053707217522,
+          "thin": true,
+          "first_year": 2024,
+          "last_year": 2024,
+          "states": 4,
+          "median_check_severity": 5.695,
+          "timings": {
+            "VT\u2013R1": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delaro (foliar)",
+      "roi_program_id": 3,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 13,
+          "rows": 23,
+          "control": 55.611987715688414,
+          "control_ci": [
+            45.8491821177887,
+            63.61466526991379
+          ],
+          "control_pi": [
+            -66.12668284179702,
+            88.13980029668976
+          ],
+          "theta": 0.44388012284311584,
+          "theta_log_se": 0.10143229137147507,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2020,
+          "states": 6,
+          "median_check_severity": 5.1,
+          "timings": {
+            "VT\u2013R1": 15,
+            "R2\u2013R3": 8
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 12,
+          "rows": 23,
+          "control": 55.81663905241674,
+          "control_ci": [
+            40.12757730581018,
+            67.39451492391555
+          ],
+          "control_pi": [
+            -68.67743176752235,
+            88.42661188181368
+          ],
+          "theta": 0.44183360947583267,
+          "theta_log_se": 0.15503741056920695,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2020,
+          "states": 8,
+          "median_check_severity": 16.85,
+          "timings": {
+            "VT\u2013R1": 11,
+            "R2\u2013R3": 10
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 12,
+          "rows": 20,
+          "control": 22.992114972498733,
+          "control_ci": [
+            -5.601704690279319,
+            43.84357360705814
+          ],
+          "control_pi": [
+            -194.79989157583506,
+            79.88393304790836
+          ],
+          "theta": 0.7700788502750127,
+          "theta_log_se": 0.16110841677068785,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2020,
+          "states": 7,
+          "median_check_severity": 13.0875,
+          "timings": {
+            "VT\u2013R1": 12,
+            "R2\u2013R3": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delaro Complete (foliar)",
+      "roi_program_id": 4,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 20,
+          "rows": 25,
+          "control": 63.50882839331553,
+          "control_ci": [
+            55.837965246217834,
+            69.8472769053185
+          ],
+          "control_pi": [
+            -36.41053521215423,
+            90.23824953727
+          ],
+          "theta": 0.36491171606684464,
+          "theta_log_se": 0.09734623785000981,
+          "thin": false,
+          "first_year": 2021,
+          "last_year": 2025,
+          "states": 10,
+          "median_check_severity": 5.15,
+          "timings": {
+            "VT\u2013R1": 20,
+            "V10\u2013V15": 5
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 16,
+          "rows": 18,
+          "control": 64.57439094428456,
+          "control_ci": [
+            51.75435795323037,
+            73.98783136201591
+          ],
+          "control_pi": [
+            -35.39799288055432,
+            90.73122318677572
+          ],
+          "theta": 0.35425609055715435,
+          "theta_log_se": 0.15758989839464466,
+          "thin": false,
+          "first_year": 2021,
+          "last_year": 2025,
+          "states": 10,
+          "median_check_severity": 10.825,
+          "timings": {
+            "VT\u2013R1": 16,
+            "V10\u2013V15": 2
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 10,
+          "rows": 13,
+          "control": 38.42338090605841,
+          "control_ci": [
+            14.018950621379444,
+            55.900979966601994
+          ],
+          "control_pi": [
+            -136.75794105504536,
+            83.98499327142392
+          ],
+          "theta": 0.6157661909394159,
+          "theta_log_se": 0.1703320470260265,
+          "thin": false,
+          "first_year": 2021,
+          "last_year": 2025,
+          "states": 5,
+          "median_check_severity": 23.125,
+          "timings": {
+            "VT\u2013R1": 10,
+            "V10\u2013V15": 3
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 14,
+          "rows": 17,
+          "control": 48.6793983681691,
+          "control_ci": [
+            33.11432824046485,
+            60.62229648642779
+          ],
+          "control_pi": [
+            -94.30571834612556,
+            86.4450507464666
+          ],
+          "theta": 0.513206016318309,
+          "theta_log_se": 0.1351517219004126,
+          "thin": false,
+          "first_year": 2021,
+          "last_year": 2025,
+          "states": 8,
+          "median_check_severity": 8.3125,
+          "timings": {
+            "VT\u2013R1": 12,
+            "V10\u2013V15": 3,
+            "R2\u2013R3": 2
+          }
+        },
+        {
+          "disease": "curvularia-leaf-spot",
+          "trials": 5,
+          "rows": 8,
+          "control": 23.105178971797137,
+          "control_ci": [
+            -6.623001382761617,
+            44.5446721225453
+          ],
+          "control_pi": [
+            -195.14900901851493,
+            79.96668353852263
+          ],
+          "theta": 0.7689482102820286,
+          "theta_log_se": 0.16676874496138294,
+          "thin": false,
+          "first_year": 2022,
+          "last_year": 2024,
+          "states": 3,
+          "median_check_severity": 2.833335,
+          "timings": {
+            "VT\u2013R1": 5,
+            "V10\u2013V15": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Headline AMP (foliar)",
+      "roi_program_id": 5,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 33,
+          "rows": 46,
+          "control": 59.95366387610199,
+          "control_ci": [
+            52.12835185357437,
+            66.4998156728815
+          ],
+          "control_pi": [
+            -49.442409020285005,
+            89.26871530336122
+          ],
+          "theta": 0.40046336123898013,
+          "theta_log_se": 0.091066084412862,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 12,
+          "median_check_severity": 5.3,
+          "timings": {
+            "VT\u2013R1": 33,
+            "R2\u2013R3": 7,
+            "V10\u2013V15": 6
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 29,
+          "rows": 43,
+          "control": 63.39919385367475,
+          "control_ci": [
+            53.19472080632623,
+            71.37889072261011
+          ],
+          "control_pi": [
+            -38.070876354166636,
+            90.29759898731567
+          ],
+          "theta": 0.3660080614632525,
+          "theta_log_se": 0.1254746188014735,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 11,
+          "median_check_severity": 14.4,
+          "timings": {
+            "VT\u2013R1": 28,
+            "R2\u2013R3": 11,
+            "V10\u2013V15": 2
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 23,
+          "rows": 35,
+          "control": 32.568176188949806,
+          "control_ci": [
+            11.950354869849278,
+            48.35810120798004
+          ],
+          "control_pi": [
+            -155.40108060074033,
+            82.19643060323318
+          ],
+          "theta": 0.674318238110502,
+          "theta_log_se": 0.13611665156276892,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 10,
+          "median_check_severity": 21.83335,
+          "timings": {
+            "VT\u2013R1": 23,
+            "R2\u2013R3": 7,
+            "V10\u2013V15": 3
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 12,
+          "rows": 17,
+          "control": 41.409173724864544,
+          "control_ci": [
+            23.762100607317915,
+            54.971412500216154
+          ],
+          "control_pi": [
+            -121.76070060318142,
+            84.51986797360499
+          ],
+          "theta": 0.5859082627513545,
+          "theta_log_se": 0.13432928990485085,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 8,
+          "median_check_severity": 5.060415000000001,
+          "timings": {
+            "VT\u2013R1": 12,
+            "V10\u2013V15": 3,
+            "R2\u2013R3": 2
+          }
+        },
+        {
+          "disease": "curvularia-leaf-spot",
+          "trials": 7,
+          "rows": 11,
+          "control": 20.35124194061688,
+          "control_ci": [
+            -10.32787173258325,
+            42.49934707542637
+          ],
+          "control_pi": [
+            -205.6431319821416,
+            79.24401369904554
+          ],
+          "theta": 0.7964875805938312,
+          "theta_log_se": 0.16624292251337322,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2024,
+          "states": 4,
+          "median_check_severity": 5.5625,
+          "timings": {
+            "VT\u2013R1": 7,
+            "V10\u2013V15": 3,
+            "R2\u2013R3": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lucento (foliar)",
+      "roi_program_id": 7,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 21,
+          "rows": 36,
+          "control": 63.09515273576546,
+          "control_ci": [
+            55.63181150785932,
+            69.30305703516075
+          ],
+          "control_pi": [
+            -37.82718034540975,
+            90.11829344412878
+          ],
+          "theta": 0.3690484726423454,
+          "theta_log_se": 0.09397102911275937,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2022,
+          "states": 10,
+          "median_check_severity": 5.0,
+          "timings": {
+            "VT\u2013R1": 23,
+            "R2\u2013R3": 8,
+            "V10\u2013V15": 5
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 14,
+          "rows": 27,
+          "control": 62.30284796458536,
+          "control_ci": [
+            49.87295629002961,
+            71.65052701285653
+          ],
+          "control_pi": [
+            -43.31802102880986,
+            90.08446208383312
+          ],
+          "theta": 0.3769715203541464,
+          "theta_log_se": 0.14539864535210545,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2022,
+          "states": 8,
+          "median_check_severity": 11.95,
+          "timings": {
+            "VT\u2013R1": 13,
+            "R2\u2013R3": 10,
+            "V10\u2013V15": 2
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 15,
+          "rows": 26,
+          "control": 55.05386711642759,
+          "control_ci": [
+            39.72800128799785,
+            66.48269670231677
+          ],
+          "control_pi": [
+            -71.18926921498058,
+            88.19929035008131
+          ],
+          "theta": 0.4494613288357241,
+          "theta_log_se": 0.1496981098574921,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2022,
+          "states": 8,
+          "median_check_severity": 11.85625,
+          "timings": {
+            "VT\u2013R1": 15,
+            "R2\u2013R3": 6,
+            "V10\u2013V15": 3
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 10,
+          "rows": 15,
+          "control": 37.108461397105366,
+          "control_ci": [
+            17.9478937702791,
+            51.79470936717183
+          ],
+          "control_pi": [
+            -138.16448271239184,
+            83.3923783143775
+          ],
+          "theta": 0.6289153860289464,
+          "theta_log_se": 0.135687622904917,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2022,
+          "states": 4,
+          "median_check_severity": 6.46875,
+          "timings": {
+            "VT\u2013R1": 8,
+            "R2\u2013R3": 4,
+            "V10\u2013V15": 3
+          }
+        },
+        {
+          "disease": "curvularia-leaf-spot",
+          "trials": 5,
+          "rows": 9,
+          "control": 23.27394296149071,
+          "control_ci": [
+            -6.336772686330705,
+            44.639209184563455
+          ],
+          "control_pi": [
+            -194.46612507061434,
+            80.00826809105843
+          ],
+          "theta": 0.7672605703850929,
+          "theta_log_se": 0.1665182543114521,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2022,
+          "states": 4,
+          "median_check_severity": 2.833335,
+          "timings": {
+            "VT\u2013R1": 5,
+            "V10\u2013V15": 3,
+            "R2\u2013R3": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Miravis Neo (foliar)",
+      "roi_program_id": 8,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 32,
+          "rows": 45,
+          "control": 64.29780313471115,
+          "control_ci": [
+            57.23360448543331,
+            70.19512994557411
+          ],
+          "control_pi": [
+            -33.2685309213226,
+            90.43550002242951
+          ],
+          "theta": 0.35702196865288865,
+          "theta_log_se": 0.09211415125737749,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 11,
+          "median_check_severity": 5.275,
+          "timings": {
+            "VT\u2013R1": 34,
+            "R2\u2013R3": 11
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 25,
+          "rows": 36,
+          "control": 71.40743176302293,
+          "control_ci": [
+            62.92760020726649,
+            77.94761162058808
+          ],
+          "control_pi": [
+            -8.144577478962777,
+            92.4403518193483
+          ],
+          "theta": 0.2859256823697706,
+          "theta_log_se": 0.132515659317997,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 10,
+          "median_check_severity": 10.7,
+          "timings": {
+            "VT\u2013R1": 25,
+            "R2\u2013R3": 9
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 17,
+          "rows": 25,
+          "control": 48.06043592240309,
+          "control_ci": [
+            30.67278099324765,
+            61.087169581863044
+          ],
+          "control_pi": [
+            -97.6255751767558,
+            86.34934616049586
+          ],
+          "theta": 0.5193956407759691,
+          "theta_log_se": 0.14732759817389454,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 8,
+          "median_check_severity": 11.85625,
+          "timings": {
+            "VT\u2013R1": 17,
+            "R2\u2013R3": 6
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 13,
+          "rows": 18,
+          "control": 44.32806992985023,
+          "control_ci": [
+            27.620455154401913,
+            57.17900956206219
+          ],
+          "control_pi": [
+            -110.67829634443088,
+            85.28864220228645
+          ],
+          "theta": 0.5567193007014977,
+          "theta_log_se": 0.13390432699202134,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 7,
+          "median_check_severity": 5.78333,
+          "timings": {
+            "VT\u2013R1": 11,
+            "R2\u2013R3": 4,
+            "V10\u2013V15": 3
+          }
+        },
+        {
+          "disease": "curvularia-leaf-spot",
+          "trials": 4,
+          "rows": 5,
+          "control": 24.046291216059966,
+          "control_ci": [
+            -5.255530986115531,
+            45.190852927276914
+          ],
+          "control_pi": [
+            -191.49466579640767,
+            80.20901733390599
+          ],
+          "theta": 0.7595370878394003,
+          "theta_log_se": 0.16646579474305062,
+          "thin": true,
+          "first_year": 2019,
+          "last_year": 2024,
+          "states": 2,
+          "median_check_severity": 21.95,
+          "timings": {
+            "VT\u2013R1": 4,
+            "R2\u2013R3": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Proline (foliar)",
+      "roi_program_id": 10,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 14,
+          "rows": 14,
+          "control": 54.53206071346941,
+          "control_ci": [
+            43.04970900303214,
+            63.69933380895804
+          ],
+          "control_pi": [
+            -70.88949973581857,
+            87.90251299138002
+          ],
+          "theta": 0.45467939286530595,
+          "theta_log_se": 0.11488545443993524,
+          "thin": false,
+          "first_year": 2023,
+          "last_year": 2025,
+          "states": 8,
+          "median_check_severity": 5.4,
+          "timings": {
+            "VT\u2013R1": 14
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 14,
+          "rows": 14,
+          "control": 51.75166705107497,
+          "control_ci": [
+            32.182352994706335,
+            65.67410201995632
+          ],
+          "control_pi": [
+            -85.818928254686,
+            87.47220396643516
+          ],
+          "theta": 0.4824833294892503,
+          "theta_log_se": 0.17370786768130023,
+          "thin": false,
+          "first_year": 2023,
+          "last_year": 2025,
+          "states": 8,
+          "median_check_severity": 10.7,
+          "timings": {
+            "VT\u2013R1": 14
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 4,
+          "rows": 4,
+          "control": 27.729249550029287,
+          "control_ci": [
+            -15.784325422354861,
+            54.88973700412898
+          ],
+          "control_pi": [
+            -189.3562460377622,
+            81.94937402553836
+          ],
+          "theta": 0.7227075044997071,
+          "theta_log_se": 0.24046855525423733,
+          "thin": true,
+          "first_year": 2023,
+          "last_year": 2025,
+          "states": 4,
+          "median_check_severity": 12.0775,
+          "timings": {
+            "VT\u2013R1": 4
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 6,
+          "rows": 6,
+          "control": 29.380910690097185,
+          "control_ci": [
+            5.046102456898904,
+            47.47918827980362
+          ],
+          "control_pi": [
+            -169.130901488723,
+            81.46977642710792
+          ],
+          "theta": 0.7061908930990282,
+          "theta_log_se": 0.1510696075785925,
+          "thin": false,
+          "first_year": 2024,
+          "last_year": 2025,
+          "states": 6,
+          "median_check_severity": 4.411665,
+          "timings": {
+            "VT\u2013R1": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "Quadris (foliar)",
+      "roi_program_id": 11,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 11,
+          "rows": 11,
+          "control": 54.14700589976529,
+          "control_ci": [
+            42.32001773851307,
+            63.54893005298301
+          ],
+          "control_pi": [
+            -72.4639068525273,
+            87.8090604212394
+          ],
+          "theta": 0.45852994100234706,
+          "theta_log_se": 0.11707852215960506,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2024,
+          "states": 8,
+          "median_check_severity": 5.5,
+          "timings": {
+            "VT\u2013R1": 10,
+            "R2\u2013R3": 1
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 8,
+          "rows": 8,
+          "control": 60.50715933118995,
+          "control_ci": [
+            39.33449070537217,
+            74.29042495106634
+          ],
+          "control_pi": [
+            -55.96638421376268,
+            89.99986777949303
+          ],
+          "theta": 0.3949284066881004,
+          "theta_log_se": 0.21901214382657888,
+          "thin": false,
+          "first_year": 2023,
+          "last_year": 2024,
+          "states": 6,
+          "median_check_severity": 5.62,
+          "timings": {
+            "VT\u2013R1": 8
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 5,
+          "rows": 5,
+          "control": 19.1238039562003,
+          "control_ci": [
+            -26.101494993708062,
+            48.12940887939918
+          ],
+          "control_pi": [
+            -220.91415033782425,
+            79.61772929105963
+          ],
+          "theta": 0.808761960437997,
+          "theta_log_se": 0.2266202647179124,
+          "thin": false,
+          "first_year": 2023,
+          "last_year": 2024,
+          "states": 3,
+          "median_check_severity": 29.5,
+          "timings": {
+            "VT\u2013R1": 5
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 3,
+          "rows": 3,
+          "control": 31.230151371278016,
+          "control_ci": [
+            6.1194985202861485,
+            49.62434152059505
+          ],
+          "control_pi": [
+            -162.9860016168633,
+            82.01694367251035
+          ],
+          "theta": 0.6876984862872199,
+          "theta_log_se": 0.1588076683693605,
+          "thin": true,
+          "first_year": 2024,
+          "last_year": 2024,
+          "states": 3,
+          "median_check_severity": 3.04,
+          "timings": {
+            "VT\u2013R1": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Quilt Xcel (foliar)",
+      "roi_program_id": 12,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 15,
+          "rows": 28,
+          "control": 61.185077761896366,
+          "control_ci": [
+            52.482058889828956,
+            68.29411895483935
+          ],
+          "control_pi": [
+            -45.34606645928216,
+            89.6344068673362
+          ],
+          "theta": 0.38814922238103633,
+          "theta_log_se": 0.10321749912129435,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2020,
+          "states": 7,
+          "median_check_severity": 5.1,
+          "timings": {
+            "VT\u2013R1": 16,
+            "R2\u2013R3": 12
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 10,
+          "rows": 21,
+          "control": 67.2051641860452,
+          "control_ci": [
+            55.08591956588236,
+            76.0542519034347
+          ],
+          "control_pi": [
+            -25.506558271063582,
+            91.43071668221965
+          ],
+          "theta": 0.32794835813954804,
+          "theta_log_se": 0.16045207217315738,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2020,
+          "states": 7,
+          "median_check_severity": 11.95,
+          "timings": {
+            "R2\u2013R3": 10,
+            "VT\u2013R1": 9
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 7,
+          "rows": 12,
+          "control": 41.239277891948,
+          "control_ci": [
+            15.529883075478034,
+            59.12373998789453
+          ],
+          "control_pi": [
+            -127.63220514813152,
+            84.83157310533986
+          ],
+          "theta": 0.58760722108052,
+          "theta_log_se": 0.18516880334304578,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2020,
+          "states": 5,
+          "median_check_severity": 10.625,
+          "timings": {
+            "VT\u2013R1": 7,
+            "R2\u2013R3": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "Revytek (foliar)",
+      "roi_program_id": 13,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 13,
+          "rows": 20,
+          "control": 73.43365510998522,
+          "control_ci": [
+            67.50535076837131,
+            78.28040315855289
+          ],
+          "control_pi": [
+            0.5331320776568282,
+            92.90446461663767
+          ],
+          "theta": 0.26566344890014765,
+          "theta_log_se": 0.10277242507165996,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 6,
+          "median_check_severity": 4.45,
+          "timings": {
+            "VT\u2013R1": 13,
+            "R2\u2013R3": 7
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 18,
+          "rows": 29,
+          "control": 68.77086442691576,
+          "control_ci": [
+            58.91633258240827,
+            76.26163948001205
+          ],
+          "control_pi": [
+            -18.46141185114267,
+            91.76728612801294
+          ],
+          "theta": 0.3122913557308423,
+          "theta_log_se": 0.13993071644045763,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 9,
+          "median_check_severity": 16.85,
+          "timings": {
+            "VT\u2013R1": 17,
+            "R2\u2013R3": 10
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 10,
+          "rows": 15,
+          "control": 79.74686629089175,
+          "control_ci": [
+            71.53945359934261,
+            85.58743675316288
+          ],
+          "control_pi": [
+            22.004013558547385,
+            94.74089060535282
+          ],
+          "theta": 0.20253133709108262,
+          "theta_log_se": 0.17357934197400535,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 7,
+          "median_check_severity": 13.0875,
+          "timings": {
+            "VT\u2013R1": 10,
+            "R2\u2013R3": 4
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 3,
+          "rows": 5,
+          "control": 47.289499741527884,
+          "control_ci": [
+            29.102535160367427,
+            60.81105517971596
+          ],
+          "control_pi": [
+            -100.89550984235656,
+            86.16994058414443
+          ],
+          "theta": 0.5271050025847211,
+          "theta_log_se": 0.15123747007562843,
+          "thin": true,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 2,
+          "median_check_severity": 3.325,
+          "timings": {
+            "R2\u2013R3": 3,
+            "VT\u2013R1": 2
+          }
+        },
+        {
+          "disease": "curvularia-leaf-spot",
+          "trials": 4,
+          "rows": 5,
+          "control": 32.935832753610484,
+          "control_ci": [
+            6.913878581724486,
+            51.68342541374062
+          ],
+          "control_pi": [
+            -157.47910977987146,
+            82.53216529955819
+          ],
+          "theta": 0.6706416724638952,
+          "theta_log_se": 0.1672863495567179,
+          "thin": true,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 3,
+          "median_check_severity": 9.0125,
+          "timings": {
+            "VT\u2013R1": 4,
+            "R2\u2013R3": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tilt (foliar)",
+      "roi_program_id": 14,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 9,
+          "rows": 9,
+          "control": 52.743120203762025,
+          "control_ci": [
+            41.09244134272358,
+            62.089539288686304
+          ],
+          "control_pi": [
+            -77.46972768436551,
+            87.41637395168651
+          ],
+          "theta": 0.4725687979623797,
+          "theta_log_se": 0.1124363340412056,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2024,
+          "states": 8,
+          "median_check_severity": 5.5,
+          "timings": {
+            "VT\u2013R1": 9
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 9,
+          "rows": 9,
+          "control": 36.544805718837225,
+          "control_ci": [
+            6.55541614059082,
+            56.90963012561302
+          ],
+          "control_pi": [
+            -147.4605372886133,
+            83.7284694950616
+          ],
+          "theta": 0.6345519428116277,
+          "theta_log_se": 0.19747022020358085,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2024,
+          "states": 7,
+          "median_check_severity": 10.5,
+          "timings": {
+            "VT\u2013R1": 9
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 8,
+          "rows": 8,
+          "control": 26.380027524075555,
+          "control_ci": [
+            -8.462386041608315,
+            50.029678074049635
+          ],
+          "control_pi": [
+            -187.137788204926,
+            81.12439194701963
+          ],
+          "theta": 0.7361997247592444,
+          "theta_log_se": 0.19770112584753124,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2024,
+          "states": 5,
+          "median_check_severity": 20.0625,
+          "timings": {
+            "VT\u2013R1": 8
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 3,
+          "rows": 3,
+          "control": 26.77126917475945,
+          "control_ci": [
+            -0.021497626134947545,
+            46.38705532765024
+          ],
+          "control_pi": [
+            -180.07254288535765,
+            80.85336404978995
+          ],
+          "theta": 0.7322873082524055,
+          "theta_log_se": 0.15908317705425698,
+          "thin": true,
+          "first_year": 2024,
+          "last_year": 2024,
+          "states": 3,
+          "median_check_severity": 3.04,
+          "timings": {
+            "VT\u2013R1": 3
+          }
+        },
+        {
+          "disease": "curvularia-leaf-spot",
+          "trials": 3,
+          "rows": 3,
+          "control": 15.135209508832393,
+          "control_ci": [
+            -18.000755963068915,
+            38.966215882855735
+          ],
+          "control_pi": [
+            -225.96081601815007,
+            77.90521955035004
+          ],
+          "theta": 0.8486479049116761,
+          "theta_log_se": 0.16818255010408,
+          "thin": true,
+          "first_year": 2022,
+          "last_year": 2024,
+          "states": 1,
+          "median_check_severity": 34.0,
+          "timings": {
+            "VT\u2013R1": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Topguard EQ (foliar)",
+      "roi_program_id": 15,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 7,
+          "rows": 7,
+          "control": 62.50903367453837,
+          "control_ci": [
+            52.151131311849674,
+            70.62474840988278
+          ],
+          "control_pi": [
+            -41.37725501886995,
+            90.05800080197275
+          ],
+          "theta": 0.3749096632546162,
+          "theta_log_se": 0.12446528134941623,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2021,
+          "states": 5,
+          "median_check_severity": 15.4,
+          "timings": {
+            "VT\u2013R1": 5,
+            "V10\u2013V15": 2
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 3,
+          "rows": 3,
+          "control": 65.63141128200724,
+          "control_ci": [
+            34.80271281755346,
+            81.88268344415776
+          ],
+          "control_pi": [
+            -47.010159078442925,
+            91.96518187674184
+          ],
+          "theta": 0.34368588717992765,
+          "theta_log_se": 0.32667683534833003,
+          "thin": true,
+          "first_year": 2021,
+          "last_year": 2021,
+          "states": 2,
+          "median_check_severity": 10.425,
+          "timings": {
+            "VT\u2013R1": 3
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 3,
+          "rows": 3,
+          "control": 51.09493480917564,
+          "control_ci": [
+            18.594404416717538,
+            70.61988940463027
+          ],
+          "control_pi": [
+            -98.4582342638235,
+            87.94857058871476
+          ],
+          "theta": 0.48905065190824354,
+          "theta_log_se": 0.2599859194983476,
+          "thin": true,
+          "first_year": 2019,
+          "last_year": 2021,
+          "states": 2,
+          "median_check_severity": 7.025,
+          "timings": {
+            "VT\u2013R1": 3
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 8,
+          "rows": 8,
+          "control": 37.56572219770842,
+          "control_ci": [
+            16.40590615941967,
+            53.369444351803764
+          ],
+          "control_pi": [
+            -137.7171440140731,
+            83.6021963798162
+          ],
+          "theta": 0.6243427780229158,
+          "theta_log_se": 0.14891009413957668,
+          "thin": false,
+          "first_year": 2020,
+          "last_year": 2022,
+          "states": 3,
+          "median_check_severity": 12.675,
+          "timings": {
+            "VT\u2013R1": 7,
+            "R2\u2013R3": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trivapro (foliar)",
+      "roi_program_id": 16,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 38,
+          "rows": 57,
+          "control": 62.5570728088596,
+          "control_ci": [
+            55.348523336190404,
+            68.60187162013051
+          ],
+          "control_pi": [
+            -39.681714031091445,
+            89.96308996946458
+          ],
+          "theta": 0.37442927191140396,
+          "theta_log_se": 0.08983305206881714,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 12,
+          "median_check_severity": 5.3,
+          "timings": {
+            "VT\u2013R1": 40,
+            "R2\u2013R3": 9,
+            "V10\u2013V15": 6
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 33,
+          "rows": 47,
+          "control": 85.63752783765406,
+          "control_ci": [
+            81.74729473893746,
+            88.69862830392552
+          ],
+          "control_pi": [
+            45.881529325464534,
+            96.1883511480818
+          ],
+          "theta": 0.14362472162345938,
+          "theta_log_se": 0.12229540923273614,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 11,
+          "median_check_severity": 11.425,
+          "timings": {
+            "VT\u2013R1": 32,
+            "R2\u2013R3": 11,
+            "V10\u2013V15": 2
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 25,
+          "rows": 34,
+          "control": 41.18160359595863,
+          "control_ci": [
+            23.448421962991752,
+            54.806891715930014
+          ],
+          "control_pi": [
+            -122.6321422980603,
+            84.46044798458965
+          ],
+          "theta": 0.5881839640404137,
+          "theta_log_se": 0.13444638189469066,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 9,
+          "median_check_severity": 17.70835,
+          "timings": {
+            "VT\u2013R1": 25,
+            "R2\u2013R3": 5,
+            "V10\u2013V15": 3
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 13,
+          "rows": 20,
+          "control": 38.280842790733026,
+          "control_ci": [
+            19.971661524044926,
+            52.40118139193005
+          ],
+          "control_pi": [
+            -133.4407663381302,
+            83.6821373302697
+          ],
+          "theta": 0.6171915720926697,
+          "theta_log_se": 0.13254653279996328,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 6,
+          "median_check_severity": 8.35,
+          "timings": {
+            "VT\u2013R1": 11,
+            "V10\u2013V15": 5,
+            "R2\u2013R3": 4
+          }
+        },
+        {
+          "disease": "curvularia-leaf-spot",
+          "trials": 9,
+          "rows": 13,
+          "control": 22.795274561099475,
+          "control_ci": [
+            -6.917269822134964,
+            44.25063752551973
+          ],
+          "control_pi": [
+            -196.24753740422207,
+            79.87976648743253
+          ],
+          "theta": 0.7720472543890052,
+          "theta_log_se": 0.1661227926812144,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 4,
+          "median_check_severity": 6.8125,
+          "timings": {
+            "VT\u2013R1": 9,
+            "V10\u2013V15": 3,
+            "R2\u2013R3": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Veltyma (foliar)",
+      "roi_program_id": 17,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 37,
+          "rows": 54,
+          "control": 72.88278522148288,
+          "control_ci": [
+            67.68043553845611,
+            77.2477336995308
+          ],
+          "control_pi": [
+            -1.1537639469705097,
+            92.73044018678604
+          ],
+          "theta": 0.2711721477851712,
+          "theta_log_se": 0.08954450246885567,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 12,
+          "median_check_severity": 5.3,
+          "timings": {
+            "VT\u2013R1": 37,
+            "R2\u2013R3": 12,
+            "V10\u2013V15": 5
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 28,
+          "rows": 40,
+          "control": 74.61646398717237,
+          "control_ci": [
+            67.4102017470162,
+            80.22927618290716
+          ],
+          "control_pi": [
+            4.173499879350495,
+            93.27614073660952
+          ],
+          "theta": 0.25383536012827634,
+          "theta_log_se": 0.1275015913331144,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 11,
+          "median_check_severity": 10.75,
+          "timings": {
+            "VT\u2013R1": 27,
+            "R2\u2013R3": 9,
+            "V10\u2013V15": 2
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 22,
+          "rows": 33,
+          "control": 75.25087483333336,
+          "control_ci": [
+            67.55761815047546,
+            81.11978339456266
+          ],
+          "control_pi": [
+            6.187947204354627,
+            93.47078356925408
+          ],
+          "theta": 0.24749125166666644,
+          "theta_log_se": 0.13810228673920918,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 8,
+          "median_check_severity": 7.405,
+          "timings": {
+            "VT\u2013R1": 21,
+            "R2\u2013R3": 7,
+            "V10\u2013V15": 3
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 19,
+          "rows": 26,
+          "control": 50.02792473590036,
+          "control_ci": [
+            35.75807475336718,
+            61.128059337983046
+          ],
+          "control_pi": [
+            -88.69778495401775,
+            86.76609634390057
+          ],
+          "theta": 0.4997207526409964,
+          "theta_log_se": 0.12816137748937656,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 7,
+          "median_check_severity": 6.0,
+          "timings": {
+            "VT\u2013R1": 17,
+            "R2\u2013R3": 6,
+            "V10\u2013V15": 3
+          }
+        },
+        {
+          "disease": "curvularia-leaf-spot",
+          "trials": 10,
+          "rows": 14,
+          "control": 32.228156840300414,
+          "control_ci": [
+            6.150738280771195,
+            51.059575311269036
+          ],
+          "control_pi": [
+            -160.0487296432766,
+            82.33783825222517
+          ],
+          "theta": 0.6777184315969959,
+          "theta_log_se": 0.16609646039768378,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2025,
+          "states": 4,
+          "median_check_severity": 8.125,
+          "timings": {
+            "VT\u2013R1": 10,
+            "V10\u2013V15": 3,
+            "R2\u2013R3": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xyway LFR (at planting)",
+      "roi_program_id": 18,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 15,
+          "rows": 25,
+          "control": 56.29935732378395,
+          "control_ci": [
+            46.70937127421273,
+            64.1635646646032
+          ],
+          "control_pi": [
+            -63.544140607395484,
+            88.32274783296054
+          ],
+          "theta": 0.43700642676216045,
+          "theta_log_se": 0.10122516916412866,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2021,
+          "states": 7,
+          "median_check_severity": 5.0,
+          "timings": {
+            "at planting": 25
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 8,
+          "rows": 10,
+          "control": -4.078316148828676,
+          "control_ci": [
+            -59.21884060900071,
+            31.96599189553967
+          ],
+          "control_pi": [
+            -310.5027998707529,
+            73.61212665105796
+          ],
+          "theta": 1.0407831614882868,
+          "theta_log_se": 0.21691008592691854,
+          "thin": false,
+          "first_year": 2020,
+          "last_year": 2021,
+          "states": 5,
+          "median_check_severity": 8.595835000000001,
+          "timings": {
+            "at planting": 10
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 9,
+          "rows": 15,
+          "control": 52.67433564303128,
+          "control_ci": [
+            31.744832849910786,
+            67.18609593463529
+          ],
+          "control_pi": [
+            -83.4958310210493,
+            87.79417224704393
+          ],
+          "theta": 0.4732566435696872,
+          "theta_log_se": 0.1868403746536486,
+          "thin": false,
+          "first_year": 2019,
+          "last_year": 2022,
+          "states": 5,
+          "median_check_severity": 7.025,
+          "timings": {
+            "at planting": 15
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 12,
+          "rows": 17,
+          "control": 23.353482788427115,
+          "control_ci": [
+            0.20229999376821794,
+            41.13402813594804
+          ],
+          "control_pi": [
+            -190.13771591842058,
+            79.75206848903521
+          ],
+          "theta": 0.7664651721157288,
+          "theta_log_se": 0.13466623487543877,
+          "thin": false,
+          "first_year": 2020,
+          "last_year": 2022,
+          "states": 3,
+          "median_check_severity": 10.48125,
+          "timings": {
+            "at planting": 17
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xyway LFR (at planting) fb Topguard EQ (foliar)",
+      "roi_program_id": 19,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 6,
+          "rows": 8,
+          "control": 65.64406500999513,
+          "control_ci": [
+            56.024217366523146,
+            73.159539220141
+          ],
+          "control_pi": [
+            -29.625022079491714,
+            90.89427141378916
+          ],
+          "theta": 0.3435593499000486,
+          "theta_log_se": 0.1259534899582818,
+          "thin": false,
+          "first_year": 2020,
+          "last_year": 2021,
+          "states": 4,
+          "median_check_severity": 4.35,
+          "timings": {
+            "VT\u2013R1": 6,
+            "V10\u2013V15": 1,
+            "R2\u2013R3": 1
+          }
+        },
+        {
+          "disease": "tar-spot",
+          "trials": 6,
+          "rows": 10,
+          "control": 41.954749317384014,
+          "control_ci": [
+            22.389630810853745,
+            56.587616293945956
+          ],
+          "control_pi": [
+            -120.93958781235217,
+            84.7503511698895
+          ],
+          "theta": 0.5804525068261599,
+          "theta_log_se": 0.14820586173066871,
+          "thin": false,
+          "first_year": 2020,
+          "last_year": 2022,
+          "states": 3,
+          "median_check_severity": 12.675,
+          "timings": {
+            "VT\u2013R1": 6,
+            "V10\u2013V15": 2,
+            "R2\u2013R3": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "Xyway LFR (at planting) fb Lucento (foliar)",
+      "roi_program_id": 20,
+      "estimates": [
+        {
+          "disease": "gray-leaf-spot",
+          "trials": 4,
+          "rows": 4,
+          "control": 74.32419237844682,
+          "control_ci": [
+            66.09118237365193,
+            80.55823991613454
+          ],
+          "control_pi": [
+            2.525990392222932,
+            93.23668842933893
+          ],
+          "theta": 0.25675807621553165,
+          "theta_log_se": 0.14190356498809756,
+          "thin": true,
+          "first_year": 2019,
+          "last_year": 2020,
+          "states": 3,
+          "median_check_severity": 5.15,
+          "timings": {
+            "VT\u2013R1": 4
+          }
+        },
+        {
+          "disease": "southern-rust",
+          "trials": 5,
+          "rows": 5,
+          "control": 78.17953480757009,
+          "control_ci": [
+            64.07674809432784,
+            86.7458351915277
+          ],
+          "control_pi": [
+            11.803049967539902,
+            94.60148337285122
+          ],
+          "theta": 0.21820465192429908,
+          "theta_log_se": 0.25436001653244084,
+          "thin": false,
+          "first_year": 2020,
+          "last_year": 2020,
+          "states": 5,
+          "median_check_severity": 6.76667,
+          "timings": {
+            "VT\u2013R1": 5
+          }
+        },
+        {
+          "disease": "northern-corn-leaf-blight",
+          "trials": 3,
+          "rows": 3,
+          "control": 77.99894709811497,
+          "control_ci": [
+            60.626691284302304,
+            87.70623184638379
+          ],
+          "control_pi": [
+            8.188883712480822,
+            94.72780259771936
+          ],
+          "theta": 0.22001052901885038,
+          "theta_log_se": 0.2969431255738309,
+          "thin": true,
+          "first_year": 2019,
+          "last_year": 2020,
+          "states": 3,
+          "median_check_severity": 10.625,
+          "timings": {
+            "VT\u2013R1": 3
+          }
+        }
+      ]
+    }
+  ]
+}
