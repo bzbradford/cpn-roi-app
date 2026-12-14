@@ -14,16 +14,15 @@ What is published (the orchestrated decision of session 7, PLAN.md D16):
 - the Bayesian model is `pipeline.fit.bayes`, refitted here on exactly the published model (fit.json's
   rows, form, terms fixed at 0, program deviations, V₀ with moderated weights), seeded (`SEED`); its
   priors go into the parameter file's provenance;
-- REML stays the check: the Bayesian problem's REML fit must reproduce fit.json's coefficients, and every
-  posterior mean must lie within `AGREE_SE` REML standard errors of the REML coefficient, the sampler must
-  have converged (`CONVERGENCE`): otherwise publishing fails (`--allow-disagreement` overrides the
-  agreement check only, and records it);
-- the published field SD must be near REML's (`field_sd_check`): at each pressure class's representative
-  severity, |published − REML| ≤ max(`FIELD_SD_REL` × REML, `FIELD_SD_ABS`), otherwise publishing fails
-  (`--allow-field-sd` overrides it and records the check as flagged). REML is not the truth and the
-  target is not a ratio of 1: the gate catches a spread the priors made (review C, R1, R2). The limit
-  was set after seeing the results (ratios up to 1.92 for soybean and 1.57 for alfalfa under a prior per
-  grouping, at most 1.20 under the prior on the total);
+- gates and diagnostics (D28): publishing fails only when the numbers would be wrong or computed wrongly:
+  the sampler has not converged (`CONVERGENCE`), the Bayesian problem's REML fit does not reproduce
+  fit.json's coefficients, the fit is not calibrated, or a curve's shape is unrealistic (below). The rest
+  are diagnostics, recorded as `info` checks in the parameter file and in publish.md, so it is clear how
+  the chosen model performs without the comparison deciding it:
+- REML beside the posterior: each posterior mean against the REML coefficient in REML SEs (`AGREE_SE`, a
+  reporting line, not a limit: where they part it is usually REML's boundary estimate of a variance);
+- the published field SD beside REML's (`field_sd_check`): at each pressure class's representative
+  severity, against max(`FIELD_SD_REL` × REML, `FIELD_SD_ABS`), also a reporting line (review C, R1, R2);
 - prior sensitivity (`SENSITIVITY`; `--no-sensitivity` skips it, for trying things out, and the
   parameter file then says it was not run): the model is refitted with the heterogeneity priors' scale
   (the groupings' total and the residual) halved and doubled, and with the program-SD priors' scale
@@ -34,10 +33,12 @@ What is published (the orchestrated decision of session 7, PLAN.md D16):
 - the fit must be calibrated (fit.json `model.calibration`, `response.CALIBRATION_RULE`: its predictions
   match the trials' mean benefit in each pressure class): otherwise publishing fails
   (`--allow-miscalibration` overrides it and records the check as flagged);
-- the parameters must be realistic (`checks.REALISM_RULE`, run on the parameter file through the API's
-  own evaluation: every program smooth, monotone in severity, 0 at 0 within its interval, bounded by the
-  largest benefit observed, with intervals that never collapse, over every input's published range):
-  otherwise publishing fails (`--allow-unrealistic` overrides it and records the check as flagged);
+- the curves' shape must be realistic (`checks.REALISM_RULE` (1), (2) and (5), run on the parameter file
+  through the API's own evaluation, without a disease named and with each disease: every program smooth,
+  monotone in severity, with intervals that never collapse, over every input's published range):
+  otherwise publishing fails (`--allow-unrealistic` overrides it and records the check as flagged).
+  Zero at zero (3) and bounded by the data (4) are diagnostics (D28): each program's benefit without
+  disease and its z, and any curve above its trials' largest benefit, are listed;
 - θ (disease control) from the fit; the pressure classes (Q6, provisional) with their representative
   severities rounded to the input's step, a short name and a range worded from the bounds, thin under the
   fit's class threshold (`class_thin_below`); the severity input's scale in words (`SEVERITY_SCALE`); each
@@ -737,11 +738,11 @@ def pays_check(params: CropParams) -> dict:
     }
 
 
-def field_sd_check(params: CropParams, reml_at, allow: bool = False) -> tuple[dict, list[dict]]:
-    """The gate on the field SD (review C, R2), on the parameter file: at each pressure class's
-    representative severity, the published field SD beside REML's (`reml_at(severity)`); over the limit
-    max(`FIELD_SD_REL` × REML, `FIELD_SD_ABS`) refuses publishing unless `allow` (recorded as flagged).
-    Returns the check and its rows."""
+def field_sd_check(params: CropParams, reml_at) -> tuple[dict, list[dict]]:
+    """The field SD beside REML's (review C, R2; a diagnostic since D28), on the parameter file: at each
+    pressure class's representative severity, the published field SD and REML's (`reml_at(severity)`),
+    marked beyond the reporting line max(`FIELD_SD_REL` × REML, `FIELD_SD_ABS`). Returns the check and its
+    rows."""
     if params.field_sd is None:
         raise PublishError(f"{params.crop}: no field SD to check")
     rows = []
@@ -765,17 +766,11 @@ def field_sd_check(params: CropParams, reml_at, allow: bool = False) -> tuple[di
         f"{r['class']} ({r['severity']:g}): published {r['published']:.4f}, REML {r['reml']:.4f}"
         for r in rows
     )
-    if over and not allow:
-        raise PublishError(
-            f"{params.crop}: the published field SD is more than {FIELD_SD_REL:.0%} (or {FIELD_SD_ABS:g}) from "
-            f"REML's in {', '.join(r['class'] for r in over)}: {lines}"
-        )
     check = {
-        "name": f"the published field SD within {FIELD_SD_REL:.0%} (or {FIELD_SD_ABS:g}) of REML's at each "
-        "pressure class (limit set after seeing the results, review C R2)",
-        "result": "flagged" if over else "passed",
-        "detail": lines
-        + (f"; over the limit, published by override: {', '.join(r['class'] for r in over)}" if over else ""),
+        "name": f"the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line "
+        f"{FIELD_SD_REL:.0%} or {FIELD_SD_ABS:g})",
+        "result": "info",
+        "detail": lines + (f"; beyond the line: {', '.join(r['class'] for r in over)}" if over else ""),
     }
     return check, rows
 
@@ -1027,32 +1022,44 @@ def realism_check(params: CropParams, fj: dict, allow: bool) -> dict:
         )
         for d in params.diseases
     ]
-    failed, sweeps, kink = [], 0, 0.0
+    failed, notes, sweeps, kink = [], [], 0, 0.0
     for label, v in variants:
         r = fit_checks.params_realism(v, spec.get("max_observed"), spec.get("max_crop"))
         sweeps += len(r.table)
         kink = max(kink, float(r.table["kink"].max()))
-        if not r.passed:
-            failed.append(f"{label.strip() or 'no disease named'}: {r.summary(6)}")
+        where = label.strip() or "no disease named"
+        shape = [x for x in r.shape_violations if not x.endswith(", not 0")]
+        diag = [x for x in r.violations if x not in shape]
+        if shape:
+            failed.append(f"{where}: {'; '.join(shape[:6])}")
+        if diag:
+            notes.append(f"{where}: {'; '.join(diag[:6])}")
     if failed and not allow:
         raise PublishError(f"{params.crop}: the parameters fail the realism check: {'; '.join(failed)}")
-    return {
-        "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, "
-        "intervals that never collapse, over every input's published range"
-        + (", without a disease named and with each disease" if params.diseases else ""),
-        "result": "flagged" if failed else "passed",
-        "detail": f"{sweeps} sweeps, largest kink index {kink:.2f} (limit {fit_checks.KINK_MAX:g})"
-        + (f"; FAILED, published by override: {'; '.join(failed)}" if failed else ""),
-    }
+    return [
+        {
+            "name": "realism of shape (checks.REALISM_RULE (1), (2), (5)): smooth, monotone in severity, intervals "
+            "that never collapse, over every input's published range"
+            + (", without a disease named and with each disease" if params.diseases else ""),
+            "result": "flagged" if failed else "passed",
+            "detail": f"{sweeps} sweeps, largest kink index {kink:.2f} (limit {fit_checks.KINK_MAX:g})"
+            + (f"; FAILED, published by override: {'; '.join(failed)}" if failed else ""),
+        },
+        {
+            "name": "zero at zero and bounded by the data (checks.REALISM_RULE (3), (4); diagnostics, D28)",
+            "result": "info",
+            "detail": "; ".join(dict.fromkeys(notes))
+            if notes
+            else "no program off zero at no disease or above its data",
+        },
+    ]
 
 
 def publish(
     crop: str,
-    allow_disagreement: bool = False,
     out_dir: Path = PARAMS_DIR,
     allow_miscalibration: bool = False,
     allow_unrealistic: bool = False,
-    allow_field_sd: bool = False,
     sensitivity: bool = True,
 ) -> Path:
     bayes = _bayes()
@@ -1108,10 +1115,7 @@ def publish(
     )
     if not converged:
         raise PublishError(f"{crop}: the sampler did not converge: {conv}")
-    disagree = [r for r in agree if abs(r["z"]) > AGREE_SE]
-    if disagree and not allow_disagreement:
-        lines = "; ".join(f"{r['program']} {r['term']} z = {r['z']:+.2f}" for r in disagree)
-        raise PublishError(f"{crop}: posterior means more than {AGREE_SE} REML SE from REML: {lines}")
+    disagree = [r for r in agree if abs(r["z"]) > AGREE_SE]  # a diagnostic since D28, not a gate
     checks = [
         {
             "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -1125,10 +1129,15 @@ def publish(
             "detail": f"its REML fit reproduces fit.json's coefficients to {worst:.1g} SE",
         },
         {
-            "name": f"posterior means within {AGREE_SE} REML SE of REML",
-            "result": "passed" if not disagree else "flagged",
-            "detail": f"max |posterior mean − REML| / REML SE = {zmax:.2f} over {len(agree)} program terms"
-            + (f"; over the limit, published by override: {len(disagree)}" if disagree else ""),
+            "name": "posterior means beside REML (a diagnostic, D28)",
+            "result": "info",
+            "detail": f"max |posterior mean − REML| / REML SE = {zmax:.2f} over {len(agree)} program terms; "
+            f"{len(disagree)} over {AGREE_SE}"
+            + (
+                ": " + "; ".join(f"{r['program']} {r['term']} {r['z']:+.2f}" for r in disagree[:8])
+                if disagree
+                else ""
+            ),
         },
         {"name": "sampler convergence", "result": "passed", "detail": conv},
         {
@@ -1153,9 +1162,9 @@ def publish(
     prior_record = priors.to_dict(crop_model.prob)
     data = build(crop, fj, summary, checks, sampler, legacy, fitted, prior_record)
     params = parse_params(versioned(data))  # validate (the checks below need the parsed form)
-    field_check, field_rows = field_sd_check(params, reml.field_sd_at, allow_field_sd)
+    field_check, field_rows = field_sd_check(params, reml.field_sd_at)
     data["provenance"]["fit"]["checks"].append(field_check)
-    data["provenance"]["fit"]["checks"].append(realism_check(params, fj, allow_unrealistic))
+    data["provenance"]["fit"]["checks"].extend(realism_check(params, fj, allow_unrealistic))
     data["provenance"]["fit"]["checks"].append(pays_check(params))
 
     # prior sensitivity: the same model under other prior scales, through the same build and the service
@@ -1284,12 +1293,13 @@ def report(
         "## Checks\n",
         md_table(checks),
         "## Posterior vs REML\n",
-        f"Per program and term: `z` = (posterior mean − REML) / REML SE; the publish step requires |z| ≤ {AGREE_SE}.\n",
+        f"Per program and term: `z` = (posterior mean − REML) / REML SE (a diagnostic since D28; |z| > {AGREE_SE} "
+        "is listed in the checks). Where they part, REML usually holds a variance at its boundary.\n",
         md_table(a, 4),
         "## The field SD: published vs REML\n",
-        f"At each pressure class's representative severity. The publish step requires |published − REML| ≤ "
-        f"max({FIELD_SD_REL:g} × REML, {FIELD_SD_ABS:g}) (`limit`; set after seeing the results, review C R2). REML "
-        "is not the truth and the target is not a ratio of 1: the gate catches a spread the priors made. The last "
+        f"At each pressure class's representative severity, against the reporting line max({FIELD_SD_REL:g} × REML, "
+        f"{FIELD_SD_ABS:g}) (`limit`; a diagnostic since D28). REML is not the truth and the target is not a ratio "
+        "of 1. The last "
         "columns are the field SD with the priors' scales halved and doubled: if the data set the number, it "
         "does not move with the heterogeneity priors' scale.\n",
         md_table(pd.DataFrame(field_rows), 4),
@@ -1359,11 +1369,6 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="python -m pipeline.publish", description=__doc__.splitlines()[0])
     ap.add_argument("crops", nargs="*", help=f"any of {', '.join(CROPS)} (default: all)")
     ap.add_argument(
-        "--allow-disagreement",
-        action="store_true",
-        help=f"publish even when a posterior mean is more than {AGREE_SE} REML SE from REML (recorded)",
-    )
-    ap.add_argument(
         "--allow-miscalibration",
         action="store_true",
         help="publish even when the fit fails calibration by pressure class (recorded as flagged)",
@@ -1372,12 +1377,6 @@ def main(argv: list[str]) -> int:
         "--allow-unrealistic",
         action="store_true",
         help="publish even when the parameters fail the realism check (recorded as flagged)",
-    )
-    ap.add_argument(
-        "--allow-field-sd",
-        action="store_true",
-        help=f"publish even when the field SD is more than {FIELD_SD_REL:.0%} (or {FIELD_SD_ABS:g}) from REML's "
-        "at a pressure class (recorded as flagged)",
     )
     ap.add_argument(
         "--no-sensitivity",
@@ -1395,10 +1394,8 @@ def main(argv: list[str]) -> int:
         try:
             path = publish(
                 crop,
-                args.allow_disagreement,
                 allow_miscalibration=args.allow_miscalibration,
                 allow_unrealistic=args.allow_unrealistic,
-                allow_field_sd=args.allow_field_sd,
                 sensitivity=not args.no_sensitivity,
             )
         except PublishError as e:

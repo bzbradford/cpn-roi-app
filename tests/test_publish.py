@@ -200,25 +200,26 @@ def _soybean():
     return parse_params(json.loads((PARAMS_DIR / "soybean.json").read_text()))
 
 
-def test_field_sd_gate_against_reml() -> None:
-    """Review C, R2: the published field SD against REML's at each class's representative severity."""
+def test_field_sd_beside_reml_is_a_diagnostic() -> None:
+    """Review C, R2, then D28: the published field SD beside REML's at each class's representative severity,
+    reported against a line, never refusing publication."""
     params = _soybean()
     published = params.field_sd.at
 
     check, rows = publish.field_sd_check(params, lambda s: published(s) / 1.1)
-    assert check["result"] == "passed" and "after seeing" in check["name"]  # a post hoc limit, recorded
+    assert check["result"] == "info" and "diagnostic" in check["name"]
     assert [r["class"] for r in rows] == [c.id for c in params.pressure_classes]
     assert all(r["ratio"] == pytest.approx(1.1) and not r["over"] for r in rows)
 
-    # 1.6 × REML (soybean's and alfalfa's published field SD before R1) is refused: narrower too
-    with pytest.raises(publish.PublishError, match="field SD"):
-        publish.field_sd_check(params, lambda s: published(s) / 1.6)
-    with pytest.raises(publish.PublishError, match="field SD"):
-        publish.field_sd_check(params, lambda s: published(s) * 1.6)
-    check, rows = publish.field_sd_check(params, lambda s: published(s) / 1.6, allow=True)
-    assert check["result"] == "flagged" and "override" in check["detail"] and any(r["over"] for r in rows)
+    for f in (1 / 1.6, 1.6):  # beyond the line either way: listed, not refused
+        check, rows = publish.field_sd_check(params, lambda s, f=f: published(s) * f)
+        assert (
+            check["result"] == "info"
+            and "beyond the line" in check["detail"]
+            and any(r["over"] for r in rows)
+        )
 
-    # near zero severity the ratio is ill-conditioned: the absolute floor (half a point) decides
+    # near zero severity the ratio is ill-conditioned: the absolute floor (half a point) sets the line
     top = max(published(float(c.representative_severity)) for c in params.pressure_classes)
     small = 0.004 / top  # scales the published SDs to at most 0.4 points
     monkey = params.model_copy(
@@ -234,7 +235,7 @@ def test_field_sd_gate_against_reml() -> None:
         }
     )
     check, rows = publish.field_sd_check(monkey, lambda s: monkey.field_sd.at(s) / 3)
-    assert check["result"] == "passed" and all(r["limit"] == publish.FIELD_SD_ABS for r in rows)
+    assert not any(r["over"] for r in rows) and all(r["limit"] == publish.FIELD_SD_ABS for r in rows)
 
 
 def test_served_is_the_services_default_answer() -> None:

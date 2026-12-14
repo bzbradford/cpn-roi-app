@@ -12,7 +12,7 @@ all the data, by `<crop>.fit_rows`), the pressure-class cut points, the soybean 
 published programs (the parameter files' programs), the diagonal program covariance. **What is
 re-estimated per fold:** θ, and the REML fit (variance components, the heterogeneity's slope, β, BLUPs) on
 the training years. What is validated is the REML fit (`published.fit`), not the Bayesian posterior the
-parameter files carry: publishing checks the two agree (within 0.5 REML SE; `publish.AGREE_SE`).
+parameter files carry: publishing reports how far the two part (D28: a diagnostic, `publish.AGREE_SE`).
 
 **A held-out row's prediction** is its program's coefficients (β + u_p, the BLUP) at the row's own
 covariates (its untreated severity; alfalfa's cutting interval and unlabelled-interval indicator), θ
