@@ -20,6 +20,7 @@
   - A 90rem page without stretched cards: 1652 px tall at 1440 px, from 2783.
 
 *Next.*
+0. **Deploy to Cloudflare (next session).** The CPN account with Workers Paid ($5/month) is ready (the maintainer, 2026-12-13). Write the Worker (`/api` → the container), `wrangler.jsonc` and a GitHub Actions deploy job, following `docs/deploy.md`. Check the image's cold start, set `CPN_ROI_ALLOWED_HOSTS`, check the iframe embed on the deployed host, set a billing alert, then share the `workers.dev` link with the project lead and a few trial-team members for Q4–Q8 and the efficacy check.
 1. **The maintainer, in the dev server:** the disease select's placement and wording; the ‡ mark; whether the CSV carries the disease name or id; the green tab badge's contrast; the 90rem width; the corn costs tab's height (long Xyway rate lines). Then push `main`.
 2. **Check the efficacy numbers against the CPN corn fungicide efficacy table** (the Corn Disease Working Group) before anyone quotes them.
 3. **At the next refit whose form the rule chooses:** align `response.ADMISSIBILITY`'s zero at zero with D28.
@@ -55,7 +56,7 @@
 
 ## Waiting on others
 
-Answers needed from the original analyst (the merged 2019–2025 corn dataset and its fit script, the soybean b1 = 0.55, the soybean cleaning code, the upstream pipeline repos: `docs/source-data.md`; L5, L9, L11, L19–L22, L25, L26), the project lead (L7, UI edit notes, the CPN Cloudflare account) and the CPN website team (DNS, no rush). The maintainer tracks these in the gitignored `tmp/TODO.md`; record the answers here and in `docs/legacy-audit.md` as they arrive.
+Answers needed from the original analyst (the merged 2019–2025 corn dataset and its fit script, the soybean b1 = 0.55, the soybean cleaning code, the upstream pipeline repos: `docs/source-data.md`; L5, L9, L11, L19–L22, L25, L26), the project lead (L7, UI edit notes) and the CPN website team (DNS, no rush). The maintainer tracks these in the gitignored `tmp/TODO.md`; record the answers here and in `docs/legacy-audit.md` as they arrive.
 
 ## Decisions
 
