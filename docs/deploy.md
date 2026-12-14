@@ -1,6 +1,6 @@
 # Deploying to Cloudflare
 
-How the calculator will run on Cloudflare (D2), and what the account needs. Checked against Cloudflare's docs on 2026-12-08 (the scheduling policy on 2026-12-13); Containers is still labelled beta, so check the linked pages before relying on exact numbers.
+How the calculator runs on Cloudflare (D2), and what the account needs. Checked against Cloudflare's docs on 2026-12-08 (the scheduling policy on 2026-12-13); Containers is still labelled beta, so check the linked pages before relying on exact numbers.
 
 ## Shape
 
@@ -14,12 +14,19 @@ Because the web app and the API share an origin, the web build keeps `VITE_API_U
 The files, in `worker/` (its own pnpm package):
 
 - `wrangler.jsonc`: the Worker `roi` (named for the address: the account subdomain already says CPN), the assets, one container `roi-api` built from `../Dockerfile`, the Durable Object `RoiApi` that runs it, and `ALLOWED_HOSTS` (the deployed host, passed to the container as `CPN_ROI_ALLOWED_HOSTS` for the MCP endpoint's DNS-rebinding check; exact names, no wildcards).
-- `src/index.ts`: the Worker and the `RoiApi` Durable Object. One named instance (`main`) serves every request; it starts the container on demand (instance type `basic`, no internet access), waits until `/health` answers (up to 60 s; a 503 with `Retry-After` otherwise), forwards with the public `Host` header kept, and lets the container stop after 15 idle minutes.
+- `src/index.ts`: the Worker and the `RoiApi` Durable Object. One named instance (`main`) serves every request; it starts the container on demand (instance type `basic`, no internet access), waits until `/health` answers (up to 60 s; a 503 with `Retry-After` otherwise), forwards with the public `Host` header kept, and stops the container (SIGTERM) 15 minutes after the last request, by a Durable Object alarm. It logs `container starting (cold start)`, `container healthy after … ms`, `container stopping: idle … min` and `container stopped`, so cold starts and stops show in the Worker's logs (Observability).
 - `.github/workflows/deploy.yml`: run by hand (Actions → Deploy → Run workflow): the API's and the web app's tests, then `pnpm run deploy`.
 
-**Scheduling policy.** The container uses Cloudflare's `durable_object` scheduling policy (public beta in December 2026). The older `default` policy is deprecated, and the policy can't be changed on an existing app (moving means a replacement app), so a new app starts on the new one. That policy has no `@cloudflare/containers` helper class: starting, the health wait and the idle timeout are written out in `src/index.ts` on `ctx.container`, and the instance type is set there (`start({ instance })`), not in `wrangler.jsonc`. It has no `max_instances`; one named instance is the cap.
+**Scheduling policy.** The container uses Cloudflare's `durable_object` scheduling policy (public beta in December 2026). The older `default` policy is deprecated, and the policy can't be changed on an existing app (moving means a replacement app), so a new app starts on the new one. That policy has no `@cloudflare/containers` helper class: starting, the health wait and the idle stop are written out in `src/index.ts` on `ctx.container`, and the instance type is set there (`start({ instance })`), not in `wrangler.jsonc`. It has no `max_instances`; one named instance is the cap.
 
-**Checked locally (2026-12-13)** with `pnpm dev` in `worker/` (wrangler dev runs the container in Docker): the page, `/api/v1/crops`, `/api/docs`, `/api/mcp/` and a corn ROI call; first API call 3.8 s with the container cold, then about 13 ms. The image is 239 MB and uses about 65 MiB of memory; uvicorn is ready about 1.4 s after start on a full core. Not yet checked on Cloudflare: the cold start on `basic`, a restart after the idle stop.
+**Checked locally (2026-12-13)** with `pnpm dev` in `worker/` (wrangler dev runs the container in Docker): the page, `/api/v1/crops`, `/api/docs`, `/api/mcp/` and a corn ROI call; first API call 3.8 s with the container cold, then about 13 ms. The image is 239 MB and uses about 65 MiB of memory; uvicorn is ready about 1.4 s after start on a full core. (Rechecked 2026-12-14 with the alarm-based idle stop and `IDLE_MS` cut to 20 s: the container stopped 20 s after the last request and the next call restarted it, 4.6 s cold.)
+
+**On Cloudflare (first deploy 2026-12-14, from the `trial-summaries` branch).** A cold start on `basic` takes **2.4 s** to the first answer (`/api/v1/crops`, measured from Chicago; the Durable Object's wall time 2.3 s), then about 0.1 s. Two things learned:
+
+- The first deploy stopped the container only through the runtime's inactivity timeout, which counts from when the Durable Object goes idle; the Worker's pending `monitor()` call holds it awake for up to 15 minutes, so the container stopped 15 to 30 minutes after the last request. The alarm-based stop (above) replaces it, with the inactivity timeout kept as a backstop at 20 minutes. Not yet deployed.
+- `wrangler containers instances` shows the instance as `inactive` even while it answers requests; don't read that column as asleep. Its `CREATED` time is the last start, so it tells when the latest cold start was. The Worker's logs (the lines above, once deployed) are the reliable record.
+
+Invocations in the dashboard count an API request twice (the Worker and the Durable Object); static files are served without running the Worker. A link shared in Teams brought requests from other regions (likely link scanners): only those under `/api` wake the container.
 
 ## Deploying
 
@@ -47,7 +54,7 @@ Rough monthly cost of one instance running all month, on top of the $5:
 | `lite` | 180 GiB-h, 155 over: ~$1.40 | 1,440 GB-h, 1,240 over: ~$0.31 | ~$2 |
 | `basic` | 720 GiB-h, 695 over: ~$6.26 | 2,880 GB-h, 2,680 over: ~$0.68 | ~$7 |
 
-With the idle timeout (15 minutes, `IDLE_MS` in `worker/src/index.ts`), an idle container stops and costs nothing until the next request, at the price of a cold start of a few seconds for whoever comes first. A middle way is a short scheduled ping during the growing season.
+With the idle stop (15 minutes after the last request, `IDLE_MS` in `worker/src/index.ts`), an idle container stops and costs nothing until the next request, at the price of a cold start (2.4 s measured) for whoever comes first. A middle way is a short scheduled ping during the growing season.
 
 ## Alternatives kept open
 
