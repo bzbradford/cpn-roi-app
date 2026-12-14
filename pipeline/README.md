@@ -32,7 +32,7 @@ The rules are in the module docstring. In brief:
   - Soybean: the white mold disease index (DIX).
   - Alfalfa: defoliation.
 - **Alfalfa only:** insecticides are treated as absent. Insecticide-only plots are checks, and a fungicide + insecticide plot pools with the fungicide alone (D14).
-- **Corn means-only trials:** 2021 uniform plus 2021–22 Xyway (42 trials) enter from the coordinator's means (`data_level = means`, no df).
+- **Corn means-only trials:** none since the 2026-12-14 export: the 2021 uniform and 2021–22 Xyway trials (42), which entered from the coordinator's means (`data_level = means`, no df), now come from their plots (`trial-data/problems.md` DI1, DI39). The fit results below that mention them describe the published fit, made before. A trial's untreated checks are pooled (the 2021 uniform protocol has two, codes 1 and 7; the coordinator's analyses used code 1 only).
 
 ## Fits (`fit/`)
 

@@ -114,6 +114,10 @@ def treatment(name: str) -> tuple[list[list[str]], str | None]:
         expr = aliases()[name]
         apps = [[p for p in re.split(r" \+ ", a) if p] for a in expr.split(" fb ")] if expr else []
         return apps, f"'{name}' → '{expr}'" if expr else f"'{name}' is not a product"
+    apps = [[p for p in re.split(r" \+ ", a) if p] for a in name.split(" fb ")]
+    parts = [p for a in apps for p in a]
+    if len(parts) > 1 and all(p in products() for p in parts):  # 'Xyway LFR fb Topguard EQ': listed products
+        return apps, None
     return [[name]], f"'{name}' is not in the product list: kept as written"
 
 

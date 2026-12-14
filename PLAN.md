@@ -2,6 +2,19 @@
 
 ## Handoff
 
+**2026-12-14, session 12: the last corn trial plots (DI1 resolved).** The maintainer brought six coordinator workbooks (`tmp/trial-data-20261214/`). Four were collected (`trial-data/curation/collect.py`, rules `corn-uft-2021`, `corn-xyway-2021`, `corn-xyway-2022`, `corn-uft-2019-compiled`); the 2020 and 2022 uniform workbooks hold plots we already had (every yield matches) and were not.
+
+*Done.*
+- **The 42 means-only corn trials now come from plots** (2021 uniform, 2021–22 Xyway): `trial-data/curation/adapters/corn_uniform_2021_2022.py` (the cooperators' state sheets; same trial IDs, replacing the means-only workbooks), checked by `curation/checks/corn_uniform_2021_2022_parity.py`. All 42 match the coordinator's compiled sheets plot for plot; 40 reproduce every ANOVA workbook mean and MSE, the other two are explained (`trial-data/problems.md` DI39). The coordinator's 2021 uniform analyses used one untreated check (code 1) and some Xyway MSEs are rep-fixed ANOVAs: the 2019–20 parity check gained both options (`run(drop=…)`, `fixed_mse`), its own results unchanged. No corn trial is means-only now: the export's `trial_means` table is empty.
+- **Held out by the maintainer:** a 2019 Boone, MO early planting in the 2019 compiled workbook that no analysis used (DI40, question C29); collected, not converted.
+- New questions for the trial teams: C28 (2021 AR blank plots, one flooded), C29 (the Boone planting), C30 (severity scales, which rust); C25 got new evidence (the coordinator's sheet also says Xyway 10.5 fb 5).
+- `bin/import-trial-data` and `pipeline.ingest` run: corn 237 trials, all plot-level, 2016 rows (2021 uniform checks pooled, codes 1 and 7, as for 2022). The published parameters are unchanged.
+
+*Next.*
+1. **Refit and publish corn** on the plot-level data (`pipeline.fit.corn`, `pipeline.fit.bayes corn`, `pipeline.validate corn`, then `pipeline.publish corn` from a clean commit and `bin/types`). The REML fit on the new data (`pipeline/build/corn/report.md`, 2026-12-14; 38 min) moves little: intercept 0.0133 → 0.0135, disease slope 0.726 → 0.774, the heterogeneity exponent b 0.551 → 0.485 (field SD at the moderate class's median 0.031 → 0.033), calibration by class within 0.03 points of before. Also corn efficacy (`pipeline.fit.efficacy`, `publish_efficacy`) and the trial summaries, which still describe the means-only trials. The reports and README text that mention "42 means-only trials" describe the published fit until then.
+2. Send C28–C30 (and C25's update) to the trial teams.
+3. Session 11's *Next* below still stands.
+
 **2026-12-14, session 11: deployed to Cloudflare.** The maintainer deployed from the `trial-summaries` branch (so the live app carries the trial summaries; that branch's one commit is not on `main`, pending whether the summaries belong in the live app longer term) and shared the link in Teams. This session's commits are on `main`, not pushed (`main` is ahead of `origin/main`).
 
 *Done.*

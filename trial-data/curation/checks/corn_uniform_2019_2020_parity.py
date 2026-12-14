@@ -7,6 +7,7 @@ program in raw/coordinator/2019_IA-OBrien_anova-sas-with-plots.zip) and copied t
 LS-mean, the residual variance (MSE) and the rep count into the ANOVA workbook, from which the legacy fit
 was built. Where every plot has a yield the LS-means are the plot means; where some are missing they are
 the mixed model's, which this check refits (REML, random rep, no bound on the variance, as `nobound`).
+Some 2021–22 trials' MSE is instead a rep-fixed ANOVA's: an MSE matching either counts.
 
 1. Each ANOVA workbook row (and its check) is matched to the clean treatments: 'exact' if a treatment's
    plot mean or mixed-model LS-mean is within 0.011 bu/A (the workbook rounds to 0.01), or a pool of
@@ -109,14 +110,30 @@ def reml(y: np.ndarray, trt: np.ndarray, rep: np.ndarray) -> tuple[dict, float]:
     return dict(zip(trts.tolist(), beta.tolist(), strict=True)), s2
 
 
+def fixed_mse(y: np.ndarray, trt: np.ndarray, rep: np.ndarray) -> float:
+    """The residual variance of yield = trt + rep, rep fixed (a GLM ANOVA): with plots missing it differs
+    from the mixed model's, and the workbook has it for some 2021–22 trials."""
+    cols = [(trt == t).astype(float) for t in np.unique(trt)] + [
+        (rep == r).astype(float) for r in np.unique(rep)[1:]
+    ]
+    X = np.column_stack(cols)
+    beta, _, rank, _ = np.linalg.lstsq(X, y, rcond=None)
+    e = y - X @ beta
+    return float(e @ e) / (len(y) - rank) if len(y) > rank else float("nan")
+
+
 def _sheet(wb, name: str) -> pd.DataFrame:
     rows = list(wb[name].iter_rows(values_only=True))
     return pd.DataFrame(rows[1:], columns=[str(c).removesuffix(" *") for c in rows[0]])
 
 
-def candidates(path, measure: str = "yield") -> tuple[list[dict], float, dict]:
-    """Treatments (and pools of same-labelled ones) with their plot mean, LS-mean, plots; the trial's MSE.
-    measure: 'yield', or 'severity' (total foliar, whole plot; the last rating where there are several)."""
+def candidates(
+    path, measure: str = "yield", drop: frozenset[int] = frozenset()
+) -> tuple[list[dict], tuple[float, float], dict]:
+    """Treatments (and pools of same-labelled ones) with their plot mean, LS-mean, plots; the trial's MSE,
+    as the mixed model's and the rep-fixed model's.
+    measure: 'yield', or 'severity' (total foliar, whole plot; the last rating where there are several).
+    drop: treatments the workbook's analysis left out (their plots are not in the model)."""
     wb = load_workbook(path, read_only=True)
     plots, harv, trts = _sheet(wb, "Plots"), _sheet(wb, "Harvests"), _sheet(wb, "Treatments")
     if measure == "severity":
@@ -133,11 +150,13 @@ def candidates(path, measure: str = "yield") -> tuple[list[dict], float, dict]:
     wb.close()
     if "Excluded" in plots:
         plots = plots[plots["Excluded"] != "Yes"]
+    plots = plots[~plots["Trt"].astype(int).isin(drop)]
     h = harv.merge(plots[["Plot", "Rep", "Trt"]], on="Plot").dropna(subset=["Yield (bu/A)"])
     if h.empty:
-        return [], float("nan"), {}
+        return [], (float("nan"), float("nan")), {}
     y = h["Yield (bu/A)"].astype(float).to_numpy()
-    ls, mse = reml(y, h["Trt"].astype(int).to_numpy(), h["Rep"].astype(int).to_numpy())
+    trt, rep = h["Trt"].astype(int).to_numpy(), h["Rep"].astype(int).to_numpy()
+    ls, mse = reml(y, trt, rep)
     label = {}
     for t, g in trts.groupby("Trt"):
         prods = " fb ".join(g["Product"].astype(str))
@@ -174,7 +193,7 @@ def candidates(path, measure: str = "yield") -> tuple[list[dict], float, dict]:
                         "label": label[combo[0]],
                     }
                 )
-    return out, mse, label
+    return out, (mse, fixed_mse(y, trt, rep)), label
 
 
 def products(label: str) -> frozenset[str]:
@@ -230,18 +249,33 @@ def num(v) -> float | None:
 
 
 def main(argv: list[str]) -> int:
+    return run(TRIALS, EXPLAINED, argv)
+
+
+def run(
+    trials: list,
+    explained: dict[str, str],
+    argv: list[str],
+    clean=None,
+    drop: dict[str, frozenset[int]] | None = None,
+) -> int:
+    """Each trial's clean workbook (in `clean`, default data/corn-foliar/clean) vs the ANOVA workbook and
+    the legacy fit; `trials` have trial_id and legacy_id; `drop`: by legacy ID, treatments the workbook's
+    analysis left out."""
+    drop = drop or {}
+    clean = clean or CORN / "clean"
     workbook: dict[str, list[dict]] = defaultdict(list)
     for r in read():
         workbook[legacy_id(r)[0]].append(r)
     fit = pd.read_csv(CORN / "reference/corn_2019-2024_fit-input.csv")
     totals: Counter[str] = Counter()
     by_trial: Counter[str] = Counter()
-    for spec in TRIALS:
+    for spec in trials:
         if argv and spec.trial_id not in argv:
             continue
-        path = CORN / f"clean/{spec.trial_id}.xlsx"
-        cands, mse, _ = candidates(path)
+        path = clean / f"{spec.trial_id}.xlsx"
         lid = spec.legacy_id
+        cands, (mse, fmse), _ = candidates(path, drop=drop.get(lid, frozenset()))
         rows = workbook.get(lid, []) if lid else []
         if not rows:
             print(
@@ -277,8 +311,11 @@ def main(argv: list[str]) -> int:
                 )
         wmse = num(rows[0]["yield mse"])
         mse_ok = wmse is not None and abs(mse - wmse) <= max(0.02, 0.002 * wmse)
+        if wmse is not None and not mse_ok and abs(fmse - wmse) <= max(0.02, 0.002 * wmse):
+            mse_ok, mse = True, fmse
+            totals["MSE matches the rep-fixed model's"] += 1
         totals[f"MSE {'matches' if mse_ok else 'differs'}"] += 1
-        scands, _, _ = candidates(path, "severity")
+        scands, _, _ = candidates(path, "severity", drop.get(lid, frozenset()))
         sk = Counter(
             match(num(v), scands)[0] if scands else "no total in the plots"
             for v in [rows[0].get("check disease")] + [r.get("disease severity (all)") for r in rows]
@@ -311,8 +348,8 @@ def main(argv: list[str]) -> int:
         for line in lines:
             print(line)
         if status != "exact":
-            print(f"    why: {EXPLAINED.get(lid, 'UNEXPLAINED')}")
-            if lid not in EXPLAINED and status != "exact means":
+            print(f"    why: {explained.get(lid, 'UNEXPLAINED')}")
+            if lid not in explained and status != "exact means":
                 totals["UNEXPLAINED trials"] += 1
     print("trials:", dict(by_trial))
     print("rows:", dict(sorted(totals.items())))

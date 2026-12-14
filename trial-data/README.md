@@ -27,7 +27,7 @@ consumer (ROI pipeline, database, …)
 - **Exports** are generated from the clean workbooks only, and can be rebuilt at any time.
 - **Consumers** read exports only, never `data/`. Program names, aggregation to trial means and model fitting belong to them.
 
-**Rebuilding from scratch** (only if a raw file or an adapter changes): `curation.collect`, then the adapters in this order: `corn_upload`, `corn_uniform_2022`, `corn_uniform_2019_2020`, `corn_trial_means` (it skips trials that have plots), `soybean_environments`, `alfalfa_upload`; then `curation.export`. In the ROI repo, run `bin/import-trial-data` and then `uv run python -m pipeline.ingest`. With `--force`, the adapters overwrite clean workbooks. Once anyone has fixed a clean workbook by hand, stop rerunning the adapter for that source.
+**Rebuilding from scratch** (only if a raw file or an adapter changes): `curation.collect`, then the adapters in this order: `corn_upload`, `corn_uniform_2022`, `corn_uniform_2019_2020`, `corn_uniform_2021_2022`, `corn_trial_means` (it skips trials that have plots), `soybean_environments`, `alfalfa_upload`; then `curation.export`. In the ROI repo, run `bin/import-trial-data` and then `uv run python -m pipeline.ingest`. With `--force`, the adapters overwrite clean workbooks. Once anyone has fixed a clean workbook by hand, stop rerunning the adapter for that source.
 
 ## Crop systems
 
@@ -78,7 +78,9 @@ uv run python -m curation.adapters.corn_uniform_2022  # corn 2022 uniform-trial 
 uv run python -m curation.checks.corn_uniform_2022_parity  # vs its compiled sheet and the legacy fit input
 uv run python -m curation.adapters.corn_uniform_2019_2020  # corn 2019–20 uniform-trial plot workbooks → data/corn-foliar/clean/ (replaces their means-only workbooks)
 uv run python -m curation.checks.corn_uniform_2019_2020_parity  # vs the ANOVA workbook (refitting its mixed model) and the legacy fit
-uv run python -m curation.adapters.corn_trial_means  # corn 2021–22 trials without plot data, from the ANOVA means (run after the plot-level adapters)
+uv run python -m curation.adapters.corn_uniform_2021_2022  # corn 2021 uniform and 2021–22 Xyway plot workbooks → data/corn-foliar/clean/ (replaces their means-only workbooks)
+uv run python -m curation.checks.corn_uniform_2021_2022_parity  # vs the compiled sheets, the ANOVA workbook (refitting its model) and the legacy fit
+uv run python -m curation.adapters.corn_trial_means  # corn trials without plot data, from the ANOVA means (none since 2026-12-14; run after the plot-level adapters)
 uv run python -m curation.checks.corn_trial_means_parity
 uv run python -m curation.adapters.alfalfa_upload # alfalfa upload-tool workbooks → data/alfalfa-foliar/clean/
 uv run python -m curation.checks.alfalfa_upload_parity

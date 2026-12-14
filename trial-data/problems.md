@@ -11,7 +11,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 
 | ID | System | Problem | Kind | Status | Questions |
 | --- | --- | --- | --- | --- | --- |
-| DI1 | corn | 2019–2022 plot data missing for 42 trials, 2021–22 (means curated meanwhile; 2019–20 found) | data | open | C1 |
+| DI1 | corn | 2019–2022 plot data missing (found: 2019–20 on 2026-12-11, 2021–22 on 2026-12-14) | data | resolved | C1 |
 | DI2 | corn | 2024 GA: two versions, half the trial uploaded | data | open | C7 |
 | DI3 | corn | 10 workbooks edited after receipt, changes unrecorded | data | open | C9 |
 | DI4 | corn | 3 trials dropped, reason unrecorded | data, analysis | open | C8 |
@@ -49,17 +49,20 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI36 | alfalfa | 3 trials and one cut named in the analyst's trial list, with no data anywhere | data | open | A10 |
 | DI37 | corn | found by the D16 fits: a low check (2025 AL Escambia) and a weaker response in the South | data, analysis | open | C26, C27 |
 | DI38 | corn | the negative-control screen (D21): 2025 AL Escambia's additive treatments gain +71% over its check | data | open (left out of the fit) | C26 |
+| DI39 | corn | 2021 uniform and 2021–22 Xyway trials: source problems, and how the ANOVA workbook was computed | data, analysis | worked around | C25, C28, C30 |
+| DI40 | corn | 2019 MO Boone: an early planting no analysis used | data | open (held out) | C29 |
 
 ## Corn
 
 ### DI1. 2019–2022: most uniform-trial plot data is missing
 
-- **Kind:** data · **Status:** open · **Questions:** C1
+- **Kind:** data · **Status:** resolved (2026-12-14) · **Questions:** C1
 - **Affects:** 87 of the 154 trials from 2019–22 (43 since the 2019–20 plots were found, below) in the legacy corn fit: the 2019–2021 uniform trials and the 2021–22 Xyway coordinated trials (`-Xy`, 13 of them from 2022).
 - **Found:** 67 have plot data (46 upload-tool files, and the 21 uniform trials of 2022 from the compiled workbook, DI20). For the rest we have only the coordinator's ANOVA workbook (treatment and check means, MSE, rep count) and, for one trial (2019 IA O'Brien), a SAS program with the plots as `datalines`.
 - **Done:** the 87 trials (now 43) are curated from the ANOVA workbook's means (`adapters/corn_trial_means.py`): Trial and Treatments as for any trial, and a Trial means sheet (treatment means of yield and foliar severity, plots behind each, MSE, p-value). The export flags them (`data_level` = `means`) and writes the means to `trial_means.csv`, so the analysis can use them where plot data is missing. All 760 legacy fit rows for them are reproduced (`checks/corn_trial_means_parity.py`); see DI23 and DI24 for what the workbook needed. Replace each with its plot data if it turns up.
 - **2026-12-11, partly settled:** the maintainer found the coordinator's 2019 and 2020 uniform-trial plot workbooks (one sheet per state; collected as `raw/coordinator/2019_uniform-trials_plots.xlsx` and `2020_uniform-trials_plots.xlsx`). They hold the plots of all 44 means-only trials of 2019–20, now curated from them (`adapters/corn_uniform_2019_2020.py`, same trial IDs, replacing the means-only workbooks), plus two trials the ANOVA workbook lacks (2019 AL Baldwin's May planting, DI26; 2020 MO Knox, DI27). The workbook's means are the coordinator's mixed-model LS-means (SAS `GLIMMIX`, random reps), which `checks/corn_uniform_2019_2020_parity.py` refits: matching each workbook row to the plots of its own products: 32 of the 44 trials reproduce every workbook mean and the MSE, 3 every mean but not the MSE, 9 every mean within 1 bu/A (four of them through a row that matches only another product's plots: 19_IL_4, 19_ON_1, 20_AR_1, 20_MO_1, explained in DI29 and DI30); none differ by more. Every difference is explained in DI28–DI30 (pooled experiments and entries, slips in the workbook). 2019 AL Baldwin matches exactly once its two plantings are read apart (DI26); the tracker's "Issues" beside Alabama is the legend of its colour code, not a status. Still means-only: the 43 trials of 2021 (uniform and Xyway) and 2022 (Xyway).
 - **2026-12-12:** searched the upload-tool workbooks for the rest: one, 21_MI_1-Xy, is `2021_MI_Foliar728` (DI35), now curated from those plots only. Still means-only: 42 trials.
+- **2026-12-14, resolved:** the maintainer found the coordinator's 2021 uniform, 2021 Xyway and 2022 Xyway workbooks (collected as `raw/coordinator/2021_uniform-trials_plots.xlsx`, `2021_xyway-trials_plots.xlsx`, `2022_xyway-trials_plots.xlsx`; each the cooperators' state sheets and the coordinator's compiled sheet). They hold the plots of all 42 means-only trials, now curated from the state sheets (`adapters/corn_uniform_2021_2022.py`, same trial IDs, replacing the means-only workbooks); no corn trial is means-only now. `checks/corn_uniform_2021_2022_parity.py`: every trial's yields match its compiled sheet plot for plot; 40 of the 42 reproduce every ANOVA workbook mean and the MSE once the workbook's own choices are known (one untreated check in the 2021 uniform analyses; a rep-fixed ANOVA in seven trials with missing plots, DI39), and the other two are explained (2021 AR Jefferson needs yields for two blank plots, C28; 2022 AL Baldwin Xyway has no data for two treatments). 321 of 323 workbook means and 272 of 276 legacy fit rows are exact. The same share brought the 2019 workbook in the coordinator's compiled form (`2019_uniform-trials_compiled.xlsx`): the same plots as the 2019 plot workbook, plus a Boone, MO planting no analysis used (DI40). Its 2020 and 2022 workbooks hold the plots already collected (every yield matches) and are not collected.
 - **Settles it:** the per-trial plot files or SAS `datalines` from the trial coordinator.
 
 ### DI2. 2024 GA: two versions, half the trial uploaded
@@ -224,6 +227,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Not matches:** the other upload-tool trials that share a county and year with a means-only trial (e.g. 21_KY_Xyway1 and 21_KY_1-Xy, 21_IN_Xyway1 and 21_IN_2-Xy, 21_LA_Xyway1/2/4 and 21_LA_1-Xy, 22_LA_Xyway1 and 22_LA_1-Xy, 2021_MI_Foliar705/726 and 21_MI_1) differ in treatments, hybrid or every mean: separate trials at the same station.
 - **Done:** curated once, from the plots (`2021_MI_Ingham_3`, legacy ID 2021_MI_Foliar728, trial type coordinated, noted in its Provenance); `corn_trial_means.py` skips 21_MI_1-Xy (`corn_upload.ANOVA_IDS`), and `checks/corn_trial_means_parity.py` checks the workbook's means against these plots. The rate stays as the plots give it (15.2 + 5).
 - **Settles it:** the Michigan team's rate (C25).
+- **2026-12-14:** the coordinator's 2021 Xyway workbook has the trial too (sheet MI, not converted): the same 30 yields as the upload-tool workbook, and Xyway LFR fb Topguard EQ at 10.5 fb 5 (timing IF fb R2), as the ANOVA workbook has it. Two coordinator sources now say 10.5, the upload-tool workbook 15.2; the clean workbook keeps 15.2 until the Michigan team answers C25.
 
 ### DI37. Corn: things the D16 fits and trial summaries found
 
@@ -238,6 +242,36 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Found** (2026-12-12, D21, review B I4): a treatment whose products are all additives or foliar nutrients (the export's product types `other` and `nutrient`: Impact SIX, Monty's Liquid Carbon, NanoStress, Super Mn, Hydrogen) should yield about what the untreated check does. The ROI pipeline now screens every trial with such treatments (`pipeline/fit/prepare.py`, `NEGATIVE_RULE`, set before looking at which trials it catches): the GLS mean of their yield benefits over the check, with each unit's own sampling covariance, and a trial with |z| > 3 is left out whole. Of 11 corn trials with negative controls (2025) and 5 soybean trials, it catches one: **2025 AL Escambia**, where Impact SIX and Monty's Liquid Carbon gain +71% over a 38.6 bu/A check (z = 6.3; the other ten corn trials −4% to +2%, |z| ≤ 1.1; soybean |z| ≤ 1.6). So the check (or its plots) cannot be trusted as the trial's baseline, and its fungicide rows (Trivapro +83% at 8.8% severity) would carry that error.
 - **Done:** 2025 AL Escambia left out of the corn fit (`corn.NEGATIVE_REASON`), recorded in each report's *What D21 changed* and fit.json `negative_controls`.
 - **Settles it:** the trial team's answer to C26 (is the check right?); if it is, the trial returns.
+
+### DI39. 2021 uniform and 2021–22 Xyway trials: source problems, and how the ANOVA workbook was computed
+
+- **Kind:** data, analysis · **Status:** worked around · **Questions:** C25, C28, C30
+- **Affects:** the 42 trials of DI1's last share (2026-12-14), curated by `adapters/corn_uniform_2021_2022.py`; each fix is in the trial's Provenance sheet.
+- **How the workbook was computed** (found by `checks/corn_uniform_2021_2022_parity.py`, refitting each trial):
+  - The 2021 uniform protocol has two untreated checks (codes 1 and 7, one per timing). The coordinator's analyses used code 1 only: without code 7's plots the MSE is the workbook's in all 17 trials with both checks but 2021 AR Jefferson (below); the two Missouri trials ran only the VT half. 2021 AL Baldwin has a third check (no code, trt 14 here) that the analysis also left out. The clean workbooks keep every check; the ROI ingest pools a trial's checks, as for 2022.
+  - In seven Xyway trials with missing plots (2021 AR Jefferson and IN Tippecanoe; 2022 AL Baldwin, AR Pulaski, IN Tippecanoe, LA Franklin and VA Suffolk) the workbook's MSE is a rep-fixed ANOVA's, not the mixed model's (2019–20); the means are the plot means.
+  - The workbook's rep count is the protocol's, not the plots': 2021 MO Boone has 5 reps (workbook 4); 2021 TN Gibson's rep 4 has no yields (workbook 4).
+- **Spreadsheet fill series** (a cell dragged down, its number counting up): rates (2021 MS Washington uniform, reps 5–6: Veltyma 7, 8, 9; Trivapro 13.7, 14.7, 15.7 …), timings and rates of the foliar part (2021 AR Jefferson Xyway; 2022 AR Pulaski, IA Muscatine, MS Washington, NE Clay Xyway: 'IF fb VT/R2', 'VT/R3' … with '10.5 fb 6', '10.5 fb 7'), and the planting and harvest dates of 2022 AR Pulaski (one day later per row, 2022-05-10 to 06-08). Read as the series' first value (the protocol's).
+- **Entry problems:**
+  - 2021 MS Washington uniform: no treatment codes; the plots are listed as runs of six in the protocol's order: codes from the runs.
+  - 2021 MS Washington Xyway: in reps 2–5, a few plots of codes 1, 3 and 5 carry other treatments' rates and timings (the check with '15.2 IF', '10.5 fb 5 IF fb R1', '5 VT'), and plot 203 (code 5, Veltyma elsewhere) is named Topguard EQ: each plot's treatment is its code, as the ANOVA workbook has it (its means reproduce).
+  - 2022 IA Washington Xyway: the Rep and Treatment code columns are swapped. It and 2022 AL Baldwin Xyway, which ran no 2x2 treatment, number their treatments 1–5 (the 2021 protocol's); renumbered to the 2022 protocol's codes, as the compiled sheet does.
+  - 2021 AL Baldwin: two treatments without a code: Headline AMP R1 fb R3 (trt 13, the ANOVA workbook's code 13) and the third check (trt 14).
+  - 2021 IN Knox: the headers of the third and fourth diseases sit one column right of their data.
+  - 2021 DE Sussex: two undated GLS ratings, 28 and 42 days after the VT application: the later is the rating, the earlier in Source extras.
+  - 2022 AL Baldwin Xyway: trts 4 and 5 (Xyway LFR fb Topguard EQ, Topguard EQ) have no plot numbers, ratings or yields (the workbook has no means for them).
+  - 2022 MS Washington Xyway: trt 3, 'Xyway LFR 2 x 2 application', was not applied as a 2x2 (the cooperator's note): read as in-furrow, like trt 2.
+  - 2021 AR Jefferson uniform: plots 411 and 412 have no yield; the cooperator flagged 412 as flooded ("consider discarding"). The workbook's means for those two treatments and its MSE need yields for both (about 140.6 and 61.4): the coordinator had values we don't (C28).
+- **Not read as ratings** (kept in Source extras): severities of 'Rust' (2021 IA Boone, both trials; 2022 AL Baldwin Xyway: which rust? C30), 'No Disease' (2021 ND Cass, zeros), 'Phompsis sp.' (2022 VA Suffolk Xyway).
+- **Scales to confirm** (C30): 2021 AL Baldwin's northern corn leaf blight (1.0–1.8), 2021 MS Washington Xyway's Curvularia (1–3) and NCLB (0–2), and 2022 LA Franklin Xyway's ratings (whole numbers 0–5) look like scores, not percentages; kept as written.
+- **Settles it:** the trial teams' answers to C28 and C30.
+
+### DI40. 2019 MO Boone: an early planting no analysis used
+
+- **Kind:** data · **Status:** open (held out) · **Questions:** C29
+- **Found** (2026-12-14): the coordinator's 2019 workbook in its compiled form (`raw/coordinator/2019_uniform-trials_compiled.xlsx`, trial '19-MO-Boone-EPL', with the cooperator's sheet 'Missouri - …') has a second Boone County trial planted 2019-04-25, beside 19_MO_1 (planted 2019-06-05): the same hybrid (P1151R) and eight treatments (Delaro listed twice, as in 19_MO_1, DI29), 36 plots, yields 111–141 bu/A against about 220 in the June planting. It is in no other source: not the 2019 plot workbook, the ANOVA workbook or the legacy fit.
+- **Done:** collected, not converted: held out by the maintainer (2026-12-14) until we know why the analysis left it out.
+- **Settles it:** the Missouri team's answer (C29); if the trial is sound, an adapter run converts it.
 
 ## Soybean
 

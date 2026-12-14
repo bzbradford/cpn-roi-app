@@ -6,9 +6,10 @@
    plot count, check mean, MSE) should be one of the trial's means.
 2. Trials in the ANOVA workbook that also have plot data: each workbook mean should be the mean of a
    treatment's plots, with the workbook's rep count as its plot count. Differences are errors in the
-   workbook (or in the plot files), and the legacy fit inherited them. The 2019–2020 uniform trials are
-   left to checks/corn_uniform_2019_2020_parity.py, which refits the coordinator's mixed model (their
-   workbook means are LS-means where plots are missing). Upload-tool trials also in the workbook under
+   workbook (or in the plot files), and the legacy fit inherited them. The 2019–2020 uniform trials and
+   the 2021 uniform and 2021–22 Xyway trials are left to checks/corn_uniform_2019_2020_parity.py and
+   corn_uniform_2021_2022_parity.py, which refit the coordinator's model (their workbook means are LS-means
+   where plots are missing). Upload-tool trials also in the workbook under
    another ID (corn_upload.ANOVA_IDS, DI35) are checked under their workbook ID.
 """
 
@@ -23,10 +24,11 @@ from openpyxl import load_workbook
 from curation.adapters.common import DATA
 from curation.adapters.corn_trial_means import legacy_id, read
 from curation.adapters.corn_uniform_2019_2020 import TRIALS
+from curation.adapters.corn_uniform_2021_2022 import TRIALS as TRIALS_2021_2022
 from curation.adapters.corn_upload import ANOVA_IDS
 
 CORN = DATA / "corn-foliar"
-UNIFORM_2019_2020 = {t.legacy_id for t in TRIALS}
+REFITTED = {t.legacy_id for t in (*TRIALS, *TRIALS_2021_2022)}  # checked by their own parity checks
 TOL = 0.011  # the legacy files round to 0.01
 
 
@@ -71,7 +73,7 @@ def main() -> None:
                     differs.append(("n", path.stem, lid, r.fungicide, r.n_imperial_yield, list(hit["Plots"])))
                 else:
                     totals["legacy rows matched"] += 1
-        elif lid in workbook and "Harvests" in wb.sheetnames and lid not in UNIFORM_2019_2020:
+        elif lid in workbook and "Harvests" in wb.sheetnames and lid not in REFITTED:
             plots = _sheet(wb, "Plots")
             h = _sheet(wb, "Harvests").merge(plots[["Plot", "Trt"]], on="Plot")
             means = h.groupby("Trt")["Yield (bu/A)"].agg(["mean", "count"])

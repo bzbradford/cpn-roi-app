@@ -8,7 +8,7 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 ## Corn: uniform foliar fungicide trials, 2019–2022
 
-**C1. Plot-level data for the 2019–2022 uniform and Xyway trials.** *Open · DI1.* For about 90 of these trials we have only each trial's ANOVA summary (treatment and check means, MSE), not the plot data behind it. We'd like to start from plots for every trial. One trial (2019 IA O'Brien) came as a SAS program with its plot data typed in as `datalines`, so the others may exist in the same form. Do the plot data (spreadsheets or SAS files) still exist for these?
+**C1. Plot-level data for the 2019–2022 uniform and Xyway trials.** *Settled (2026-12-14) · DI1.* For about 90 of these trials we have only each trial's ANOVA summary (treatment and check means, MSE), not the plot data behind it. We'd like to start from plots for every trial. One trial (2019 IA O'Brien) came as a SAS program with its plot data typed in as `datalines`, so the others may exist in the same form. Do the plot data (spreadsheets or SAS files) still exist for these?
 
 *2026-12-11: 2019 and 2020 found (the coordinator's uniform-trial workbooks) and curated; still needed for 2021 uniform, 2021 Xyway and 2022 Xyway. The 2019–20 workbooks raise C19–C24.*
 
@@ -16,9 +16,11 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 - ~~2019: AL_1, AR_1, DE_1, IA_2–5, IL_2–5, IN_1–2, KY_1–2, LA_1, MI_1, MO_1, MS_1, ND_1, ON_1, SD_1, TN_1, VA_1~~ (found)
 - ~~2020: AR_1, DE_1, IA_1–3, IL_1, IN_1–2, KY_1, LA_1, MI_1, MO_1, MS_1, ND_1, NE_1, OH_1, ON_1, SD_1, TN_1~~ (found)
-- 2021 uniform: AL_1, AR_1, DE_1, IA_1, IN_1–2, KS_1, KY_1, LA_1, MI_1, MO_1–2, MS_1, ND_1, NE_1, ON_1–2, SD_1, TN_1
-- 2021 Xyway: AR_1, IA_1, IN_1, IN_2, KS_1, KY_1, LA_1, ~~MI_1~~ (found: `2021_MI_Foliar728`, DI35), MS_1, NE_1, SD_1, TN_1
-- 2022 Xyway: AL_1, AR_1, IA_1, IA_2, IN_1, IN_2, KY_1, LA_1, MI_1, MS_1, NE_1, VA_1
+- ~~2021 uniform: AL_1, AR_1, DE_1, IA_1, IN_1–2, KS_1, KY_1, LA_1, MI_1, MO_1–2, MS_1, ND_1, NE_1, ON_1–2, SD_1, TN_1~~ (found)
+- ~~2021 Xyway: AR_1, IA_1, IN_1, IN_2, KS_1, KY_1, LA_1, MI_1 (`2021_MI_Foliar728`, DI35), MS_1, NE_1, SD_1, TN_1~~ (found)
+- ~~2022 Xyway: AL_1, AR_1, IA_1, IA_2, IN_1, IN_2, KY_1, LA_1, MI_1, MS_1, NE_1, VA_1~~ (found)
+
+*2026-12-14: settled: the maintainer found the coordinator's 2021 uniform, 2021 Xyway and 2022 Xyway workbooks, with the plots of every trial above; all curated. They raise C28–C30.*
 
 **C2. Ontario trials: rate units.** *Open · DI22.* 19_ON_1 and 20_ON_1 record rates like 0.8 (Acapela) and "1.0 + .05" (Headline AMP + Caramba): litres per hectare? And was "Acapela(Approach)" in 20_ON_1 the Canadian Acapela at 10.9 (fl oz/A?)?
 
@@ -58,6 +60,12 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **C24. ANOVA workbook values the plots don't give.** *Open · DI30.* 19_IA_1 Veltyma 233.6 and 233.4 (plots and SAS program: 233.16 and 233.88); 19_ON_1 Headline 168.87, Delaro's value (plots: 158.8); 20_MO_1 Veltyma R3 and Xyway LFR fb Lucento both 117.21, about Trivapro R3's value (plots: Veltyma R3 94.05, Xyway LFR fb Lucento 134.12; are the plot sheet's Veltyma R3 and Trivapro R3 labels swapped?); 20_MS_1 check 230.73, which needs a yield of about 236.8 for plot 101, blank in the plot sheet: was there a yield for plot 101?
 
+**C28. 2021 AR Jefferson uniform trial (21_AR_1): two blank plots.** *Open · DI39.* Plots 411 (Delaro Complete VT/R1, rep 4) and 412 (Headline AMP V15, rep 4) have no yield in the plot sheets; the note on 412 says "Yield was off in this plot due to flooding. Consider discarding". The ANOVA workbook's means for those two treatments (144.15 and 122.17) need yields of about 140.6 and 61.4 for them. What were the yields, and was plot 412 meant to be left out of the analysis?
+
+**C29. 2019 Boone County, MO: an early planting.** *Open · DI40.* The 2019 workbook has a second Boone trial ('19-MO-Boone-EPL', planted April 25, the same hybrid and treatments as the June 5 planting, 19_MO_1), with yields of 111–141 bu/A against about 220. It is not in the 2019 analysis. Why was it left out (stand, weather, an experiment of its own)? Should it count as a fungicide trial?
+
+**C30. Severity scales and disease names.** *Open · DI39.* These ratings look like scores rather than percent severity: 2021 AL Baldwin's northern corn leaf blight (1.0–1.8), 2021 MS Washington Xyway's Curvularia (1–3) and northern corn leaf blight (0–2), 2022 LA Franklin Xyway's ratings (whole numbers 0–5). What scale was used? And which rust is 'Rust' in 2021 IA Boone (both trials) and 2022 AL Baldwin Xyway: common or southern?
+
 ## Corn: contributed trials and the upload tool
 
 **C7. 2024 GA uniform trial.** *Open · DI2.* There are two versions of the workbook. The one uploaded has 16 plots and 4 programs (check, Aproach Prima, Trivapro, Veltyma); the other has 48 plots and 8 programs (adding Absolute Maxx, Delaro, Delaro Complete and USF0115, each with Induce). Only half of the uploaded plots match the larger file. Which is correct, and what is USF0115?
@@ -72,7 +80,7 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **C12. Planting dates in the wrong year.** *Open · DI17.* These trials give a planting date in another year than the trial: 21_IN_Xyway1 (Porter Co., planted 2023-05-27?), 2022_MI_Foliar014 (Ingham, 2021-05-24?), 2022_MI_Foliar027 (Van Buren, 2021-05-11?), 2023_TN (Gibson, 2024-04-17?). What are the right dates? (2023_KS2 gave its year as 2003; we've read that as 2023.)
 
-**C25. 2021 MI Ingham Xyway trial (21_MI_1-Xy, uploaded as 2021_MI_Foliar728): Xyway LFR rate.** *Open · DI35.* The plot workbook has Xyway LFR fb Topguard EQ at 15.2 + 5 fl oz/A; the ANOVA workbook has 10.5 fb 5, the Xyway protocol's rate for that program. Which was applied?
+**C25. 2021 MI Ingham Xyway trial (21_MI_1-Xy, uploaded as 2021_MI_Foliar728): Xyway LFR rate.** *Open · DI35.* The plot workbook has Xyway LFR fb Topguard EQ at 15.2 + 5 fl oz/A; the ANOVA workbook has 10.5 fb 5, the Xyway protocol's rate for that program. Which was applied? *(2026-12-14: the coordinator's 2021 Xyway workbook also has 10.5 fb 5, with the same yields.)*
 
 **C26. 2025 AL Escambia: a low untreated yield.** *Open · DI37, DI38.* The untreated check averages 38.6 bu/A and the treatments gain 64–100% over it, the largest gains in the corn data. The additive treatments, which control no disease (Impact SIX, Monty's Liquid Carbon), gain +71% too, where in the other ten 2025 trials with them they gain −4% to +2%; so the trial is left out of the fit for now. Is the check right (stand, lodging, a plot or entry error), and was disease the reason? Future protocols: please keep a non-fungicide entry (an additive or a water spray); it is a free negative control.
 

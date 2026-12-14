@@ -37,6 +37,11 @@ COORD = f"{CORN_OLD}/Materials/from *"  # the trial coordinator's shares (folder
 # progress tracker. Its copy of the 2019–2022 ANOVA workbook ('META_…2019-20-21-22…xlsx') matches the one
 # collected from COORD byte for byte, so it is not collected.
 UFT1920 = "2019-corn-uft-data"
+# A third share (2026-12-14): the coordinator's 2019–2022 uniform and Xyway workbooks, each the cooperators'
+# state sheets plus a compiled sheet. New: the plots of the 2021 uniform and 2021–22 Xyway trials, and (2019)
+# a second Boone, MO planting. Its 2020 and 2022 uniform workbooks hold the same plots as those collected
+# (every yield matches), so they are not collected.
+UFT2122 = "trial-data-20261214"
 SOY = "meta-analysis-soybean-white-mold"
 WM = f"{SOY}/White Mold Meta-Analysis Project/Raw Data"
 ALF = "meta-analysis-alfalfa-main"
@@ -115,6 +120,34 @@ RULES: list[Rule] = [
         f"{UFT1920}/2020 Corn fungicide uniform* trials dataset*.xlsx",
         "corn-foliar/raw/coordinator",
         "2020_uniform-trials_plots.xlsx",
+        expect=1,
+    ),
+    Rule(
+        "corn-uft-2021",
+        f"{UFT2122}/2021 Uniform corn fungicide trial.xlsx",
+        "corn-foliar/raw/coordinator",
+        "2021_uniform-trials_plots.xlsx",
+        expect=1,
+    ),
+    Rule(
+        "corn-xyway-2021",
+        f"{UFT2122}/2021 Xyway comparison uniform fungicide trial.xlsx",
+        "corn-foliar/raw/coordinator",
+        "2021_xyway-trials_plots.xlsx",
+        expect=1,
+    ),
+    Rule(
+        "corn-xyway-2022",
+        f"{UFT2122}/2022 Xyway comparison uniform trial.xlsx",
+        "corn-foliar/raw/coordinator",
+        "2022_xyway-trials_plots.xlsx",
+        expect=1,
+    ),
+    Rule(
+        "corn-uft-2019-compiled",
+        f"{UFT2122}/2019 Corn fungicide uniform trial 2.0 data .xlsx",
+        "corn-foliar/raw/coordinator",
+        "2019_uniform-trials_compiled.xlsx",
         expect=1,
     ),
     Rule(
