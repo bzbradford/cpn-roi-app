@@ -169,7 +169,8 @@ def get_efficacy(crop: str, disease: str | None = None, program: str | None = No
 
 def mcp_transport_security() -> TransportSecuritySettings:
     """DNS-rebinding protection: on, for localhost, unless CPN_ROI_ALLOWED_HOSTS names the deployed hosts
-    (comma-separated, e.g. "roi.example.org,*.workers.dev") or is "*" (off: a public, read-only API)."""
+    (comma-separated exact names, no wildcards, e.g. "roi.example.org,cpn-roi.example.workers.dev") or
+    is "*" (off: a public, read-only API)."""
     hosts = os.environ.get("CPN_ROI_ALLOWED_HOSTS", "").strip()
     if hosts == "*":
         return TransportSecuritySettings(enable_dns_rebinding_protection=False)

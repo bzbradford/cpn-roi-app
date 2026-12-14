@@ -4,6 +4,7 @@ uv run uvicorn cpn_roi.api.app:app --reload
 """
 
 import json
+import os
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
@@ -55,7 +56,17 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
 
 
-app = FastAPI(title="CPN Fungicide ROI API", version=__version__, description=DESCRIPTION, lifespan=lifespan)
+# Served under a prefix by a proxy that forwards the path unchanged (the Cloudflare Worker sends /api/... to
+# the container as is), CPN_ROI_ROOT_PATH=/api routes it and gives the docs page and OpenAPI's server URL the
+# prefix. A proxy that strips the prefix (the Vite dev server) needs no root path. Stripping and setting
+# it together breaks the mounted MCP app.
+app = FastAPI(
+    title="CPN Fungicide ROI API",
+    version=__version__,
+    description=DESCRIPTION,
+    lifespan=lifespan,
+    root_path=os.environ.get("CPN_ROI_ROOT_PATH", ""),
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # public, read-only, no credentials

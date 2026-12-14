@@ -1,0 +1,16 @@
+{
+  "name": "cpn-roi-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:web": "pnpm --dir ../web install --frozen-lockfile && pnpm --dir ../web build",
+    "dev": "pnpm build:web && wrangler dev",
+    "deploy": "pnpm build:web && wrangler deploy",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "typescript": "^6.0.3",
+    "wrangler": "4.173.1"
+  }
+}

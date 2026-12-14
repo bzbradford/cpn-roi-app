@@ -1,0 +1,31 @@
+// The calculator on Cloudflare (docs/deploy.md): one Worker serving the web build as static assets and
+// /api/* from the API container (../Dockerfile). Deploy with `pnpm run deploy` from this folder (needs Docker).
+// The container's instance type, idle timeout and environment are set in src/index.ts.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "roi",
+  // The CPN Cloudflare account (not a secret: it only says which account a deploy goes to).
+  "account_id": "ffa37a58d51e5dd1427d48b17b893203",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-13",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api", "/api/*"],
+  },
+  "containers": [
+    {
+      "name": "roi-api",
+      "class_name": "RoiApi",
+      "scheduling_policy": "durable_object",
+      "images": { "base": { "dockerfile": "../Dockerfile", "build_context": ".." } },
+    },
+  ],
+  "durable_objects": { "bindings": [{ "name": "ROI_API", "class_name": "RoiApi" }] },
+  "exports": { "RoiApi": { "type": "durable-object", "storage": "sqlite", "container": "roi-api" } },
+  "vars": {
+    // The workers.dev address (the account's subdomain is cpn-tools); add a custom domain when there is one.
+    "ALLOWED_HOSTS": "roi.cpn-tools.workers.dev",
+  },
+}

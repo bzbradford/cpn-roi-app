@@ -313,3 +313,19 @@ def test_mcp_efficacy_matches_rest(client: TestClient) -> None:
     assert not result.get("isError")
     rest = client.get("/v1/efficacy/corn", params={"disease": "southern-rust"}).json()
     assert result["structuredContent"] == rest
+
+
+def test_served_under_a_prefix(client: TestClient) -> None:
+    """The deployed Worker forwards /api/... unchanged and the container runs with CPN_ROI_ROOT_PATH=/api:
+    REST, MCP (a mounted app) and the docs page all work under the prefix. (Not entered as a context: the
+    MCP session manager runs once per process, in `client`'s lifespan.)"""
+    c = TestClient(app, root_path="/api")
+    assert c.get("/api/v1/crops").status_code == 200
+    assert "/api/openapi.json" in c.get("/api/docs").text
+    r = c.post(
+        "/api/mcp/",
+        headers=MCP_HEADERS,
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["result"]["tools"]

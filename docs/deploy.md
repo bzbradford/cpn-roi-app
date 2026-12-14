@@ -1,47 +1,44 @@
 # Deploying to Cloudflare
 
-How the calculator will run on Cloudflare (D2), and what the account needs. Checked against Cloudflare's docs on 2026-12-08; Containers is still labelled beta, so check the linked pages before relying on exact numbers.
+How the calculator will run on Cloudflare (D2), and what the account needs. Checked against Cloudflare's docs on 2026-12-08 (the scheduling policy on 2026-12-13); Containers is still labelled beta, so check the linked pages before relying on exact numbers.
 
 ## Shape
 
 One Worker serves everything at one address:
 
 - the static web build (`web/dist`) as **Workers static assets**;
-- `/api` and `/api/*` go to the Worker's code first (`assets.run_worker_first`), which strips the `/api` prefix and forwards the request to the API **container** (this repo's `Dockerfile`, uvicorn on 8080). Cloudflare's [static frontend, container backend](https://developers.cloudflare.com/containers/examples/container-backend/) example is this pattern.
+- `/api` and `/api/*` go to the Worker's code first (`assets.run_worker_first`), which forwards the request **unchanged** to the API **container** (this repo's `Dockerfile`, uvicorn on 8080). The container runs with `CPN_ROI_ROOT_PATH=/api`, so FastAPI routes the prefix and the docs page (`/api/docs`) points at `/api/openapi.json`. (Stripping the prefix *and* setting a root path breaks the mounted MCP app; the Vite dev server strips and sets none.)
 
 Because the web app and the API share an origin, the web build keeps `VITE_API_URL=/api` and needs no CORS. The CPN website embeds the page in an iframe, so it doesn't need the CPN domain to work: a `*.workers.dev` address is enough to start.
 
-Sketch of the config (to be written with the production-routing item in `PLAN.md`):
+The files, in `worker/` (its own pnpm package):
 
-```jsonc
-// wrangler.jsonc
-{
-  "name": "cpn-roi",
-  "main": "worker/index.ts",            // routes /api/* to the container, the rest to the assets
-  "compatibility_date": "2026-12-01",
-  "assets": { "directory": "web/dist", "binding": "ASSETS", "run_worker_first": ["/api", "/api/*"] },
-  "containers": [{ "class_name": "RoiApi", "image": "./Dockerfile", "instance_type": "basic", "max_instances": 3 }],
-  "durable_objects": { "bindings": [{ "name": "ROI_API", "class_name": "RoiApi" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoiApi"] }]
-}
-```
+- `wrangler.jsonc`: the Worker `roi` (named for the address: the account subdomain already says CPN), the assets, one container `roi-api` built from `../Dockerfile`, the Durable Object `RoiApi` that runs it, and `ALLOWED_HOSTS` (the deployed host, passed to the container as `CPN_ROI_ALLOWED_HOSTS` for the MCP endpoint's DNS-rebinding check; exact names, no wildcards).
+- `src/index.ts`: the Worker and the `RoiApi` Durable Object. One named instance (`main`) serves every request; it starts the container on demand (instance type `basic`, no internet access), waits until `/health` answers (up to 60 s; a 503 with `Retry-After` otherwise), forwards with the public `Host` header kept, and lets the container stop after 15 idle minutes.
+- `.github/workflows/deploy.yml`: run by hand (Actions → Deploy → Run workflow): the API's and the web app's tests, then `pnpm run deploy`.
 
-The container class (from `@cloudflare/containers`) sets `defaultPort = 8080` and a `sleepAfter` idle time; the container gets `CPN_ROI_ALLOWED_HOSTS` set to the deployed host(s) for the MCP endpoint.
+**Scheduling policy.** The container uses Cloudflare's `durable_object` scheduling policy (public beta in December 2026). The older `default` policy is deprecated, and the policy can't be changed on an existing app (moving means a replacement app), so a new app starts on the new one. That policy has no `@cloudflare/containers` helper class: starting, the health wait and the idle timeout are written out in `src/index.ts` on `ctx.container`, and the instance type is set there (`start({ instance })`), not in `wrangler.jsonc`. It has no `max_instances`; one named instance is the cap.
+
+**Checked locally (2026-12-13)** with `pnpm dev` in `worker/` (wrangler dev runs the container in Docker): the page, `/api/v1/crops`, `/api/docs`, `/api/mcp/` and a corn ROI call; first API call 3.8 s with the container cold, then about 13 ms. The image is 239 MB and uses about 65 MiB of memory; uvicorn is ready about 1.4 s after start on a full core. Not yet checked on Cloudflare: the cold start on `basic`, a restart after the idle stop.
+
+## Deploying
+
+From `worker/` with Docker running: `pnpm install`, then `npx wrangler login` once (a browser login to the CPN account), then `pnpm run deploy` (builds `web/dist`, builds and pushes the image, deploys the Worker). Or from GitHub: the Deploy workflow, with the secrets from step 5 below.
 
 ## Account setup (the project lead and the maintainer)
 
 1. **Create the account with a university email and password** (no shared CPN address exists yet), not with university SSO: Cloudflare's dashboard SSO ties logins to an email domain the account must control, which for `wisc.edu` is campus IT's to set up, and a login through it ends when its owner leaves. Turn on two-factor authentication. Invite the second person with their own login as a **Super Administrator**, so the account never depends on one person's email; add or hand over members as people come and go. Everything needed to redeploy is in the repo, so moving to another account later costs a deploy (and a DNS change, if a custom domain is in use by then). Check with campus IT whether paying for a cloud service with project funds needs their review first.
-2. **Subscribe to Workers Paid** ($5/month; Containers needs it), with the project's payment method. Set a billing notification so overage is noticed.
-3. **Pick the `workers.dev` subdomain** (Workers & Pages → the account's subdomain): the addresses become `cpn-roi.<subdomain>.workers.dev`.
+2. **Subscribe to Workers Paid** ($5/month; Containers needs it), with the project's payment method. Set a billing notification so overage is noticed. *Done (2026-12-13): two Super Administrators; the subscription paid by the second, who is setting the billing notification.*
+3. **Pick the `workers.dev` subdomain** (Workers & Pages → the account's subdomain): it is `cpn-tools`, so the calculator is at `https://roi.cpn-tools.workers.dev`. The account id is in `worker/wrangler.jsonc`.
 4. **Deploys build the image with Docker**: `wrangler deploy` builds the `Dockerfile` locally and pushes it to Cloudflare's registry, so the machine running it (the maintainer's, or GitHub Actions) needs Docker.
-5. **For CI deploys**, create an API token scoped to this account (start from the "Edit Cloudflare Workers" template; add the Containers permission if the deploy asks for it) and store it with the account id as GitHub secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`).
+5. **For CI deploys**, create an API token scoped to this account (start from the "Edit Cloudflare Workers" template; add the Containers permission if the deploy asks for it) and store it as the GitHub secret `CLOUDFLARE_API_TOKEN` (the account id is in `wrangler.jsonc`).
 6. **A CPN domain, later and optional**: a Worker custom domain needs the domain's zone on this Cloudflare account. If the CPN website's domain lives elsewhere, discuss with its team; the iframe works from `workers.dev` meanwhile.
 
 ## Cost
 
 Workers Paid includes, per month, 25 GiB-hours of container memory, 375 vCPU-minutes and 200 GB-hours of disk; beyond that, memory is $0.0000025 per GiB-second and disk $0.00000007 per GB-second (provisioned, while the container runs), CPU $0.000020 per vCPU-second (active use only). See [Containers pricing](https://developers.cloudflare.com/containers/pricing/) and [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/).
 
-Instance types ([limits](https://developers.cloudflare.com/containers/platform-details/limits/)): `lite` 1/16 vCPU, 256 MiB, 2 GB disk; `basic` 1/4 vCPU, 1 GiB, 4 GB disk; `standard-1` 1/2 vCPU, 4 GiB, 8 GB disk; up to `standard-4`. The API is small (FastAPI, pydantic, the MCP server; no numpy) and every calculation is closed-form, so `basic` should be plenty; try `lite` if memory allows.
+Instance types ([limits](https://developers.cloudflare.com/containers/platform-details/limits/)): `lite` 1/16 vCPU, 256 MiB, 2 GB disk; `basic` 1/4 vCPU, 1 GiB, 4 GB disk; `standard-1` 1/2 vCPU, 4 GiB, 8 GB disk; up to `standard-4`. The API is small (FastAPI, pydantic, the MCP server; no numpy) and every calculation is closed-form, so `basic` should be plenty. Memory would fit `lite` (about 65 MiB used), but at 1/16 vCPU the cold start (Python importing FastAPI, pydantic and the MCP server) would be about four times `basic`'s; try it once `basic`'s is measured.
 
 Rough monthly cost of one instance running all month, on top of the $5:
 
@@ -50,7 +47,7 @@ Rough monthly cost of one instance running all month, on top of the $5:
 | `lite` | 180 GiB-h, 155 over: ~$1.40 | 1,440 GB-h, 1,240 over: ~$0.31 | ~$2 |
 | `basic` | 720 GiB-h, 695 over: ~$6.26 | 2,880 GB-h, 2,680 over: ~$0.68 | ~$7 |
 
-With `sleepAfter`, an idle container stops and costs nothing until the next request, at the price of a cold start of a few seconds for whoever comes first. A middle way is a short scheduled ping during the growing season.
+With the idle timeout (15 minutes, `IDLE_MS` in `worker/src/index.ts`), an idle container stops and costs nothing until the next request, at the price of a cold start of a few seconds for whoever comes first. A middle way is a short scheduled ping during the growing season.
 
 ## Alternatives kept open
 

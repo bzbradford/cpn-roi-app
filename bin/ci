@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Everything CI checks: Python lint and tests, then the web app's lint, types, tests and build.
+# Everything CI checks: Python lint and tests, then the web app's lint, types, tests and build, then the
+# Cloudflare Worker's types.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,4 +20,9 @@ pnpm lint
 pnpm check
 pnpm test
 pnpm build
+
+echo "== worker"
+cd ../worker
+pnpm install --frozen-lockfile --silent
+pnpm check
 
