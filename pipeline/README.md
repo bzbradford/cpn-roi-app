@@ -32,7 +32,7 @@ The rules are in the module docstring. In brief:
   - Soybean: the white mold disease index (DIX).
   - Alfalfa: defoliation.
 - **Alfalfa only:** insecticides are treated as absent. Insecticide-only plots are checks, and a fungicide + insecticide plot pools with the fungicide alone (D14).
-- **Corn means-only trials:** none since the 2026-12-14 export: the 2021 uniform and 2021–22 Xyway trials (42), which entered from the coordinator's means (`data_level = means`, no df), now come from their plots (`trial-data/problems.md` DI1, DI39). The fit results below that mention them describe the published fit, made before. A trial's untreated checks are pooled (the 2021 uniform protocol has two, codes 1 and 7; the coordinator's analyses used code 1 only).
+- **Corn means-only trials:** none since the 2026-12-14 export: the 2021 uniform and 2021–22 Xyway trials (42), which entered from the coordinator's means (`data_level = means`, no df), now come from their plots (`trial-data/problems.md` DI1, DI39). Corn was refitted and republished on them on 2026-12-14 (`2026-12-14-ab96e51`, with D29's θ cap); fit results below that mention means-only trials describe the fits before. A trial's untreated checks are pooled (the 2021 uniform protocol has two, codes 1 and 7; the coordinator's analyses used code 1 only).
 
 ## Fits (`fit/`)
 
@@ -339,6 +339,8 @@ The two independent reviews (`docs/reviews/2026-12-12-statistical-review-a.md`, 
 - **Which field SD** (`published_field_var`, section 7 of validation.md). The fit of each fold is REML, but the tool serves the published field SD. Every score is repeated with the published field SD in place of the fold's, the fold's means and coefficient covariance kept. This is not a refit of the Bayesian model per fold (a sampler run for every held-out year), which stays the fuller test.
 
 **Rerun on the files published 2026-12-13:** corn **fails** C3 and C4 as before (rows given a chance of 0.7–0.8 paid 0.19 less often, SE 0.059 by trial and 0.071 by year; the low class's published chance 0.34 against 0.20 implied). By year the gap is −0.05 on average (SE 0.04), carried by 2019 (0.44 predicted, 0.28 paid) and 2022 (0.40, 0.21). Soybean **passes**; alfalfa **fails** C2 and C3. The verdicts are the same with the published field SD (published / fold RMS: corn 1.04, soybean 0.99, alfalfa 0.88). With the field SD published before D23, soybean failed C2 (its 95% intervals covered every held-out result) and C3, and corn also failed C4 in the none-or-trace class: the validation would have caught R1 had it scored the published spread.
+
+**Rerun on corn `2026-12-14-ab96e51`** (the plot-level 2021–22 trials, D29): corn **fails** C3 and C4 as before. C3: Brier skill 0.0002 against the class frequency; rows given 0.7–0.8 paid 0.52 (0.22 less often, SE 0.074). C4: the low class's published chance 0.35 against 0.17 implied (was 0.34 against 0.20), and now the none-or-trace class, 0.12 against 0 implied, where the class's implied residual SD estimates at 0 (κ = 0), a degenerate estimate (gap's 95% interval −0.01 to 0.14). C1, C2 (95% coverage 0.945) and C5 (p 0.32, was 0.29) pass. The middle-of-the-range overconfidence is D25's skew, frozen for the 2026 test.
 
 ## The design's random effects (`prepare.random_groups`, 2026-12-12, D22)
 
