@@ -2,16 +2,14 @@
 
 ## Handoff
 
-**2026-12-13, session 10 (continued): D27, the disease-aware corn ROI model, waiting on the maintainer's publishing decision.** `efficacy` was merged into `main` by fast-forward (local). D27's work is on branch `disease-roi`; the code and docs are committed and pytest passes. **corn's new parameters are not published.** The publish step refused them on two gates, and publishing with overrides is the maintainer's call:
-- *Posterior vs REML* (D18's 0.5 SE limit): the disease slopes of 7 programs sit 0.53–0.87 REML SE below REML. The worst is Xyway LFR fb Lucento, 12 rows. REML puts the program slope variance at its boundary (every program gets b1 = 0.73), while the posterior spreads the slopes; this is the case D18 was written for.
-- *Realism, zero at zero* (posterior parameters): Miravis Neo is +1.9% at no disease, z 3.4 against 3.01, both without a disease named and with each disease. This is the same violation Q14 accepted on the REML fit (z 3.3); last time the posterior passed it. On REML, four programs fail it now (Miravis Neo z 4.0, Delaro, Revytek, Veltyma 3.0–3.2).
-- To publish once decided: `uv run --group bayes python -m pipeline.publish corn --allow-disagreement --allow-unrealistic` (both recorded as flagged), then `bin/types`. After that: the web disease selector, the validation rerun, and this handoff.
-
-D27's results (pipeline/README.md *Disease-aware corn ROI*; `build/corn/disease_mix.md`):
-- The mix covariate is adopted: calibration p 0.86 (0.87 with the disease unknown); leave-trial-out +1.1 ± 6.2 against the pooled θ.
-- A disease-specific yield response is not adopted: ΔAIC +3.7, leave-trial-out −2.7 ± 2.4.
-- One D27 rule changed after the first test: the "other" share and the unknown disease use the efficacy scale's θ over the trials' mix, not the pooled ratio of sums, which runs about 25% higher.
-- The service, the API (`disease` in the ROI and sweep requests; `diseases` in the crop spec) and the MCP tools take the disease. They are tested on a hand-made file.
+**2026-12-13, session 10 (continued): D27 and D28 done; corn published disease-aware.** Branch `disease-roi`, not merged or pushed; `bin/ci` green.
+- **D28** (the maintainer): publishing is gated only by sampler convergence, REML reproduction, calibration and the curves' shape. REML agreement, the field SD, zero at zero and bounded by the data are `info` diagnostics. `--allow-disagreement` and `--allow-field-sd` are gone.
+- **Published from `0879a55`:**
+  - corn `2026-12-13-3f986b1`: disease-aware (D27); every gate passes. Diagnostics: 7 programs' slopes 0.53–0.87 REML SE below REML; Miravis Neo +1.9% at no disease (z 3.4).
+  - corn efficacy `2026-12-13-4d7dbae`: the same numbers, now described as the control in a typical (median) trial, not the mean.
+- **What corn says now** at 20% severity, default yield, price and costs: 15 of 19 programs pay with no disease named, 17 with southern rust, 13 with northern corn leaf blight, 12 with tar spot. Trivapro: +$15.23 (chance 0.64); with rust +$33.92 (0.79); with tar spot −$0.38 (0.50). By class at the defaults: 0 / 2 / 13 / 19 pay.
+- **Web:** a "Main disease" select for corn above Disease pressure (`DiseaseField.svelte`), sent in the ROI and sweep requests. The summary line, the CSV and the new thin-disease flag (‡) show it. *For the maintainer to look at in the dev server:* placement, the wording ("Not sure / mixed", the help, the hint line), the ‡ mark, and whether the CSV should carry the name instead of the id.
+- **Next:** the maintainer's look at the web change, then merge `disease-roi`. Rerun `pipeline.fit.bayes corn` (bayes.md is stale) and `pipeline.validate corn` (with the leak noted in pipeline/README.md *Disease-aware corn ROI*). At the next rule-chosen refit, align `response.ADMISSIBILITY`'s zero at zero with D28. Streamlining the paper trail is in *Later*.
 
 *What was decided* (the maintainer, 2026-12-13; D26).
 - Corn becomes disease-aware in two steps.
