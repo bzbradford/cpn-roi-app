@@ -2,52 +2,31 @@
 
 ## Handoff
 
-**2026-12-13, session 10 (continued): D27 and D28 done; corn published disease-aware.** Branch `disease-roi`, not merged or pushed; `bin/ci` green.
-- **D28** (the maintainer): publishing is gated only by sampler convergence, REML reproduction, calibration and the curves' shape. REML agreement, the field SD, zero at zero and bounded by the data are `info` diagnostics. `--allow-disagreement` and `--allow-field-sd` are gone.
-- **Published from `0879a55`:**
-  - corn `2026-12-13-3f986b1`: disease-aware (D27); every gate passes. Diagnostics: 7 programs' slopes 0.53–0.87 REML SE below REML; Miravis Neo +1.9% at no disease (z 3.4).
-  - corn efficacy `2026-12-13-4d7dbae`: the same numbers, now described as the control in a typical (median) trial, not the mean.
-- **What corn says now** at 20% severity, default yield, price and costs: 15 of 19 programs pay with no disease named, 17 with southern rust, 13 with northern corn leaf blight, 12 with tar spot. Trivapro: +$15.23 (chance 0.64); with rust +$33.92 (0.79); with tar spot −$0.38 (0.50). By class at the defaults: 0 / 2 / 13 / 19 pay.
-- **Web:** a "Main disease" select for corn above Disease pressure (`DiseaseField.svelte`), sent in the ROI and sweep requests. The summary line, the CSV and the new thin-disease flag (‡) show it. *For the maintainer to look at in the dev server:* placement, the wording ("Not sure / mixed", the help, the hint line), the ‡ mark, and whether the CSV should carry the name instead of the id.
-- **Reruns on the published model:**
-  - `bayes.md`: the posterior matches REML; field SD 0.0293 against 0.0284; R-hat 1.003, no divergences. The API's closed-form chances are within about 0.02 of the posterior's.
-  - `validation.md`: the same verdict as before D27, C1, C2 and C5 pass, C3 and C4 fail. C3: the 0.7–0.8 chance bin misses. C4: the low class's chance is off by more than 0.10. 95% coverage 0.943. Bias by class: −0.5 / −1.1 / +0.8 / −0.9 points.
-- **Web layout (agent):**
-  - The sidebar is two tabs, "Your field" and "Program costs". The costs tab's label carries a count when something there needs attention.
-  - In the cost list, each program's name sits on its own full-width line above the rate and the cost box.
-  - The page is wider (90rem); the cards no longer stretch to each other's height.
-  - The page at 1440 px is 1652 px tall, from 2783.
-  - For the maintainer's dev server: the costs tab is still about 1500 px for corn; the green "needs a cost" badge's contrast; the 90rem width; the ranking chart's wrapped Xyway labels overlap at phone width (as before).
-- **Next:** the maintainer's look at the web changes, then merge `disease-roi`. At the next rule-chosen refit, align `response.ADMISSIBILITY`'s zero at zero with D28. Streamlining the paper trail is in *Later*.
+**2026-12-13, session 10: disease-aware corn (D26, D27), fewer publish gates (D28), a compact sidebar.** Branches `review-c`, `efficacy` and `disease-roi` were merged into `main` by fast-forward. Nothing is pushed (`main` is ahead of `origin/main`); `bin/ci` is green.
 
-*What was decided* (the maintainer, 2026-12-13; D26).
-- Corn becomes disease-aware in two steps.
-  - First, efficacy by disease as a product of its own: percent control per program × disease, served by the API and shown in the trial summaries.
-  - Then, the ROI model takes θ by disease from the same fit.
-- Before this, the corn model had no disease term. Each trial got one severity, and disease as a moderator failed D17.
+*Decided* (the maintainer): efficacy by disease as a product of its own, then the ROI model aware of disease (D26). D27's rules were set before the tests. Publishing is gated only by sampler convergence, REML reproduction, calibration and the curves' shape; the rest are recorded as diagnostics (D28). The paper trail is to be streamlined into one methods document (*Later*).
 
-*What was done.*
-- **Ingest:** `ingest_diseases` writes `build/corn/diseases.csv`, one row per unit × treatment × disease rated, recorded in ingest.json. `trials.csv` is byte-identical, so no refit was needed.
-- **Fit:** `pipeline/fit/efficacy.py` (rules in its docstring, results in pipeline/README.md *Efficacy by disease*).
-  - 1342 rows from 129 trials; 5 diseases fitted; 76 program × disease cells reported.
-  - One rule changed after the first fit: a singular G no longer falls back to a diagonal G. Recorded in the module.
-- **Published** `params/efficacy/corn.json` (`pipeline/publish_efficacy.py`), with program names and ids as in `params/corn.json`.
-- **API:** `GET /v1/efficacy` and `/v1/efficacy/{crop}?disease=&program=` (`cpn_roi.efficacy.query`), plus the MCP tool `get_efficacy`. `bin/types` now also writes `corn-efficacy.json`. The web client has `Efficacy` types; there is no UI yet.
-- **Trial summaries:** the corn chapter has a section *Disease control by disease*, with a forest plot per disease and tables.
-
-*What it says.*
-- Mean control: southern rust 67%, gray leaf spot 63%, northern corn leaf blight 51%, tar spot 40%, Curvularia leaf spot 23%.
-- Strongest single cells: Trivapro on southern rust 86% [82–89] (33 trials); Veltyma 73–75% on gray leaf spot, northern corn leaf blight and rust.
-- In-furrow Xyway LFR does nothing for southern rust (−4% [−59–32]). Tilt is weakest overall.
-- Trial-to-trial spread is large: about ×3.7 either way in θ.
+*Done.*
+- **Efficacy by disease** (D26): the ingest's table by disease (`diseases.csv`); `pipeline/fit/efficacy.py`, with 1342 rows, 129 trials, 5 diseases and 76 program × disease cells reported; `params/efficacy/corn.json` (`2026-12-13-4d7dbae`), the control in a typical (median) trial with 95% and new-trial intervals. Served by `/v1/efficacy/{crop}` and the MCP tool `get_efficacy`, and shown in the trial summaries' corn chapter.
+- **Disease-aware corn ROI** (D27): each trial's θ is its disease mix, from the efficacy fit; one yield response for every disease (a disease-specific one failed D17's rule). The service, REST and MCP take an optional `disease`. `params/corn.json` is `2026-12-13-3f986b1`; every gate passes. Diagnostics: 7 programs' slopes 0.53–0.87 REML SE below REML; Miravis Neo +1.9% at no disease (z 3.4). The rule changed after the first test (the unknown disease on the efficacy scale) is recorded in D27 and pipeline/README.md.
+- **What corn says** at 20% severity, default yield, price and costs: 15 of 19 programs pay with no disease named, 17 with southern rust, 13 with northern corn leaf blight, 12 with tar spot. By class at the defaults: 0 / 2 / 13 / 19 pay.
+- **Reruns:**
+  - `bayes.md`: the posterior matches REML (field SD 0.0293 against 0.0284).
+  - `validation.md`: the verdict is unchanged, C1, C2 and C5 pass, C3 and C4 fail; 95% coverage 0.943.
+- **Web:**
+  - A "Main disease" select for corn (`DiseaseField.svelte`), with the thin-disease flag (‡).
+  - The sidebar is two tabs, "Your field" and "Program costs", with a count on a tab when something there needs attention.
+  - Program names on their own line in the cost list, which runs in two columns at medium widths.
+  - A 90rem page without stretched cards: 1652 px tall at 1440 px, from 2783.
 
 *Next.*
-1. **The maintainer:** look at the book's new section (`pipeline/build/summaries/book/corn-foliar.html`) and `build/corn/efficacy.md`. Decide whether the numbers should be checked against the CPN corn fungicide efficacy table with the Corn Disease Working Group before anyone quotes them. Then merge `efficacy`.
-2. **D26 step 2:** the disease-aware corn ROI. Before any test runs, set the rule for a disease-specific yield response and decide the disease input's shape (one disease, several with severities, or unknown → the pooled θ).
-3. **The frontend question** (computing the ROI in the browser from the parameters): answered in the conversation, not decided. The recommendation was to keep the server as the one implementation for now (see the session's reply). Record it here if it is decided.
-4. **From before:** the 2026 trials (frozen-model test, D25); questions for the project lead (Q4–Q8, Q11); the Crop Risk Tool mapping; a faster corn fit; the first deploy.
+1. **The maintainer, in the dev server:** the disease select's placement and wording; the ‡ mark; whether the CSV carries the disease name or id; the green tab badge's contrast; the 90rem width; the corn costs tab's height (long Xyway rate lines). Then push `main`.
+2. **Check the efficacy numbers against the CPN corn fungicide efficacy table** (the Corn Disease Working Group) before anyone quotes them.
+3. **At the next refit whose form the rule chooses:** align `response.ADMISSIBILITY`'s zero at zero with D28.
+4. **The streamlining** (*Later*): best done before the 2026 trials arrive.
+5. **From before:** the 2026 trials (the frozen-model test, D25; D27's θ by disease leaks the held-out year in today's leave-one-year-out); questions for the project lead (Q4–Q8, Q11); the Crop Risk Tool mapping; a faster corn fit; the first deploy. Computing the ROI in the browser was discussed and not pursued: keep the server as the one implementation unless the deployed latency calls for it.
 
-*Loose ends.* From this session: the efficacy fit's offset (0.1) is the choice its sensitivity moves most (3 cells beyond half their interval at 0.5); Curvularia's programs barely differ (SD 0.08); rare diseases (southern corn leaf blight, common rust) are not fitted; efficacy is pooled over V10–R3 timings and rates. From session 9: alfalfa's closed-form field variance is off the posterior by up to 4.6% in variance (the check's limit is 2%; flagged in the parameter file, not a gate), 1.2% in SD or less at the pressure classes: the quadratic in log(1 + S) fits less well without the RFQ term's noise; the fit reports' and `bayes.md`'s economics tables still use the legacy defaults (soybean 40 bu/acre), only the published file and `publish.md` use 55; corn's and soybean's fit.json have no `sites` table, so `publish.caution` cannot fire for them (their trials span 53 and 10 sites); the About page does not yet say what the validation found (corn's chance does about as well as each class's base rate; soybean was judged in one class only): wording for Q4. From before: the validation could refit the Bayesian model per fold (review C, R7's fuller option); `bayes.md`'s Student-t variant takes every grouping's mixing variable at the same quantile, exact only with one grouping (a report-only variant); corn's report and fit.json get the R5 tables at the next refit; a corn publish takes about 8 minutes and `pipeline.fit.bayes corn` about 15; `published.fit` re-runs the moderation trend's F test on whatever rows it gets (`validate.py` holds the all-data decision; `Spec` should carry it); the sensitivity fits labelled "no trial intercept" in the corn and alfalfa reports drop every grouping; leave-trial-out scores condition on a held-out trial's year- and site-mates (fine for comparing forms; the LOYO validation is the out-of-sample test); the corn report's note on the maintainer's form choice shows its corrected wording at the next refit; trial teams' answers (`trial-data/questions.md`: A8, C26, C27); soybean Cadet label-rate units; fit scripts should emit a class's short name; every republish runs from a clean commit, then `bin/types`.
+*Loose ends.* From this session: the ranking chart's wrapped Xyway labels overlap at phone width; θ_p,mix's SE treats the diseases as independent; observed severity ranges are not split by disease; the efficacy fit's offset (0.1) is the choice its sensitivity moves most (3 cells beyond half their interval at 0.5); Curvularia's programs barely differ (SD 0.08); rare diseases (southern corn leaf blight, common rust) are not fitted; efficacy is pooled over V10–R3 timings and rates. From session 9: alfalfa's closed-form field variance is off the posterior by up to 4.6% in variance (the check's limit is 2%; flagged in the parameter file, not a gate), 1.2% in SD or less at the pressure classes: the quadratic in log(1 + S) fits less well without the RFQ term's noise; the fit reports' and `bayes.md`'s economics tables still use the legacy defaults (soybean 40 bu/acre), only the published file and `publish.md` use 55; corn's and soybean's fit.json have no `sites` table, so `publish.caution` cannot fire for them (their trials span 53 and 10 sites); the About page does not yet say what the validation found (corn's chance does about as well as each class's base rate; soybean was judged in one class only): wording for Q4. From before: the validation could refit the Bayesian model per fold (review C, R7's fuller option); `bayes.md`'s Student-t variant takes every grouping's mixing variable at the same quantile, exact only with one grouping (a report-only variant); corn's report and fit.json get the R5 tables at the next refit; a corn publish takes about 8 minutes and `pipeline.fit.bayes corn` about 15; `published.fit` re-runs the moderation trend's F test on whatever rows it gets (`validate.py` holds the all-data decision; `Spec` should carry it); the sensitivity fits labelled "no trial intercept" in the corn and alfalfa reports drop every grouping; leave-trial-out scores condition on a held-out trial's year- and site-mates (fine for comparing forms; the LOYO validation is the out-of-sample test); the corn report's note on the maintainer's form choice shows its corrected wording at the next refit; trial teams' answers (`trial-data/questions.md`: A8, C26, C27); soybean Cadet label-rate units; fit scripts should emit a class's short name; every republish runs from a clean commit, then `bin/types`.
 
 ## Open questions
 
