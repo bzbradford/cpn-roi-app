@@ -3,6 +3,7 @@ import type { CropSpec, ProgramSpec } from './catalog'
 import { APPLICATION_COST } from './catalog'
 import {
   buildRoiRequest,
+  costIssues,
   defaultCosts,
   defaultValues,
   fieldInputs,
@@ -13,6 +14,7 @@ import {
   totalCost,
   type Costs,
   type Selection,
+  type TabIssues,
 } from './inputs'
 import { CUSTOM, findClass, severityFor } from './pressure'
 
@@ -53,8 +55,12 @@ export class CropState {
   readonly selection: 'all' | 'none' | 'some'
   /** True when any field input (every input but the application cost) differs from its default */
   readonly fieldChanged: boolean
-  /** True when any product cost differs from its default */
+  /** True when any product cost or the application cost differs from its default, or a typed cost is unusable */
   readonly costsChanged: boolean
+  /** What needs attention among the field inputs (unusable entries), for the field tab's marker */
+  readonly fieldIssues: TabIssues
+  /** What needs attention among the costs (unusable entries, programs needing a cost), for the cost tab's marker */
+  readonly costIssues: TabIssues
   /** The calculator request for the current choices; null while any input is unusable */
   readonly request: RoiRequest | null
 
@@ -88,7 +94,24 @@ export class CropState {
         this.disease !== null ||
         fieldInputs(spec).some(([name, input]) => this.values[name] !== input.default),
     )
-    this.costsChanged = $derived(spec.programs.some((p) => this.costs[p.id] !== p.default_cost))
+    this.costsChanged = $derived(
+      spec.programs.some((p) => this.costs[p.id] !== p.default_cost) ||
+        this.values[APPLICATION_COST] !== (spec.inputs[APPLICATION_COST]?.default ?? null) ||
+        Object.values(this.costErrors).some((e) => e != null),
+    )
+    this.fieldIssues = $derived({
+      errors: fieldInputs(spec).filter(([name]) => this.errors[name]).length,
+      needCost: 0,
+    })
+    this.costIssues = $derived(
+      costIssues(
+        spec.programs,
+        this.selected,
+        this.costs,
+        this.costErrors,
+        this.errors[APPLICATION_COST] ?? null,
+      ),
+    )
     this.selection = $derived(selectionState(spec.programs, this.selected))
     this.request = $derived(
       this.valid ? buildRoiRequest(spec, this.values, this.costs, this.pressureClass, this.disease) : null,

@@ -138,8 +138,8 @@ export function leadersCaution(
 /** Programs left out, grouped by why, with what to do: one line per reason */
 export function leftOutLines(items: LeftOut[]): { reason: string; programs: string[] }[] {
   const why: Record<LeftOut['reason'], string> = {
-    no_default_cost: 'No default cost: enter one under Programs and costs to include',
-    cost_null: 'Cost cleared: enter one under Programs and costs to include',
+    no_default_cost: 'No default cost: enter one on the Program costs tab to include',
+    cost_null: 'Cost cleared: enter one on the Program costs tab to include',
   }
   return (['no_default_cost', 'cost_null'] as const).flatMap((reason) => {
     const programs = items.filter((x) => x.reason === reason).map((x) => x.program)

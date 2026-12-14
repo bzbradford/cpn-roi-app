@@ -48,8 +48,8 @@
     </p>
     <p class="mt-1 text-ink-muted">
       {noneChecked
-        ? 'Check the programs you can use under Programs and costs; every program is shown below, grayed out.'
-        : 'Enter a product cost for at least one checked program under Programs and costs.'}
+        ? 'Check the programs you can use on the Program costs tab; every program is shown below, grayed out.'
+        : 'Enter a product cost for at least one checked program on the Program costs tab.'}
     </p>
   </div>
 {:else}

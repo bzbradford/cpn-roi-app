@@ -45,7 +45,7 @@
       </Tabs.List>
     </AppHeader>
 
-    <main class="mx-auto max-w-7xl px-3 py-5 sm:p-6">
+    <main class="mx-auto max-w-page px-3 py-5 sm:p-6">
       {#each CROPS as id (id)}
         <Tabs.Content value={id}>
           {#await loadCrop(id)}

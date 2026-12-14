@@ -90,13 +90,13 @@ describe('left out and costs', () => {
   it('groups the programs left out by why, with what to do', () => {
     expect(leftOutLines(roi.left_out)).toEqual([
       {
-        reason: 'No default cost: enter one under Programs and costs to include',
+        reason: 'No default cost: enter one on the Program costs tab to include',
         programs: roi.left_out.map((x) => x.program),
       },
     ])
     const cleared = { ...roi.left_out[0]!, reason: 'cost_null' as const }
     expect(leftOutLines([cleared]).map((l) => l.reason)).toEqual([
-      'Cost cleared: enter one under Programs and costs to include',
+      'Cost cleared: enter one on the Program costs tab to include',
     ])
     expect(leftOutLines([])).toEqual([])
   })

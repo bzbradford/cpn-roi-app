@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import roi from '../test/fixtures/corn-roi.json'
 import corn from '../test/fixtures/corn-spec.json'
+import soybean from '../test/fixtures/soybean-spec.json'
 import { fakeFetch } from '../test/fetch'
 import { renderInApp, stubResizeObserver } from '../test/render'
 import type { CropSpec } from '@/lib/catalog'
@@ -41,7 +42,43 @@ it('offers a reset once a field input changes, and resets only the field', async
   await fireEvent.click(reset()!)
   expect(screen.getByRole('textbox', { name: /^Yield/ })).toHaveValue('180')
   expect(reset()).toBeNull()
-  await waitFor(() => expect(screen.getByRole('heading', { name: 'Your field' })).toHaveFocus())
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'Your field' })).toHaveFocus())
+})
+
+it('keeps the inputs in two tabs, and resets the costs from theirs', async () => {
+  renderInApp(CropPanel, { spec })
+  const field = screen.getByRole('tab', { name: 'Your field' })
+  const costs = screen.getByRole('tab', { name: 'Program costs' })
+  expect(field).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('tabpanel', { name: 'Your field' })).toBeVisible()
+  await fireEvent.click(costs)
+  expect(costs).toHaveAttribute('aria-selected', 'true')
+  const first = spec.programs[0]!
+  const box = screen.getByRole('textbox', { name: first.name })
+  await fireEvent.input(box, { target: { value: '99' } })
+  // the field tab's reset doesn't show for a cost change; the cost tab's does
+  expect(screen.queryByRole('button', { name: 'Reset your field to the defaults' })).toBeNull()
+  await fireEvent.click(screen.getByRole('button', { name: 'Reset costs to the defaults' }))
+  expect(screen.getByRole('textbox', { name: first.name })).toHaveValue(first.default_cost!.toFixed(2))
+  await waitFor(() => expect(costs).toHaveFocus())
+})
+
+it('marks the cost tab when a cost on it needs fixing, so it can’t hide', async () => {
+  renderInApp(CropPanel, { spec })
+  expect(screen.getByRole('tab', { name: 'Program costs' })).toBeInTheDocument() // no marker
+  await fireEvent.click(screen.getByRole('tab', { name: 'Program costs' }))
+  await fireEvent.input(screen.getByRole('textbox', { name: spec.programs[0]!.name }), {
+    target: { value: '-1' },
+  })
+  await fireEvent.click(screen.getByRole('tab', { name: 'Your field' }))
+  expect(screen.getByRole('tab', { name: 'Program costs (1 to fix)' })).toBeInTheDocument()
+})
+
+it('marks the cost tab when checked programs have no default cost', () => {
+  const soy = soybean as CropSpec
+  const n = soy.programs.filter((p) => p.default_cost === null).length
+  renderInApp(CropPanel, { spec: soy })
+  expect(screen.getByRole('tab', { name: `Program costs (${n} need a cost)` })).toBeInTheDocument()
 })
 
 it('asks the user to fix an unusable input instead of calculating', async () => {

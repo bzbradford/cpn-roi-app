@@ -146,3 +146,39 @@ export function diseaseHint(spec: CropSpec, id: string | null): string | null {
   const d = findDisease(spec, id)
   return d ? `Disease pressure below is ${d.name.toLowerCase()} severity.` : null
 }
+
+/** What needs the user's attention on an inputs tab: unusable entries, and checked programs still needing a cost */
+export interface TabIssues {
+  errors: number
+  needCost: number
+}
+
+/**
+ * The cost tab's issues: product costs and the application cost that can't be used, and checked programs
+ * with no default cost and none entered (they stay out of the results until the user enters one)
+ */
+export function costIssues(
+  programs: ProgramSpec[],
+  selected: Selection,
+  costs: Costs,
+  costErrors: Record<number, string | null>,
+  applicationError: string | null,
+): TabIssues {
+  return {
+    errors: programs.filter((p) => costErrors[p.id] != null).length + (applicationError ? 1 : 0),
+    needCost: programs.filter((p) => p.default_cost === null && selected[p.id] && costs[p.id] == null).length,
+  }
+}
+
+/**
+ * The marker on a tab's label, so what's on a hidden tab can't be missed: errors first (they stop the
+ * results updating), then programs needing a cost; null when nothing needs attention. `text` is for screen
+ * readers, beside the visible count.
+ */
+export function tabMarker(issues: TabIssues): { count: number; tone: 'error' | 'note'; text: string } | null {
+  const { errors, needCost } = issues
+  if (errors) return { count: errors, tone: 'error', text: `${errors} to fix` }
+  if (needCost)
+    return { count: needCost, tone: 'note', text: `${needCost} need${needCost === 1 ? 's' : ''} a cost` }
+  return null
+}

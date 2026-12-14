@@ -3,6 +3,7 @@ import { fireEvent, screen } from '@testing-library/svelte'
 import { expect, it } from 'vitest'
 
 import corn from '../test/fixtures/corn-spec.json'
+import soybean from '../test/fixtures/soybean-spec.json'
 import { renderInApp } from '../test/render'
 import type { CropSpec } from '@/lib/catalog'
 import { CropState } from '@/lib/crop-state.svelte'
@@ -29,7 +30,7 @@ it('checks and unchecks programs, with a mixed select-all box', async () => {
   expect(crop.selection).toBe('all')
 })
 
-it('takes a typed cost, flags a bad one, and resets', async () => {
+it('takes a typed cost, flags a bad one, and leaves a program out when cleared', async () => {
   const crop = new CropState(spec)
   renderInApp(CostTable, { crop })
   const first = spec.programs[0]!
@@ -43,6 +44,24 @@ it('takes a typed cost, flags a bad one, and resets', async () => {
   expect(crop.valid).toBe(false) // the results dim instead of quietly using the last cost
   await fireEvent.input(box, { target: { value: '' } })
   expect(crop.costs[first.id]).toBeNull() // a blank cost leaves the program out
-  await fireEvent.click(screen.getByRole('button', { name: 'Reset costs' }))
-  expect(crop.costs[first.id]).toBe(first.default_cost)
+})
+
+it('puts each program’s name on its own row, above its rate, cost box and total', () => {
+  const crop = new CropState(spec)
+  renderInApp(CostTable, { crop })
+  const long = spec.programs.find((p) => p.name.includes(' fb '))!
+  const label = screen.getByText(long.name, { selector: 'label' })
+  const nameCell = label.closest('th')!
+  expect(nameCell).toHaveAttribute('colspan', '3') // the full width beside the checkbox
+  const box = screen.getByRole('textbox', { name: long.name })
+  expect(nameCell.closest('tr')!.contains(box)).toBe(false)
+  expect(nameCell.closest('tbody')!.contains(box)).toBe(true)
+})
+
+it('ties the no-default-cost note to its cost box', () => {
+  const crop = new CropState(soybean as CropSpec)
+  renderInApp(CostTable, { crop })
+  const none = (soybean as CropSpec).programs.find((p) => p.default_cost === null)!
+  const box = screen.getByRole('textbox', { name: none.name })
+  expect(box).toHaveAccessibleDescription('No default cost: enter yours')
 })

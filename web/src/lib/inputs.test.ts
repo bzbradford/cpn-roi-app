@@ -17,6 +17,8 @@ import {
   presetLabel,
   presetName,
   buildRoiRequest,
+  costIssues,
+  tabMarker,
   passesNote,
   totalCost,
 } from './inputs'
@@ -237,5 +239,28 @@ describe('presets', () => {
   it('labels a preset with its value and unit', () => {
     expect(presetLabel('Low', 1, '%')).toBe('Low (1%)')
     expect(presetLabel('Low', 15, 'DIX')).toBe('Low (15 DIX)')
+  })
+})
+
+describe('cost tab issues and markers', () => {
+  const a = program({ id: 1, default_cost: 10 })
+  const b = program({ id: 2, default_cost: null })
+  it('counts unusable costs and checked programs needing one', () => {
+    expect(costIssues([a, b], { 1: true, 2: true }, { 1: 10, 2: null }, {}, null)).toEqual({
+      errors: 0,
+      needCost: 1,
+    })
+    expect(costIssues([a, b], { 1: true, 2: false }, { 1: 10, 2: null }, {}, null).needCost).toBe(0)
+    expect(costIssues([a, b], { 1: true, 2: true }, { 1: 10, 2: 5 }, { 1: 'Not a number' }, 'Enter')).toEqual(
+      {
+        errors: 2,
+        needCost: 0,
+      },
+    )
+  })
+  it('marks errors first, then programs needing a cost, else nothing', () => {
+    expect(tabMarker({ errors: 0, needCost: 0 })).toBeNull()
+    expect(tabMarker({ errors: 0, needCost: 1 })).toEqual({ count: 1, tone: 'note', text: '1 needs a cost' })
+    expect(tabMarker({ errors: 2, needCost: 3 })).toEqual({ count: 2, tone: 'error', text: '2 to fix' })
   })
 })

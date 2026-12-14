@@ -21,6 +21,10 @@
   --font-sans: Arial, 'Helvetica Neue', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
 
+  /* The page's content width (header, inputs and results): wide enough that a large screen isn't mostly
+     gutter, narrow enough that charts and lines of text stay readable */
+  --container-page: 90rem;
+
   /* CPN green; brand-700 is the dark green of the title band and active controls */
   --color-brand-50: #edf3df;
   --color-brand-100: #e2eadb;

@@ -40,6 +40,8 @@ describe('CropState', () => {
     s.costs[spec.programs[0]!.id] = 99
     s.values.application_cost = 25
     s.values.yield = 150
+    s.costs[spec.programs[0]!.id] = spec.programs[0]!.default_cost
+    expect(s.costsChanged).toBe(true) // the application cost alone counts: the cost tab's reset covers it
     s.resetCosts()
     expect(s.costsChanged).toBe(false)
     expect(s.values.application_cost).toBe(10)

@@ -73,7 +73,7 @@
   {#if result}
     {#if result.results.length === 0 || !arranged}
       <p class="text-ink-muted">
-        No programs to compare: enter a product cost for at least one program under Programs and costs.
+        No programs to compare: enter a product cost for at least one program on the Program costs tab.
       </p>
     {:else}
       <div class={['space-y-5 transition-opacity', stale && 'opacity-60']}>

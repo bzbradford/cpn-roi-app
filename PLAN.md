@@ -9,7 +9,16 @@
   - corn efficacy `2026-12-13-4d7dbae`: the same numbers, now described as the control in a typical (median) trial, not the mean.
 - **What corn says now** at 20% severity, default yield, price and costs: 15 of 19 programs pay with no disease named, 17 with southern rust, 13 with northern corn leaf blight, 12 with tar spot. Trivapro: +$15.23 (chance 0.64); with rust +$33.92 (0.79); with tar spot −$0.38 (0.50). By class at the defaults: 0 / 2 / 13 / 19 pay.
 - **Web:** a "Main disease" select for corn above Disease pressure (`DiseaseField.svelte`), sent in the ROI and sweep requests. The summary line, the CSV and the new thin-disease flag (‡) show it. *For the maintainer to look at in the dev server:* placement, the wording ("Not sure / mixed", the help, the hint line), the ‡ mark, and whether the CSV should carry the name instead of the id.
-- **Next:** the maintainer's look at the web change, then merge `disease-roi`. Rerun `pipeline.fit.bayes corn` (bayes.md is stale) and `pipeline.validate corn` (with the leak noted in pipeline/README.md *Disease-aware corn ROI*). At the next rule-chosen refit, align `response.ADMISSIBILITY`'s zero at zero with D28. Streamlining the paper trail is in *Later*.
+- **Reruns on the published model:**
+  - `bayes.md`: the posterior matches REML; field SD 0.0293 against 0.0284; R-hat 1.003, no divergences. The API's closed-form chances are within about 0.02 of the posterior's.
+  - `validation.md`: the same verdict as before D27, C1, C2 and C5 pass, C3 and C4 fail. C3: the 0.7–0.8 chance bin misses. C4: the low class's chance is off by more than 0.10. 95% coverage 0.943. Bias by class: −0.5 / −1.1 / +0.8 / −0.9 points.
+- **Web layout (agent):**
+  - The sidebar is two tabs, "Your field" and "Program costs". The costs tab's label carries a count when something there needs attention.
+  - In the cost list, each program's name sits on its own full-width line above the rate and the cost box.
+  - The page is wider (90rem); the cards no longer stretch to each other's height.
+  - The page at 1440 px is 1652 px tall, from 2783.
+  - For the maintainer's dev server: the costs tab is still about 1500 px for corn; the green "needs a cost" badge's contrast; the 90rem width; the ranking chart's wrapped Xyway labels overlap at phone width (as before).
+- **Next:** the maintainer's look at the web changes, then merge `disease-roi`. At the next rule-chosen refit, align `response.ADMISSIBILITY`'s zero at zero with D28. Streamlining the paper trail is in *Later*.
 
 *What was decided* (the maintainer, 2026-12-13; D26).
 - Corn becomes disease-aware in two steps.

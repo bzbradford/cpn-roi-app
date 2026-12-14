@@ -37,8 +37,8 @@
         classes, or your own value.
       </li>
       <li>
-        Under <em>Programs and costs</em>, set product and application costs to your local prices (they
-        default to U.S. median prices), and uncheck any programs you don’t want to compare.
+        On the <em>Program costs</em> tab, set product and application costs to your local prices (they default
+        to U.S. median prices), and uncheck any programs you don’t want to compare.
       </li>
       <li>
         Read the answer at the top of the results, then the views below it: <em>Ranking</em> (every program,

@@ -10,7 +10,7 @@
 <header>
   {#if !compact}
     <div class="border-t-4 border-b border-t-brand-600 border-b-line bg-surface-raised">
-      <div class="mx-auto flex max-w-7xl items-center justify-between gap-6 px-3 py-2.5 sm:px-6">
+      <div class="mx-auto flex max-w-page items-center justify-between gap-6 px-3 py-2.5 sm:px-6">
         <a
           href="https://cropprotectionnetwork.org/"
           target="_blank"
@@ -34,7 +34,7 @@
   {/if}
 
   <div class="border-b-[6px] border-accent bg-brand-700 text-white">
-    <div class="mx-auto max-w-7xl px-3 sm:px-6">
+    <div class="mx-auto max-w-page px-3 sm:px-6">
       <div class={compact ? 'pt-4 pb-3' : 'pt-5 pb-4 sm:pt-7 sm:pb-5'}>
         <p class="flex items-center gap-2.5 text-xs font-bold tracking-[0.15em] text-yellow uppercase">
           <span class="h-1 w-6 rounded-full bg-yellow" aria-hidden="true"></span>
