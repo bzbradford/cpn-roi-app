@@ -250,3 +250,62 @@ def benefit_vs_severity(
         note += f" {int((~inside).sum())} beyond the axis drawn at its edge as open circles."
     ax.set_title(note, loc="left", fontsize=8, color=MUTED)
     return save(fig, path)
+
+
+def control_forest(
+    cells: pd.DataFrame,
+    path: Path,
+    *,
+    disease: str,
+    mean: float | None,
+    xlim: tuple[float, float] = (-100, 100),
+    thin_below: int = 5,
+) -> str:
+    """One disease's percent control by program (`data.control_cells`), best first: the estimate as a
+    dot (hollow when thin), its 95% interval on the mean as a thick bar and the 95% prediction interval
+    for a new trial as a thin line. Intervals beyond `xlim` stop at its edge with an arrowhead. Lines at
+    0 and at the disease's mean control over programs."""
+    c = cells[cells["disease"] == disease].sort_values("control", ascending=False)
+    n = len(c)
+    lo, hi = xlim
+    fig, ax = plt.subplots(figsize=(WIDTH, 0.9 + 0.27 * max(n, 3)))
+    y = np.arange(n)
+    pl, ph = c["pi_lo"].to_numpy(float), c["pi_hi"].to_numpy(float)
+    ax.hlines(y, np.clip(pl, lo, hi), np.clip(ph, lo, hi), color=MUTED, linewidth=0.9, zorder=2)
+    for edge, beyond, mk in ((lo, pl < lo, "<"), (hi, ph > hi, ">")):
+        if beyond.any():
+            ax.scatter(np.full(beyond.sum(), edge), y[beyond], marker=mk, s=14, color=MUTED, zorder=2)
+    ax.hlines(
+        y,
+        np.clip(c["lo"].to_numpy(float), lo, hi),
+        np.clip(c["hi"].to_numpy(float), lo, hi),
+        color=withalpha(BRAND, 0.45),
+        linewidth=5,
+        zorder=3,
+    )
+    thin = c["thin"].to_numpy(bool)
+    est = c["control"].to_numpy(float)
+    ax.scatter(est[~thin], y[~thin], s=30, color=BRAND, edgecolors="white", linewidths=0.6, zorder=4)
+    ax.scatter(est[thin], y[thin], s=30, facecolors="white", edgecolors=BRAND, linewidths=1.4, zorder=4)
+    ax.axvline(0, color=INK, linewidth=0.8, zorder=1)
+    if mean is not None:
+        ax.axvline(mean, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)), zorder=1)
+        ax.text(mean, -0.75, f" disease mean {mean:.0f}%", fontsize=7.5, color=MUTED, va="bottom", ha="left")
+    labels = [
+        f"{p}  ({plural(int(t), 'trial')}{', thin' if th else ''})"
+        for p, t, th in zip(c["program"], c["trials"], thin, strict=True)
+    ]
+    ax.set_yticks(y, labels)
+    ax.set_ylim(n - 0.5, -1.1)
+    ax.set_xlim(lo - 0.02 * (hi - lo), hi + 0.02 * (hi - lo))
+    ax.set_xticks(np.arange(lo, hi + 1, 25))
+    ax.set_xlabel(f"Percent control of {disease} (disease severity, % less than the untreated check)")
+    ax.tick_params(axis="y", length=0)
+    note = (
+        "Dot: estimate; thick bar: 95% interval on the program's mean; thin line: 95% range for a new trial. "
+        f"Hollow dot: thin (under {thin_below} trials)."
+    )
+    if (pl < lo).any() or (ph > hi).any():
+        note += " Arrowheads: the range goes past the axis."
+    ax.set_title(note, loc="left", fontsize=8, color=MUTED, wrap=True)
+    return save(fig, path)

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CPN Fungicide ROI API",
-    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold) and alfalfa: each fungicide program's expected yield\nbenefit, net benefit with a confidence interval, breakeven cost and the chance to break even, for your\nyield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold) and alfalfa: each fungicide program's expected yield\nbenefit, net benefit with a confidence interval, breakeven cost and the chance to break even, for your\nyield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in the same trials, partially pooled, with 95% intervals on the mean and for a new trial.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -101,6 +101,106 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Get Parameters V1 Crops  Crop  Parameters Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/efficacy": {
+      "get": {
+        "tags": [
+          "efficacy"
+        ],
+        "summary": "List the crops with fungicide efficacy by disease",
+        "operationId": "list_efficacy_v1_efficacy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EfficacySummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Efficacy V1 Efficacy Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/efficacy/{crop}": {
+      "get": {
+        "tags": [
+          "efficacy"
+        ],
+        "summary": "Fungicide efficacy by disease for a crop",
+        "description": "Each program's percent control of each disease's severity in the trials, 100 \u00b7 (1 \u2212 \u03b8) with \u03b8 the disease left on treated plots as a share of the untreated check's: the estimate, a 95% interval on the program's mean (`control_ci`) and a 95% prediction interval for one new trial (`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program \u00d7 disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name or ROI program id) narrow the answer. The numbers are severity control, not yield.",
+        "operationId": "get_efficacy_v1_efficacy__crop__get",
+        "parameters": [
+          {
+            "name": "crop",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Crop"
+            }
+          },
+          {
+            "name": "disease",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Disease"
+            }
+          },
+          {
+            "name": "program",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Program"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EfficacyParams"
                 }
               }
             }
@@ -1151,6 +1251,520 @@
         ],
         "title": "CropSummary"
       },
+      "EfficacyDisease": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Stable id, used to filter (e.g. 'tar-spot')."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "trials": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Trials",
+            "description": "Trials in the fit with this disease on the untreated check."
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rows",
+            "description": "Treated-vs-check comparisons in the fit."
+          },
+          "programs": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Programs",
+            "description": "Programs with at least one trial of this disease."
+          },
+          "control": {
+            "type": "number",
+            "title": "Control",
+            "description": "Mean percent control over the programs (the disease's \u03b2)."
+          },
+          "control_ci": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Control Ci",
+            "description": "95% interval of the mean percent control."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "trials",
+          "rows",
+          "programs",
+          "control",
+          "control_ci"
+        ],
+        "title": "EfficacyDisease"
+      },
+      "EfficacyDiseaseRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "EfficacyDiseaseRef"
+      },
+      "EfficacyEstimate": {
+        "properties": {
+          "disease": {
+            "type": "string",
+            "title": "Disease",
+            "description": "The disease's id."
+          },
+          "trials": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Trials"
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rows"
+          },
+          "control": {
+            "type": "number",
+            "title": "Control",
+            "description": "Percent control, 100 \u00b7 (1 \u2212 \u03b8): negative when treated plots had more."
+          },
+          "control_ci": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Control Ci",
+            "description": "95% interval of the program's mean percent control."
+          },
+          "control_pi": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Control Pi",
+            "description": "95% prediction interval: the percent control to expect in one new trial."
+          },
+          "theta": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Theta",
+            "description": "Disease left on treated plots as a share of the check's."
+          },
+          "theta_log_se": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Theta Log Se",
+            "description": "SE of log \u03b8 (the interval's scale)."
+          },
+          "thin": {
+            "type": "boolean",
+            "title": "Thin",
+            "description": "Fewer trials than `thin_below`."
+          },
+          "first_year": {
+            "type": "integer",
+            "title": "First Year"
+          },
+          "last_year": {
+            "type": "integer",
+            "title": "Last Year"
+          },
+          "states": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "States"
+          },
+          "median_check_severity": {
+            "type": "number",
+            "title": "Median Check Severity",
+            "description": "Median untreated severity (%) in its trials."
+          },
+          "timings": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Timings",
+            "description": "Treatments by application timing group."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "disease",
+          "trials",
+          "rows",
+          "control",
+          "control_ci",
+          "control_pi",
+          "theta",
+          "theta_log_se",
+          "thin",
+          "first_year",
+          "last_year",
+          "states",
+          "median_check_severity",
+          "timings"
+        ],
+        "title": "EfficacyEstimate"
+      },
+      "EfficacyFitInfo": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "covariance": {
+            "type": "string",
+            "title": "Covariance",
+            "description": "Between-disease covariance of the program effects."
+          },
+          "new_trial_sd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "New Trial Sd",
+            "description": "SD of log \u03b8 between trials, around a program's mean."
+          },
+          "fitted": {
+            "type": "string",
+            "title": "Fitted"
+          },
+          "published": {
+            "type": "string",
+            "title": "Published"
+          },
+          "pipeline_commit": {
+            "type": "string",
+            "title": "Pipeline Commit"
+          },
+          "rules": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Rules"
+          },
+          "sensitivity": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sensitivity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "model_version",
+          "covariance",
+          "new_trial_sd",
+          "fitted",
+          "published",
+          "pipeline_commit",
+          "rules"
+        ],
+        "title": "EfficacyFitInfo"
+      },
+      "EfficacyParams": {
+        "properties": {
+          "crop": {
+            "type": "string",
+            "title": "Crop"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "level": {
+            "type": "number",
+            "title": "Level",
+            "description": "Level of every interval."
+          },
+          "report_min": {
+            "type": "integer",
+            "title": "Report Min",
+            "description": "Programs with fewer trials of a disease have no estimate for it."
+          },
+          "thin_below": {
+            "type": "integer",
+            "title": "Thin Below"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/EfficacyProvenance"
+          },
+          "diseases": {
+            "items": {
+              "$ref": "#/components/schemas/EfficacyDisease"
+            },
+            "type": "array",
+            "title": "Diseases"
+          },
+          "not_fitted": {
+            "items": {
+              "$ref": "#/components/schemas/NotFitted"
+            },
+            "type": "array",
+            "title": "Not Fitted"
+          },
+          "programs": {
+            "items": {
+              "$ref": "#/components/schemas/EfficacyProgram"
+            },
+            "type": "array",
+            "title": "Programs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crop",
+          "name",
+          "version",
+          "level",
+          "report_min",
+          "thin_below",
+          "provenance",
+          "diseases",
+          "not_fitted",
+          "programs"
+        ],
+        "title": "EfficacyParams"
+      },
+      "EfficacyProgram": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The program, as the ROI calculator names it."
+          },
+          "roi_program_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roi Program Id",
+            "description": "The program's id in the crop's ROI parameters, or null when it is not there."
+          },
+          "estimates": {
+            "items": {
+              "$ref": "#/components/schemas/EfficacyEstimate"
+            },
+            "type": "array",
+            "title": "Estimates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "roi_program_id",
+          "estimates"
+        ],
+        "title": "EfficacyProgram"
+      },
+      "EfficacyProvenance": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "data_years": {
+            "type": "string",
+            "title": "Data Years"
+          },
+          "measure": {
+            "type": "string",
+            "title": "Measure",
+            "description": "What \u03b8 and percent control are, in words."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "caution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caution"
+          },
+          "export": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Export",
+            "description": "The trial-data export, by checksum."
+          },
+          "trials": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Trials"
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rows"
+          },
+          "fit": {
+            "$ref": "#/components/schemas/EfficacyFitInfo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "data_years",
+          "measure",
+          "export",
+          "trials",
+          "rows",
+          "fit"
+        ],
+        "title": "EfficacyProvenance"
+      },
+      "EfficacySummary": {
+        "properties": {
+          "crop": {
+            "type": "string",
+            "title": "Crop"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "data_years": {
+            "type": "string",
+            "title": "Data Years"
+          },
+          "diseases": {
+            "items": {
+              "$ref": "#/components/schemas/EfficacyDiseaseRef"
+            },
+            "type": "array",
+            "title": "Diseases"
+          },
+          "programs": {
+            "type": "integer",
+            "title": "Programs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crop",
+          "name",
+          "version",
+          "data_years",
+          "diseases",
+          "programs"
+        ],
+        "title": "EfficacySummary"
+      },
       "FieldSdOut": {
         "properties": {
           "expression": {
@@ -1372,6 +1986,27 @@
           "message"
         ],
         "title": "LeftOutOut"
+      },
+      "NotFitted": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "trials": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Trials",
+            "description": "Trials with enough of it on the untreated check."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "trials"
+        ],
+        "title": "NotFitted"
       },
       "ObservedRangeOut": {
         "properties": {

@@ -21,6 +21,9 @@ export type PressureClass = Schemas['PressureClassOut']
 export type ResultFlag = Schemas['FlagOut']
 export type LeftOut = Schemas['LeftOutOut']
 export type ClassSummary = Schemas['ClassSummaryOut']
+/** Fungicide efficacy by disease (GET /v1/efficacy/{crop}): percent control per program and disease */
+export type Efficacy = Schemas['EfficacyParams']
+export type EfficacyEstimate = Schemas['EfficacyEstimate']
 
 /**
  * What the calculator takes for every crop: inputs by name, cost overrides by program id, a program subset,

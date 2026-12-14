@@ -233,11 +233,13 @@ def fungicide_only(
 # ── plot values per measure ──
 
 
-def corn_severity(ratings: pd.DataFrame, plots: pd.DataFrame) -> pd.DataFrame:
-    """Per plot: the severity the analysis uses, and which disease it is."""
+def corn_ratings(ratings: pd.DataFrame) -> pd.DataFrame:
+    """Per plot and disease ('total foliar' included): each plot's last rating of the disease, leaf
+    position whole plot, else the ear leaf, else the mean of the leaves around it; subsamples (plants)
+    averaged. Columns trial_id, plot, disease, value."""
     r = ratings[ratings["rating"] == "Foliar disease"].copy()
     if r.empty:
-        return pd.DataFrame(columns=["trial_id", "plot", "harvest", "value", "source"])
+        return pd.DataFrame(columns=["trial_id", "plot", "disease", "value"])
     r["value"] = num(r["value"])
     keys = ["trial_id", "plot", "date", "disease", "subsample"]
     wide = r.pivot_table(
@@ -257,6 +259,14 @@ def corn_severity(ratings: pd.DataFrame, plots: pd.DataFrame) -> pd.DataFrame:
     per = wide.groupby(["trial_id", "plot", "date", "disease"], dropna=False)["value"].mean().reset_index()
     per["_order"] = pd.to_datetime(per["date"])
     per = per.sort_values("_order", na_position="first").groupby(["trial_id", "plot", "disease"]).tail(1)
+    return per[["trial_id", "plot", "disease", "value"]].reset_index(drop=True)
+
+
+def corn_severity(ratings: pd.DataFrame, plots: pd.DataFrame) -> pd.DataFrame:
+    """Per plot: the severity the analysis uses, and which disease it is."""
+    per = corn_ratings(ratings)
+    if per.empty:
+        return pd.DataFrame(columns=["trial_id", "plot", "harvest", "value", "source"])
     checks = set(zip(plots.loc[plots["check"], "trial_id"], plots.loc[plots["check"], "plot"], strict=True))
     chosen = {}
     for tid, g in per.groupby("trial_id"):
@@ -346,9 +356,9 @@ def unit_check(g: pd.DataFrame) -> tuple[pd.DataFrame, str | None]:
     return g.iloc[0:0], None
 
 
-def summarise(values: pd.DataFrame, measure: str) -> pd.DataFrame:
+def summarise(values: pd.DataFrame, measure: str, unit_mean: bool = False) -> pd.DataFrame:
     """values: one row per plot (UNIT columns, trt, rep, program, check, fungicide, value) → one row per
-    unit × treatment compared with the unit's check."""
+    unit × treatment compared with the unit's check (`unit_mean`: with the mean over all the unit's plots)."""
     out = []
     for unit, g in values.groupby(UNIT, dropna=False):
         checks, check_program = unit_check(g)
@@ -368,6 +378,7 @@ def summarise(values: pd.DataFrame, measure: str) -> pd.DataFrame:
                     f"{measure}_mse": mse,
                     f"{measure}_df": df,
                 }
+                | ({f"{measure}_mean": g["value"].mean()} if unit_mean else {})
             )
     return pd.DataFrame(out)
 
@@ -375,17 +386,15 @@ def summarise(values: pd.DataFrame, measure: str) -> pd.DataFrame:
 # ── the crop ──
 
 
-def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any], Report]:
-    tables, meta = read_export(crop.system, data)
-    report = Report()
-    trials = tables["trials"].set_index("trial_id")
+def prepared_plots(
+    crop: Crop, tables: dict[str, pd.DataFrame], report: Report
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[tuple[str, str], str]]:
+    """The kept plots with their treatment's program and check flags; the programs; the pooled treatments."""
     treatments, pooled = tables["treatments"], {}
     if crop.fungicide_only:
         treatments, pooled, counts = fungicide_only(treatments, tables["products"])
         report.dropped.update({f"{k} (kept)": v for k, v in counts.items()})
     progs = programs(treatments, tables["products"])
-    is_check = progs.set_index(["trial_id", "trt"])["check"]
-
     plots = tables["plots"].copy()
     plots["trt"] = [pooled.get(k, k[1]) for k in zip(plots["trial_id"], plots["trt"], strict=True)]
     for c in UNIT[1:]:
@@ -397,11 +406,23 @@ def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any],
     plots = plots.merge(
         progs[["trial_id", "trt", "program", "check", "fungicide"]], on=["trial_id", "trt"], how="left"
     )
-    base = plots.drop(columns=["harvest"])
+    return plots, progs, pooled
+
+
+def _plot_values(plots: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
+    v = df.merge(plots.drop(columns=["harvest"]), on=["trial_id", "plot"], how="inner")
+    return v.dropna(subset=["value"])
+
+
+def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any], Report]:
+    tables, meta = read_export(crop.system, data)
+    report = Report()
+    trials = tables["trials"].set_index("trial_id")
+    plots, progs, pooled = prepared_plots(crop, tables, report)
+    is_check = progs.set_index(["trial_id", "trt"])["check"]
 
     def plot_values(df: pd.DataFrame) -> pd.DataFrame:
-        v = df.merge(base, on=["trial_id", "plot"], how="inner")
-        return v.dropna(subset=["value"])
+        return _plot_values(plots, df)
 
     harvests = tables["harvests"]
     measures: dict[str, pd.DataFrame] = {}
@@ -459,6 +480,43 @@ def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any],
     return rows, meta, report
 
 
+DISEASE_STATS = ("treated", "treated_n", "check", "check_n", "mean", "mse", "df")
+
+
+def disease_columns() -> list[str]:
+    return ["trial_id", *UNIT[1:], "trt", "disease", *(f"severity_{s}" for s in DISEASE_STATS)]
+
+
+def ingest_diseases(crop: Crop, data: Path = DATA) -> pd.DataFrame:
+    """Corn: one row per trial × unit × treatment × disease rated (named diseases and 'total foliar'), from
+    the plot data (means-only trials carry no ratings by disease): treated and check means, plot counts, the
+    unit's mean over all its plots of the disease (`severity_mean`), and the MSE and df of value ~ treatment
+    + rep within the unit and disease. The units, checks and programs are the main table's (`ingest`), so its
+    rows join on trial_id, the unit columns and trt."""
+    if crop.crop != "corn":
+        raise ValueError(f"{crop.crop}: ratings by disease are corn's")
+    tables, _ = read_export(crop.system, data)
+    plots, _, _ = prepared_plots(crop, tables, Report())
+    per = corn_ratings(tables["ratings"])
+    out = []
+    for disease, g in per.groupby("disease"):
+        values = _plot_values(plots, g.drop(columns="disease").assign(harvest="1"))
+        s = summarise(values, "severity", unit_mean=True)
+        if s.empty:
+            continue
+        out.append(s.drop(columns="check_program_severity").assign(disease=disease))
+    cols = disease_columns()
+    if not out:
+        return pd.DataFrame(columns=cols)
+    rows = pd.concat(out, ignore_index=True)
+    rows["harvest"] = rows["harvest"].fillna("1")
+    return (
+        rows[cols]
+        .sort_values(["trial_id", *UNIT[1:], "disease", "trt"], key=_sort_key)
+        .reset_index(drop=True)
+    )
+
+
 def _sort_key(s: pd.Series) -> pd.Series:
     n = pd.to_numeric(s, errors="coerce")
     return n if n.notna().all() else s.astype(str)
@@ -494,10 +552,29 @@ def from_trial_means(means: pd.DataFrame, is_check: pd.Series, trials: pd.DataFr
 # ── output and loading ──
 
 
-def write(crop: Crop, rows: pd.DataFrame, meta: dict[str, Any], report: Report, build: Path = BUILD) -> Path:
+def write(
+    crop: Crop,
+    rows: pd.DataFrame,
+    meta: dict[str, Any],
+    report: Report,
+    build: Path = BUILD,
+    diseases: pd.DataFrame | None = None,
+) -> Path:
     out = build / crop.crop
     out.mkdir(parents=True, exist_ok=True)
     rows.to_csv(out / "trials.csv", index=False, float_format="%.6g", lineterminator="\n")
+    by_disease = None
+    if diseases is not None:
+        diseases.to_csv(out / "diseases.csv", index=False, float_format="%.6g", lineterminator="\n")
+        by_disease = {
+            "rows": len(diseases),
+            "trials": int(diseases["trial_id"].nunique()),
+            "diseases": diseases.groupby("disease")["trial_id"]
+            .nunique()
+            .sort_values(ascending=False)
+            .to_dict(),
+            "sha256": hashlib.sha256((out / "diseases.csv").read_bytes()).hexdigest(),
+        }
     info = {
         "crop": crop.crop,
         "export": {
@@ -512,6 +589,8 @@ def write(crop: Crop, rows: pd.DataFrame, meta: dict[str, Any], report: Report, 
         "units": {"yield": crop.yield_unit, "severity": crop.severity_unit},
         "sha256": hashlib.sha256((out / "trials.csv").read_bytes()).hexdigest(),
     }
+    if by_disease is not None:
+        info["by_disease"] = by_disease
     (out / "ingest.json").write_text(json.dumps(info, indent=2) + "\n")
     return out
 
@@ -540,6 +619,23 @@ def load(crop: str, build: Path = BUILD) -> pd.DataFrame:
     return df
 
 
+def load_diseases(crop: str, build: Path = BUILD) -> pd.DataFrame:
+    """Corn's table by disease (`ingest_diseases`), checked: its checksum, columns and key."""
+    path = build / crop / "diseases.csv"
+    info = json.loads((build / crop / "ingest.json").read_text())
+    if "by_disease" not in info:
+        raise ValueError(f"{crop}: no table by disease: run python -m pipeline.ingest {crop}")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != info["by_disease"]["sha256"]:
+        raise ValueError(f"{path} changed since it was ingested: run python -m pipeline.ingest {crop}")
+    df = pd.read_csv(path, dtype={"trial_id": str, "trt": str, "experiment": str, "hybrid_variety": str})
+    if list(df.columns) != disease_columns():
+        raise ValueError(f"{path}: columns {list(df.columns)} are not {disease_columns()}")
+    key = ["trial_id", *UNIT[1:], "trt", "disease"]
+    if df.duplicated(key).any():
+        raise ValueError(f"{path}: repeated {key}")
+    return df
+
+
 def main(argv: list[str]) -> int:
     for name in argv or list(CROPS):
         crop = CROPS[name]
@@ -547,8 +643,11 @@ def main(argv: list[str]) -> int:
             print(f"{name}: no export in pipeline/data/{crop.system}/ (run bin/import-trial-data)")
             continue
         rows, meta, report = ingest(crop)
-        out = write(crop, rows, meta, report)
+        diseases = ingest_diseases(crop) if name == "corn" else None
+        out = write(crop, rows, meta, report, diseases=diseases)
         load(name)
+        if diseases is not None:
+            load_diseases(name)
         levels = rows.groupby("data_level")["trial_id"].nunique().to_dict()
         print(
             f"{name}: {report.rows} rows, {report.trials} trials {levels}, {rows['program'].nunique()} programs "

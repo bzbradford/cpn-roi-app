@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pipeline.ingest import CROPS, anova_mse, ingest, load, write
+from pipeline.ingest import CROPS, anova_mse, ingest, ingest_diseases, load, load_diseases, write
 
 PRODUCTS = pd.DataFrame(
     {
@@ -142,6 +142,33 @@ def test_corn_severity_prefers_total_foliar(tmp_path: Path) -> None:
     rows, _, _ = ingest(CROPS["corn"], corn_export(tmp_path / "b", plots, [1, 2, 3, 4], without_total))
     assert rows.iloc[0]["severity_source"] == "tar spot"
     assert rows.iloc[0]["severity_check"] == pytest.approx(21.0)  # the last rating
+
+
+def test_corn_table_by_disease(tmp_path: Path) -> None:
+    plots = [(f"{r}0{t}", r, t, None, None) for r in (1, 2) for t in (1, 2, 4)]
+    sev = {"1": (20, 4), "2": (5, 1), "4": (22, 6)}  # trt → (tar spot, gray leaf spot); 1 and 4 are checks
+    ratings = pd.DataFrame(
+        [
+            ("2025_IA_Boone", f"{r}0{t}", "Foliar disease", "2025-08-20", dis, None, "whole_plot", v + r)
+            for r in (1, 2)
+            for t in ("1", "2", "4")
+            for dis, v in (("tar spot", sev[t][0]), ("gray leaf spot", sev[t][1]))
+        ]
+        + [("2025_IA_Boone", "101", "Foliar disease", None, "total foliar", None, "whole_plot", 30)],
+        columns=["trial_id", "plot", "rating", "date", "disease", "subsample", "measure", "value"],
+    )
+    root = corn_export(tmp_path, plots, [1.0] * 6, ratings)
+    d = ingest_diseases(CROPS["corn"], root)
+    by = d.set_index("disease")
+    assert set(d["disease"]) == {"tar spot", "gray leaf spot"}  # total foliar only on a check: no comparison
+    ts = by.loc["tar spot"]
+    assert ts["trt"] == "2" and ts["severity_treated"] == pytest.approx(6.5)
+    assert ts["severity_check"] == pytest.approx(22.5)  # trt 1 and 4 pooled: (21 + 22 + 23 + 24) / 4
+    assert ts["severity_check_n"] == 4
+    assert ts["severity_mean"] == pytest.approx((21 + 22 + 6 + 7 + 23 + 24) / 6)
+    rows, meta, report = ingest(CROPS["corn"], root)
+    write(CROPS["corn"], rows, meta, report, tmp_path / "build", diseases=d)
+    assert len(load_diseases("corn", tmp_path / "build")) == len(d)
 
 
 def test_no_fungicide_check_and_trial_means(tmp_path: Path) -> None:

@@ -244,3 +244,83 @@ def problems(crop: str, path: Path = PROBLEMS) -> pd.DataFrame:
                 {"id": pid, "problem": problem, "kind": kind, "status": status, "questions": questions}
             )
     return pd.DataFrame(out, columns=["id", "problem", "kind", "status", "questions"])
+
+
+# ── fungicide efficacy by disease (corn, from pipeline/fit/efficacy.py) ──
+
+
+def efficacy(path: Path = ingest.BUILD / "corn" / "efficacy.json") -> dict[str, Any] | None:
+    """The efficacy fit's result (`pipeline.fit.efficacy`), or None when it has not been run: the
+    summaries do not require it."""
+    return json.loads(path.read_text()) if path.is_file() else None
+
+
+def control_cells(eff: dict[str, Any]) -> pd.DataFrame:
+    """The reported program × disease cells as percent control, 100 · (1 − θ), with the 95% interval on
+    the mean (`lo`, `hi`) and for a new trial (`pi_lo`, `pi_hi`): the bounds swap, as control falls when θ
+    rises. `raw` is the unpooled control for comparison. One row per reported cell, diseases in the fit's
+    order, programs by control within each."""
+    cols = [
+        "program",
+        "disease",
+        "trials",
+        "control",
+        "lo",
+        "hi",
+        "pi_lo",
+        "pi_hi",
+        "raw",
+        "thin",
+        "first_year",
+        "last_year",
+    ]
+    cells = [c for c in eff.get("cells", []) if c.get("reported")]
+    if not cells:
+        return pd.DataFrame(columns=cols)
+    c = pd.DataFrame(cells)
+
+    def ctl(col: str) -> pd.Series:
+        return 100 * (1 - pd.to_numeric(c[col], errors="coerce"))  # missing stays missing
+
+    out = pd.DataFrame(
+        {
+            "program": c["program"],
+            "disease": c["disease"],
+            "trials": c["trials"].astype(int),
+            "control": ctl("theta"),
+            "lo": ctl("ci_hi"),
+            "hi": ctl("ci_lo"),
+            "pi_lo": ctl("pi_hi"),
+            "pi_hi": ctl("pi_lo"),
+            "raw": ctl("raw_theta") if "raw_theta" in c else np.nan,
+            "thin": c["thin"].astype(bool),
+            "first_year": c.get("first_year"),
+            "last_year": c.get("last_year"),
+        }
+    )
+    order = [d["name"] for d in eff.get("diseases", [])]
+    order += [d for d in out["disease"].unique() if d not in order]
+    out["disease"] = pd.Categorical(out["disease"], categories=order, ordered=True)
+    out = out.sort_values(["disease", "control"], ascending=[True, False]).reset_index(drop=True)
+    out["disease"] = out["disease"].astype(str)
+    return out[cols]
+
+
+def control_diseases(eff: dict[str, Any]) -> pd.DataFrame:
+    """The fitted diseases' mean control over programs with its 95% interval, in the fit's order."""
+    cols = ["disease", "trials", "rows", "programs", "control", "lo", "hi"]
+    ds = eff.get("diseases", [])
+    if not ds:
+        return pd.DataFrame(columns=cols)
+    d = pd.DataFrame(ds)
+    return pd.DataFrame(
+        {
+            "disease": d["name"],
+            "trials": d["trials"].astype(int),
+            "rows": d["rows"].astype(int),
+            "programs": d["programs"].astype(int),
+            "control": 100 * (1 - d["theta"]),
+            "lo": 100 * (1 - d["ci_hi"]),
+            "hi": 100 * (1 - d["ci_lo"]),
+        }
+    )[cols]

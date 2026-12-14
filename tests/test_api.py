@@ -242,7 +242,13 @@ def test_mcp_tools(client: TestClient) -> None:
     )
     v = init["protocolVersion"]
     tools = mcp(client, "tools/list", version=v)["tools"]
-    assert [t["name"] for t in tools] == ["list_crops", "get_crop", "calculate_roi", "sweep_roi"]
+    assert [t["name"] for t in tools] == [
+        "list_crops",
+        "get_crop",
+        "calculate_roi",
+        "sweep_roi",
+        "get_efficacy",
+    ]
     assert "by_pressure_class" in tools[2]["description"]
 
     result = mcp(
@@ -273,3 +279,37 @@ def test_mcp_tools(client: TestClient) -> None:
     assert (
         by_class["structuredContent"] == client.post("/v1/roi/corn", json={"pressure_class": "high"}).json()
     )
+
+
+def test_efficacy(client: TestClient) -> None:
+    listed = client.get("/v1/efficacy").json()
+    assert [e["crop"] for e in listed] == ["corn"]
+    assert {"tar-spot", "gray-leaf-spot"} <= {d["id"] for d in listed[0]["diseases"]}
+    full = client.get("/v1/efficacy/corn").json()
+    assert full["programs"] and full["provenance"]["measure"]
+    one = client.get("/v1/efficacy/corn", params={"disease": "Tar spot"}).json()
+    assert [d["id"] for d in one["diseases"]] == ["tar-spot"]
+    assert {e["disease"] for p in one["programs"] for e in p["estimates"]} == {"tar-spot"}
+    est = one["programs"][0]["estimates"][0]
+    assert est["control_pi"][0] <= est["control_ci"][0] <= est["control"] <= est["control_ci"][1]
+    by_id = client.get(
+        "/v1/efficacy/corn", params={"program": str(one["programs"][0]["roi_program_id"])}
+    ).json()
+    assert [p["name"] for p in by_id["programs"]] == [one["programs"][0]["name"]]
+    bad = client.get("/v1/efficacy/corn", params={"disease": "rootworm"})
+    assert bad.status_code == 422 and "tar-spot" in bad.json()["detail"][0]["allowed"]
+    assert client.get("/v1/efficacy/soybean").status_code == 404
+
+
+def test_mcp_efficacy_matches_rest(client: TestClient) -> None:
+    init = mcp(
+        client,
+        "initialize",
+        {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "0"}},
+    )
+    v = init["protocolVersion"]
+    args = {"crop": "corn", "disease": "southern-rust"}
+    result = mcp(client, "tools/call", {"name": "get_efficacy", "arguments": args}, version=v)
+    assert not result.get("isError")
+    rest = client.get("/v1/efficacy/corn", params={"disease": "southern-rust"}).json()
+    assert result["structuredContent"] == rest

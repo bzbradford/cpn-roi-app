@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .. import __version__
+from ..efficacy import EfficacyParams, QueryError, efficacy_crops, load_efficacy, query
 from ..params import CROPS, PARAMS_DIR
 from ..service import InputError, calculate, sweep
 from . import models
@@ -31,6 +32,9 @@ even (`breakeven_probability`) is the chance the program pays in a field like yo
 uncertainty in each program's estimated response and the field-to-field variation in the true benefit,
 not the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few
 trials.
+
+Fungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each
+disease's severity in the same trials, partially pooled, with 95% intervals on the mean and for a new trial.
 
 Estimates, not predictions. Every response carries the parameter version, citation and caveats.
 The same operations are available as MCP tools at `/mcp`.
@@ -100,6 +104,35 @@ def get_crop(crop: str) -> models.CropSpecOut:
 )
 def get_parameters(crop: str) -> dict[str, Any]:
     return json.loads((PARAMS_DIR / f"{_crop_or_404(crop)}.json").read_text())
+
+
+@app.get("/v1/efficacy", tags=["efficacy"], summary="List the crops with fungicide efficacy by disease")
+def list_efficacy() -> list[models.EfficacySummary]:
+    return [models.efficacy_summary(load_efficacy(c)) for c in efficacy_crops()]
+
+
+@app.get(
+    "/v1/efficacy/{crop}",
+    tags=["efficacy"],
+    summary="Fungicide efficacy by disease for a crop",
+    description="Each program's percent control of each disease's severity in the trials, 100 · (1 − θ) "
+    "with θ the disease left on treated plots as a share of the untreated check's: the estimate, a 95% "
+    "interval on the program's mean (`control_ci`) and a 95% prediction interval for one new trial "
+    "(`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program × "
+    "disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name "
+    "or ROI program id) narrow the answer. The numbers are severity control, not yield.",
+)
+def get_efficacy(crop: str, disease: str | None = None, program: str | None = None) -> EfficacyParams:
+    if crop not in efficacy_crops():
+        raise HTTPException(
+            404, f"No efficacy for crop {crop!r}; available: {', '.join(efficacy_crops()) or 'none'}"
+        )
+    try:
+        return query(load_efficacy(crop), disease=disease, program=program)
+    except QueryError as e:
+        raise HTTPException(
+            422, [{"loc": ["query", e.field], "msg": str(e), "type": "value_error", "allowed": e.allowed}]
+        ) from e
 
 
 def _roi_endpoint(crop: str) -> Callable[..., models.RoiResponse]:

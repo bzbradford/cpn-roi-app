@@ -12,6 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
+from ..efficacy import EfficacyParams, QueryError, efficacy_crops, load_efficacy, query
 from ..params import CROPS, load_params
 from ..service import DEFAULT_LEVEL, InputError, calculate, sweep
 from . import models
@@ -131,6 +132,25 @@ def sweep_roi(
     except InputError as e:
         raise ToolError(f"Invalid request: {e}") from e
     return models.sweep_response(sw)
+
+
+@mcp_server.tool()
+def get_efficacy(crop: str, disease: str | None = None, program: str | None = None) -> EfficacyParams:
+    """Fungicide efficacy by disease from the same trials (corn so far): each program's percent control of
+    each disease's severity, 100 · (1 − θ), with a 95% interval on the program's mean (control_ci) and a 95%
+    prediction interval for one new trial (control_pi), trials, years, states, timings and a thin flag.
+    Severity control, not yield: for yield and return use calculate_roi. Only program × disease pairs with
+    at least report_min trials are listed; the diseases not fitted are listed with their trial counts.
+
+    disease: an id or name to narrow to one disease (e.g. "tar-spot"); program: a program name or its
+    calculate_roi program id. Report thin estimates as such and the prediction interval when the question
+    is about one field or season."""
+    if crop not in efficacy_crops():
+        raise ToolError(f"No efficacy for crop {crop!r}; available: {', '.join(efficacy_crops()) or 'none'}")
+    try:
+        return query(load_efficacy(crop), disease=disease, program=program)
+    except QueryError as e:
+        raise ToolError(f"Invalid request: {e}") from e
 
 
 def mcp_transport_security() -> TransportSecuritySettings:

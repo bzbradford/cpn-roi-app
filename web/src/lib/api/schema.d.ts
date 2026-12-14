@@ -58,6 +58,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/efficacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the crops with fungicide efficacy by disease */
+        get: operations["list_efficacy_v1_efficacy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/efficacy/{crop}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fungicide efficacy by disease for a crop
+         * @description Each program's percent control of each disease's severity in the trials, 100 · (1 − θ) with θ the disease left on treated plots as a share of the untreated check's: the estimate, a 95% interval on the program's mean (`control_ci`) and a 95% prediction interval for one new trial (`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program × disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name or ROI program id) narrow the answer. The numbers are severity control, not yield.
+         */
+        get: operations["get_efficacy_v1_efficacy__crop__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roi/alfalfa": {
         parameters: {
             query?: never;
@@ -500,6 +537,236 @@ export interface components {
             /** Programs */
             programs: number;
         };
+        /** EfficacyDisease */
+        EfficacyDisease: {
+            /**
+             * Control
+             * @description Mean percent control over the programs (the disease's β).
+             */
+            control: number;
+            /**
+             * Control Ci
+             * @description 95% interval of the mean percent control.
+             */
+            control_ci: [
+                number,
+                number
+            ];
+            /**
+             * Id
+             * @description Stable id, used to filter (e.g. 'tar-spot').
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Programs
+             * @description Programs with at least one trial of this disease.
+             */
+            programs: number;
+            /**
+             * Rows
+             * @description Treated-vs-check comparisons in the fit.
+             */
+            rows: number;
+            /**
+             * Trials
+             * @description Trials in the fit with this disease on the untreated check.
+             */
+            trials: number;
+        };
+        /** EfficacyDiseaseRef */
+        EfficacyDiseaseRef: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** EfficacyEstimate */
+        EfficacyEstimate: {
+            /**
+             * Control
+             * @description Percent control, 100 · (1 − θ): negative when treated plots had more.
+             */
+            control: number;
+            /**
+             * Control Ci
+             * @description 95% interval of the program's mean percent control.
+             */
+            control_ci: [
+                number,
+                number
+            ];
+            /**
+             * Control Pi
+             * @description 95% prediction interval: the percent control to expect in one new trial.
+             */
+            control_pi: [
+                number,
+                number
+            ];
+            /**
+             * Disease
+             * @description The disease's id.
+             */
+            disease: string;
+            /** First Year */
+            first_year: number;
+            /** Last Year */
+            last_year: number;
+            /**
+             * Median Check Severity
+             * @description Median untreated severity (%) in its trials.
+             */
+            median_check_severity: number;
+            /** Rows */
+            rows: number;
+            /** States */
+            states: number;
+            /**
+             * Theta
+             * @description Disease left on treated plots as a share of the check's.
+             */
+            theta: number;
+            /**
+             * Theta Log Se
+             * @description SE of log θ (the interval's scale).
+             */
+            theta_log_se: number;
+            /**
+             * Thin
+             * @description Fewer trials than `thin_below`.
+             */
+            thin: boolean;
+            /**
+             * Timings
+             * @description Treatments by application timing group.
+             */
+            timings: {
+                [key: string]: number;
+            };
+            /** Trials */
+            trials: number;
+        };
+        /** EfficacyFitInfo */
+        EfficacyFitInfo: {
+            /**
+             * Covariance
+             * @description Between-disease covariance of the program effects.
+             */
+            covariance: string;
+            /** Fitted */
+            fitted: string;
+            /** Model */
+            model: string;
+            /** Model Version */
+            model_version: string;
+            /**
+             * New Trial Sd
+             * @description SD of log θ between trials, around a program's mean.
+             */
+            new_trial_sd: number;
+            /** Pipeline Commit */
+            pipeline_commit: string;
+            /** Published */
+            published: string;
+            /** Rules */
+            rules: {
+                [key: string]: number | string | string[];
+            };
+            /** Sensitivity */
+            sensitivity?: {
+                [key: string]: number | string;
+            }[];
+        };
+        /** EfficacyParams */
+        EfficacyParams: {
+            /** Crop */
+            crop: string;
+            /** Diseases */
+            diseases: components["schemas"]["EfficacyDisease"][];
+            /**
+             * Level
+             * @description Level of every interval.
+             */
+            level: number;
+            /** Name */
+            name: string;
+            /** Not Fitted */
+            not_fitted: components["schemas"]["NotFitted"][];
+            /** Programs */
+            programs: components["schemas"]["EfficacyProgram"][];
+            provenance: components["schemas"]["EfficacyProvenance"];
+            /**
+             * Report Min
+             * @description Programs with fewer trials of a disease have no estimate for it.
+             */
+            report_min: number;
+            /** Thin Below */
+            thin_below: number;
+            /** Version */
+            version: string;
+        };
+        /** EfficacyProgram */
+        EfficacyProgram: {
+            /** Estimates */
+            estimates: components["schemas"]["EfficacyEstimate"][];
+            /**
+             * Name
+             * @description The program, as the ROI calculator names it.
+             */
+            name: string;
+            /**
+             * Roi Program Id
+             * @description The program's id in the crop's ROI parameters, or null when it is not there.
+             */
+            roi_program_id: number | null;
+        };
+        /** EfficacyProvenance */
+        EfficacyProvenance: {
+            /** Caution */
+            caution?: string | null;
+            /** Data Years */
+            data_years: string;
+            /**
+             * Export
+             * @description The trial-data export, by checksum.
+             */
+            export: {
+                [key: string]: string | {
+                    [key: string]: string;
+                };
+            };
+            fit: components["schemas"]["EfficacyFitInfo"];
+            /**
+             * Measure
+             * @description What θ and percent control are, in words.
+             */
+            measure: string;
+            /** Notes */
+            notes?: string[];
+            /** Rows */
+            rows: number;
+            /** Source */
+            source: string;
+            /** Trials */
+            trials: number;
+        };
+        /** EfficacySummary */
+        EfficacySummary: {
+            /** Crop */
+            crop: string;
+            /** Data Years */
+            data_years: string;
+            /** Diseases */
+            diseases: components["schemas"]["EfficacyDiseaseRef"][];
+            /** Name */
+            name: string;
+            /** Programs */
+            programs: number;
+            /** Version */
+            version: string;
+        };
         /** FieldSdOut */
         FieldSdOut: {
             /**
@@ -596,6 +863,16 @@ export interface components {
              * @enum {string}
              */
             reason: "cost_null" | "no_default_cost";
+        };
+        /** NotFitted */
+        NotFitted: {
+            /** Name */
+            name: string;
+            /**
+             * Trials
+             * @description Trials with enough of it on the untreated check.
+             */
+            trials: number;
         };
         /** ObservedRangeOut */
         ObservedRangeOut: {
@@ -1179,6 +1456,60 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_efficacy_v1_efficacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EfficacySummary"][];
+                };
+            };
+        };
+    };
+    get_efficacy_v1_efficacy__crop__get: {
+        parameters: {
+            query?: {
+                disease?: string | null;
+                program?: string | null;
+            };
+            header?: never;
+            path: {
+                crop: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EfficacyParams"];
                 };
             };
             /** @description Validation Error */

@@ -10,6 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
+from ..efficacy import EfficacyParams
 from ..params import CROPS, CropParams, DefaultCostBasis, NumberInput, PressureClass, load_params
 from ..roi import ProbabilityBasis
 from ..service import (
@@ -153,6 +154,20 @@ class CropSummary(Out):
     inputs: list[str]
 
 
+class EfficacyDiseaseRef(Out):
+    id: str
+    name: str
+
+
+class EfficacySummary(Out):
+    crop: str
+    name: str
+    version: str
+    data_years: str
+    diseases: list[EfficacyDiseaseRef]
+    programs: int
+
+
 class CropSpecOut(Out):
     crop: str
     name: str
@@ -189,6 +204,17 @@ def crop_summary(crop: str) -> CropSummary:
     p = load_params(crop)
     return CropSummary(
         crop=crop, name=p.name, parameters_version=p.version, programs=len(p.programs), inputs=list(p.inputs)
+    )
+
+
+def efficacy_summary(e: EfficacyParams) -> EfficacySummary:
+    return EfficacySummary(
+        crop=e.crop,
+        name=e.name,
+        version=e.version,
+        data_years=e.provenance.data_years,
+        diseases=[EfficacyDiseaseRef(id=d.id, name=d.name) for d in e.diseases],
+        programs=len(e.programs),
     )
 
 

@@ -14,6 +14,7 @@ import sys
 import time
 from collections.abc import Iterable, Sequence
 from pathlib import Path
+from statistics import NormalDist
 from typing import Any
 
 import numpy as np
@@ -105,6 +106,8 @@ class Chapter:
         self.coverage()
         self.pressure()
         self.response()
+        if self.crop == "corn":
+            self.efficacy()
         self.quality()
         self.trial_list()
         return "\n".join(self.lines)
@@ -422,6 +425,169 @@ class Chapter:
         missing = d["pressure"].isna().sum()
         if missing:
             self.add(f"{missing} comparisons have no untreated severity and are left out of this section.\n")
+
+    def efficacy(self) -> None:
+        """Disease control by disease, from the efficacy fit (`pipeline/fit/efficacy.py`), if it has run."""
+        self.add("## Disease control by disease {#sec-corn-efficacy}\n")
+        eff = D.efficacy()
+        if eff is None:
+            self.add(
+                "Not available: the efficacy fit has not been run "
+                "(`uv run python -m pipeline.fit.efficacy`).\n"
+            )
+            return
+        rules, data, model = eff["rules"], eff["data"], eff["model"]
+        cells = D.control_cells(eff)
+        dis = D.control_diseases(eff)
+        level = round(100 * eff.get("level", 0.95))
+        pooled = (
+            "toward the disease's mean and toward the same program's results on the other diseases (a "
+            "program that controls one disease well tends to control the others well)"
+            if model.get("covariance") != "diagonal"
+            else "toward the disease's mean over programs"
+        )
+        self.add(
+            "How much of each disease a program left, as a share of the untreated check: percent control "
+            "is 100 × (1 − treated severity ÷ untreated severity), at the plots' last rating. It measures "
+            "disease, not yield. The comparisons are the ones in the corn yield fit (label rates, the "
+            "programs the ROI tool offers), each with every disease the trial rated by name on those plots "
+            f"('total foliar' set aside). A disease counts in a trial only where its untreated check had "
+            f"at least {num(rules['check_min'], 0)}% severity: below that the ratio is mostly rating noise. "
+            f"That leaves {num(data['rows'])} comparisons from {data['trials']} trials "
+            f"({data['first_year']}–{data['last_year']}, {data['states']} states).\n",
+            "These are model estimates, not raw averages. Rates and timings of a product are pooled. "
+            f"A program with few trials for a disease is pulled {pooled}, so its estimate is less extreme "
+            f"than its raw average. Programs with fewer than {rules['report_min']} trials for a disease "
+            f"are not shown; under {rules['thin_below']} they are marked thin.\n",
+        )
+        if dis.empty:
+            self.add("No disease had enough trials to fit.\n")
+            return
+        self.add(
+            "### Diseases\n",
+            "Mean control over the programs, with its 95% interval.\n"
+            if level == 95
+            else f"Mean control over the programs, with its {level}% interval.\n",
+            table(
+                ["Disease", "Trials", "Comparisons", "Programs", "Mean control (%)", f"{level}% interval"],
+                [
+                    [
+                        r.disease,
+                        r.trials,
+                        r.rows,
+                        r.programs,
+                        num(r.control, 0),
+                        f"{num(r.lo, 0)} to {num(r.hi, 0)}",
+                    ]
+                    for r in dis.itertuples()
+                ],
+            ),
+        )
+        flat = [
+            d["name"] for d in eff["diseases"] if d.get("program_sd") is not None and d["program_sd"] < 1e-6
+        ]
+        if flat:
+            self.add(
+                f"For {', '.join(flat)} the model found no difference between programs beyond chance: "
+                "every program gets the disease's mean.\n"
+            )
+        nd = data.get("diseases_not_fitted") or {}
+        if nd:
+            self.add(
+                f"Not fitted, with fewer than {rules['min_disease_trials']} trials at the "
+                f"{num(rules['check_min'], 0)}% threshold (trials in brackets): "
+                + ", ".join(f"{k} ({v})" for k, v in nd.items())
+                + ".\n"
+            )
+
+        self.add("### By program\n")
+        means = dict(zip(dis["disease"], dis["control"], strict=True))
+        for d in dis["disease"]:
+            sub = cells[cells["disease"] == d]
+            if sub.empty:
+                continue
+            slug = d.lower().replace(" ", "-")
+            self.add(
+                figure(
+                    F.control_forest(
+                        cells,
+                        self.fig(f"control-{slug}"),
+                        disease=d,
+                        mean=means.get(d),
+                        thin_below=rules["thin_below"],
+                    ),
+                    f"Percent control of {d} by program, best first. Dashed line: the disease's mean over "
+                    "programs.",
+                    f"Forest plot of percent control of {d} for {len(sub)} corn fungicide programs, with 95% "
+                    "intervals on the mean and for a new trial",
+                )
+            )
+        sd = model.get("new_trial_sd")
+        if sd is not None:
+            k = math.exp(NormalDist().inv_cdf(0.5 + level / 200) * sd)
+            t0 = 0.4  # a program at 60% control
+            self.add(
+                "The thin lines are wide because control varies a lot from trial to trial, beyond the plot "
+                f"error: in a single trial, the disease left on treated plots varies roughly ×{k:.1f} either "
+                f"way around the program's mean ({level}% of trials). A program averaging 60% control could show "
+                f"anything from about {num(100 * (1 - t0 * k), 0)}% to {num(100 * (1 - t0 / k), 0)}% in one "
+                "trial; a negative value means more disease than on the untreated check.\n"
+            )
+        if len(cells):
+            progs = sorted(cells["program"].unique())
+            order = [d for d in dis["disease"] if d in set(cells["disease"])]
+            key = {(r.program, r.disease): r for r in cells.itertuples()}
+
+            def cell(p: str, d: str) -> str:
+                r = key.get((p, d))
+                if r is None:
+                    return ""
+                return f"{num(r.control, 0)} [{num(r.lo, 0)} to {num(r.hi, 0)}] ({r.trials})" + (
+                    " †" if r.thin else ""
+                )
+
+            self.add(
+                f"All programs: percent control [{level}% interval on the mean] (trials). † thin, under "
+                f"{rules['thin_below']} trials. Blank: fewer than {rules['report_min']} trials for that "
+                "disease.\n",
+                table(
+                    ["Program", *order],
+                    [[p, *(cell(p, d) for d in order)] for p in progs],
+                    "l" + "r" * len(order),
+                ),
+            )
+        sens = eff.get("sensitivity") or []
+        if sens:
+            self.add(
+                "**Sensitivity.** The fit repeated with other choices, compared with the estimates above "
+                "(shifts in points of control):\n",
+                table(
+                    [
+                        "Variant",
+                        "Cells",
+                        "Median shift",
+                        "Largest shift",
+                        "Moved beyond half their interval",
+                        "Largest at",
+                    ],
+                    [
+                        [
+                            s["variant"],
+                            s["cells"],
+                            num(s["median_shift_points"]),
+                            num(s["max_shift_points"]),
+                            s["beyond_half_ci"],
+                            s.get("largest") or "–",
+                        ]
+                        for s in sens
+                    ],
+                    "lrrrrl",
+                ),
+            )
+        self.add(
+            f"From `pipeline/fit/efficacy.py` (fitted {eff.get('fitted', '–')}; its rules are in the module's "
+            "docstring), served by the API at `/v1/efficacy/corn`.\n"
+        )
 
     def quality(self) -> None:
         d, t = self.d, self.trials
