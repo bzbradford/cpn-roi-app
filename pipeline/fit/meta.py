@@ -11,6 +11,12 @@ deviations on chosen terms (G, as in `lmm`), random intercepts per grouping (the
 row-to-row heterogeneity left over (σ_r²). A program's coefficients are β + u_p, with their joint
 prediction-error covariance (Henderson), as in `lmm`.
 
+Random slopes on groupings (exploratory, `slopes`): a grouping's levels may also carry an independent
+random slope on a fixed column, w_g,l · x (e.g. the disease term by trial: a trial's response to disease
+departs from its program's line). Its variance is reported in `slope_var`, not `group_var`, and is not in
+`field_sd` (its contribution to a new field's variance is σ² · x², which depends on the row's covariate).
+The slope effects are not scaled by the heterogeneity's severity function: x already grows with severity.
+
 The field-level SD for the chance to break even (D8, D16) is √(Σ_g σ_g² + σ_r²): how far a new field's
 true benefit falls from its program's line. It leaves out V₀: plot noise is the trials' measurement
 error, not something a grower's field has.
@@ -134,6 +140,9 @@ class MetaFit(LmmFit):
     het_zc: float = 0.0
     het_k: float = 1.0
     row_scale: np.ndarray | None = None  # per row, exp(het_b · (z − het_zc)) (1 without the function)
+    # random slopes on groupings (module docstring): name → variance, and name → (grouping's labels, column)
+    slope_var: dict[str, float] = field(default_factory=dict)
+    slope_labels: dict[str, tuple[np.ndarray, str]] = field(default_factory=dict)
 
     def field_sd_at(self, severity) -> np.ndarray:
         """The field SD at untreated severity `severity` (array-like): `field_sd` when constant."""
@@ -184,6 +193,9 @@ class MetaFit(LmmFit):
         for g, labels in self.group_labels.items():
             same = (labels[:, None] == labels[None, :]).astype(float)
             V += self.group_var[g] * np.outer(rs, rs) * same
+        for g, (labels, col) in self.slope_labels.items():
+            x = X[:, self.fixed.index(col)]
+            V += self.slope_var[g] * np.outer(x, x) * (labels[:, None] == labels[None, :])
         cf = linalg.cho_factor(V, lower=True, check_finite=False)
         ViX = linalg.cho_solve(cf, X, check_finite=False)
         beta = linalg.solve(X.T @ ViX, ViX.T @ self.y, assume_a="pos")
@@ -199,7 +211,7 @@ class MetaFit(LmmFit):
 class _Problem:
     def __init__(
         self, X, y, programs, random_idx, groups, sampling: SamplingCov, cov, residual, method="REML",
-        het: bool = True,
+        het: bool = True, slopes: dict | None = None,
     ):  # fmt: skip
         self.n, self.p = X.shape
         self.method = method
@@ -224,6 +236,16 @@ class _Problem:
             cols.append(start + codes)
             vals.append(np.ones(self.n))
             start += len(levels)
+        self.m_int = start  # program and intercept columns end here; the slope columns follow
+        slopes = slopes or {}
+        for name, (labels, x) in slopes.items():
+            levels, codes = np.unique(labels, return_inverse=True)
+            self.group_levels[name] = levels
+            rows.append(np.arange(self.n))
+            cols.append(start + codes)
+            vals.append(np.asarray(x, float))
+            start += len(levels)
+        self.k_slope = len(slopes)
         self.m = start
         self.Z = (
             sparse.csr_matrix(
@@ -253,7 +275,8 @@ class _Problem:
         self.Zr = sparse.csr_matrix(Rot @ self.Z)
         k = self.P * self.q
         self.Zr_prog = sparse.csr_matrix(self.Zr[:, :k])
-        self.Zr_grp = sparse.csr_matrix(self.Zr[:, k:])
+        self.Zr_grp = sparse.csr_matrix(self.Zr[:, k : self.m_int])
+        self.Zr_slope = sparse.csr_matrix(self.Zr[:, self.m_int :])
         # the heterogeneity's severity function: s = exp(b (z − z̄)) per row, constant within a V₀ block, so
         # it commutes with the rotation
         self.het = bool(het and sampling.het_z is not None and (residual or groups))
@@ -275,7 +298,7 @@ class _Problem:
         else:
             self.tri = (np.arange(self.q), np.arange(self.q))
         self.k_T = len(self.tri[0])
-        self.k_g = len(groups)
+        self.k_g = len(groups) + len(slopes)
         self.n_theta = self.k_T + self.k_g + int(residual) + int(self.het)
         diag = [r == c for r, c in zip(*self.tri, strict=True)]
         self.bounds = [(0.0, None) if d else (None, None) for d in diag] + [(0.0, None)] * (
@@ -334,7 +357,7 @@ class _Problem:
             if self.het:
                 s = self.row_scale(theta)
                 w = 1.0 / (self.lam + rv * s**2)
-                Zr = sparse.hstack([self.Zr_prog, sparse.diags(s) @ self.Zr_grp]).tocsr()
+                Zr = sparse.hstack([self.Zr_prog, sparse.diags(s) @ self.Zr_grp, self.Zr_slope]).tocsr()
             else:
                 w = 1.0 / (self.lam + rv)
                 Zr = self.Zr
@@ -408,12 +431,15 @@ def fit_meta(
     residual: bool = True,
     method: Literal["REML", "ML"] = "REML",
     het: bool = True,
+    slopes: dict[str, tuple[np.ndarray | pd.Series, str]] | None = None,
 ) -> MetaFit:
     """Fit the model by REML (default) or ML (`method`; for comparing fixed effects by AIC: `reml` then
     holds −2 log likelihood and `n_params` counts β and the variance parameters). `design` holds the fixed-effect columns (an `intercept` column if wanted); `random`
     names the columns that vary by program; `sampling` is V₀ for the rows in order; `groups` maps each
     random-intercept grouping to its labels; `residual` adds the row-level heterogeneity σ_r². With
-    `sampling.het_z` (and `het`), the heterogeneity grows or shrinks with severity (module docstring)."""
+    `sampling.het_z` (and `het`), the heterogeneity grows or shrinks with severity (module docstring).
+    `slopes` maps a name to (labels, fixed column): an independent random slope on that column per level
+    (exploratory; module docstring)."""
     groups = groups or {}
     fixed = list(design.columns)
     missing = set(random) - set(fixed)
@@ -427,9 +453,17 @@ def fit_meta(
         raise ValueError("the sampling covariance must be finite")
     progs = np.asarray(programs).astype(str)
     gmap = {k: np.asarray(v).astype(str) for k, v in groups.items()}
+    slopes = slopes or {}
+    for name, (_, col) in slopes.items():
+        if col not in fixed:
+            raise ValueError(f"slope {name!r}: column {col!r} not in the design")
+        if name in gmap:
+            raise ValueError(f"slope {name!r}: the name is a grouping's")
+    smap = {k: (np.asarray(lab).astype(str), col) for k, (lab, col) in slopes.items()}
     prob = _Problem(
-        X, yv, progs, [fixed.index(c) for c in random], gmap, sampling, cov, residual, method, het
-    )
+        X, yv, progs, [fixed.index(c) for c in random], gmap, sampling, cov, residual, method, het,
+        {k: (lab, X[:, fixed.index(col)]) for k, (lab, col) in smap.items()},
+    )  # fmt: skip
 
     # several starts (the SDs scaled), each a bounded quasi-Newton run; the best is polished by Nelder–Mead
     # (D22) once two starts reach the same criterion (within START_AGREE) the rest are skipped: the polish
@@ -483,10 +517,10 @@ def fit_meta(
         Ls = LamD[s, :]
         dev_cv[name] = pd.DataFrame(Ls @ Ainv @ Ls.T, index=random, columns=random)
 
-    group_var, group_effects = {}, {}
+    group_var, group_effects, slope_var = {}, {}, {}
     start = P * q
     for sd, (gname, glevels) in zip(prob.group_sd(theta), prob.group_levels.items(), strict=True):
-        group_var[gname] = float(sd * sd)
+        (slope_var if gname in smap else group_var)[gname] = float(sd * sd)
         group_effects[gname] = pd.Series(u_all[start : start + len(glevels)], index=glevels)
         start += len(glevels)
     sigma2 = float(prob.resid_var(theta))
@@ -498,6 +532,8 @@ def fit_meta(
         comp.append((f"program: {c}", G[i, i]))
     for g, v in group_var.items():
         comp.append((g, v))
+    for g, v in slope_var.items():
+        comp.append((f"{g} (slope on {smap[g][1]})", v))
     if residual:
         comp.append(("residual", sigma2))
     components = pd.DataFrame(comp, columns=["component", "variance"])
@@ -516,8 +552,8 @@ def fit_meta(
     rs = prob.row_scale(theta)
     k = P * q
     Zs = sparse.hstack(
-        [prob.Z[:, :k], sparse.diags(rs) @ prob.Z[:, k:]]
-    ).tocsr()  # the grouping effects scaled by the severity function
+        [prob.Z[:, :k], sparse.diags(rs) @ prob.Z[:, k : prob.m_int], prob.Z[:, prob.m_int :]]
+    ).tocsr()  # the grouping intercepts scaled by the severity function, the slopes not
     fitted = X @ beta + Zs @ u_all
     v0 = sampling.var
     n_params = p + prob.n_theta
@@ -561,4 +597,6 @@ def fit_meta(
         het_zc=prob.zc if prob.het else 0.0,
         het_k=prob.het_k if prob.het else 1.0,
         row_scale=rs,
+        slope_var=slope_var,
+        slope_labels=smap,
     )

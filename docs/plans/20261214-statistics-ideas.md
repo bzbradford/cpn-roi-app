@@ -66,7 +66,39 @@ The table gives CR2 SE / model SE, with the Satterthwaite df after the comma:
 - **Possibly linked** to corn's validation failing C3 and C4 (overconfident chances in the middle of the range). Not tested.
 - **Soybean** points the same way (slope 1.3 by trial, 1.6 by year, df 4–9): suggestive only. **Alfalfa** has too few clusters (3 sites, df ≈ 1–2) to say anything.
 
-**Next:** a sensitivity fit with a random disease slope by trial, then by site (needs `meta.py` to take random slopes on groupings, not just on programs). Then check whether it closes the CR2 gap and improves C3 and C4 in the LOYO validation.
+**Followed up: random disease slopes by environment** (`explore/corn_slopes.py`; report `build/corn/slopes.md`).
+
+The tooling behind it:
+- `meta.fit_meta` takes `slopes`: an independent random slope on a fixed column per level of a grouping. It is checked against metafor (a second GEN term with phi = 0, `tests/test_fit_meta.py`).
+- `published.Spec.slopes` passes them through. Its default is empty, so nothing published changes.
+- `validate.py` carries them in the held-out predictive: new levels, like the intercepts.
+- The slopes are not scaled by the heterogeneity's severity function; the disease term already grows with severity.
+
+Results, REML on corn, against the published structure:
+
+| Corn | Δ −2 log RL (p) | slope SD | disease slope | LOTO gain | CR2/model, slope (trial / year / site) | LOYO |
+| --- | --- | --- | --- | --- | --- | --- |
+| published | | | 0.801 ± 0.099 | | 1.56 / 2.11 / 2.36 | fails C3, C4 |
+| trial slope | −41.9 (5e-11) | 0.74 | 0.794 ± 0.127 | +20.0 ± 7.2 | 1.02 / 1.75 / 1.48 | fails C3, C4 |
+| site slope | −36.1 (9e-10) | 0.59 | 0.728 ± 0.154 | +18.4 ± 8.8 | 0.98 / 1.27 / 1.11 | **fails C4 only** |
+| year slope | −12.7 (2e-4) | 0.45 | 0.861 ± 0.198 | +5.1 ± 4.9 | 0.75 / 1.10 / 1.27 | fails C3, C4 |
+| trial + site slopes | −49.8 (5e-12) | 0.57 + 0.48 | 0.747 ± 0.153 | +26.0 ± 8.6 | 0.90 / 1.34 / 1.09 | fails C3, C4 |
+
+- **The response per point of disease varies by environment, and strongly.** The trial slope's SD (0.74) is about the size of the mean slope (0.79). Every variant beats the published structure on REML. The trial, site and trial + site variants also beat it on the leave-trial-out score by more than 2 SE, which would pass the moderator rule's out-of-sample bar (D17).
+- **The site slope closes the CR2 gap best** (1.0–1.3 by every clustering). It is also the only variant whose leave-one-year-out reliability passes C3: no bin is missed; rows given a chance of 0.7–0.8 paid 0.58, against 0.52 published.
+- **It probably absorbs Q7's region × slope finding.** Some places gain more per point of disease than others: the disease, its timing against grain fill, when severity was rated.
+- **What a grower sees:**
+  - At high pressure the field SD hardly changes in total (6.5 → 6.3–6.4 points), but more of it now depends on the program's disease term.
+  - The slope's SE grows by 30–55%, which widens the intervals on the expected benefit at moderate and high pressure.
+  - The mean slope falls a little with the site slope (0.80 → 0.73).
+- **C4 still fails in every variant.** The published chance in the none-or-trace and low classes is 0.11–0.19 above the implied one. There the disease term is small, so slopes can't help: that failure is about the level near zero disease (D25's skew), not the slope.
+
+**To adopt a slope (a decision for the maintainer):**
+- Add it to the Bayesian model (`bayes.py`).
+- Have the publish step write its variance.
+- Extend the parameter file and `cpn_roi.roi`: Var adds σ²_slope · x², where x is the program's disease term at the inputs, so it depends on θ.
+- Republish corn, then rerun the validation on the posterior.
+- Decide whether soybean gets one too: its CR2 leaned the same way, but there are 25 trials.
 
 ### 3. Block-adjusted means
 

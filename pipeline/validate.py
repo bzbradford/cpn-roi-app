@@ -415,6 +415,9 @@ def _training_cov(f) -> np.ndarray:
     V = f.V0.dense() + f.sigma2 * np.diag(rs**2)
     for g, labels in f.group_labels.items():
         V += f.group_var[g] * np.outer(rs, rs) * (labels[:, None] == labels[None, :])
+    for g, (labels, col) in f.slope_labels.items():  # random slopes on groupings (exploratory)
+        x = f.X[:, f.fixed.index(col)]
+        V += f.slope_var[g] * np.outer(x, x) * (labels[:, None] == labels[None, :])
     return V
 
 
@@ -538,6 +541,11 @@ def predict_heldout(
     for g, var in f.group_var.items():
         lab = labels[g]
         cov_field = cov_field + var * np.outer(s, s) * (lab[:, None] == lab[None, :])
+    for g, c in spec.slopes:  # random slopes on groupings (exploratory): new levels, as the intercepts
+        lab, x = labels[g], Xt[:, fixed.index(c)]
+        cov_field = cov_field + f.slope_var[pm.slope_name(g, c)] * np.outer(x, x) * (
+            lab[:, None] == lab[None, :]
+        )
     Sigma = cov_mm + cov_theta + cov_field + V0_test
     out = pd.DataFrame(
         {

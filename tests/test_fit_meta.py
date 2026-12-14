@@ -202,3 +202,46 @@ def test_heterogeneity_function_matches_metafor_location_scale():
     # without the covariate the same rows give one SD (and a worse likelihood)
     f0 = fit_meta(X, d["y"], np.zeros(n), [], S.constant(), {}, method="ML")
     assert f0.het_b is None and f0.reml > ref["ml"]["m2ll"]
+
+
+def test_random_slope_on_a_grouping_matches_metafor():
+    """`slopes`: a trial random slope on x beside the trial intercept, independent of it (metafor's second
+    GEN term with phi = 0); the program's intercept and slope as in the diagonal case."""
+    r = METAFOR["trial_slope"]
+    X = pd.DataFrame({"intercept": 1.0, "x": DATA["x"]})
+    f = fit_meta(
+        X, DATA["y"], DATA["program"], ["intercept", "x"], V0, {"trial": DATA["trial_id"]},
+        cov="diagonal", slopes={"trial_x": (DATA["trial_id"], "x")},
+    )  # fmt: skip
+    assert f.converged
+    ref = -2 * r["reml_ll"] + r["logdet_XtX"]
+    assert f.reml <= ref + 1e-7 and f.reml == pytest.approx(ref, abs=1e-5)
+    np.testing.assert_allclose(f.beta.to_numpy(), list(r["beta"].values()), rtol=1e-5, atol=1e-8)
+    np.testing.assert_allclose(f.cov_beta.to_numpy(), np.array(r["vb"]), rtol=1e-4, atol=1e-10)
+    np.testing.assert_allclose(np.diag(f.program_cov.to_numpy()), r["tau2"], rtol=1e-4, atol=1e-9)
+    assert f.group_var == pytest.approx({"trial": r["gamma2"][0]}, rel=1e-4)
+    assert f.slope_var == pytest.approx({"trial_x": r["gamma2"][1]}, rel=1e-4)
+    assert f.sigma2 == pytest.approx(r["sigma2"]["id"], rel=1e-4)
+    # the field SD is the intercepts' and the residual's; the slope is reported apart
+    assert f.field_sd == pytest.approx(np.sqrt(f.sigma2 + f.group_var["trial"]))
+    assert "trial_x (slope on x)" in set(f.components.component)
+    # the marginal covariance carries the slope: V = … + σ² x xᵀ within a trial
+    same = (DATA["trial_id"].to_numpy()[:, None] == DATA["trial_id"].to_numpy()[None, :]).astype(float)
+    x = DATA["x"].to_numpy()
+    Zp = np.zeros((len(DATA), 2 * len(f.programs)))
+    for i, (p, xi) in enumerate(zip(DATA["program"], x, strict=True)):
+        k = f.programs.index(p)
+        Zp[i, 2 * k], Zp[i, 2 * k + 1] = 1.0, xi
+    G = np.kron(np.eye(len(f.programs)), f.program_cov.to_numpy())
+    V = (
+        V0.dense() + f.sigma2 * np.eye(len(DATA)) + Zp @ G @ Zp.T
+        + (f.group_var["trial"] + f.slope_var["trial_x"] * np.outer(x, x)) * same
+    )  # fmt: skip
+    np.testing.assert_allclose(f.marginal_cov(), V, rtol=1e-10, atol=1e-14)
+    # GLS at that V reproduces β, and coefficients_at on the fit's own design reproduces the coefficients
+    Vi = np.linalg.inv(V)
+    Xn = X.to_numpy()
+    np.testing.assert_allclose(
+        f.beta.to_numpy(), np.linalg.solve(Xn.T @ Vi @ Xn, Xn.T @ Vi @ DATA["y"]), rtol=1e-8
+    )
+    np.testing.assert_allclose(f.coefficients_at(Xn).to_numpy(), f.coefficients.to_numpy(), atol=1e-9)

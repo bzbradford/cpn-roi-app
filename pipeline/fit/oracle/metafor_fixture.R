@@ -16,7 +16,7 @@ one <- function(m) {
   list(
     reml_ll = as.numeric(logLik(m)), logdet_XtX = as.numeric(determinant(crossprod(X))$modulus),
     beta = as.list(setNames(as.vector(coef(m)), names(coef(m)))), vb = unname(as.matrix(vcov(m))),
-    sigma2 = as.list(setNames(m$sigma2, m$s.names)), tau2 = m$tau2, rho = m$rho
+    sigma2 = as.list(setNames(m$sigma2, m$s.names)), tau2 = m$tau2, rho = m$rho, gamma2 = m$gamma2
   )
 }
 fits <- list(
@@ -29,6 +29,9 @@ fits <- list(
   # program random intercept only, no row heterogeneity
   intercepts = rma.mv(y, V, mods = ~ x, random = list(~ 1 | program, ~ 1 | trial_id),
                       data = d, method = "REML", control = ctl),
+  # a trial random slope on x beside the trial intercept (independent: phi fixed at 0), as meta.py's `slopes`
+  trial_slope = rma.mv(y, V, mods = ~ x, random = list(~ x | program, ~ x | trial_id, ~ 1 | id),
+                       struct = c("GEN", "GEN"), rho = 0, phi = 0, data = d, method = "REML", control = ctl),
   # a trial-unit intercept the data don't have (at the boundary, 0) beside the others
   boundary = rma.mv(y, V, mods = ~ x, random = list(~ 1 | program, ~ 1 | trial_id, ~ 1 | unit, ~ 1 | id),
                     data = d, method = "REML", control = ctl)

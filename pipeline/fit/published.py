@@ -66,6 +66,9 @@ class Spec:
     form: response.Form | None = None
     form_spec: dict | None = None
     defaults: dict[str, float] = field(default_factory=dict)  # the API's other inputs at their defaults
+    # random slopes on groupings, (grouping, fixed column) pairs (exploratory, `meta.fit_meta`'s `slopes`;
+    # none published): fitted as "<grouping> × <column>"
+    slopes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass
@@ -146,10 +149,17 @@ def class_trials(
 def _fit(spec: Spec, rows: pd.DataFrame) -> MetaFit:
     X = spec.design(rows)
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
+    labels = prepare.random_groups(rows, drop=False)
+    slopes = {slope_name(g, c): (labels[g], c) for g, c in spec.slopes}
     return fit_meta(
         X, rows["yield_benefit"], rows["published"], list(spec.random), S, prepare.random_groups(rows),
-        cov="diagonal",
+        cov="diagonal", slopes=slopes,
     )  # fmt: skip
+
+
+def slope_name(grouping: str, column: str) -> str:
+    """A random slope's name in the fit (`Spec.slopes`)."""
+    return f"{grouping} × {column}"
 
 
 def fit(
