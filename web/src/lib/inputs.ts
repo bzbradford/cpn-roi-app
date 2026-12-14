@@ -61,6 +61,12 @@ export function parseCost(text: string): { value: number | null; error: string |
 /** Which programs the user can use (checked), by program id; the rest show muted in the results */
 export type Selection = Record<number, boolean>
 
+/** The programs in two halves, the first the longer when the count is odd: the cost list's two columns */
+export function halves<T>(items: readonly T[]): [T[], T[]] {
+  const cut = Math.ceil(items.length / 2)
+  return [items.slice(0, cut), items.slice(cut)]
+}
+
 export function selectAll(programs: ProgramSpec[], on = true): Selection {
   return Object.fromEntries(programs.map((p) => [p.id, on]))
 }

@@ -18,6 +18,7 @@ import {
   presetName,
   buildRoiRequest,
   costIssues,
+  halves,
   tabMarker,
   passesNote,
   totalCost,
@@ -262,5 +263,16 @@ describe('cost tab issues and markers', () => {
     expect(tabMarker({ errors: 0, needCost: 0 })).toBeNull()
     expect(tabMarker({ errors: 0, needCost: 1 })).toEqual({ count: 1, tone: 'note', text: '1 needs a cost' })
     expect(tabMarker({ errors: 2, needCost: 3 })).toEqual({ count: 2, tone: 'error', text: '2 to fix' })
+  })
+})
+
+describe('halves', () => {
+  it('splits a list in two, the first half the longer', () => {
+    expect(halves([1, 2, 3, 4, 5])).toEqual([
+      [1, 2, 3],
+      [4, 5],
+    ])
+    expect(halves([1, 2])).toEqual([[1], [2]])
+    expect(halves([])).toEqual([[], []])
   })
 })
