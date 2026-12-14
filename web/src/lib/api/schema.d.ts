@@ -84,7 +84,7 @@ export interface paths {
         };
         /**
          * Fungicide efficacy by disease for a crop
-         * @description Each program's percent control of each disease's severity in the trials, 100 · (1 − θ) with θ the disease left on treated plots as a share of the untreated check's: the estimate, a 95% interval on the program's mean (`control_ci`) and a 95% prediction interval for one new trial (`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program × disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name or ROI program id) narrow the answer. The numbers are severity control, not yield.
+         * @description Each program's percent control of each disease's severity in a typical trial (the median over trials), 100 · (1 − θ) with θ the disease left on treated plots as a share of the untreated check's: the estimate, its 95% interval (`control_ci`) and a 95% prediction interval for one new trial (`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program × disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name or ROI program id) narrow the answer. The numbers are severity control, not yield.
          */
         get: operations["get_efficacy_v1_efficacy__crop__get"];
         put?: never;
@@ -573,12 +573,12 @@ export interface components {
         EfficacyDisease: {
             /**
              * Control
-             * @description Mean percent control over the programs (the disease's β).
+             * @description Percent control in a typical trial (the median over trials) for a typical program (the disease's β on the log scale).
              */
             control: number;
             /**
              * Control Ci
-             * @description 95% interval of the mean percent control.
+             * @description Its 95% interval.
              */
             control_ci: [
                 number,
@@ -618,12 +618,12 @@ export interface components {
         EfficacyEstimate: {
             /**
              * Control
-             * @description Percent control, 100 · (1 − θ): negative when treated plots had more.
+             * @description Percent control in a typical trial (the median over trials), 100 · (1 − θ): negative when treated plots had more. The mean over trials is lower, the spread between trials being wide.
              */
             control: number;
             /**
              * Control Ci
-             * @description 95% interval of the program's mean percent control.
+             * @description 95% interval of the typical trial's percent control.
              */
             control_ci: [
                 number,
@@ -695,7 +695,7 @@ export interface components {
             model_version: string;
             /**
              * New Trial Sd
-             * @description SD of log θ between trials, around a program's mean.
+             * @description SD of log θ between trials, around a program's typical θ.
              */
             new_trial_sd: number;
             /** Pipeline Commit */

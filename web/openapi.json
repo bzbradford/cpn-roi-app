@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CPN Fungicide ROI API",
-    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold) and alfalfa: each fungicide program's expected yield\nbenefit, net benefit with a confidence interval, breakeven cost and the chance to break even, for your\nyield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in the same trials, partially pooled, with 95% intervals on the mean and for a new trial.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold) and alfalfa: each fungicide program's expected yield\nbenefit, net benefit with a confidence interval, breakeven cost and the chance to break even, for your\nyield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -149,7 +149,7 @@
           "efficacy"
         ],
         "summary": "Fungicide efficacy by disease for a crop",
-        "description": "Each program's percent control of each disease's severity in the trials, 100 \u00b7 (1 \u2212 \u03b8) with \u03b8 the disease left on treated plots as a share of the untreated check's: the estimate, a 95% interval on the program's mean (`control_ci`) and a 95% prediction interval for one new trial (`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program \u00d7 disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name or ROI program id) narrow the answer. The numbers are severity control, not yield.",
+        "description": "Each program's percent control of each disease's severity in a typical trial (the median over trials), 100 \u00b7 (1 \u2212 \u03b8) with \u03b8 the disease left on treated plots as a share of the untreated check's: the estimate, its 95% interval (`control_ci`) and a 95% prediction interval for one new trial (`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program \u00d7 disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name or ROI program id) narrow the answer. The numbers are severity control, not yield.",
         "operationId": "get_efficacy_v1_efficacy__crop__get",
         "parameters": [
           {
@@ -1374,7 +1374,7 @@
           "control": {
             "type": "number",
             "title": "Control",
-            "description": "Mean percent control over the programs (the disease's \u03b2)."
+            "description": "Percent control in a typical trial (the median over trials) for a typical program (the disease's \u03b2 on the log scale)."
           },
           "control_ci": {
             "prefixItems": [
@@ -1389,7 +1389,7 @@
             "maxItems": 2,
             "minItems": 2,
             "title": "Control Ci",
-            "description": "95% interval of the mean percent control."
+            "description": "Its 95% interval."
           }
         },
         "additionalProperties": false,
@@ -1444,7 +1444,7 @@
           "control": {
             "type": "number",
             "title": "Control",
-            "description": "Percent control, 100 \u00b7 (1 \u2212 \u03b8): negative when treated plots had more."
+            "description": "Percent control in a typical trial (the median over trials), 100 \u00b7 (1 \u2212 \u03b8): negative when treated plots had more. The mean over trials is lower, the spread between trials being wide."
           },
           "control_ci": {
             "prefixItems": [
@@ -1459,7 +1459,7 @@
             "maxItems": 2,
             "minItems": 2,
             "title": "Control Ci",
-            "description": "95% interval of the program's mean percent control."
+            "description": "95% interval of the typical trial's percent control."
           },
           "control_pi": {
             "prefixItems": [
@@ -1559,7 +1559,7 @@
             "type": "number",
             "minimum": 0.0,
             "title": "New Trial Sd",
-            "description": "SD of log \u03b8 between trials, around a program's mean."
+            "description": "SD of log \u03b8 between trials, around a program's typical \u03b8."
           },
           "fitted": {
             "type": "string",

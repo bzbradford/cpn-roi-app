@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "parameters_version": "2026-12-13-7be1445",
+  "parameters_version": "2026-12-13-3f986b1",
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -50,7 +50,7 @@
     "rows": 1655,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 2)",
     "data_export": "corn-foliar, exported 2026-12-12",
-    "pipeline_commit": "20fecce72cebf943fa1d2f996c9364bd11beb108",
+    "pipeline_commit": "0879a55d069ee68de5fa89d42a0db668c3d14e20",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -105,7 +105,7 @@
       {
         "name": "zero at zero and bounded by the data (checks.REALISM_RULE (3), (4); diagnostics, D28)",
         "result": "info",
-        "detail": "no disease named: Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0; (gray-leaf-spot): Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0; (southern-rust): Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0; (northern-corn-leaf-blight): Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0; (tar-spot): Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0; (curvularia-leaf-spot): Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0"
+        "detail": "Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0190 (z 3.4 > 3.01), not 0 (every case)"
       },
       {
         "name": "pays nowhere or everywhere (L26) over severity 0\u201350 % at the defaults",
