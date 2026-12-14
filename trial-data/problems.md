@@ -1,6 +1,6 @@
 # Problems with the trial data and the original analyses
 
-Every problem found while bringing the legacy fungicide trial data into the data template: in the data as it reached us (missing files, entry errors, unclear products or units), and in the original analyses built from it (pooled treatments, wrong counts, mislabelled programs). Each says what it affects, what we did about it, and what would settle it. Those only the trial teams can answer are asked in `questions.md`, by question ID (C#, S#, A#, K#).
+Every problem found while bringing the legacy fungicide trial data into the data template: in the data as it reached us (missing files, entry errors, unclear products or units), and in the original analyses built from it (pooled treatments, wrong counts, mislabelled programs). Each says what it affects, what we did about it, and what would settle it. Those only the trial teams can answer are asked in `questions.md`, by question ID (C#, S#, F#, A#, K#).
 
 - **IDs** (DI#) are stable: never renumbered, new ones at the end. Code, provenance sheets and `docs/data-inventory.md` cite them.
 - **Kind:** *data* (the source files), *analysis* (the legacy analyses or tools), *product* (the product list).
@@ -51,6 +51,12 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI38 | corn | the negative-control screen (D21): 2025 AL Escambia's additive treatments gain +71% over its check | data | open (left out of the fit) | C26 |
 | DI39 | corn | 2021 uniform and 2021–22 Xyway trials: source problems, and how the ANOVA workbook was computed | data, analysis | worked around | C25, C28, C30 |
 | DI40 | corn | 2019 MO Boone: an early planting no analysis used | data | open (held out) | C29 |
+| DI41 | soybean foliar | 2022–25 uniform trials: only the analyst's compiled sheet; no rating dates, protocol or cooperators' files | data | open | F1 |
+| DI42 | soybean foliar | layout errors: plot numbers, scrambled reps, a treatment number used twice, repeated and missing checks, a trial without yields | data | worked around | F2, F3, F4 |
+| DI43 | soybean foliar | product names the list can't pin down (Topguard, Echo, Equus, Badge, Oxidate, Revylok, Fortuna 75 WDG, SYG-1001, generic Quilt, Topsin) | product | open | F5 |
+| DI44 | soybean foliar | disease ratings: scales not stated and inconsistent, one value per plot, no dates | data, analysis | open | F6 |
+| DI45 | soybean foliar | trial details: location and county swapped, Excel fill-down errors, a planting year typo | data | worked around | F7 |
+| DI46 | soybean foliar | responses that look odd (2025 AL Tallassee, 2024 MS Stoneville, four single plots) | data | open | F8 |
 
 ## Corn
 
@@ -335,6 +341,57 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Kind:** data · **Status:** open · **Questions:** S11
 - **Found** (ROI fit, 2026-12-11, `pipeline/build/soybean/report.md`): 2022 IA Marcus loses 13% on average with no disease (and its 'Cobra not applied' plots, S9); 2022 WI Hancock gains 26% with almost no disease reduction, on a check yield of 36 bu/A; 2021 WI Hancock loses 6.5% despite a 27-point reduction in the disease index; 2020 IA Larchwood records incidence equal to the index on every plot.
 - **Done:** kept in the fit as recorded (none breaks a rule); the fit reports them.
+
+## Soybean foliar
+
+The 2022–2025 uniform fungicide trials for soybean foliar diseases (`soybean-foliar`), received 2026-12-14 as one workbook (`raw/2022-2025_uniform-trials_plots.xlsx`, `adapters/soybean_foliar_uft.py`): 91 trials, 3,977 plots, 22 states.
+
+### DI41. Only the analyst's compiled sheet
+
+- **Kind:** data · **Status:** open · **Questions:** F1
+- **Found:** the source is the original analyst's pipeline input (file name `UFT SOY_MetaAnalysis_PipelineInput.xlsx`), one sheet in the layout of the white mold environment files, not the cooperators' workbooks. It has no rating dates or growth stages at rating, no application dates or methods, no harvest moisture, no plot sizes, and no protocol (what each disease column measures, when it was rated, on which leaves). Its `Trial` and `Notes` columns are empty; `Location ID`, `Program 1` and `Program ID` are formulas over the other columns (`Program ID` numbers the programs in order of first appearance, so it is not a protocol code).
+- **Done:** every value converted; the formulas' values kept in Source extras; ratings without dates (the validator warns on each).
+- **Would settle it:** the protocol for each year and the cooperators' workbooks (F1).
+
+### DI42. Layout errors
+
+- **Kind:** data · **Status:** worked around · **Questions:** F2, F3, F4
+- **Found and done:**
+  - *Plot numbers:* 2022 SD Felt Farm has none (`.` on all 40 plots); 2022 MI Lansing's run 7–21 with 38 of 40 repeated; 2023 VA Suffolk (8 plots), 2024 OK Bixby (2) and 2025 AL Tallassee (4) repeat a few. Every plot concerned is numbered `R<rep>-T<trt>`, its recorded number in Source extras.
+  - *Reps:* in 2024 NE Harvard and 2025 ND Fargo the Replication column leaves treatments with 0, 2 or 3 plots in a rep, while the plot numbers (rep × 100 + n) give each treatment one plot per rep: the reps are taken from the plot numbers (23 and 30 of the trials' plots moved), the recorded rep in Source extras. Probably a sort that moved the Replication column alone (F2). 2024 LA Winnsboro has trt 12 twice in rep 1 and not in rep 2, and its plot numbers don't encode the rep: left as recorded.
+  - *One treatment number, two programs:* 2025 MO Columbia numbers both generic Quilt at R3 and at R5 as trt 17: the R5 one is trt 20 in the clean file.
+  - *Repeated treatments, left as recorded (F3):* 2022 and 2023 IA Ames have Topsin twice in every rep (13 plots a rep for 12 treatments); 2023–25 WI Arlington two untreated checks a rep; 2025 LA Winnsboro three checks a rep beside 7 treatments; 2025 NC Rocky Mount has no check in rep 3 but two Delaro Complete @ R3, and two Adastrio in rep 4 but no Delaro Complete.
+  - *No untreated check:* 2025 IL Ewing (8 treatments, plots x01–x03 of every rep absent): no response can be computed (F4).
+  - *No yields:* 2023 MS Stoneville_2 (no harvest date either; ratings only).
+- **For the analysis:** the repeated checks are pooled per trial like corn's (DI29); 2025 NC Rocky Mount's reps are not balanced.
+
+### DI43. Products the list can't pin down
+
+- **Kind:** product · **Status:** open · **Questions:** F5
+- **Found:** names kept as written (the validator warns), because the list has more than one candidate or none: **Topguard** at 5 fl oz/A (58 trials; within Topguard EQ's 4–8 fl oz/A soybean range, and the corn data's 'Topguard' combinations were Topguard EQ), **Echo** at 36 (Echo 720 or Echo 90DF: fl oz or oz), **Equus** at 36 (Equus 720 SST or a DF), **Badge** at 1.5 pt (a liquid, so not Badge X2, the dry Badge in the list), **Oxidate** at 128 (2.0 or 5.0), **Revylok** at 6.5, **Fortuna 75 WDG** at 1.33 (R5), **SYG-1001** at 13.7 (a code). Mapped: 'Generic Quilt' (12 fl oz/A) to azoxystrobin & propiconazole (generic), its brand not recorded; 'Topsin' to Topsin M by the existing alias, though 20 at 'oz/ac' also fits Topsin 4.5 FL (fl oz); 'Xyway' (at planting, 2x0) to Xyway LFR, the only Xyway labelled for soybean. Added: Miravis Top (draft: registration and concentrations not checked against the label).
+- **Done:** units read from each product's form where the list knows it (Topguard, Oxidate liquid; Fortuna WDG dry); left blank for Echo, Equus, Revylok, SYG-1001 and the generic Quilt.
+
+### DI44. Disease ratings: scales, dates, what was rated
+
+- **Kind:** data, analysis · **Status:** open · **Questions:** F6
+- **Found:** one value per plot and disease: frogeye leaf spot (67 trials), Septoria brown spot (34), Cercospora leaf blight (24), target spot (1), soybean rust (1), each headed "Severity", and a sudden death syndrome index (8). 14 trials have no foliar rating. The scale is never stated and differs between trials: most read as % leaf area, but 2024 AR Pulaski's frogeye is integers 1–5 (check mean 4.25), 2024 NC Lewiston-Woodville's 4–9, 2025 MS Stoneville_2's frogeye and target spot are multiples of 11.1 (a 0–9 rating × 100/9?), 2023 MO Columbia's brown spot is 25, 50 or 75 (% of canopy height?), and 2024 MS Stoneville rates frogeye 1 on every plot. Severities are low: 44 of the 77 rated trials have a check below 5% for every disease, 13 reach 20% or more.
+- **Done:** converted as recorded, severities as Severity (%), SDS as Disease index; nothing rescaled.
+- **For the analysis:** a severity-driven model like corn's needs one scale per disease and a rating time comparable between trials; SDS is a root disease foliar fungicides don't target, so it is not a foliar pressure measure.
+
+### DI45. Trial details
+
+- **Kind:** data · **Status:** worked around · **Questions:** F7
+- **Found and done:**
+  - *Location and county swapped or misspelt:* 2023 NC 'Edgecombe' / county 'Rocky Mount', 2024 'Rocky_Mount' / 'Edgecomb', 2025 'Edgecomb' / 'Rocky Mount'; 2025 DE 'Sussex' / 'Georgetown'; 2025 PA 'Centre' / 'Rock Springs' and 'Lancaster' / 'Landisville'. Read as Rocky Mount (Edgecombe County), Georgetown (Sussex), Rock Springs (Centre), Landisville (Lancaster), the names the other years use, so a site keeps one trial ID across years.
+  - *Excel fill-down series:* 2023 LA Winnsboro's variety runs 'Delta Grow 46x65', '46x66' … '46x104' down its 40 rows; 2025 MS Stoneville_2's row width runs 40, 41 … 79 in. The first row's value is used (46x65; 40 in), every row's kept in Source extras.
+  - *Planting year:* 2023 KY Bowling Green planted 2025-05-25, harvested 2023-10-07: read as 2023-05-25.
+  - 2022 SD Felt Farm has no variety. Trial numbers at a site (`Stoneville_1` … `_4`, `Winnsboro_1`, `Oakes_2`) become the trial ID's `_2`, `_3` … (the first trial without a suffix).
+
+### DI46. Responses that look odd (first look, 2026-12-14)
+
+- **Kind:** data · **Status:** open · **Questions:** F8
+- **Found:** 2025 AL Tallassee's check yields 18–23 bu/A in every rep, the treatments 24–79 (+134% on average; soybean rust 8% in the check, the only rust rating); 2024 MS Stoneville yields 13–21 bu/A throughout, treatments +42% over the check with frogeye rated 1 on every plot. Single plots: 2024 NE Harvard plot 310 (Revytek) 1.7 bu/A against its treatment's 54; 2025 KY Princeton plot 17108 3.7 against 29.5; 2023 IN West Lafayette plot 110 (Lucento) 86.8 against 58.3.
+- **Done:** kept as recorded; none excluded.
 
 ## Alfalfa
 

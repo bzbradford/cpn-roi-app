@@ -21,6 +21,9 @@ soybean-white-mold,White mold,class_3,Class 3 (plants),integer,,0,1000,,"main st
 soybean-white-mold,White mold,incidence_pct,Incidence (%),number,,0,100,,only when the class counts were not recorded
 soybean-white-mold,White mold,severity_0_3,Severity (0-3),number,,0,3,,mean class of the diseased plants; only when the counts were not recorded
 soybean-white-mold,White mold,index_0_100,Disease index (0-100),number,,0,100,,severity / 3 × incidence; only when the counts were not recorded
+soybean-foliar,Foliar disease,disease,Disease,list,yes,,,soybean_foliar_disease,
+soybean-foliar,Foliar disease,severity_pct,Severity (%),number,,0,100,,% of leaf area diseased
+soybean-foliar,Foliar disease,index_0_100,Disease index (0-100),number,,0,100,,where the protocol defines an index (sudden death syndrome: incidence × severity on the 1–9 scale / 9)
 alfalfa-foliar,Foliar disease,disease,Disease,list,yes,,,alfalfa_disease,
 alfalfa-foliar,Foliar disease,severity_pct,Severity (%),number,,0,100,,
 alfalfa-foliar,Foliar disease,defoliation_pct,Defoliation (%),number,,0,100,,

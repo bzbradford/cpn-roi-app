@@ -117,6 +117,34 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **S11. Responses that look wrong.** *Open · DI31.* 2022 IA Marcus: treated plots yield 13% less than untreated on average with no white mold. 2022 WI Hancock: 26% more with almost no disease reduction, untreated at 36 bu/A. 2021 WI Hancock: 6.5% less despite a 27-point lower disease index. 2020 IA Larchwood: incidence equals the index on every plot. Anything known about these trials (lodging, hail, stand, harvest problems, how the index was computed)?
 
+## Soybean: uniform foliar fungicide trials, 2022–2025
+
+Trial IDs here are `<year>_<state>_<town>`, with `_2`, `_3` … for further trials at the same site that year (`2023_MS_Stoneville_3` is the source's Stoneville_3).
+
+**F1. The protocol and the cooperators' files.** *Open · DI41.* We have these trials only as one compiled sheet. Could we have each year's protocol (treatment list, timing, what to rate and when) and, where they exist, the cooperators' own workbooks? We are missing rating dates and growth stages at rating, application dates and methods, harvest moisture and plot sizes.
+
+**F2. Reps in 2024 NE Harvard and 2025 ND Fargo.** *Open · DI42.* In both, the rep column disagrees with the plot numbers (e.g. Fargo plot 110 is marked rep 2), and only the plot numbers give every treatment one plot per rep. We took the reps from the plot numbers. Is that right, and are the yields and ratings on the right plots? 2024 LA Winnsboro has Miravis Top twice in rep 1 and not in rep 2: which plot is rep 2?
+
+**F3. Repeated treatments and checks.** *Open · DI42.* 2022 and 2023 IA Ames have Topsin twice in every rep; 2023–2025 WI Arlington two untreated checks per rep; 2025 LA Winnsboro three checks per rep beside seven treatments; 2025 NC Rocky Mount has no check in rep 3 but two Delaro Complete @ R3 there, and two Adastrio but no Delaro Complete in rep 4. Which of these are by design, and which are mislabelled plots (and what were they)? Also 2025 MO Columbia numbers both generic Quilt @ R3 and @ R5 as treatment 17: which number does the R5 treatment have?
+
+**F4. 2025 IL Ewing has no untreated check, 2023 MS Stoneville (trial 2) no yields.** *Open · DI42.* Ewing's plots x01–x03 of every rep are absent from the sheet: were there check plots, and do their yields exist? Was Stoneville trial 2 in 2023 harvested?
+
+**F5. Which products exactly?** *Open · DI43.*
+- "Topguard" at 5 fl oz/A (all years): Topguard or Topguard EQ? 5 fl oz is within Topguard EQ's soybean rates.
+- "Echo" at 36 in the Echo + Folicur + Topsin mix, and "Equus" at 36 (2024 NC): the 720 (fl oz) or the dry (oz) formulation?
+- "Topsin" at 20: Topsin M (oz of product) or Topsin 4.5 FL (fl oz)?
+- "Badge" at 1.5 pt/A (2025): Badge SC?
+- "Oxidate" at 128 (2025): OxiDate 2.0 or 5.0, and is 128 fl oz/A of product?
+- "Generic Quilt" at 12 fl oz/A (2025): which product?
+- "Revylok" at 6.5 (2025 VA Suffolk), "Fortuna 75 WDG" at 1.33 oz (2025 OH South Charleston), "SYG-1001" at 13.7 (2025 PA): what are these, and in what units?
+- "Xyway" at 15.2 fl oz/A at planting (2x0, 2025 PA Rock Springs): Xyway LFR?
+
+**F6. Disease ratings.** *Open · DI44.* Each disease has one value per plot, headed "Severity", without a date or growth stage. When were they rated, on which leaves or canopy layer, and on what scale? Some trials look like a rating scale rather than percent: 2024 AR Pulaski (frogeye 1–5), 2024 NC Lewiston-Woodville (frogeye 4–9), 2025 MS Stoneville trial 2 (frogeye and target spot as 11.1, 22.2, 33.3, 44.4: a 0–9 scale × 100/9?), 2023 MO Columbia (brown spot 25, 50, 75: % of canopy height?), 2024 MS Stoneville (frogeye 1 on every plot). Which diseases were present but not rated (e.g. aerial blight, pod and stem blight, anthracnose late in the season)?
+
+**F7. Site names.** *Open · DI45.* Some rows have location and county swapped (2023–25 NC, 2025 DE, 2025 PA): we read them as Rocky Mount (Edgecombe County), Georgetown (Sussex), Rock Springs (Centre) and Landisville (Lancaster). Right? Are 2022 SD Felt Farm and 2024 SD Brookings the same station? What variety was planted in 2022 SD Felt Farm and in 2023 LA Winnsboro trial 1 (the sheet runs Delta Grow 46x65, 46x66 … down the rows), and what row width in 2025 MS Stoneville trial 2 (40 in?)?
+
+**F8. Yields that look odd.** *Open · DI46.* 2025 AL Tallassee: checks at 18–23 bu/A in every rep, treatments up to 79 (soybean rust 8% in the check): was rust that damaging there, or did something else hit the checks? 2024 MS Stoneville: 13–21 bu/A throughout: drought, or a harvest problem? Single plots: 2024 NE Harvard plot 310 (1.7 bu/A), 2025 KY Princeton plot 17108 (3.7), 2023 IN West Lafayette plot 110 (86.8): real, or entry errors?
+
 ## Alfalfa: foliar fungicide trials, 2011–2020 (Arlington and other WI sites)
 
 **A1. What a trial is.** *Open · DI18.* The data comes as one file per site × year × cut (and variety). Were the cuts of a site-year one randomization (the same plots harvested repeatedly), and were varieties separate experiments or part of the same layout?

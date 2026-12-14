@@ -47,6 +47,9 @@ WM = f"{SOY}/White Mold Meta-Analysis Project/Raw Data"
 ALF = "meta-analysis-alfalfa-main"
 SOY2 = "soybean-white-mold-data"  # second soybean share (2026-12-11): the upstream pipeline's data folder
 TOOLS = "cpn-roi-tools/documents"
+# Soybean foliar disease uniform trials 2022–2025 (2026-12-14): the original analyst's pipeline input, one
+# sheet of plots in the white mold environment files' layout, all 91 environments together.
+SOYF = "soybean-foliar"
 
 STATES = {"Iowa": "IA", "Indiana": "IN", "Michigan": "MI", "Wisconsin": "WI", "North Dakota": "ND"}
 
@@ -449,6 +452,14 @@ RULES: list[Rule] = [
         expect=3,
     ),
     # ── Alfalfa ──────────────────────────────────────────────────────────────────────────────────
+    # ── Soybean foliar: plot-level trial data ──────────────────────────────────────────────────────
+    Rule(
+        "soyf-uft-2022-2025",
+        f"{SOYF}/UFT SOY_MetaAnalysis_PipelineInput.xlsx",
+        "soybean-foliar/raw",
+        "2022-2025_uniform-trials_plots.xlsx",
+        expect=1,
+    ),
     Rule("alf-upload", f"{ALF}/1_data/raw_data/*.xlsx", "alfalfa-foliar/raw/upload-tool", expect=105),
     # The analyst's 2024 list of trials and moderators: names 4 trial-cuts with no workbook anywhere (DI36).
     Rule(

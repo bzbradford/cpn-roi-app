@@ -3,15 +3,15 @@
   "title": "Soybean white mold fungicide trial",
   "yield_basis": "Grain yield adjusted to 13% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-12",
+  "exported": "2026-12-14",
   "tables": {
     "harvests.csv": {
       "rows": 1693,
       "sha256": "352515d1eb4c5fb6822d1ec5f78857e86d13cf34e23bf6d081f63f1ca95c3b74"
     },
     "ingredients.csv": {
-      "rows": 90,
-      "sha256": "dd05cb9988b8f983aaa218a2fe355b832f701701068b5329aac8e46881599072"
+      "rows": 92,
+      "sha256": "da2dcf4aa22f37659371d4b09e5b12cdd5e9f48734215577ea942f7a565b1efe"
     },
     "label-rates.csv": {
       "rows": 71,
@@ -22,8 +22,8 @@
       "sha256": "a09e6be5aaedf7dd565eadd7b791927c026b1d525d705c355cff9a5bd0e175df"
     },
     "products.csv": {
-      "rows": 82,
-      "sha256": "3baeb648ba8d4b884e106658082f73d9674d958ea4227465f0a9502a31b380da"
+      "rows": 83,
+      "sha256": "5a3a5db1172a33e4f328b9bdc03cb8cf1ae6f8bbf5772049c58a487edcd7397a"
     },
     "ratings.csv": {
       "rows": 4329,

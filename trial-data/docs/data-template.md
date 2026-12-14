@@ -62,7 +62,7 @@ A program like "Cobra V5 fb Endura R1 + NIS" is three rows: Cobra (application 1
 `plot`, `harvest` (1 for grain crops; the cut number for alfalfa), `harvest_date`, then the crop's measures:
 
 - corn: `yield_bu_a` (at 15.5% moisture), `moisture_pct`, `test_weight_lb_bu`
-- soybean: `yield_bu_a` (at 13%), `moisture_pct`, `sclerotia_lb_a`
+- soybean (white mold): `yield_bu_a` (at 13%), `moisture_pct`, `sclerotia_lb_a`; soybean (foliar): `yield_bu_a`, `moisture_pct`, `test_weight_lb_bu`
 - alfalfa: `dm_yield_t_a`, `rfq`, `rfv`, `days_since_last_harvest`
 
 ### Rating sheets (wide, one sheet per rating protocol)
@@ -85,6 +85,7 @@ Standard protocols (each a sheet the generator adds for the system; a trial fill
 - corn, **Foliar disease**: a Disease column (tar spot, gray leaf spot, …, or total foliar), then % severity per leaf position, Ear leaf -2 … Ear leaf +2, and Whole plot (a single estimate, or a severity whose leaf was not recorded). One sheet with a Disease column rather than a sheet per disease, so a trial rating five diseases doesn't need five sheets; each disease is still its own rows.
 - corn, **Ear rot**: Fusarium, Gibberella, Diplodia (% of ear), per ear or plot. **Mycotoxins**: DON, fumonisins, zearalenone (ppm), aflatoxin (ppb).
 - soybean, **White mold**: Plants rated and the counts per severity class (Class 0 … Class 3), or, where only summaries were recorded, Incidence (%), Severity (0-3) and Disease index (0-100). Incidence, severity and index are derived from the counts by code when the counts exist; the validator checks that the counts add up to plants rated.
+- soybean foliar, **Foliar disease**: a Disease column (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight, target spot, soybean rust, …), Severity (% leaf area), and Disease index (0-100) for diseases whose protocol defines one (sudden death syndrome).
 - alfalfa, **Foliar disease**: Cut, Disease, Severity (%), Defoliation (%).
 
 The protocols (`curation/schema/protocols.csv`, `protocol-columns.csv`) carry each column's label, unit, valid range and description, so a new protocol or measure is new rows there, not a code change.

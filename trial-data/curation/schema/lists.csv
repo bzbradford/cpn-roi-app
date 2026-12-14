@@ -104,3 +104,13 @@ alfalfa_class,Conventional,
 alfalfa_class,Low Lignin,reduced-lignin varieties (e.g. HarvXtra)
 trial_mean_measure,yield_bu_a,"grain yield (bu/A), as for Harvests"
 trial_mean_measure,foliar_severity_pct,"foliar disease severity (%), all diseases together, as the trial summarised it"
+soybean_foliar_disease,frogeye leaf spot,Cercospora sojina
+soybean_foliar_disease,Septoria brown spot,Septoria glycines
+soybean_foliar_disease,Cercospora leaf blight,Cercospora kikuchii and related species
+soybean_foliar_disease,target spot,Corynespora cassiicola
+soybean_foliar_disease,soybean rust,Phakopsora pachyrhizi
+soybean_foliar_disease,sudden death syndrome,"Fusarium virguliforme: a root rot with foliar symptoms, rated as a disease index"
+soybean_foliar_disease,bacterial blight,
+soybean_foliar_disease,downy mildew,
+soybean_foliar_disease,powdery mildew,
+soybean_foliar_disease,total foliar,all foliar diseases together

@@ -10,8 +10,8 @@
       "sha256": "3effaac3fe592d0a8132bda43f2b8bd0e846d3cc28ff4357bcc1e71c12a937ed"
     },
     "ingredients.csv": {
-      "rows": 90,
-      "sha256": "dd05cb9988b8f983aaa218a2fe355b832f701701068b5329aac8e46881599072"
+      "rows": 92,
+      "sha256": "da2dcf4aa22f37659371d4b09e5b12cdd5e9f48734215577ea942f7a565b1efe"
     },
     "label-rates.csv": {
       "rows": 71,
@@ -22,8 +22,8 @@
       "sha256": "2d8477480e6dc30657c561486c74dadffd9a59f5c5f25adc1bb2b01445adf2ec"
     },
     "products.csv": {
-      "rows": 82,
-      "sha256": "3baeb648ba8d4b884e106658082f73d9674d958ea4227465f0a9502a31b380da"
+      "rows": 83,
+      "sha256": "5a3a5db1172a33e4f328b9bdc03cb8cf1ae6f8bbf5772049c58a487edcd7397a"
     },
     "ratings.csv": {
       "rows": 21756,

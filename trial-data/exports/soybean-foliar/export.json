@@ -1,0 +1,1085 @@
+{
+  "system": "soybean-foliar",
+  "title": "Soybean foliar fungicide trial",
+  "yield_basis": "Grain yield adjusted to 13% moisture",
+  "template_version": "0.1",
+  "exported": "2026-12-14",
+  "tables": {
+    "harvests.csv": {
+      "rows": 3977,
+      "sha256": "1d5d8b7e7c138277ef23c20a725b59c1dbb7bf21fe49d9e4ba61d320583e024e"
+    },
+    "ingredients.csv": {
+      "rows": 92,
+      "sha256": "da2dcf4aa22f37659371d4b09e5b12cdd5e9f48734215577ea942f7a565b1efe"
+    },
+    "label-rates.csv": {
+      "rows": 71,
+      "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
+    },
+    "plots.csv": {
+      "rows": 3977,
+      "sha256": "50d67343d141fe93316af569f90b8916a0be167f5db2895285b0f5635b8efe86"
+    },
+    "products.csv": {
+      "rows": 83,
+      "sha256": "5a3a5db1172a33e4f328b9bdc03cb8cf1ae6f8bbf5772049c58a487edcd7397a"
+    },
+    "ratings.csv": {
+      "rows": 5814,
+      "sha256": "1cf7cd48270e5d61f1127d23dd0cc0d0673ee65458dfd9201878610236419ec9"
+    },
+    "treatments.csv": {
+      "rows": 1084,
+      "sha256": "be04a944661f4fc62d55a05ec3f8579312d4560db421a71d05990693ea68e301"
+    },
+    "trial_means.csv": {
+      "rows": 0,
+      "sha256": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b"
+    },
+    "trials.csv": {
+      "rows": 91,
+      "sha256": "be3e96f40b1d2c399bad68ac6ab1bb3a95306e8692000d8ea1fbd7e1cc722186"
+    }
+  },
+  "sources": [
+    {
+      "file": "soybean-foliar/clean/2022_AR_Kerr.xlsx",
+      "sha256": "99561a21917cb0868f84404846438a1f827d9e319b2dc5c3a380fb23d0d733de"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_IA_Ames.xlsx",
+      "sha256": "a5e82c474968d1dc4e709811df7c161e412ac0018da0a1fd5462ee47a96deee1"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_IL_Shawneetown.xlsx",
+      "sha256": "a6d519ccd8dc53e5ea509fa85acf7b2f49ef7bf1ecb8c3c8f60cb862471e06ba"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_IN_Vincennes.xlsx",
+      "sha256": "c9f7304b6865f7d08a4e91d67430e13fd8a5a6c04eecea57bda96df4f73dde8f"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_IN_West-Lafayette.xlsx",
+      "sha256": "e4c65f930ab2b10c933d809e5504c4bccf86430ca2f6de374d3851af5b136f06"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_KY_Princeton.xlsx",
+      "sha256": "60a47825cfc87f9821f381498a812bf73875dcef2922df9e08908620fdc02bff"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_LA_Winnsboro.xlsx",
+      "sha256": "5f6ef0e10b675516433b7461bbfc04924fa2e74472bff666032e3975f371943d"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_MI_Lansing.xlsx",
+      "sha256": "5960e0b76216b650a24cbbde7c1fa044f72ca505893cf3f03d9d69da912cb8f4"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_MS_Stoneville.xlsx",
+      "sha256": "5f676de1ef434495dcc9913a04bf67510ce71f44cf9d6436d6327550ec86d144"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_SD_Felt-Farm.xlsx",
+      "sha256": "c546407db40231d5a500b09e73613e191cc0a9302697fa52492c64953e116063"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_WI_Arlington.xlsx",
+      "sha256": "58ed972954b38b0d43c62ee519f49fa6a66026e193d2bbea822a2338fb5d3a4b"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_AL_Shorter.xlsx",
+      "sha256": "110f3c63e3e26c1bc458858bfaacfda8d02eab7a8e6d3ce7bbee3bfaa0b93112"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_AR_Kerr.xlsx",
+      "sha256": "e31b914d0c8d7c32567e39717c8484b69416f319d241e7d80ee9055a13f31fdd"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_DE_Georgetown.xlsx",
+      "sha256": "3f43371b69f44a52517d401c51d067762a3480b6596f7d0a384cc22b768c2b8b"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_IA_Ames.xlsx",
+      "sha256": "38231cbbfdbba0d7302581b0c6a09e9388326419782458db6d050c2dc9c7928f"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_IN_Vincennes.xlsx",
+      "sha256": "c73e9492360ebe416b62017367bcca4cbadd7b95fd62f630148685f75e57842f"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_IN_West-Lafayette.xlsx",
+      "sha256": "c10b1eb23e4dcb0d5f322889fc28a0f8f38b23d4abe479bc7efae875a4f9e097"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_KS_Parsons.xlsx",
+      "sha256": "23c1555d86dbd93f4878f63ec140a8b48f92a663ef46d106025739b5db8d42db"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_KS_Scandia.xlsx",
+      "sha256": "c23aba713450bd013b948470b903b1d4b19024788de01d879fe4e66c41c3f296"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_KY_Bowling-Green.xlsx",
+      "sha256": "51a77ea6930cf3ec0c1085eb1277fb4924b6d2ecf4ad4444aba61e6206f48cfd"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_KY_Princeton.xlsx",
+      "sha256": "82bf920cd958100f44bb73dc26ed09495c99b8e45079a36b01ea26a9549b6122"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_LA_Winnsboro.xlsx",
+      "sha256": "b1e55ac67628b0b3bc969da0400c66541463eb9eb759bb110a8f597a4292b696"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_LA_Winnsboro_2.xlsx",
+      "sha256": "f7b139d645c89d20c77d6cff6639753a561569c4d52371a0f1cf92c5e457eb97"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_MI_Lansing.xlsx",
+      "sha256": "45859b9d9d21a6e1e358f8f7a83d30e03ce8c643013832c1ae5c9a1584fda090"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_MO_Columbia.xlsx",
+      "sha256": "6525f26f469d8fc420da1e80b25f03bd5ab46ed61d30c6b819049821d946d1e2"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_MS_Stoneville.xlsx",
+      "sha256": "bc44f2c22e40c3e3c6a271af342b2e40fd9018607e3e2984b8ea487fe7399ef1"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_MS_Stoneville_2.xlsx",
+      "sha256": "29f7971fa1eae3fe3f0e7894102c9ac7aa423e27aad994c7e8347884509f25d1"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_MS_Stoneville_3.xlsx",
+      "sha256": "541a4ee9253c6bbf57ada5562962aca888110c4a36f707107036ac0d129e6771"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_MS_Stoneville_4.xlsx",
+      "sha256": "29c93eac65952373e626582d9bf8b0cf025a774203986a088c763f305968fe80"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_NC_Rocky-Mount.xlsx",
+      "sha256": "28aa569a96466c0270ea30e8c9ce4012307fa15a225e96d9fb94edcacac0aeb8"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_ND_Fargo.xlsx",
+      "sha256": "8a55a51f5d2ee56b0b2be9e04374c9a50a7ccf19e4aafc987430138a91099b33"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_ND_Oakes.xlsx",
+      "sha256": "fbbe1659f8b18839abfdc02911cd2ed359788ac530d96e933fe2c0dfaf3436cf"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_NE_Concord.xlsx",
+      "sha256": "2a36fad77363039afd8c216481e873692e7705586b967943150fa672fd1e3cae"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_NE_Harvard.xlsx",
+      "sha256": "44adead9a4791eff0b48a287476bd6b6ca23a0f6d25d373593e69b1afa2374fe"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_VA_Suffolk.xlsx",
+      "sha256": "ea06241a7d159200a84b5780c94240c5671d9b49e2918846f2357fba26bc4f32"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_WI_Arlington.xlsx",
+      "sha256": "717af2574a86f96a126bd91d114461c3970c91810237ea7d461bc0b15fa6de7d"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_AL_Tallassee.xlsx",
+      "sha256": "60dad7e2aa699dc19574029d7cf1755da5f574304b2f23e9fbb41cb00c4b76f2"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_AR_Pulaski.xlsx",
+      "sha256": "519a5e535fca31674f96eea96dbac7f9e938e45ef241bfac8c2010e63dd2b05d"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_DE_Georgetown.xlsx",
+      "sha256": "b6ec6d271f82a1606d341707396566a972649be07ee89a8bf734a05b99adaf08"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_IA_Ames.xlsx",
+      "sha256": "3b7e97e5b5c0c8c166f7fdc24c1df5a9ae99ef5b0ff7d6f30e964c2054235be7"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_IN_Vincennes.xlsx",
+      "sha256": "6879db762d0fab7172985a5bb22cd5beab308ea2c3b5fe1c63113e7e960b8e8a"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_IN_West-Lafayette.xlsx",
+      "sha256": "f36738013a469624db49a3d6c627dc32babfb84c2792214b9c898baada0d508e"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_KY_Princeton.xlsx",
+      "sha256": "5bb4dd6269dbddd1c5b48fa683bd4ecc4ab6a49d015dcbcf1ea3b64a097cc5c2"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_LA_Winnsboro.xlsx",
+      "sha256": "9147fe4c67005377c3ee13cc331c0df7a58f53224c8c862f4a96a6a20ba119b9"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_MI_Lansing.xlsx",
+      "sha256": "490d45397234a4009af28500c218c93775e5864b2cb97d451e5cb68436325e3e"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_MO_Columbia.xlsx",
+      "sha256": "d4c27f8defd9a6d7a67cf9cf2bfb1713bc39ca0b6dcd628b40076ca707b2213d"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_MS_Stoneville.xlsx",
+      "sha256": "029784d5edac1d9c2e4a4ee18e7b11710af745bbb2e83330645450adc46f61c8"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_MS_Stoneville_2.xlsx",
+      "sha256": "ed704185cd94307140f6d00613444cbb81a675043685c3b4d074cf1556360d9e"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_NC_Lewiston-Woodville.xlsx",
+      "sha256": "330b7cb1c3835144387c7dd105c211bfb660f83159dd4a412228d37834ae0a8c"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_NC_Rocky-Mount.xlsx",
+      "sha256": "65abf123cc40c7f8b4d79190d4909b301376722d2d89f03565c784bb0ecbcbc2"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_ND_Fargo.xlsx",
+      "sha256": "ccc9147ded2fce5ecd4e698305cbb7e22f08a881edabc51b1be64827f97fe628"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_ND_Oakes.xlsx",
+      "sha256": "5f84083fab570396950a14837a97f801a1e7454b27e04d951c7d8169ccf70138"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_NE_Harvard.xlsx",
+      "sha256": "90557ffa1eb31860f0791448667eb0c07c58e24172a0c19b6f7d5362d286477f"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_OH_South-Charleston.xlsx",
+      "sha256": "44007c249b1d7bcb5ef1062ce233dff5d40af6319612612b3377fc27538cde5d"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_OK_Bixby.xlsx",
+      "sha256": "bc7ca47b0d4a9dd65c31f4e22fbf002a3648d29bf264d8b786e83857628144f7"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_PA_Landisville.xlsx",
+      "sha256": "2fa1a306a75988a0b0167bc6587ec818677c88e86f42d343e4cd251622ce3093"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_PA_Rock-Springs.xlsx",
+      "sha256": "d6402f30dcff89a3cbbdf693cdcc179bef150c1cf87eab39b41c57ef4e4198a0"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_SD_Brookings.xlsx",
+      "sha256": "15b6e658849e3c5875254921382cff375f31e03064fa91d12d374cc5c22f5751"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_TN_Milan.xlsx",
+      "sha256": "7e3bbce8072c0bb959f0bfcd253611a8d27f00d4c2be95c38fcbc829e1bbf10a"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_VA_Suffolk.xlsx",
+      "sha256": "3f573cbbc234fe7d31a2fc18f5ce633646f49d046b5ae9fc62f24a1f026ee43b"
+    },
+    {
+      "file": "soybean-foliar/clean/2024_WI_Arlington.xlsx",
+      "sha256": "2cbdb965aa42a6cfa1cf48454989af9d250329717e1b1b5ba8743f19d311e973"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_AL_Tallassee.xlsx",
+      "sha256": "78a03fea963b9a4ac61a1c26a24c5ecde053bbe17cbeb57d03e484e7bdc0c212"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_AR_Kerr.xlsx",
+      "sha256": "4f50e9909d81e2cd87422d3676b15bccfe8bd5871d224c3fc5fac5800e219b7a"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_DE_Georgetown.xlsx",
+      "sha256": "aa7ea20451bcf9e6b87adf24c6694da09f2cb0c2f4569edc028aa843db90757c"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_IA_Ames.xlsx",
+      "sha256": "ff23e9164c6fa6a63135cbb7b8406cf5f92d069f0b4a7975d43889234025216e"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_IL_Ewing.xlsx",
+      "sha256": "0106198580e538bf0adf45cb5d1ab111ee28231485b2db474081f4b04259be6f"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_IN_Vincennes.xlsx",
+      "sha256": "68a67222e59a178e3305bf959617d9d201981d321234fc31ae3ca536f08d69fd"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_IN_West-Lafayette.xlsx",
+      "sha256": "2998540b72c168c2f767ef0ffacbcb50a553a80413e9201d49fa42e4c96b565f"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_KY_Bowling-Green.xlsx",
+      "sha256": "51063430abc6191ebf14552d2c562be2e2b4366efbf3bb521db42a08cd9d1965"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_KY_Princeton.xlsx",
+      "sha256": "4d3afa081cf5860c320619af61ae5053892cfaeea5763de07d2712b6d98837f3"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_LA_Winnsboro.xlsx",
+      "sha256": "4a80dfa3c9503d5bed41d3ef7ed478abff4be4778c2d53b5ddeea87b2c34bc43"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_MI_Lansing.xlsx",
+      "sha256": "9a342d931c38c4a1ccd9c37666e462a4a24bd2aaa5db9acb4de71d5b66342446"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_MO_Columbia.xlsx",
+      "sha256": "4634a0835001afa429ad203996d3e7fb6ff1aea0dc7b4d4efa7efe5333bcd4f8"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_MS_Stoneville.xlsx",
+      "sha256": "25f7ab1f04b573ac37a947da382355f8895bd41fbd59ecfd29c08b7559f94fdd"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_MS_Stoneville_2.xlsx",
+      "sha256": "5be610c6ea5f6ee82c77c227ad69de08a4a575b12ce1f55cca624453a1b61b48"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_NC_Lewiston-Woodville.xlsx",
+      "sha256": "5914f083b857c7839c3212827743f2e57e8173e164f0c180ee53400a1f6c9827"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_NC_Rocky-Mount.xlsx",
+      "sha256": "3216c2e165b849a7b417181c7557f5c6aad8490da06d707b9dca371c346a1dc4"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_ND_Fargo.xlsx",
+      "sha256": "7b4dfcb4f770202573d3b7b544edecdaf9a42d8b4c0793ce0292f982aca09421"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_ND_Oakes.xlsx",
+      "sha256": "1988ebd7ea6dfa129451fce678930ca97c4207f86b656d6d9d7d977be03121b1"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_ND_Oakes_2.xlsx",
+      "sha256": "04e4d801e041c927fe1f74fa8d6ac3d79b01f50b6aa54cc04363c1ba96b1454e"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_ND_Prosper.xlsx",
+      "sha256": "2e6d86dba41701c82c394ab4571f84780754646d866f4a6053fc40dbe30a7fba"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_NE_Concord.xlsx",
+      "sha256": "62798c740ee13d4210e0334330a22b1797ed408edc16cbda0a4cdc7413e0e9bf"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_NE_Mead.xlsx",
+      "sha256": "0695fc8867ed8e66625e498409a58390c3b73e7a3b6b465e8eb05bc0f07bda92"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_OH_South-Charleston.xlsx",
+      "sha256": "91c0b6ea9c7c5120b734e75b86e05ed70312a2c26048c2bccfe135297075a9f4"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_OK_Payne.xlsx",
+      "sha256": "7c74723ca5597a3b400aa9fa1d2b2671b72b96a3401ad1d633ddbe046d52ba90"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_PA_Landisville.xlsx",
+      "sha256": "b77f21e4789606072f99d5183f094502ecea4907e1fbb3acaa0bfe5d4e9347c2"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_PA_Rock-Springs.xlsx",
+      "sha256": "1d887cecd057d16abfb1dba4d89b63eafdb9538990f7f6231c989b7e8029898b"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_SD_Beresford.xlsx",
+      "sha256": "c6017348b39b34390cea6e86a4b0d30d61d16b98aaf025eb146263bef2be1414"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_TN_Milan.xlsx",
+      "sha256": "7081acc399949d843bd268422ef15a036379c1533514e4ae8ee1dd0122056758"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_VA_Suffolk.xlsx",
+      "sha256": "646938fadb3e7a03ab444dd1d8113977921161e2c41fcdf31c6b350a6f589961"
+    },
+    {
+      "file": "soybean-foliar/clean/2025_WI_Arlington.xlsx",
+      "sha256": "bf516c5ee466d652c8c7454399368cbfa54578716c1c25cd887d31e37f426431"
+    }
+  ],
+  "dictionary": {
+    "columns": [
+      {
+        "id": "template_version",
+        "label": "Template version",
+        "type": "text",
+        "description": "Filled in by the template",
+        "table": "trials"
+      },
+      {
+        "id": "system",
+        "label": "Trial system",
+        "type": "text",
+        "description": "Filled in by the template",
+        "table": "trials"
+      },
+      {
+        "id": "trial_id",
+        "label": "Trial ID",
+        "type": "text",
+        "description": "<year>_<state>_<site>, with _2, _3 … for further trials at the site, e.g. 2025_IA_SERF",
+        "table": "trials"
+      },
+      {
+        "id": "year",
+        "label": "Year",
+        "type": "integer",
+        "min": 1990,
+        "max": 2100,
+        "table": "trials"
+      },
+      {
+        "id": "state",
+        "label": "State or province",
+        "type": "list",
+        "vocabulary": "state",
+        "table": "trials"
+      },
+      {
+        "id": "county",
+        "label": "County",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "location",
+        "label": "Nearest town",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "site",
+        "label": "Site",
+        "type": "text",
+        "description": "Station or farm name, as you call it",
+        "table": "trials"
+      },
+      {
+        "id": "latitude",
+        "label": "Latitude",
+        "type": "number",
+        "min": -90,
+        "max": 90,
+        "description": "Decimal degrees",
+        "table": "trials"
+      },
+      {
+        "id": "longitude",
+        "label": "Longitude",
+        "type": "number",
+        "min": -180,
+        "max": 180,
+        "description": "Decimal degrees (negative west)",
+        "table": "trials"
+      },
+      {
+        "id": "organization",
+        "label": "Organization",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "contact",
+        "label": "Contact name",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "contact_email",
+        "label": "Contact email",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "trial_type",
+        "label": "Trial type",
+        "type": "list",
+        "vocabulary": "trial_type",
+        "table": "trials"
+      },
+      {
+        "id": "design",
+        "label": "Experimental design",
+        "type": "list",
+        "vocabulary": "design",
+        "table": "trials"
+      },
+      {
+        "id": "reps",
+        "label": "Replications",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "table": "trials"
+      },
+      {
+        "id": "plot_length_ft",
+        "label": "Plot length (ft)",
+        "type": "number",
+        "min": 1,
+        "max": 2000,
+        "table": "trials"
+      },
+      {
+        "id": "plot_width_ft",
+        "label": "Plot width (ft)",
+        "type": "number",
+        "min": 1,
+        "max": 200,
+        "table": "trials"
+      },
+      {
+        "id": "rows_per_plot",
+        "label": "Rows per plot",
+        "type": "integer",
+        "min": 1,
+        "max": 48,
+        "table": "trials"
+      },
+      {
+        "id": "row_spacing_in",
+        "label": "Row spacing (in)",
+        "type": "number",
+        "min": 1,
+        "max": 60,
+        "table": "trials"
+      },
+      {
+        "id": "harvested_rows",
+        "label": "Harvested rows",
+        "type": "integer",
+        "min": 1,
+        "max": 48,
+        "table": "trials"
+      },
+      {
+        "id": "planting_date",
+        "label": "Planting date",
+        "type": "date",
+        "table": "trials"
+      },
+      {
+        "id": "seeding_rate",
+        "label": "Seeding rate (seeds/A)",
+        "type": "number",
+        "min": 0,
+        "max": 2000000,
+        "table": "trials"
+      },
+      {
+        "id": "hybrid_variety",
+        "label": "Hybrid or variety",
+        "type": "text",
+        "description": "Leave blank if it varies by plot (Plots sheet)",
+        "table": "trials"
+      },
+      {
+        "id": "previous_crop",
+        "label": "Previous crop",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "tillage",
+        "label": "Tillage",
+        "type": "list",
+        "vocabulary": "tillage",
+        "table": "trials"
+      },
+      {
+        "id": "residue",
+        "label": "Residue",
+        "type": "list",
+        "vocabulary": "residue",
+        "table": "trials"
+      },
+      {
+        "id": "irrigated",
+        "label": "Irrigated",
+        "type": "list",
+        "vocabulary": "yes_no",
+        "table": "trials"
+      },
+      {
+        "id": "inoculated",
+        "label": "Inoculated",
+        "type": "list",
+        "vocabulary": "yes_no",
+        "table": "trials"
+      },
+      {
+        "id": "inoculum",
+        "label": "Inoculum",
+        "type": "text",
+        "description": "Pathogen and method, if inoculated",
+        "table": "trials"
+      },
+      {
+        "id": "soil_type",
+        "label": "Soil type",
+        "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "yield_basis",
+        "label": "Yield basis",
+        "type": "text",
+        "description": "Filled in by the template; change if different",
+        "table": "trials"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "description": "Weather events, hail, lodging, anything that affects how to read the data",
+        "table": "trials"
+      },
+      {
+        "id": "legacy_id",
+        "label": "Legacy trial ID",
+        "type": "text",
+        "description": "Filled in by curation: the trial's ID in earlier datasets",
+        "table": "trials"
+      },
+      {
+        "id": "data_level",
+        "label": "Data level",
+        "type": "text",
+        "description": "plots: plot data in plots, harvests, ratings; means: only the trial's treatment means, in trial_means (legacy trials whose plot data is lost)",
+        "table": "trials"
+      },
+      {
+        "id": "source_files",
+        "label": "Source files",
+        "type": "text",
+        "description": "the raw files the trial was curated from, as paths under the trial data's data/ folder (data/manifest.csv gives each one's checksum), separated by '; ' in the order the trial's Provenance sheet names them; blank for a trial entered directly",
+        "table": "trials"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "table": "trial_means"
+      },
+      {
+        "id": "measure",
+        "label": "Measure",
+        "type": "list",
+        "vocabulary": "trial_mean_measure",
+        "table": "trial_means"
+      },
+      {
+        "id": "n",
+        "label": "Plots",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "description": "plots (reps) behind the mean",
+        "table": "trial_means"
+      },
+      {
+        "id": "mean",
+        "label": "Mean",
+        "type": "number",
+        "table": "trial_means"
+      },
+      {
+        "id": "mse",
+        "label": "MSE",
+        "type": "number",
+        "min": 0,
+        "description": "the trial's ANOVA error mean square",
+        "table": "trial_means"
+      },
+      {
+        "id": "p_value",
+        "label": "P-value",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "description": "the trial's ANOVA F-test",
+        "table": "trial_means"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "trial_means"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "description": "Treatment number as in the protocol",
+        "table": "treatments"
+      },
+      {
+        "id": "trt_label",
+        "label": "Treatment name",
+        "type": "text",
+        "description": "The protocol's name for the treatment",
+        "table": "treatments"
+      },
+      {
+        "id": "application",
+        "label": "Application",
+        "type": "integer",
+        "min": 1,
+        "max": 10,
+        "description": "1, 2, 3 … in order",
+        "table": "treatments"
+      },
+      {
+        "id": "product",
+        "label": "Product",
+        "type": "list",
+        "table": "treatments"
+      },
+      {
+        "id": "rate",
+        "label": "Rate",
+        "type": "number",
+        "min": 0,
+        "max": 10000,
+        "table": "treatments"
+      },
+      {
+        "id": "rate_unit",
+        "label": "Rate unit",
+        "type": "list",
+        "vocabulary": "rate_unit",
+        "table": "treatments"
+      },
+      {
+        "id": "growth_stage",
+        "label": "Growth stage",
+        "type": "list",
+        "vocabulary": "growth_stage",
+        "table": "treatments"
+      },
+      {
+        "id": "application_date",
+        "label": "Application date",
+        "type": "date",
+        "table": "treatments"
+      },
+      {
+        "id": "method",
+        "label": "Method",
+        "type": "list",
+        "vocabulary": "method",
+        "table": "treatments"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "treatments"
+      },
+      {
+        "id": "plot",
+        "label": "Plot",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "rep",
+        "label": "Rep",
+        "type": "integer",
+        "min": 1,
+        "max": 20,
+        "table": "plots"
+      },
+      {
+        "id": "trt",
+        "label": "Trt",
+        "type": "integer",
+        "min": 1,
+        "max": 999,
+        "table": "plots"
+      },
+      {
+        "id": "experiment",
+        "label": "Experiment",
+        "type": "text",
+        "description": "Only where the trial is several experiments side by side, each with its own untreated check and randomization (e.g. one per timing)",
+        "table": "plots"
+      },
+      {
+        "id": "hybrid_variety",
+        "label": "Hybrid or variety",
+        "type": "text",
+        "description": "Only if it varies by plot",
+        "table": "plots"
+      },
+      {
+        "id": "excluded",
+        "label": "Excluded",
+        "type": "list",
+        "description": "Yes for plots you consider invalid",
+        "vocabulary": "yes_no",
+        "table": "plots"
+      },
+      {
+        "id": "exclusion_reason",
+        "label": "Reason excluded",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "plots"
+      },
+      {
+        "id": "plot",
+        "label": "Plot",
+        "type": "text",
+        "table": "harvests"
+      },
+      {
+        "id": "harvest",
+        "label": "Harvest",
+        "type": "integer",
+        "min": 1,
+        "max": 10,
+        "table": "harvests"
+      },
+      {
+        "id": "harvest_date",
+        "label": "Harvest date",
+        "type": "date",
+        "table": "harvests"
+      },
+      {
+        "id": "yield_bu_a",
+        "label": "Yield (bu/A)",
+        "type": "number",
+        "min": 0.0,
+        "max": 120.0,
+        "description": "grain yield at the trial's yield basis (trial sheet)",
+        "table": "harvests"
+      },
+      {
+        "id": "moisture_pct",
+        "label": "Harvest moisture (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 40.0,
+        "table": "harvests"
+      },
+      {
+        "id": "test_weight_lb_bu",
+        "label": "Test weight (lb/bu)",
+        "type": "number",
+        "min": 40.0,
+        "max": 70.0,
+        "table": "harvests"
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "type": "text",
+        "table": "harvests"
+      },
+      {
+        "id": "date",
+        "label": "Rating date",
+        "type": "date",
+        "table": "ratings"
+      },
+      {
+        "id": "growth_stage",
+        "label": "Growth stage",
+        "type": "list",
+        "vocabulary": "growth_stage",
+        "table": "ratings"
+      },
+      {
+        "id": "subsample",
+        "label": "Plant",
+        "type": "integer",
+        "min": 1,
+        "max": 1000,
+        "description": "plant number, when subsamples are rated; blank for a plot-level value",
+        "table": "ratings"
+      },
+      {
+        "id": "disease",
+        "label": "Disease",
+        "type": "list",
+        "vocabulary": "soybean_foliar_disease",
+        "table": "ratings"
+      }
+    ],
+    "rating_measures": [
+      {
+        "id": "severity_pct",
+        "label": "Severity (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "description": "% of leaf area diseased",
+        "table": "ratings",
+        "rating": "Foliar disease"
+      },
+      {
+        "id": "index_0_100",
+        "label": "Disease index (0-100)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "description": "where the protocol defines an index (sudden death syndrome: incidence × severity on the 1–9 scale / 9)",
+        "table": "ratings",
+        "rating": "Foliar disease"
+      }
+    ],
+    "vocabularies": {
+      "yes_no": [
+        "Yes",
+        "No"
+      ],
+      "rate_unit": [
+        "fl oz/A",
+        "oz/A",
+        "lb/A",
+        "pt/A",
+        "qt/A",
+        "gal/A",
+        "L/ha",
+        "% v/v",
+        "fl oz/cwt seed",
+        "g/cwt seed"
+      ],
+      "method": [
+        "ground",
+        "drop nozzle",
+        "360 Undercover",
+        "aerial",
+        "chemigation",
+        "in-furrow",
+        "2x2",
+        "2x0",
+        "banded",
+        "seed treatment"
+      ],
+      "trial_type": [
+        "uniform",
+        "coordinated",
+        "independent"
+      ],
+      "design": [
+        "RCBD",
+        "split plot",
+        "CRD",
+        "other"
+      ],
+      "residue": [
+        "high",
+        "low"
+      ],
+      "tillage": [
+        "no-till",
+        "reduced till",
+        "conventional till"
+      ],
+      "state": [
+        "AL",
+        "AR",
+        "AZ",
+        "CA",
+        "CO",
+        "DE",
+        "FL",
+        "GA",
+        "IA",
+        "ID",
+        "IL",
+        "IN",
+        "KS",
+        "KY",
+        "LA",
+        "MD",
+        "MI",
+        "MN",
+        "MO",
+        "MS",
+        "MT",
+        "NC",
+        "ND",
+        "NE",
+        "NJ",
+        "NY",
+        "OH",
+        "OK",
+        "PA",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "VA",
+        "WI",
+        "WV",
+        "WY",
+        "ON",
+        "QC",
+        "MB"
+      ],
+      "trial_mean_measure": [
+        "yield_bu_a",
+        "foliar_severity_pct"
+      ],
+      "soybean_foliar_disease": [
+        "frogeye leaf spot",
+        "Septoria brown spot",
+        "Cercospora leaf blight",
+        "target spot",
+        "soybean rust",
+        "sudden death syndrome",
+        "bacterial blight",
+        "downy mildew",
+        "powdery mildew",
+        "total foliar"
+      ],
+      "growth_stage": [
+        "planting",
+        "VE",
+        "VC",
+        "V1",
+        "V2",
+        "V3",
+        "V2/V3",
+        "V4",
+        "V5",
+        "V4/V5",
+        "V6",
+        "V7",
+        "V8",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8"
+      ]
+    }
+  }
+}

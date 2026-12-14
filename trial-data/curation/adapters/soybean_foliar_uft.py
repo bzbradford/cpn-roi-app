@@ -1,0 +1,425 @@
+"""Soybean foliar disease uniform fungicide trials, 2022–2025 → data template.
+
+    uv run python -m curation.adapters.soybean_foliar_uft [--force]
+
+Source: data/soybean-foliar/raw/2022-2025_uniform-trials_plots.xlsx, the original analyst's pipeline input:
+one sheet, one row per plot, 91 environments (trials), in the layout of the white mold environment files
+(adapters/soybean_environments.py): up to two applications as product / rate / growth stage, the trial's
+own treatment number, the analyst's program label and ID (formulas), one column per disease rated, yield,
+and trial details repeated on every row. No rating dates, growth stages at rating, or harvest moisture.
+
+What the conversion does, recorded in each file's Provenance sheet (problems: DI41–DI46):
+- trials: one per environment; location as the town (underscores to spaces, the `_1`, `_2` that number
+  several trials at a site dropped; the trial ID numbers them instead); five rows whose location and county
+  are swapped or misspelt are corrected (LOCATIONS); trial details that vary between a trial's rows (two
+  Excel fill-down errors) take the first row's value, every row's value kept in Source extras;
+- treatments: the file's own numbers; where one number carries two different programs (2025 MO Columbia),
+  the second gets the next free number; tank mixes ('Echo+Folicur+Topsin', '36+4+20') split into one row
+  per product, each name through schema/aliases.csv; names the product list can't pin down (Topguard,
+  Echo, Equus, Badge, Oxidate, Revylok, Fortuna 75 WDG, SYG-1001) kept as written (DI43);
+- rate units: the column is 'oz/ac'; a liquid product's ounces are read as fl oz/A, a dry one's as oz/A
+  (from the product's label units or formulation, else AS_WRITTEN_UNITS); written units ('1.5 pts') kept;
+- the at-planting timing '2x0' → growth stage 'planting', method 2x0;
+- plots: numbers as recorded; missing ('.') or repeated numbers → R<rep>-T<trt> for every plot concerned,
+  the recorded number kept in Source extras (DI42);
+- ratings: each disease column → Foliar disease rows (FLS, SBS, CLB, rust, target spot as Severity (%),
+  SDS as Disease index), without rating dates (not in the source); the scales are as the file gives them,
+  not checked against the protocols (DI44);
+- the analyst's program label and ID per plot to Source extras.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from collections import Counter
+from typing import Any
+
+from curation.adapters.common import (
+    DATA,
+    CleanTrial,
+    Row,
+    as_date,
+    clean_value,
+    collected,
+    is_liquid,
+    parse_rates,
+    slug,
+    treatment,
+    write,
+)
+from curation.adapters.soybean_environments import num, read
+from curation.schema import products, system_spec
+from curation.validate import validate
+
+TOOL = "adapters/soybean_foliar_uft.py"
+SYSTEM = "soybean-foliar"
+SOURCE = DATA / "soybean-foliar/raw/2022-2025_uniform-trials_plots.xlsx"
+OUT = DATA / "soybean-foliar/clean"
+
+TRT = "Trt - Environement Specific"  # sic
+CHECKS = {"non-treated", "nontreated", "untreated", "control"}
+# Disease columns → (disease, rating column).
+DISEASES = {
+    "FLS Severity": ("frogeye leaf spot", "severity_pct"),
+    "SBS Severity": ("Septoria brown spot", "severity_pct"),
+    "CLB Severity": ("Cercospora leaf blight", "severity_pct"),
+    "Rust Severity": ("soybean rust", "severity_pct"),
+    "Target Spot Severity": ("target spot", "severity_pct"),
+    "SDS Index": ("sudden death syndrome", "index_0_100"),
+}
+# Trial details repeated on every row: (source column, trial field).
+TRIAL_FIELDS = {
+    "Seed Variety": "hybrid_variety",
+    "PlantingDate": "planting_date",
+    "Row Width (in)": "row_spacing_in",
+    "SeedingRate (seeds/ac)": "seeding_rate",
+    "Irrigated": "irrigated",
+    "Inoculated": "inoculated",
+}
+# (year, state, location as written) → (town, county): location and county swapped, or misspelt (DI45).
+LOCATIONS = {
+    (2023, "NC", "Edgecombe"): ("Rocky Mount", "Edgecombe"),
+    (2024, "NC", "Rocky_Mount"): ("Rocky Mount", "Edgecombe"),
+    (2025, "NC", "Edgecomb"): ("Rocky Mount", "Edgecombe"),
+    (2025, "DE", "Sussex"): ("Georgetown", "Sussex"),
+    (2025, "PA", "Centre"): ("Rock Springs", "Centre"),
+    (2025, "PA", "Lancaster"): ("Landisville", "Lancaster"),
+}
+# Units for names kept as written whose every candidate product has the same form (DI43).
+AS_WRITTEN_UNITS = {
+    "Topguard": ("fl oz/A", "Topguard and Topguard EQ are both liquids (SC)"),
+    "Oxidate": ("fl oz/A", "OxiDate 2.0 and 5.0 are both liquids (SL)"),
+    "Fortuna 75 WDG": ("oz/A", "a WDG is a dry formulation"),
+}
+AT_PLANTING = {"2x0": "2x0", "2x2": "2x2", "in-furrow": "in-furrow"}
+
+
+def location_of(year: int, state: str, written: str, county: str | None) -> tuple[str, str | None, bool]:
+    """(town, county, corrected) for a location as written; '_<n>' (a trial number) dropped."""
+    if (year, state, written) in LOCATIONS:
+        town, cty = LOCATIONS[(year, state, written)]
+        return town, cty, True
+    return re.sub(r"_\d+$", "", written).replace("_", " "), county, False
+
+
+def products_in(cell: str) -> tuple[list[str], list[str]]:
+    """'Echo+Folicur+Topsin' → (['Echo', 'Folicur', 'Topsin M'], notes on the names changed or kept)."""
+    names, notes = [], []
+    for part in (p.strip() for p in cell.split("+")):
+        apps, change = treatment(part)
+        flat = [p for a in apps for p in a]
+        assert len(flat) == 1, f"{part!r} resolves to {flat}"
+        names.append(flat[0])
+        if change:
+            notes.append(change)
+    return names, notes
+
+
+def application(
+    trt: int, label: str, n: int, product_cell: Any, rate_cell: Any, stage_cell: Any
+) -> tuple[list[Row], list[str]]:
+    """The treatment rows of one application, and notes for the trial's provenance."""
+    names, notes = products_in(str(product_cell))
+    stage_raw = clean_value(stage_cell)
+    method = AT_PLANTING.get(str(stage_raw).lower()) if stage_raw is not None else None
+    stage = "planting" if method else stage_raw
+    row_notes = []
+    if stage is not None and stage not in system_spec(SYSTEM).lists["growth_stage"]:
+        row_notes.append(f"timing as written: {stage}")
+        stage = None
+    rates = parse_rates(rate_cell)
+    if rates is None or (rates and len(rates) != len(names)):
+        row_notes.append(f"rate as written: {rate_cell}")
+        notes.append(f"trt {trt} ({label}): rate '{rate_cell}' does not match {names}: left blank")
+        rates = []
+    out = []
+    for i, product in enumerate(names):
+        value, unit = rates[i] if rates else (None, None)
+        if value is not None and unit is None:
+            liquid = is_liquid(product) if product in products() else None
+            if liquid is not None:
+                unit = "fl oz/A" if liquid else "oz/A"
+            elif product in AS_WRITTEN_UNITS:
+                unit, why = AS_WRITTEN_UNITS[product]
+                notes.append(f"{product}: rate read as {unit} ({why})")
+            else:
+                notes.append(f"{product}: liquid or dry unknown, rate unit left blank")
+        out.append(
+            {
+                "trt": trt,
+                "trt_label": label,
+                "application": n,
+                "product": product,
+                "rate": value,
+                "rate_unit": unit,
+                "growth_stage": stage,
+                "method": method,  # foliar sprays: the method is not in the file
+                "notes": "; ".join(row_notes) if row_notes and i == 0 else None,
+            }
+        )
+    return out, notes
+
+
+def apps_of(r: Row) -> tuple[tuple[Any, ...], ...]:
+    out = []
+    for k in (1, 2):
+        cells = tuple(r.get(f"Application {k} - {c}") for c in ("Product", "rate (oz/ac)", "growth stage"))
+        if cells[0] is not None and str(cells[0]).strip().lower() not in CHECKS:
+            out.append(cells)
+    return tuple(out)
+
+
+def label_of(apps: tuple[tuple[Any, ...], ...]) -> str:
+    """'Delaro Complete 8 @ R3 fb Delaro Complete 8 @ R5'; 'Nontreated' for the check."""
+    if not apps:
+        return "Nontreated"
+    return " fb ".join(
+        f"{p} {r if r is not None else ''} @ {s if s is not None else '?'}".replace("  ", " ")
+        for p, r, s in apps
+    )
+
+
+def plot_id(v: Any) -> str | None:
+    v = clean_value(v)
+    if v is None:
+        return None
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    return str(v)
+
+
+def balanced(trts: list[int], reps: list[int]) -> bool:
+    """Every treatment has the same number of plots in every rep."""
+    counts = Counter(zip(trts, reps, strict=True))
+    return all(len({counts[(t, r)] for r in set(reps)}) == 1 for t in set(trts))
+
+
+def reps_from_plots(rows: list[Row]) -> list[int] | None:
+    """The reps the plot numbers give (rep × 100 + n), where the Replication column leaves the layout
+    unbalanced and the plot numbers balance it with the same reps; else None (DI42)."""
+    trts = [int(num(r[TRT])) for r in rows]
+    reps = [int(num(r["Replication"])) for r in rows]
+    if balanced(trts, reps):
+        return None
+    plots = [num(r.get("Plot")) for r in rows]
+    if any(p is None or not p.is_integer() for p in plots):
+        return None
+    hundreds = [int(p) // 100 for p in plots]
+    if set(hundreds) != set(reps) or not balanced(trts, hundreds):
+        return None
+    return hundreds
+
+
+def convert(env: int, rows: list[Row]) -> CleanTrial:
+    first = rows[0]
+    year, state = int(num(first["Year"])), str(first["State"])
+    written = str(first["Location"])
+    town, county, fixed = location_of(year, state, written, first.get("County"))
+    trial: Row = {
+        "year": year,
+        "state": state,
+        "county": county,
+        "location": town,
+        "legacy_id": f"Environment {env} ({str(first.get('Location ID') or '').removesuffix(' NA')})",
+        "reps": max(int(num(r["Replication"])) for r in rows),
+        "trial_type": "uniform",
+    }
+    for col, fid in TRIAL_FIELDS.items():
+        v = first.get(col)
+        trial[fid] = (
+            as_date(v)
+            if fid == "planting_date"
+            else num(v)
+            if fid in ("row_spacing_in", "seeding_rate")
+            else v
+        )
+    ct = CleanTrial(SYSTEM, trial)
+    collected(ct, SOURCE, TOOL)
+    ct.note(f"environment {env} of the source sheet, rows {rows[0]['_row']}–{rows[-1]['_row']}")
+    if fixed:
+        ct.note(
+            f"location '{written}', county '{first.get('County')}' as written: read as {town}, {county} County "
+            "(the two swapped, or misspelt; DI45)",
+            "corrected",
+        )
+    for col in TRIAL_FIELDS:
+        values = [r.get(col) for r in rows]
+        if len(set(values)) > 1:
+            ct.note(
+                f"{col} differs between the trial's rows ({len(set(values))} values, e.g. {values[0]!r}, "
+                f"{values[1]!r}, {values[2]!r}: an Excel fill-down series?): the first row's value used, every "
+                "row's in Source extras (DI45)",
+                "corrected",
+            )
+            for r in rows:
+                if r.get(col) is not None:
+                    ct.extras.append({"source_row": r["_row"], "column": col, "value": str(r[col])})
+
+    planted = trial["planting_date"]
+    if planted is not None and planted.year != year:
+        harvested = {d.year for r in rows if (d := as_date(r.get("HarvestDate"))) is not None}
+        if harvested == {year}:
+            trial["planting_date"] = planted.replace(year=year)
+            ct.note(
+                f"planting date {planted} is not in {year} (harvested {year}): read as "
+                f"{trial['planting_date']} (DI45)",
+                "corrected",
+            )
+    fixed_reps = reps_from_plots(rows)
+    for i, r in enumerate(rows):
+        r["_rep"] = fixed_reps[i] if fixed_reps else int(num(r["Replication"]))
+    if fixed_reps:
+        moved = [r for r in rows if r["_rep"] != int(num(r["Replication"]))]
+        ct.note(
+            f"the Replication column leaves the layout unbalanced; the plot numbers (rep × 100 + n) balance it: "
+            f"reps from the plot numbers, {len(moved)} of {len(rows)} plots moved, their recorded rep in "
+            "Source extras (DI42)",
+            "corrected",
+        )
+
+    # Treatments: the file's numbers, one per distinct set of applications.
+    numbers: dict[tuple[int, tuple[Any, ...]], int] = {}
+    taken = {int(num(r[TRT])) for r in rows}
+    for r in rows:
+        r["_apps"] = apps_of(r)
+        own = int(num(r[TRT]))
+        key = (own, r["_apps"])
+        if key not in numbers:
+            if any(k[0] == own for k in numbers):
+                new = max(taken) + 1
+                taken.add(new)
+                ct.note(
+                    f"trt {own} is two programs in the file ({label_of(next(k[1] for k in numbers if k[0] == own))}; "
+                    f"{label_of(r['_apps'])}): the second numbered {new} (DI42)",
+                    "corrected",
+                )
+                numbers[key] = new
+            else:
+                numbers[key] = own
+        r["_trt"] = numbers[key]
+    names_noted: set[str] = set()
+    for (_, apps), t in sorted(numbers.items(), key=lambda kv: kv[1]):
+        label = label_of(apps)
+        if not apps:
+            ct.treatments.append({"trt": t, "trt_label": label, "product": "Nontreated"})
+            continue
+        for n, (product, rate, stage) in enumerate(apps, start=1):
+            out, notes = application(t, label, n, product, rate, stage)
+            ct.treatments.extend(out)
+            names_noted.update(notes)
+    for note in sorted(names_noted):
+        ct.note(note)
+    ct.note("treatment numbers from the file (Trt - Environment Specific)")
+
+    # Plots, harvests, ratings.
+    ids = [plot_id(r.get("Plot")) for r in rows]
+    counts = Counter(ids)
+    made: Counter[str] = Counter()
+    seen_made: Counter[str] = Counter()
+    ratings: list[Row] = []
+    for r, pid in zip(rows, ids, strict=True):
+        if pid is None or counts[pid] > 1:
+            base = f"R{r['_rep']}-T{r['_trt']}"
+            seen_made[base] += 1
+            new = base if seen_made[base] == 1 else f"{base}{chr(ord('a') + seen_made[base] - 1)}"
+            made["missing" if pid is None else "repeated"] += 1
+            if pid is not None:  # a repeated number ('.' for missing is not kept)
+                ct.extras.append({"source_row": r["_row"], "plot": new, "column": "Plot", "value": pid})
+            pid = new
+        r["_plot"] = pid
+        ct.plots.append(
+            {"plot": pid, "rep": r["_rep"], "trt": r["_trt"], "notes": clean_value(r.get("Notes"))}
+        )
+        if r["_rep"] != int(num(r["Replication"])):
+            ct.extras.append(
+                {
+                    "source_row": r["_row"],
+                    "plot": pid,
+                    "column": "Replication",
+                    "value": str(r["Replication"]),
+                }
+            )
+        ct.harvests.append(
+            {
+                "plot": pid,
+                "harvest": 1,
+                "harvest_date": as_date(r.get("HarvestDate")),
+                "yield_bu_a": num(r.get("Yield (bu/ac)")),
+            }
+        )
+        for col, (disease, measure) in DISEASES.items():
+            v = num(r.get(col))
+            if v is not None:
+                ratings.append({"plot": pid, "disease": disease, measure: v})
+        for col in ("Program 1", "Program ID"):
+            if clean_value(r.get(col)) is not None:
+                ct.extras.append({"source_row": r["_row"], "plot": pid, "column": col, "value": str(r[col])})
+    if made:
+        ct.note(
+            f"{sum(made.values())} plots with a missing or repeated plot number ({dict(made)}): numbered "
+            "R<rep>-T<trt>, the recorded number in Source extras (DI42)",
+            "corrected",
+        )
+    # Ratings sorted by disease, then plot order.
+    order = {d: i for i, (d, _) in enumerate(DISEASES.values())}
+    ratings.sort(key=lambda x: order[x["disease"]])
+    if ratings:
+        ct.ratings["Foliar disease"] = ratings
+        rated = sorted({x["disease"] for x in ratings}, key=order.__getitem__)
+        ct.note(
+            f"ratings as plot values, {', '.join(rated)}; no rating dates or stages in the file; scales as the "
+            "file gives them (DI44)"
+        )
+    bad = [
+        r["_row"]
+        for r in rows
+        if clean_value(r.get("Yield (bu/ac)")) is not None and num(r.get("Yield (bu/ac)")) is None
+    ]
+    if bad:
+        ct.note(f"yield not a number on source rows {bad}: left blank")
+    missing = sum(1 for h in ct.harvests if h["yield_bu_a"] is None)
+    if missing:
+        ct.note(f"{missing} plots without a yield")
+    return ct
+
+
+def trials() -> list[CleanTrial]:
+    rows = read(SOURCE)
+    by_env: dict[int, list[Row]] = {}
+    for r in rows:
+        by_env.setdefault(int(num(r["Environment"])), []).append(r)
+    out = [convert(env, rs) for env, rs in sorted(by_env.items())]
+    base = {id(t): f"{t.trial['year']}_{t.trial['state']}_{slug(t.trial['location'])}" for t in out}
+    counts = Counter(base.values())
+    seen: Counter[str] = Counter()
+    for t in out:  # environment order: the source's own order of a site's trials
+        b = base[id(t)]
+        seen[b] += 1
+        t.trial["trial_id"] = b if counts[b] == 1 or seen[b] == 1 else f"{b}_{seen[b]}"
+    return out
+
+
+def main(argv: list[str]) -> int:
+    force = "--force" in argv
+    totals: Counter[str] = Counter()
+    made = trials()
+    for t in made:
+        out = OUT / f"{t.trial['trial_id']}.xlsx"
+        if out.exists() and not force:
+            totals["exists"] += 1
+            continue
+        write(t, out)
+        errors = [i for i in validate(out) if i.level == "error"]
+        totals["written"] += 1
+        totals["with errors"] += bool(errors)
+        if errors:
+            print(f"{out.name} ({t.trial['legacy_id']}): {len(errors)} errors")
+            for i in errors[:6]:
+                print(f"  {i}")
+    print(f"soybean_foliar_uft: {dict(totals)} from {len(made)} environments")
+    return 1 if totals["with errors"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

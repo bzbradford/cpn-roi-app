@@ -55,6 +55,10 @@ The NMA ran in SAS (`results-metanalysis.html`, `Results.xlsx`); its `.sas` scri
 
 **Defects in the notebooks:** program relabelling merges distinct programs (Cobra V4/V5 fb Domark R3 into Cobra V4/V5; Oxidate 5.0 and Phostrol + Topsin into Oxidate 2.0; mislabels Procidic and NanoStress); no random seeds (the paper says 42); the original app's breakeven simulation applies θ twice and uses historical, not user, disease.
 
+## Soybean (foliar diseases)
+
+New on 2026-12-14, not a legacy crop: the 2022–2025 uniform fungicide trials for foliar diseases (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight; 91 trials), as the original analyst's pipeline input (`tmp/soybean-foliar/`), curated as `trial-data/` system `soybean-foliar` (problems DI41–DI46). The legacy app has no foliar soybean model, and we have no analysis of these trials, no protocol and no cooperators' files; how the crop enters the calculator is PLAN.md Q17.
+
 ## Alfalfa
 
 **Legacy parameters: reproduced exactly** from `1_data/from_pipeline/alfalfa_250109.csv` (312 rows, 105 trials; output of an upstream pipeline whose code is not here). The source is a deprecated Colab notebook (`3_analysis/deprecated/profitability/econ_alfalfa.ipynb`) whose final cells were not saved: per program, `statsmodels` OLS of `yield_ratio − 1 ~ C(duration) + defoliation_difference + rfq_effect_size`, on rows with yield and disease severity present (the severity filter looks accidental: 312 → 201 rows) and programs with ≥ 4 rows. `residuals_sd` is the SD of the residuals (ddof 1), not the regression σ; the covariance matrices are classical OLS `cov_params()`. RFQ and defoliation θ/τ by normal ML (defoliation θ within 1e-5, flat likelihood). Fit on 78 rows from 3 trials (17 trial × cut × interval × variety units), Arlington WI, 2015–2017 (L22). `2_processing/cleaning.R` and the `3_analysis/FinalReports_v2` reports are the meta-analysis, not on the parameters' path.
