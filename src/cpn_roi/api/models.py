@@ -83,6 +83,10 @@ class ProgramOut(Out):
     trials: int = Field(description="Trials behind the program's estimate.")
     years: int
     thin: bool = Field(description="Fewer trials than the crop's threshold: an uncertain estimate.")
+    disease_trials: dict[str, int] = Field(
+        default_factory=dict,
+        description="Its trials of each disease the crop offers (by disease id); empty without diseases.",
+    )
     observed_ranges: dict[str, ObservedRangeOut] = Field(
         description="Each input's range in this program's trials; results outside it are flagged."
     )
@@ -168,6 +172,11 @@ class EfficacySummary(Out):
     programs: int
 
 
+class DiseaseOut(Out):
+    id: str
+    name: str
+
+
 class CropSpecOut(Out):
     crop: str
     name: str
@@ -198,6 +207,15 @@ class CropSpecOut(Out):
         description="The severity input's presets are the pressure classes' representative severities."
     )
     programs: list[ProgramOut]
+    diseases: list[DiseaseOut] = Field(
+        default_factory=list,
+        description="Diseases a request may name (`disease`): each program's control of that disease is used "
+        "in place of its control over the trials' mix. Empty when the crop has no disease choice.",
+    )
+    disease_thin_below: int | None = Field(
+        None, description="A program with fewer trials of the named disease is flagged."
+    )
+    disease_note: str | None = Field(None, description="What naming a disease changes, in words.")
 
 
 def crop_summary(crop: str) -> CropSummary:
@@ -306,6 +324,7 @@ def crop_spec(crop: str) -> CropSpecOut:
                 trials=x.data.trials,
                 years=x.data.years,
                 thin=x.data.thin,
+                disease_trials=x.data.disease_trials,
                 observed_ranges={
                     k: ObservedRangeOut(min=r.min, max=r.max) for k, r in x.observed_ranges.items()
                 },
@@ -313,6 +332,9 @@ def crop_spec(crop: str) -> CropSpecOut:
             )
             for x in p.programs
         ],
+        diseases=[DiseaseOut(id=d.id, name=d.name) for d in p.diseases],
+        disease_thin_below=p.disease_thin_below,
+        disease_note=p.disease_note,
     )
 
 
@@ -342,6 +364,17 @@ def _class_field(p: CropParams) -> tuple[Any, Any]:
     return (kind | None, Field(None, description=description))
 
 
+def _disease_field(p: CropParams) -> tuple[Any, Any]:
+    ids = ("unknown", *(d.id for d in p.diseases))
+    listed = "; ".join(f"`{d.id}`: {d.name}" for d in p.diseases)
+    description = (
+        f"The main disease in the field (D27): {listed}. Each program's control of it replaces its control over "
+        f"the trials' mix of diseases, and the severity input is that disease's. Default (or `unknown`): the "
+        "trials' mix."
+    )
+    return (Literal[ids] | None, Field(None, description=description))  # type: ignore[valid-type]
+
+
 def _request_model(crop: str) -> type[BaseModel]:
     p = load_params(crop)
     title = crop.capitalize()
@@ -358,6 +391,7 @@ def _request_model(crop: str) -> type[BaseModel]:
         __config__=ConfigDict(extra="forbid"),
         inputs=(inputs, Field(default_factory=inputs)),
         pressure_class=_class_field(p),
+        **({"disease": _disease_field(p)} if p.diseases else {}),
         costs=(
             dict[int, float | None],
             Field(
@@ -419,7 +453,8 @@ SWEEP_REQUEST_MODELS: dict[str, type[BaseModel]] = {crop: _sweep_request_model(c
 class FlagOut(Out):
     kind: FlagKind = Field(
         description="outside_observed_range: an input lies outside this program's trials (the estimate "
-        "extrapolates); thin_data: few trials behind the program."
+        "extrapolates); thin_data: few trials behind the program; thin_disease_data: few of its trials had the "
+        "disease named."
     )
     message: str
     input: str | None = None
@@ -528,6 +563,9 @@ class RoiResponse(Out):
     pressure_class: PressureClassOut | None = Field(
         description="The class given (or the default one); null when a severity value was given."
     )
+    disease: DiseaseOut | None = Field(
+        None, description="The disease named; null: none named (the trials' mix of diseases)."
+    )
     yield_units: str
     level: float = Field(description="Confidence level of the _low/_high intervals.")
     probability_basis: ProbabilityBasis
@@ -557,6 +595,7 @@ def roi_response(calc: Calculation) -> RoiResponse:
         severity_input=calc.severity_input,
         severity_given_as=calc.severity_given_as,
         pressure_class=class_out(calc.pressure_class) if calc.pressure_class else None,
+        disease=DiseaseOut(id=calc.disease.id, name=calc.disease.name) if calc.disease else None,
         yield_units=p.inputs["yield"].unit,
         level=calc.level,
         probability_basis=calc.probability_basis,
@@ -627,6 +666,7 @@ class SweepResponse(Out):
     pressure_classes: list[PressureClassOut] = Field(
         description="The crop's classes: named points on the severity input's range."
     )
+    disease: DiseaseOut | None = Field(None, description="The disease named; null: the trials' mix.")
     yield_units: str
     level: float
     probability_basis: ProbabilityBasis
@@ -671,6 +711,7 @@ def sweep_response(sw: Sweep) -> SweepResponse:
         defaults_applied=[d for d in first.defaults_applied if d != sw.vary],
         pressure_class=None if varied_severity else first.pressure_class,
         pressure_classes=[class_out(c) for c in params.pressure_classes],
+        disease=first.disease,
         yield_units=first.yield_units,
         level=first.level,
         probability_basis=first.probability_basis,

@@ -254,6 +254,11 @@ class DataSummary(Strict):
         description="The program's trials in each pressure class (by class id): the results in a class with "
         "few of them are flagged (D21).",
     )
+    disease_trials: dict[str, int] = Field(
+        default_factory=dict,
+        description="The program's trials of each disease the calculator offers (by disease id, D27): with "
+        "few of them its control of that disease leans on the other programs and diseases.",
+    )
 
 
 DefaultCostBasis = Literal["legacy", "derived"]
@@ -304,6 +309,16 @@ class Program(Strict):
     notes: list[str] = Field(default_factory=list)
 
 
+class DiseaseOption(Strict):
+    """A disease the user can name (D27): each program's θ for it is under `theta_key` in its `theta`,
+    `theta_se` and `theta_gradient`; naming it puts that θ where the form's control reads `theta` (the
+    crop's `disease_theta`, otherwise the θ over the trials' disease mix)."""
+
+    id: str
+    name: str
+    theta_key: str
+
+
 # The crop --------------------------------------------------------------------------------------------
 
 
@@ -331,6 +346,20 @@ class CropParams(Strict):
     )
     inputs: dict[str, NumberInput]
     programs: list[Program]
+    diseases: list[DiseaseOption] = Field(
+        default_factory=list,
+        description="Diseases the user may name (D27); empty when the crop has no disease choice.",
+    )
+    disease_theta: str | None = Field(
+        None,
+        description="The θ the form reads that a named disease replaces (its value without a disease is the "
+        "program's θ over the trials' disease mix); null without diseases.",
+    )
+    disease_thin_below: int | None = Field(
+        None,
+        description="A program with fewer trials of the named disease is flagged; null without diseases.",
+    )
+    disease_note: str | None = Field(None, description="What naming a disease changes, in words.")
 
     @model_validator(mode="after")
     def _consistent(self) -> CropParams:
@@ -406,6 +435,21 @@ def _problems(p: CropParams) -> list[str]:
             out.append(f"{where}: no sprayer pass, so it must be applied at planting")
         if not set(x.observed_ranges) <= set(p.inputs):
             out.append(f"{where}: observed range for an unknown input")
+    if p.diseases:
+        if p.disease_theta is None or p.disease_thin_below is None:
+            out.append("diseases need disease_theta and disease_thin_below")
+        if len({d.id for d in p.diseases}) != len(p.diseases) or any(d.id == "unknown" for d in p.diseases):
+            out.append("disease ids must be unique and not 'unknown'")
+        for x in p.programs:
+            for d in p.diseases:
+                if p.disease_theta is not None and not (
+                    d.theta_key in x.theta
+                    and (d.theta_key in x.theta_se) == (p.disease_theta in x.theta_se)
+                    and (d.theta_key in x.theta_gradient) == (p.disease_theta in x.theta_gradient)
+                ):
+                    out.append(f"program {x.id} ({x.name}): no consistent θ for disease {d.id}")
+                if d.id not in x.data.disease_trials:
+                    out.append(f"program {x.id} ({x.name}): no trial count for disease {d.id}")
     cls = p.pressure_classes
     if len({c.id for c in cls}) != len(cls):
         out.append("duplicate pressure class ids")

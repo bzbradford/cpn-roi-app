@@ -154,6 +154,7 @@ def run_roi(crop: str, body: BaseModel) -> models.RoiResponse:
         programs=data["programs"],
         level=data["level"],
         pressure_class=data["pressure_class"],
+        disease=data.get("disease"),
     )
     return models.roi_response(calc)
 
@@ -181,6 +182,7 @@ def _sweep_endpoint(crop: str) -> Callable[..., models.SweepResponse]:
             programs=data["programs"],
             level=data["level"],
             pressure_class=data["pressure_class"],
+            disease=data.get("disease"),
         )
         return models.sweep_response(sw)
 

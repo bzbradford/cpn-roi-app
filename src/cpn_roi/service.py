@@ -21,12 +21,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
-from .params import CROPS, CropParams, NumberInput, PressureClass, Program, load_params
+from .params import CROPS, CropParams, DiseaseOption, NumberInput, PressureClass, Program, load_params
 from .roi import Economics, ProbabilityBasis, benefit, class_benefit, economics
 
 DEFAULT_LEVEL = 0.95
 
-FlagKind = Literal["outside_observed_range", "thin_data"]
+FlagKind = Literal["outside_observed_range", "thin_data", "thin_disease_data"]
+UNKNOWN_DISEASE = "unknown"
 LeftOutReason = Literal["cost_null", "no_default_cost"]
 SeverityGivenAs = Literal["pressure_class", "value", "default"]
 
@@ -102,6 +103,7 @@ class Calculation:
     severity_given_as: SeverityGivenAs = "value"
     pressure_class: PressureClass | None = None  # the class given (or the default one), else None
     by_pressure_class: list[ClassSummary] = field(default_factory=list)
+    disease: DiseaseOption | None = None  # the disease named (D27); None: unknown, the trials' mix
 
 
 def check_input(name: str, value: float, spec: NumberInput) -> str | None:
@@ -118,6 +120,45 @@ def choice_only(spec: NumberInput) -> bool:
     return allowed == len(spec.presets)
 
 
+def for_disease(params: CropParams, program: Program, disease: DiseaseOption | None) -> Program:
+    """The program as the form sees it with `disease` named (D27): its θ, SE and gradient for the disease
+    swapped with the ones the form reads (the θ over the trials' mix), so the delta method carries the
+    named disease's θ through the covariate and the mix θ's only through the coefficients."""
+    if disease is None or params.disease_theta is None:
+        return program
+    a, b = params.disease_theta, disease.theta_key
+
+    def swap(d: dict) -> dict:
+        out = dict(d)
+        if a in d or b in d:
+            out[a], out[b] = d.get(b), d.get(a)
+            out = {k: v for k, v in out.items() if v is not None}
+        return out
+
+    return program.model_copy(
+        update={"theta": swap(program.theta), "theta_se": swap(program.theta_se),
+                "theta_gradient": swap(program.theta_gradient)}
+    )  # fmt: skip
+
+
+def resolve_disease(params: CropParams, disease: str | None) -> DiseaseOption | None:
+    """The named disease (by id or name, any case), None for unknown; InputError when the crop has none."""
+    if disease is None or disease.strip().lower() == UNKNOWN_DISEASE:
+        return None
+    key = disease.strip().lower()
+    hit = next((d for d in params.diseases if key in (d.id, d.name.lower())), None)
+    if hit is None:
+        allowed = ", ".join([UNKNOWN_DISEASE, *(d.id for d in params.diseases)]) if params.diseases else ""
+        raise InputError(
+            {
+                "disease": f"unknown disease; expected one of {allowed}"
+                if allowed
+                else "this crop has no disease choice"
+            }
+        )
+    return hit
+
+
 def calculate(
     crop: str,
     inputs: Mapping[str, float | None] | None = None,
@@ -126,6 +167,7 @@ def calculate(
     level: float = DEFAULT_LEVEL,
     pressure_class: str | None = None,
     by_class: bool = True,
+    disease: str | None = None,
 ) -> Calculation:
     """Rank a crop's programs by expected net benefit.
 
@@ -137,10 +179,13 @@ def calculate(
     programs: only these program ids (default: all).
     by_class: also summarise, per pressure class, which programs would pay at its representative severity
       and the other inputs as given (`by_pressure_class`; the sweep leaves it out).
+    disease: a disease id or name the crop offers (`params.diseases`, D27), or None / "unknown": the trials'
+      mix. The severity input is then that disease's severity.
     """
     if crop not in CROPS:
         raise InputError({"crop": f"unknown crop; expected one of {', '.join(CROPS)}"})
     params = load_params(crop)
+    named = resolve_disease(params, disease)
     inputs = dict(inputs or {})
     costs = dict(costs or {})
     problems: dict[str, str] = {}
@@ -195,10 +240,10 @@ def calculate(
     if problems:
         raise InputError(problems)
 
-    chosen = [by_id[pid] for pid in selected]
-    results, left_out = _results(params, chosen, costs, values, level, klass)
+    chosen = [for_disease(params, by_id[pid], named) for pid in selected]
+    results, left_out = _results(params, chosen, costs, values, level, klass, named)
     summaries = (
-        [_class_summary(params, k, chosen, costs, values, level) for k in params.pressure_classes]
+        [_class_summary(params, k, chosen, costs, values, level, named) for k in params.pressure_classes]
         if by_class
         else []
     )
@@ -216,6 +261,7 @@ def calculate(
         severity_given_as=given_as,
         pressure_class=klass,
         by_pressure_class=summaries,
+        disease=named,
     )
 
 
@@ -246,6 +292,7 @@ def _results(
     values: Mapping[str, float],
     level: float,
     klass: PressureClass | None = None,
+    disease: DiseaseOption | None = None,
 ) -> tuple[list[ProgramResult], list[LeftOut]]:
     """Each program's result at these values (over the class's severities when `klass`), highest expected
     net benefit first, and those left out."""
@@ -279,7 +326,7 @@ def _results(
                 economics=e,
                 trials=p.data.trials,
                 thin=p.data.thin or class_thin(params, p, values, klass)[0],
-                flags=flags(params, p, values, klass),
+                flags=flags(params, p, values, klass, disease),
             )
         )
     results.sort(key=lambda r: r.economics.net_benefit, reverse=True)
@@ -293,9 +340,10 @@ def _class_summary(
     costs: Mapping[int, float | None],
     values: Mapping[str, float],
     level: float,
+    disease: DiseaseOption | None = None,
 ) -> ClassSummary:
     at = {**values, params.severity_input: klass.representative_severity}
-    results, _ = _results(params, programs, costs, at, level, klass)
+    results, _ = _results(params, programs, costs, at, level, klass, disease)
     return ClassSummary(
         pressure_class=klass,
         severity=klass.representative_severity,
@@ -326,10 +374,15 @@ def class_thin(
 
 
 def flags(
-    params: CropParams, p: Program, values: Mapping[str, float], klass: PressureClass | None = None
+    params: CropParams,
+    p: Program,
+    values: Mapping[str, float],
+    klass: PressureClass | None = None,
+    disease: DiseaseOption | None = None,
 ) -> list[Flag]:
     """A program's caveats at these inputs: each input outside its trials' range (L12) (a class: its
-    representative severity), thin data overall (D14) and few trials in the class used (D21)."""
+    representative severity), thin data overall (D14), few trials in the class used (D21) and few trials
+    of the disease named (D27)."""
     out = []
     for name, r in p.observed_ranges.items():
         v = values[name]
@@ -360,6 +413,16 @@ def flags(
                 "the other programs.",
             )
         )
+    if disease is not None and params.disease_thin_below is not None:
+        n_d = p.data.disease_trials.get(disease.id, 0)
+        if n_d < params.disease_thin_below:
+            out.append(
+                Flag(
+                    kind="thin_disease_data",
+                    message=f"{n_d} of its trials had {disease.name} (under {params.disease_thin_below}): its "
+                    f"control of {disease.name} leans on the other programs and its control of other diseases.",
+                )
+            )
     return out
 
 
@@ -415,6 +478,7 @@ def sweep(
     programs: Sequence[int] | None = None,
     level: float = DEFAULT_LEVEL,
     pressure_class: str | None = None,
+    disease: str | None = None,
 ) -> Sweep:
     """Calculate across values of one input, every other input held as given (or its default).
 
@@ -440,6 +504,7 @@ def sweep(
     base = dict(inputs or {})
     klass = None if vary == params.severity_input else pressure_class
     calcs = [
-        calculate(crop, {**base, vary: v}, costs, programs, level, klass, by_class=False) for v in chosen
+        calculate(crop, {**base, vary: v}, costs, programs, level, klass, by_class=False, disease=disease)
+        for v in chosen
     ]
     return Sweep(vary=vary, values=chosen, calculations=calcs)

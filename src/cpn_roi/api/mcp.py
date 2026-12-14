@@ -81,7 +81,11 @@ pressure_class: a class id instead of the severity input (not both); the result 
 class's representative severity (given in pressure_class in the result).
 costs: product cost overrides by program id ($/acre for the whole program); null leaves a program out. A
 program without a default cost (default_cost null in get_crop) is left out unless given a cost.
-programs: only these program ids. level: confidence level of the intervals (default {DEFAULT_LEVEL})."""
+programs: only these program ids. level: confidence level of the intervals (default {DEFAULT_LEVEL}).
+disease: the main disease in the field, where the crop offers a choice (get_crop's diseases; corn: e.g.
+"tar-spot"): each program's control of that disease is used instead of its control over the trials' mix, and
+the severity is that disease's. Leave it out (or "unknown") when the disease is not known. Pass on the
+thin_disease_data flag when it appears."""
 )
 def calculate_roi(
     crop: Crop,
@@ -90,10 +94,17 @@ def calculate_roi(
     costs: dict[int, float | None] | None = None,
     programs: list[int] | None = None,
     level: float = DEFAULT_LEVEL,
+    disease: str | None = None,
 ) -> models.RoiResponse:
     try:
         calc = calculate(
-            crop, inputs=inputs, costs=costs, programs=programs, level=level, pressure_class=pressure_class
+            crop,
+            inputs=inputs,
+            costs=costs,
+            programs=programs,
+            level=level,
+            pressure_class=pressure_class,
+            disease=disease,
         )
     except InputError as e:
         raise ToolError(f"Invalid request: {e}") from e
@@ -110,12 +121,13 @@ def sweep_roi(
     costs: dict[int, float | None] | None = None,
     programs: list[int] | None = None,
     level: float = DEFAULT_LEVEL,
+    disease: str | None = None,
 ) -> models.SweepResponse:
     """How each program's results change across values of one input, every other input held fixed: for
     what-if questions ("what if severity is higher?", "at what price does this program pay?").
 
     vary: an input name (as in calculate_roi). values: in that input's units, sorted ascending (default: about 20 round
-    values across its range). Other arguments as in calculate_roi. Returns one series per program, with
+    values across its range). Other arguments (disease included) as in calculate_roi. Returns one series per program, with
     an entry per value: expected yield preserved, net benefit with its interval, the chance to break even,
     and the program's observed range of the varied input (values outside it extrapolate)."""
     try:
@@ -128,6 +140,7 @@ def sweep_roi(
             programs=programs,
             level=level,
             pressure_class=pressure_class,
+            disease=disease,
         )
     except InputError as e:
         raise ToolError(f"Invalid request: {e}") from e

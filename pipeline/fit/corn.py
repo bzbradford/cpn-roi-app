@@ -30,6 +30,13 @@ Programs (PLAN D14): products × placement, label rates pooled.
   needs the disease difference. Means-only trials (2021–22, `data_level` = means) enter as they are; the
   ingest's pooled double checks stay.
 
+θ by disease (D27): each row's θ is its trial unit's disease mix, Σ_d w_d θ_p,d + w_other θ_p,mix, with θ_p,d
+from the efficacy fit (`pipeline.fit.efficacy`, D26; run it first) and w_d each named disease's share of
+the unit's untreated named-disease severity; θ_p,mix, the program's θ over the trials' mix on the efficacy
+fit's scale, for diseases not fitted, rows without ratings by disease and the API without a disease. The
+pooled ratio of sums (`theta.fit_theta`) is still reported. One yield response for every disease: the
+disease-specific slope failed D17's rule (pipeline/fit/explore/corn_disease_mix.py).
+
 Model (D16): the form `study` chooses (D16 step 2, revisited 2026-12-12: `response.RULE`, calibration by
 pressure class first; corn: b0 + b_s · min(S, 2.5) / 2.5 + b1 · 0.5 · tanh(disease_diff / 0.5), constants
 profiled by ML and held fixed) in the meta-analytic model (`pipeline.fit.meta`): each row's known sampling
@@ -415,6 +422,139 @@ def paired_timing(rows: pd.DataFrame) -> pd.DataFrame:
 # ── D16 step 2: weights, form, moderators, pressure classes ──
 
 
+# ── θ by disease (D27): each row's θ from its trial unit's disease mix, from the efficacy fit (D26) ──
+
+EFFICACY = ROOT / "pipeline" / "build" / CROP / "efficacy.json"
+MIX = "severity"  # the θ key of the program's θ over the trials' disease mix: the API's default (unknown)
+
+
+def theta_key(disease_id: str) -> str:
+    return f"severity:{disease_id}"
+
+
+def efficacy_json(path: Path = EFFICACY) -> dict:
+    if not path.is_file():
+        raise FileNotFoundError(f"{path}: run python -m pipeline.fit.efficacy first (D27)")
+    return json.loads(path.read_text())
+
+
+def fitted_diseases(ej: dict | None = None) -> dict[str, str]:
+    """The efficacy fit's diseases, id → name, in its order."""
+    ej = ej or efficacy_json()
+    return {d["id"]: d["name"] for d in ej["diseases"]}
+
+
+def disease_weights(rows: pd.DataFrame, ej: dict | None = None) -> pd.DataFrame:
+    """Adds `w:<id>` per fitted disease and `w:other`: each named disease's share of its trial unit's untreated
+    named-disease severity (the ingest's table by disease); diseases not fitted go to `w:other`, and a row
+    without ratings by disease (means-only trials, total foliar alone) is all `w:other` (D27 (1))."""
+    names = fitted_diseases(ej)
+    by_name = {v: k for k, v in names.items()}
+    dz = ingest.load_diseases(CROP)
+    dz = dz[dz["disease"] != "total foliar"]
+    keys = ["trial_id", *ingest.UNIT[1:]]
+    dz["unit"] = dz[keys].apply(_unit_text).agg("|".join, axis=1)
+    chk = dz.groupby(["unit", "disease"])["severity_check"].first().unstack(fill_value=0.0).clip(lower=0)
+    total = chk.sum(axis=1)
+    cols = [f"w:{i}" for i in names] + ["w:other"]
+    w = pd.DataFrame(0.0, index=chk.index, columns=cols)
+    for name in chk.columns:
+        w[f"w:{by_name[name]}" if name in by_name else "w:other"] += chk[name]
+    w = w.div(total.where(total > 0), axis=0)
+    out = rows.copy()
+    unit = out[keys].apply(_unit_text).agg("|".join, axis=1)
+    for c in cols:
+        out[c] = unit.map(w[c]).to_numpy(float)
+    none = ~np.isfinite(out[cols].to_numpy(float)).all(axis=1) | (out[cols].fillna(0).sum(axis=1) <= 0)
+    out.loc[none, cols] = 0.0
+    out.loc[none, "w:other"] = 1.0
+    return out
+
+
+def _unit_text(s: pd.Series) -> pd.Series:
+    def one(v) -> str:
+        if v is None or (isinstance(v, float) and np.isnan(v)):
+            return ""
+        if isinstance(v, float) and v.is_integer():
+            return str(int(v))
+        return str(v)
+
+    return s.map(one)
+
+
+def efficacy_thetas(rows: pd.DataFrame, ej: dict | None = None) -> dict[str, ThetaFit]:
+    """θ per program from the efficacy fit: `severity:<id>` per fitted disease (its partially pooled estimate,
+    every program × disease) and `severity`, the program's θ over the rows' disease mix on the same scale,
+    exp(Σ_d s_d log θ_p,d) with s_d the rows' mean share of each fitted disease (renormalised), its SE by the
+    delta method with the diseases' estimates taken as independent (an approximation). `severity` is what a
+    row without ratings by disease, and the API without a disease, uses (D27 (1), amended: on the efficacy
+    fit's scale, not the pooled ratio of sums)."""
+    ej = ej or efficacy_json()
+    names = fitted_diseases(ej)
+    cells = pd.DataFrame(ej["cells"])
+    shares = {i: float(rows[f"w:{i}"].mean()) for i in names}
+    tot = sum(shares.values())
+    out, lm, lv = {}, 0.0, 0.0
+    for i in names:
+        c = cells[cells["disease_id"] == i].set_index("program")
+        table = pd.DataFrame(
+            {"theta": c["theta"], "se": c["theta"] * c["log_se"], "rows": c["rows"], "trials": c["trials"]}
+        )
+        out[theta_key(i)] = ThetaFit(table, float("nan"), float("nan"), float("nan"), [])
+        lm = lm + shares[i] / tot * c["log_theta"]
+        lv = lv + (shares[i] / tot * c["log_se"]) ** 2
+    mix = pd.DataFrame({"theta": np.exp(lm), "se": np.exp(lm) * np.sqrt(lv)})
+    note = "θ over the trials' disease mix: " + ", ".join(f"{names[i]} {shares[i] / tot:.3f}" for i in names)
+    out = {MIX: ThetaFit(mix, float("nan"), float("nan"), float("nan"), [note]), **out}
+    return out
+
+
+def mix_covariates(rows: pd.DataFrame, theta: dict[str, pd.Series]) -> pd.DataFrame:
+    """The rows at the covariates the API evaluates (D21) with each row's θ from its disease mix (D27):
+    θ_row = Σ_d w_d θ_p,d + w_other θ_p,mix, then θ_row · S and (1 − θ_row) · S / 100 as `api_covariates`.
+    Rows without the weight columns (the API's frames) are the disease unknown: θ_p,mix."""
+    out = rows.copy()
+    for c in ("severity_treated", "disease_diff"):
+        if f"{c}_obs" not in out and c in out:
+            out[f"{c}_obs"] = out[c]
+    mix = out["published"].map(theta[MIX]).to_numpy(float)
+    if "w:other" in out:
+        t = out["w:other"].to_numpy(float) * mix
+        for k, v in theta.items():
+            if k == MIX:
+                continue
+            col = f"w:{k.split(':', 1)[1]}"
+            th = out["published"].map(v).to_numpy(float)
+            t = t + out[col].to_numpy(float) * np.where(np.isfinite(th), th, mix)
+    else:
+        t = mix
+    s = out["severity_check"].to_numpy(float)
+    out["theta_row"] = t
+    out["severity_treated"] = t * s
+    out["disease_diff"] = (1.0 - t) * s / 100
+    return out
+
+
+def diseases_block(rows: pd.DataFrame, ej: dict | None = None) -> dict:
+    """fit.json's `diseases` (D27): the fitted diseases, their shares in the rows, the efficacy fit it came
+    from, and each program's trials of each disease."""
+    ej = ej or efficacy_json()
+    names = fitted_diseases(ej)
+    cells = pd.DataFrame(ej["cells"])
+    return {
+        "rule": "D27: each row's θ from its trial unit's disease mix (efficacy fit, D26); one yield response for "
+        "every disease (the disease-specific slope failed D17's rule: pipeline/fit/explore/corn_disease_mix.py)",
+        "diseases": [{"id": i, "name": n, "share": float(rows[f"w:{i}"].mean())} for i, n in names.items()],
+        "other_share": float(rows["w:other"].mean()),
+        "rows_without_ratings_by_disease": int((rows["w:other"] == 1).sum()),
+        "efficacy": {"fitted": ej["fitted"], "version": ej["version"], "rules": ej["rules"],
+                     "thin_below": ej["rules"]["thin_below"]},
+        "trials": {
+            p: {r["disease_id"]: int(r["trials"]) for _, r in g.iterrows()} for p, g in cells.groupby("program")
+        },
+    }  # fmt: skip
+
+
 def add_moderators(rows: pd.DataFrame, export: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Adds `disease` (the trial's main disease, `dominant_disease`; 'unknown' without by-disease ratings)
     and `region` (South: `SOUTH`; else North)."""
@@ -492,7 +632,7 @@ def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = ()) -> pm.
     terms = yield_model.form_block(form, "%", "")["terms"]
     zero = yield_model.form_block(form, "%", "")["fixed_at_zero"]
     return pm.Spec(
-        CROP, lambda r: {"severity": fit_theta(r, program="published")}, yield_model.api_covariates, design,
+        CROP, efficacy_thetas, mix_covariates, design,
         frame, list(form.random), terms, CLASS_CUTS, CLASS_LABELS, nuisance=nuisance, zero=zero, form=form,
         form_spec=response.form_spec(form),
     )  # fmt: skip
@@ -505,7 +645,7 @@ def fit_rows() -> pd.DataFrame:
     kept = prepare.responses(kept)
     data = prepare.describe(kept, inputs=("severity_check", "yield_check", "disease_diff", "yield_benefit"))
     rows = kept[kept["published"].isin(list(data.index[data["publish"]]))].reset_index(drop=True)
-    return add_moderators(rows, ingest.read_export(SYSTEM)[0])
+    return disease_weights(add_moderators(rows, ingest.read_export(SYSTEM)[0]))
 
 
 def published_model(
@@ -806,6 +946,8 @@ def theta_by_severity(rows: pd.DataFrame, cut: float = 10.0) -> pd.DataFrame:
     """Σ treated / Σ check per program in rows with check severity ≤ `cut` and above it: where the ratio
     of sums and the mean of ratios part, this shows which rows carry the ratio of sums."""
     r = rows[rows["severity_check"] > 0]
+    if "severity_treated_obs" in r:  # rows at the API's covariates carry the observed ones as *_obs
+        r = r.assign(severity_treated=r["severity_treated_obs"])
     out = {}
     for p, g in r.groupby("published"):
         lo, hi = g[g["severity_check"] <= cut], g[g["severity_check"] > cut]
@@ -866,9 +1008,14 @@ def run() -> Path:
     theta = th.table["theta"]
     nc = negative_controls()
 
-    # D21 fix 1: every row at the covariate the API evaluates, (1 − θ_p) · S (observed kept as *_obs)
-    rows = add_moderators(rows, ingest.read_export(SYSTEM)[0])
-    rows = yield_model.api_covariates(rows, theta)
+    # D21 fix 1: every row at the covariate the API evaluates, (1 − θ) · S (observed kept as *_obs); D27: each
+    # row's θ from its disease mix, from the efficacy fit; `theta` from here on is the program's θ over the
+    # trials' mix (the API's default, disease unknown). The pooled ratio of sums `th` stays for the report.
+    rows = disease_weights(add_moderators(rows, ingest.read_export(SYSTEM)[0]))
+    eff = efficacy_thetas(rows)
+    theta = eff[MIX].table["theta"]
+    rows = mix_covariates(rows, {k: v.table["theta"] for k, v in eff.items()})
+    diseases = diseases_block(rows)
 
     # D16 step 2 (revisited): weights, the response form with its calibration, moderators, classes
     st = study(rows, theta)
@@ -1212,7 +1359,7 @@ def run() -> Path:
             **study_model,
         },
         program_extra=program_extra,
-        extra={"left_out_2025": out25, "trial_kinds_2025_in_fit": kinds, **study_top},
+        extra={"left_out_2025": out25, "trial_kinds_2025_in_fit": kinds, "diseases": diseases, **study_top},
     )  # fmt: skip
     pm.add_to_fit_json(
         fj,

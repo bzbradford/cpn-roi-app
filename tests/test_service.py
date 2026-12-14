@@ -297,3 +297,62 @@ def test_sweep_rejects_bad_requests(args: tuple, key: str) -> None:
     with pytest.raises(InputError) as e:
         sweep(*args)
     assert key in e.value.problems
+
+
+def with_diseases(data: dict) -> None:
+    """A corn file with two hand-made diseases (D27): θ for each, and few trials of the second for one."""
+    data["diseases"] = [
+        {"id": "rust", "name": "Rust", "theta_key": "severity:rust"},
+        {"id": "spot", "name": "Spot", "theta_key": "severity:spot"},
+    ]
+    data["disease_theta"] = "severity"
+    data["disease_thin_below"] = 5
+    for i, p in enumerate(data["programs"]):
+        th, se = p["theta"]["severity"], p["theta_se"]["severity"]
+        p["theta"] |= {"severity:rust": th / 2, "severity:spot": min(0.99, th * 1.4)}
+        p["theta_se"] |= {"severity:rust": se, "severity:spot": se * 2}
+        zero = [0.0] * len(p["theta_gradient"]["severity"])
+        p["theta_gradient"] |= {"severity:rust": zero, "severity:spot": zero}
+        p["data"]["disease_trials"] = {"rust": 12, "spot": 2 if i == 0 else 8}
+
+
+def test_a_named_disease_uses_its_theta(edited) -> None:
+    edited("corn", with_diseases)
+    base = calculate("corn", inputs={"severity": 20})
+    rust = calculate("corn", inputs={"severity": 20}, disease="Rust")
+    spot = calculate("corn", inputs={"severity": 20}, disease="spot")
+    assert base.disease is None and rust.disease.id == "rust"
+    by = {r.program_id: r for r in base.results}
+    for r in rust.results:  # better control of rust → more yield preserved, worse of spot → less
+        assert r.economics.yield_benefit > by[r.program_id].economics.yield_benefit
+    for r in spot.results:
+        assert r.economics.yield_benefit < by[r.program_id].economics.yield_benefit
+    first = load_params("corn").programs[0].id
+    assert [f.kind for f in next(r for r in spot.results if r.program_id == first).flags].count(
+        "thin_disease_data"
+    ) == 1
+    assert not any(f.kind == "thin_disease_data" for r in rust.results for f in r.flags)
+    assert calculate("corn", inputs={"severity": 20}, disease="unknown").results == base.results
+
+
+def test_for_disease_swaps_theta_and_its_uncertainty(edited) -> None:
+    edited("corn", with_diseases)
+    params = service.load_params("corn")
+    p = params.programs[0]
+    q = service.for_disease(params, p, params.diseases[1])
+    assert q.theta["severity"] == p.theta["severity:spot"] and q.theta["severity:spot"] == p.theta["severity"]
+    assert q.theta_se["severity"] == p.theta_se["severity:spot"]
+    assert q.theta_gradient["severity:spot"] == p.theta_gradient["severity"]
+    assert service.for_disease(params, p, None) is p
+
+
+def test_unknown_disease_is_an_input_error(edited) -> None:
+    with pytest.raises(InputError) as e:
+        calculate("soybean", disease="rust")
+    assert e.value.problems == {"disease": "this crop has no disease choice"}
+    edited("corn", with_diseases)
+    with pytest.raises(InputError) as e:
+        calculate("corn", disease="rootworm")
+    assert "unknown, rust, spot" in e.value.problems["disease"]
+    sw = sweep("corn", "severity", values=[5, 20], disease="rust")
+    assert all(c.disease is not None and c.disease.id == "rust" for c in sw.calculations)

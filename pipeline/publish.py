@@ -294,6 +294,10 @@ NOTES = {
         "sampling error; coefficients and field SD from its posterior, REML as the check.",
         "Full coefficient covariance, b0–b1 included (L1); the chance to break even includes field-to-field "
         "variation (D8, L3).",
+        "Disease-aware (D27): each trial's θ is its mix of diseases, with each program's control of each "
+        "disease from the efficacy fit (D26, params/efficacy/corn.json's model); one yield response for every "
+        "disease (a disease-specific one failed the moderator rule). Without a disease named, θ is the "
+        "program's control over the trials' mix; naming one uses its control of that disease.",
         "Programs pooled across label rates and V10–R3 timings, with partial pooling between programs (L9, "
         "D14); the 2025 tank-mix, additive and generic-product treatments left out (L20); 2025 AL Escambia "
         "left out by the negative-control screen (its additive treatments gain +71% over its check; DI38, C26).",
@@ -588,6 +592,38 @@ def theta(crop: str, p: dict) -> dict:
     return {SEVERITY_INPUT[crop]: p["theta"]}
 
 
+DISEASE_NOTE = (
+    "Naming the main disease uses each program's control of that disease (from the efficacy fit, D26) in place "
+    "of its control over the trials' mix of diseases; the yield lost per point of disease is the same for "
+    "every disease (D27). The severity is then that disease's: percent of leaf area with it."
+)
+
+
+def disease_trials(fj: dict, program: str) -> dict:
+    d = fj.get("diseases")
+    if not d:
+        return {}
+    return {
+        "disease_trials": {x["id"]: int(d["trials"].get(program, {}).get(x["id"], 0)) for x in d["diseases"]}
+    }
+
+
+def diseases(fj: dict) -> dict:
+    """The parameter file's disease choice (D27), from fit.json's `diseases`; empty without one."""
+    d = fj.get("diseases")
+    if not d:
+        return {}
+    return {
+        "diseases": [
+            {"id": x["id"], "name": x["name"][:1].upper() + x["name"][1:], "theta_key": f"severity:{x['id']}"}
+            for x in d["diseases"]
+        ],
+        "disease_theta": "severity",
+        "disease_thin_below": int(d["efficacy"]["thin_below"]),
+        "disease_note": DISEASE_NOTE,
+    }
+
+
 def caution(fj: dict) -> str | None:
     """The crop-level caution (`provenance.caution`): when `ONE_SITE_SHARE` or more of the fit's trials are
     at one site, say so (review C, R6). From fit.json's `sites` (trials and rows by site, the largest
@@ -873,7 +909,7 @@ def build(
                 "default_cost": c.default,
                 "default_cost_basis": c.basis,
                 "default_cost_source": c.source,
-                "theta": theta(crop, p),
+                "theta": theta(crop, p) if "diseases" not in fj else dict(extra["theta"]),
                 "theta_se": {theta_key(crop, k): float(v) for k, v in extra["theta_se"].items()},
                 "theta_gradient": {
                     theta_key(crop, k): [float(v) for v in g] for k, g in extra["theta_gradient"].items()
@@ -881,7 +917,11 @@ def build(
                 "coefficients": dict(zip(summary["terms"], (float(v) for v in s["mean"]), strict=True)),
                 "covariance": [[float(v) for v in row] for row in cov],
                 "observed_ranges": observed_ranges(crop, p),
-                "data": {**data_summary(p), "class_trials": extra["class_trials"]},
+                "data": {
+                    **data_summary(p),
+                    "class_trials": extra["class_trials"],
+                    **disease_trials(fj, p["name"]),
+                },
                 "treatments": p["members"],
                 "notes": c.notes,
             }
@@ -950,6 +990,7 @@ def build(
         "class_thin_below": int(fj["pressure_classes"]["thin_below"]),
         "inputs": ins,
         "programs": programs,
+        **diseases(fj),
     }
     return out
 
@@ -974,19 +1015,34 @@ def realism_check(params: CropParams, fj: dict, allow: bool) -> dict:
     """The realism gate (`checks.REALISM_RULE`) on the parameter file, through the API's own evaluation:
     every program over every input's published range, with the fit's observed maxima. A violation refuses
     publishing unless `allow` (recorded as flagged)."""
+    from cpn_roi.service import for_disease
     from pipeline.fit import checks as fit_checks
 
     spec = fj["model"].get("realism_spec") or {}
-    r = fit_checks.params_realism(params, spec.get("max_observed"), spec.get("max_crop"))
-    if not r.passed and not allow:
-        raise PublishError(f"{params.crop}: the parameters fail the realism check: {r.summary(6)}")
-    t = r.table
+    # without a disease, then with each disease the crop offers (D27: the disease is an input too)
+    variants = [("", params)] + [
+        (
+            f" ({d.id})",
+            params.model_copy(update={"programs": [for_disease(params, x, d) for x in params.programs]}),
+        )
+        for d in params.diseases
+    ]
+    failed, sweeps, kink = [], 0, 0.0
+    for label, v in variants:
+        r = fit_checks.params_realism(v, spec.get("max_observed"), spec.get("max_crop"))
+        sweeps += len(r.table)
+        kink = max(kink, float(r.table["kink"].max()))
+        if not r.passed:
+            failed.append(f"{label.strip() or 'no disease named'}: {r.summary(6)}")
+    if failed and not allow:
+        raise PublishError(f"{params.crop}: the parameters fail the realism check: {'; '.join(failed)}")
     return {
         "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, "
-        "intervals that never collapse, over every input's published range",
-        "result": "passed" if r.passed else "flagged",
-        "detail": f"{len(t)} sweeps, largest kink index {t['kink'].max():.2f} (limit {fit_checks.KINK_MAX:g})"
-        + ("" if r.passed else f"; FAILED, published by override: {r.summary(6)}"),
+        "intervals that never collapse, over every input's published range"
+        + (", without a disease named and with each disease" if params.diseases else ""),
+        "result": "flagged" if failed else "passed",
+        "detail": f"{sweeps} sweeps, largest kink index {kink:.2f} (limit {fit_checks.KINK_MAX:g})"
+        + (f"; FAILED, published by override: {'; '.join(failed)}" if failed else ""),
     }
 
 
