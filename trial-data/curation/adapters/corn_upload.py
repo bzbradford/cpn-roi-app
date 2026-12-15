@@ -15,7 +15,8 @@ What the conversion does, recorded in each file's Provenance sheet:
 - timings 'IF' and '2x2' become growth stage 'planting' with that method;
 - severities go to the Foliar disease sheet as 'Whole plot (%)' (leaf position not recorded) with no
   rating date (not recorded); disease names are normalised;
-- plots without a plot number get one built from rep and treatment ('R1-T3', 'R1-T3b').
+- plots without a plot number get one built from rep and treatment ('R1-T3', 'R1-T3b');
+- counties misspelt or written with the trial's number, or as the town, corrected (`COUNTIES`, DI47).
 """
 
 from __future__ import annotations
@@ -60,6 +61,17 @@ SKIP = {
 # Upload-tool trials that are also in the coordinator's ANOVA workbook under another ID (DI35): curated
 # once, from these plots; adapters/corn_trial_means.py skips the workbook's means for them.
 ANOVA_IDS = {"2021_MI_Foliar728": "21_MI_1-Xy"}
+
+# County as written → (county, nearest town): misspellings, a trial number written into the county, a town
+# in place of its county (DI47, from the validator's place check). The trial ID follows the county.
+COUNTIES = {
+    "Shwanee": ("Shawnee", None),
+    "Tippacanoe": ("Tippecanoe", None),
+    "Boone2": ("Boone", None),
+    "Cass1": ("Cass", None),
+    "Cass2": ("Cass", None),
+    "Milan": ("Gibson", "Milan"),
+}
 
 COLUMNS = {
     "Year": "year",
@@ -218,6 +230,16 @@ def convert(path: Path) -> CleanTrial:
                 "corrected",
             )
             trial["year"] = expected
+    if county in COUNTIES:
+        trial["county"], town = COUNTIES[county]
+        if town:
+            trial["location"] = town
+        ct.note(
+            f"County '{county}' read as {trial['county']}"
+            + (f", nearest town {town}" if town else "")
+            + " (DI47)",
+            "corrected",
+        )
     if many_counties:
         ct.note(f"rows name several counties: {sorted({r['county'] for r in rows if r.get('county')})}")
 

@@ -85,6 +85,7 @@ LOCATIONS = {
     (2025, "DE", "Sussex"): ("Georgetown", "Sussex"),
     (2025, "PA", "Centre"): ("Rock Springs", "Centre"),
     (2025, "PA", "Lancaster"): ("Landisville", "Lancaster"),
+    (2025, "OK", "Payne"): ("Perkins", "Payne"),  # DI47: county 'Perkins', location 'Payne'
 }
 # Units for names kept as written whose every candidate product has the same form (DI43).
 AS_WRITTEN_UNITS = {

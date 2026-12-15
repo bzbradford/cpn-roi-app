@@ -7,7 +7,7 @@
   "tables": {
     "harvests.csv": {
       "rows": 3977,
-      "sha256": "1d5d8b7e7c138277ef23c20a725b59c1dbb7bf21fe49d9e4ba61d320583e024e"
+      "sha256": "d82d02bc7d9a4a5747f2b629c5c5ce64ab188c0af9a237b09b16194ea264d13c"
     },
     "ingredients.csv": {
       "rows": 92,
@@ -19,7 +19,7 @@
     },
     "plots.csv": {
       "rows": 3977,
-      "sha256": "50d67343d141fe93316af569f90b8916a0be167f5db2895285b0f5635b8efe86"
+      "sha256": "102c08131e87d6d86ba374313bd44e5bac78104bcd2b1401cf2ae4de1379f1a1"
     },
     "products.csv": {
       "rows": 83,
@@ -27,11 +27,11 @@
     },
     "ratings.csv": {
       "rows": 5814,
-      "sha256": "1cf7cd48270e5d61f1127d23dd0cc0d0673ee65458dfd9201878610236419ec9"
+      "sha256": "f65a7d94834a18e8f256498744288f0371d6ca8b07c2dbe8bea43310497a6900"
     },
     "treatments.csv": {
       "rows": 1084,
-      "sha256": "be04a944661f4fc62d55a05ec3f8579312d4560db421a71d05990693ea68e301"
+      "sha256": "3b74fad4eac2d53c0076bb49bb1fb166c73f35190023c5dfcf15c8eb0721554c"
     },
     "trial_means.csv": {
       "rows": 0,
@@ -39,7 +39,7 @@
     },
     "trials.csv": {
       "rows": 91,
-      "sha256": "be3e96f40b1d2c399bad68ac6ab1bb3a95306e8692000d8ea1fbd7e1cc722186"
+      "sha256": "088d80e9d3881a515c327d4f93c7e56825a29883d4ad1cf83b4cf1ed9668767a"
     }
   },
   "sources": [
@@ -380,8 +380,8 @@
       "sha256": "91c0b6ea9c7c5120b734e75b86e05ed70312a2c26048c2bccfe135297075a9f4"
     },
     {
-      "file": "soybean-foliar/clean/2025_OK_Payne.xlsx",
-      "sha256": "7c74723ca5597a3b400aa9fa1d2b2671b72b96a3401ad1d633ddbe046d52ba90"
+      "file": "soybean-foliar/clean/2025_OK_Perkins.xlsx",
+      "sha256": "1848e83b0991512e507b6728a186977b9daf062cd731bb6f95a6be07ce60ff2f"
     },
     {
       "file": "soybean-foliar/clean/2025_PA_Landisville.xlsx",

@@ -19,6 +19,7 @@ from typing import Any
 
 from openpyxl import load_workbook
 
+from curation import places
 from curation.schema import (
     CURATION_SHEETS,
     TRIAL_MEANS,
@@ -211,6 +212,8 @@ class Checker:
                     self.err("Trial", None, "Trial ID", f"state {m[2]} in the ID, {t['state']} in State")
             if path.stem != tid:
                 self.warn("Trial", None, "Trial ID", f"file name '{path.stem}' differs from the trial ID")
+        for column, message in places.check(t.get("state"), t.get("county"), t.get("location")):
+            self.warn("Trial", None, column, message)
         if t.get("planting_date") and t.get("year") and t["planting_date"].year != t["year"]:
             self.warn("Trial", None, "Planting date", f"{t['planting_date']} is not in {t['year']}")
 

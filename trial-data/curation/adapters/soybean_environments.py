@@ -199,6 +199,10 @@ def apps_of(r: Row) -> tuple[tuple[Any, ...], ...]:
     return tuple(out)
 
 
+# Towns misspelt in the source (DI47, from the validator's place check); the trial ID follows the town.
+TOWNS = {"Stewertville": "Stewartville"}
+
+
 def convert(path: Path, rows: list[Row] | None = None) -> CleanTrial:
     rows = read(path) if rows is None else rows
     first = rows[0]
@@ -223,6 +227,9 @@ def convert(path: Path, rows: list[Row] | None = None) -> CleanTrial:
     }
     ct = CleanTrial(SYSTEM, trial)
     collected(ct, path, TOOL)
+    if trial["location"] in TOWNS:
+        written, trial["location"] = trial["location"], TOWNS[trial["location"]]
+        ct.note(f"Location '{written}' read as {trial['location']} (DI47)", "corrected")
     for key in ("Seed Variety", "PlantingDate", "HarvestDate", "Row Width (in)", "SeedingRate (seeds/ac)"):
         if len({r.get(key) for r in rows}) > 1:
             ct.note(f"{key} differs between rows; the first row's value used")

@@ -90,7 +90,7 @@ TRIALS = [
     Spec(2019, "Alabama", "Baldwin", "2019_AL_Baldwin_2", None, planted=date(2019, 5, 1)),
     Spec(2019, "Arkansas", "Jefferson", "2019_AR_Jefferson", "19_AR_1"),
     Spec(2019, "Delaware", "Sussex", "2019_DE_Sussex", "19_DE_1"),
-    Spec(2019, "Iowa", "O'Brien", "2019_IA_Obrien", "19_IA_1"),
+    Spec(2019, "Iowa", "O'Brien", "2019_IA_OBrien", "19_IA_1"),
     Spec(2019, "Iowa", "Boone", "2019_IA_Boone", "19_IA_2"),
     Spec(2019, "Iowa", "Floyd", "2019_IA_Floyd", "19_IA_3"),
     Spec(2019, "Iowa", "Washington", "2019_IA_Washington", "19_IA_4"),
@@ -99,7 +99,7 @@ TRIALS = [
     Spec(2019, "Illinois", "White", "2019_IL_White", "19_IL_3"),
     Spec(2019, "Illinois", "Warren", "2019_IL_Warren", "19_IL_4"),
     Spec(2019, "Illinois", "Champaign", "2019_IL_Champaign", "19_IL_5"),
-    Spec(2019, "Indiana", "Tippacanoe", "2019_IN_Tippacanoe", "19_IN_1", "Tippecanoe"),
+    Spec(2019, "Indiana", "Tippacanoe", "2019_IN_Tippecanoe", "19_IN_1", "Tippecanoe"),
     Spec(2019, "Indiana", "Knox", "2019_IN_Knox", "19_IN_2"),
     Spec(2019, "Kentucky", "Caldwell", "2019_KY_Caldwell_2", "19_KY_1"),
     Spec(2019, "Kentucky", "Fayette", "2019_KY_Fayette", "19_KY_2"),
@@ -108,13 +108,13 @@ TRIALS = [
     Spec(2019, "Missouri", "Boone", "2019_MO_Boone", "19_MO_1"),
     Spec(2019, "Mississippi", "Washington", "2019_MS_Washington", "19_MS_1"),
     Spec(2019, "North Dakota", "Cass", "2019_ND_Cass", "19_ND_1"),
-    Spec(2019, "Ontario", "ChathamKent", "2019_ON_ChathamKent", "19_ON_1", "Chatham-Kent"),
+    Spec(2019, "Ontario", "ChathamKent", "2019_ON_Chatham-Kent", "19_ON_1", "Chatham-Kent"),
     Spec(2019, "South Dakota", "Brookings", "2019_SD_Brookings", "19_SD_1"),
     Spec(2019, "Tennessee", "Gibson", "2019_TN_Gibson", "19_TN_1"),
     Spec(2019, "Virginia", "Suffolk", "2019_VA_Suffolk", "19_VA_1"),
     Spec(2020, "Arkansas", "Jefferson", "2020_AR_Jefferson", "20_AR_1"),
     Spec(2020, "Delaware", "Sussex", "2020_DE_Sussex_2", "20_DE_1"),
-    Spec(2020, "Iowa", "Obrien", "2020_IA_Obrien", "20_IA_1", "O'Brien"),
+    Spec(2020, "Iowa", "Obrien", "2020_IA_OBrien", "20_IA_1", "O'Brien"),
     Spec(2020, "Iowa", "Washington", "2020_IA_Washington", "20_IA_2"),
     Spec(2020, "Iowa", "Boone", "2020_IA_Boone", "20_IA_3"),
     Spec(2020, "Illinois", "StClair", "2020_IL_StClair", "20_IL_1", "St. Clair"),
@@ -129,7 +129,7 @@ TRIALS = [
     Spec(2020, "North Dakota", "Cass", "2020_ND_Cass", "20_ND_1"),
     Spec(2020, "Nebraska", "Clay", "2020_NE_Clay", "20_NE_1"),
     Spec(2020, "Ohio", None, "2020_OH_Columbus", "20_OH_1", location="Columbus"),
-    Spec(2020, "Ontario", "Ridgetown", "2020_ON_Ridgetown", "20_ON_1", "Chatham-Kent", "Ridgetown"),
+    Spec(2020, "Ontario", "Ridgetown", "2020_ON_Chatham-Kent", "20_ON_1", "Chatham-Kent", "Ridgetown"),
     Spec(2020, "South Dakota", "Brookings", "2020_SD_Brookings", "20_SD_1"),
     Spec(2020, "Tennessee", None, "2020_TN_Gibson", "20_TN_1", "Gibson"),
 ]
@@ -138,7 +138,7 @@ TRIALS = [
 COUNTY_SOURCE = {
     "2020_TN_Gibson": "no county in the sheet: Gibson, as the legacy fit input has it (C18)",
     "2020_OH_Columbus": "no county in the sheet: the town Columbus, as the legacy fit input has it (C18)",
-    "2020_ON_Ridgetown": "the sheet's county 'Ridgetown' is the town; the municipality is Chatham-Kent",
+    "2020_ON_Chatham-Kent": "the sheet's county 'Ridgetown' is the town; the municipality is Chatham-Kent",
 }
 
 # Trials the ANOVA workbook lacks, and other trial-level findings: Provenance notes.
@@ -428,7 +428,7 @@ FIXES: dict[str, list[Fix]] = {
             "spreadsheet fill series): the protocol's trt 11, Xyway LFR in furrow fb Lucento 5 fl oz/A at VT/R1",
         ),
     ],
-    "2020_IA_Obrien": [
+    "2020_IA_OBrien": [
         Fix(
             where(timing=fill_series),
             {"timing": "IF + VT/R1"},
@@ -466,7 +466,7 @@ EXPERIMENTS: dict[str, tuple[Callable[[Row], str], str]] = {
         "numbers and different yields (the second block has the Xyway plots as untreated): read as two "
         "experiments, B1 and B2, plot IDs prefixed; the ANOVA workbook pooled them as one trial (DI28, C23)",
     ),
-    "2020_ON_Ridgetown": (
+    "2020_ON_Chatham-Kent": (
         lambda r: f"planted {as_date(r.get('planting_date'))}",
         "two plantings (2020-05-05 and 2020-05-26), each 15 treatments × 4 reps in its own block: two "
         "experiments; the ANOVA workbook pooled them as one trial with 4 reps (DI28)",
@@ -478,7 +478,7 @@ EXPERIMENTS: dict[str, tuple[Callable[[Row], str], str]] = {
         "26–61, harvested 2019-09-16: Aproach Prima, Trivapro, Topguard EQ, Stratego YLD, Quadris); plot IDs "
         "prefixed; the ANOVA workbook pooled them, checks and Trivapro included (DI28)",
     ),
-    "2019_ON_ChathamKent": (
+    "2019_ON_Chatham-Kent": (
         lambda r: "not inoculated" if text(r.get("fungicide")) == "Checknoninoculated" else "inoculated",
         "the trial was inoculated except for one untreated check ('Checknoninoculated'): that check is "
         "its own experiment ('not inoculated'), so the treatments are compared with the inoculated check",
@@ -607,7 +607,7 @@ def convert(spec: Spec, rows: list[Row], extras: list[tuple[int, str, Any]], abo
             r.update(fix.set)
         plots = ", ".join(str(plot_id(r.get("plot")) or f"row {r['_row']}") for r in hit)
         ct.note(f"{fix.note} ({len(hit)} plots: {plots})", "corrected")
-    if tid == "2019_ON_ChathamKent":
+    if tid == "2019_ON_Chatham-Kent":
         for r in rows:
             r["code"], r["rep"] = r["rep"], int(num(r["plot"])) // 100 - 46
         ct.note(
@@ -739,7 +739,7 @@ def convert(spec: Spec, rows: list[Row], extras: list[tuple[int, str, Any]], abo
         unit = None
         if isinstance(rate, str) and re.search(r"L/ha", rate):
             unit, rate = "L/ha", re.sub(r"\s*L/ha", "", rate)
-        if tid == "2020_ON_Ridgetown" and name == "Acapela(Approach)":
+        if tid == "2020_ON_Chatham-Kent" and name == "Acapela(Approach)":
             name = "Acapela"
             ct.note(
                 f"trt {trt}: 'Acapela(Approach)' read as Acapela, the Canadian picoxystrobin product (Ontario)"
@@ -797,7 +797,7 @@ def convert(spec: Spec, rows: list[Row], extras: list[tuple[int, str, Any]], abo
     seen: Counter[str] = Counter()
     for r in rows:
         raw_plot = r.get("plot")
-        if tid == "2020_ON_Ridgetown" and isinstance(raw_plot, float):
+        if tid == "2020_ON_Chatham-Kent" and isinstance(raw_plot, float):
             base = f"{raw_plot:.2f}"  # range.plot: 8.3 is plot 8.30
         else:
             base = plot_id(raw_plot) or f"R{fmt(num(r.get('rep')))}-T{r['_trt']}"
@@ -814,7 +814,7 @@ def convert(spec: Spec, rows: list[Row], extras: list[tuple[int, str, Any]], abo
         if r.get("_plot_note"):
             plot["notes"] = r["_plot_note"]
         ct.plots.append({k: v for k, v in plot.items() if v is not None})
-    if tid == "2020_ON_Ridgetown":
+    if tid == "2020_ON_Chatham-Kent":
         ct.note(
             "plot numbers are range.plot (1.30–16.37): written with two decimals (the sheet's 8.3 is 8.30)",
             "corrected",

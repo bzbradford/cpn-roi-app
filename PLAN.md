@@ -27,6 +27,7 @@ Data and the trial teams:
 
 Models:
 
+- **Corn refit for DI47 (2026-12-14):** misspelt trial IDs had split three corn sites in two (IN Tippecanoe, IA O'Brien, ON Chatham-Kent; and KS Shawnee, TN Gibson, IA Boone, ND Cass among the trials outside the fit), so the published corn model's site intercepts and D30's site slope were fitted on 53 sites where the data now give 50. Refit, `pipeline.fit.bayes corn`, publish and validate; the other crops' sites are unchanged.
 7. **Q17, soybean foliar diseases:** decide how the crop appears and its pressure input, then a fit. `pipeline.ingest` has its `Crop` and severity rule (session 16, for the trial summaries' new chapter; the exploratory script uses them). Revisit soybean's site slope with it (its CR2 leaned as corn's did; with 25 white mold trials a site slope is likely unidentified, `profiles.md`).
 8. **Crop price defaults from USDA (Q11):** the maintainer's three decisions, then about 1.5 days of work (`docs/plans/20261212-commodity-prices.md`).
 9. **At the next refit whose form the rule chooses:** align `response.ADMISSIBILITY`'s zero at zero with D28.
@@ -48,7 +49,7 @@ Corn efficacy and θ by disease:
 
 Publishing:
 - [ ] Alfalfa's closed-form field variance is off the posterior by up to 4.6% in variance (the check's limit is 2%; flagged in the parameter file, not a gate), 1.2% in SD or less at the pressure classes: the quadratic in log(1 + S) fits less well without the RFQ term's noise.
-- [ ] Corn's and soybean's fit.json have no `sites` table, so `publish.caution` cannot fire for them (their trials span 53 and 10 sites).
+- [ ] Corn's and soybean's fit.json have no `sites` table, so `publish.caution` cannot fire for them (their trials span 50 and 10 sites; corn's was 53 before DI47's trial-ID fixes).
 
 Fit reports (at the next refit):
 - [ ] The fit reports' and `bayes.md`'s economics tables still use the legacy defaults (soybean 40 bu/acre); only the published file and `publish.md` use 55.

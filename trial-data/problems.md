@@ -57,6 +57,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI44 | soybean foliar | disease ratings: scales not stated and inconsistent, one value per plot, no dates | data, analysis | open | F6 |
 | DI45 | soybean foliar | trial details: location and county swapped, Excel fill-down errors, a planting year typo | data | worked around | F7 |
 | DI46 | soybean foliar | responses that look odd (2025 AL Tallassee, 2024 MS Stoneville, four single plots) | data | open | F8 |
+| DI47 | all | county and town names that don't match the Census gazetteer: typos, numbers added, county and town swapped (fixed, trial IDs with them); station names as the town (open) | data | open | |
 
 ## Corn
 
@@ -178,7 +179,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Found:** three trials are two experiments in the plot workbooks, each with its own untreated check, which the coordinator analysed as one trial of 4 reps (each mean then has 8 plots, reported as 4; the MSE is the pooled model's):
   - 2019 TN Gibson: two experiments with plots numbered from 101, harvested 2019-09-13 (Headline AMP and Trivapro at V10 and R1, Trivapro at both) and 2019-09-16 (Aproach Prima, Trivapro, Topguard EQ, Stratego YLD, Quadris). Both have a check and Trivapro at V10 and R1: the workbook's means pool them.
   - 2020 AR Jefferson: two blocks of the same 19 treatments × 4 reps under repeated headers, with the same plot numbers and different yields; the second block has the Xyway plots as untreated, and its header row is garbled ('#VALUE!', the hybrid's name as a header). The first block also gives four plot numbers to two check plots each.
-  - 2020 ON Ridgetown: two plantings (2020-05-05 and 2020-05-26), 15 treatments × 4 reps each, plots numbered range.plot (1.30–8.37 and 9.30–16.37).
+  - 2020 ON Chatham-Kent (Ridgetown; 2020_ON_Ridgetown before DI47): two plantings (2020-05-05 and 2020-05-26), 15 treatments × 4 reps each, plots numbered range.plot (1.30–8.37 and 9.30–16.37).
 - **Done:** each is one trial with two experiments (the Plots sheet's Experiment column: `E1`/`E2`, `B1`/`B2` with plot IDs prefixed, `planted 2020-05-05`/`planted 2020-05-26`), so each treatment is compared with its own experiment's check. The parity check reproduces the workbook's pooled means exactly.
 
 ### DI29. 2019–20 uniform trials: repeated treatments and extra checks
@@ -436,6 +437,22 @@ The 2022–2025 uniform fungicide trials for soybean foliar diseases (`soybean-f
 - **Settles it:** the workbooks, from the alfalfa team (A10).
 
 ## All systems
+
+### DI47. County and town names that don't match the Census gazetteer (2026-12-14)
+
+- **Kind:** data · **Status:** open (the station names; the rest fixed)
+- **Found:** by the validator's place check (`curation/places.py`, against the Census Bureau's 2023 county and place gazetteers) run over every clean workbook, and a look for trial IDs that spell one site two ways (the ROI pipeline takes a trial's site from its ID, so a misspelt ID made a site of its own):
+  - *County typos:* 2023 KS Shwanee (Shawnee), 2023 IN Tippacanoe (Tippecanoe).
+  - *A number added to the county:* 2025 IA Boone2, 2025 ND Cass1 and Cass2 (the site's trial number, written into County).
+  - *A town as the county:* 2024 TN Milan (Milan is in Gibson County).
+  - *County and town swapped:* 2025 OK Payne: County 'Perkins', Nearest town 'Payne' (Perkins is a town in Payne County), the same kind as DI45's NC, DE and PA swaps.
+  - *A town misspelt:* 2019 MN Stewertville (Stewartville).
+  - *Trial IDs spelling a site another way:* 2019, 2021 (two) and 2022 IN Tippacanoe (county Tippecanoe in the workbook); 2019 and 2020 IA Obrien (OBrien in 2022); 2019 ON ChathamKent and 2020 ON Ridgetown (Chatham-Kent in the other years; Ridgetown is the town).
+  - *A county as the town:* 2024 AR Pulaski (soybean foliar, Nearest town 'Pulaski').
+  - *Station or farm names as the town* (not Census places; the template asks for the nearest town and has Site for the station): AR Kerr (2022, 2023, 2025), 2022 SD Felt Farm, PA Rock Springs (2024, 2025), 2025 ND Prosper, MI Entrican (2020–24), WI North and South Waupaca (alfalfa, 2014).
+  - Not checked: Ontario (no gazetteer); trials without a county (the alfalfa trials, 2020 MI Tarspot1, 2020 OH Columbus, 2020 IN Tippecanoe) or without a town (most corn trials), which the validator already warns about.
+- **Done (2026-12-14, the maintainer's decision: the names were meant to be spelt as the site's others):** fixed in the clean workbooks, each with a Provenance row, and in the adapters so a rebuild gives the same (`corn_upload.COUNTIES`, `soybean_foliar_uft.LOCATIONS`, `soybean_environments.TOWNS`, the trial IDs in `corn_uniform_2019_2020` and `corn_uniform_2021_2022`). Trial IDs renamed: 2019_IN_Tippacanoe → 2019_IN_Tippecanoe; 2021_IN_Tippacanoe and _2 → 2021_IN_Tippecanoe_4 and _5; 2022_IN_Tippacanoe → 2022_IN_Tippecanoe_2; 2023_IN_Tippacanoe → 2023_IN_Tippecanoe; 2023_KS_Shwanee → 2023_KS_Shawnee; 2024_TN_Milan → 2024_TN_Gibson (corn; town Milan); 2025_IA_Boone2 → 2025_IA_Boone_2, with the site's other 2025 trials renumbered in legacy-ID order as the adapter numbers them (2025_IA_Boone_2 → _3, _3 → _4); 2025_ND_Cass1 and Cass2 → 2025_ND_Cass and _2; 2019 and 2020_IA_Obrien → _OBrien; 2019_ON_ChathamKent and 2020_ON_Ridgetown → 2019_ON_Chatham-Kent and 2020_ON_Chatham-Kent; 2019_MN_Stewertville → 2019_MN_Stewartville (soybean white mold); 2025_OK_Payne → 2025_OK_Perkins (soybean foliar, county Payne, town Perkins). Corn now has 50 sites where it had 53.
+- **Still open:** the nearest town for the station names and 2024 AR Pulaski, from the trial teams.
 
 ### DI11. Two different 2025 alfalfa cost surveys
 

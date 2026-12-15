@@ -7,7 +7,7 @@
   "tables": {
     "harvests.csv": {
       "rows": 1693,
-      "sha256": "352515d1eb4c5fb6822d1ec5f78857e86d13cf34e23bf6d081f63f1ca95c3b74"
+      "sha256": "3b730aaac1bf5eddd6049ad9167706d061df243c544ae525bc74268df054391c"
     },
     "ingredients.csv": {
       "rows": 92,
@@ -19,7 +19,7 @@
     },
     "plots.csv": {
       "rows": 1693,
-      "sha256": "a09e6be5aaedf7dd565eadd7b791927c026b1d525d705c355cff9a5bd0e175df"
+      "sha256": "3cf2ae32bed33aa8a7a3f529727b0ea4ed573020fde4e04760facf52c4c4e87f"
     },
     "products.csv": {
       "rows": 83,
@@ -31,7 +31,7 @@
     },
     "treatments.csv": {
       "rows": 573,
-      "sha256": "bcd7462199b2f3b37c419985933f362390e5e058f9a33fecb7689aa7bc0163f3"
+      "sha256": "6cd39eb515f13e80f0a7e0773a13be6e72773acb03278c85c4f2b08c36b94a3b"
     },
     "trial_means.csv": {
       "rows": 0,
@@ -39,7 +39,7 @@
     },
     "trials.csv": {
       "rows": 32,
-      "sha256": "b59d88dbcd9ed714e85c1e1e0208cd8f550282e96de654fe55326bdf0be32e81"
+      "sha256": "2665f58ba0c1fb5cd5eeb110ec54d7a9a6ccc7854d76000584fef9df4e97afac"
     }
   },
   "sources": [
@@ -68,8 +68,8 @@
       "sha256": "702ba88fc206b2330deca1dab0535b294ddee8b1df3af5d8980cda599e2effb3"
     },
     {
-      "file": "soybean-white-mold/clean/2019_MN_Stewertville.xlsx",
-      "sha256": "948b894d199e3a82ec953a9b6a64fbff2b5fdb6a53f89355fb06f82d35b780ed"
+      "file": "soybean-white-mold/clean/2019_MN_Stewartville.xlsx",
+      "sha256": "648b3b17e4340af6e2a6b49b3dd0c2206640c4402797d5d6e44fd1be57281fab"
     },
     {
       "file": "soybean-white-mold/clean/2019_WI_Hancock.xlsx",

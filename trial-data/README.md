@@ -37,7 +37,7 @@ A system is a crop and the pest problem its trials target; each has its own rati
 
 | Path | In git | Contents |
 | --- | --- | --- |
-| `curation/` | yes | `collect.py`; `schema.py` (the template's definition) with `schema/` (products, aliases, protocols, growth stages, lists); `template.py` (generator); `validate.py` (curated files, those with a Provenance sheet, get warnings for required values the source never had); `adapters/` (one per legacy format); `checks/` (parity with legacy datasets); `export.py` |
+| `curation/` | yes | `collect.py`; `schema.py` (the template's definition) with `schema/` (products, aliases, protocols, growth stages, lists); `template.py` (generator); `validate.py` (curated files, those with a Provenance sheet, get warnings for required values the source never had; county and nearest town checked against the Census gazetteers by `places.py`, warnings only); `adapters/` (one per legacy format); `checks/` (parity with legacy datasets); `export.py` |
 | `docs/data-template.md` | yes | The data template: the one-workbook-per-trial format (draft) |
 | `problems.md` | yes | Every problem found in the data and the original analyses (DI#, never renumbered): what it affects, what we did, its status |
 | `questions.md` | yes | Questions for trial coordinators and cooperators, to send around, each tied to its problem; answered ones kept under Answered |

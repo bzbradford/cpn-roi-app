@@ -12,3 +12,7 @@ Reference lists the data template, the validator and the adapters share. One sou
 Code names on a product's label (Lucento is F9654-1 on its label; Delaro is USF 0728) are aliases of that product, not products of their own.
 
 Rules: product names never contain ` + ` or ` fb `. A name that the legacy data uses for two different things gets a note, not a guess.
+
+## Places
+
+- `places/counties.csv.gz`, `places/places.csv.gz`: the US Census Bureau's 2023 Gazetteer files for counties and places (public domain): state, name without its legal suffix, internal point rounded to 0.01°. The validator checks each trial's County and Nearest town against them (`curation/places.py`, which says where they were downloaded). No Canadian provinces.

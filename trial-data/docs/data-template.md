@@ -25,7 +25,7 @@ How to fill it in, the template version, and a contact. Not read by the pipeline
 | `template_version` | yes | Filled by the template |
 | `trial_id` | yes | `<year>_<state>_<site>[_<n>]`, e.g. `2025_IA_SERF`; also the file name |
 | `crop` | yes | corn, soybean, alfalfa |
-| `year`, `state`, `county`, `location` | yes | State as two-letter code (provinces too: ON) |
+| `year`, `state`, `county`, `location` | yes | State as two-letter code (provinces too: ON). `county` the county's name; `location` the nearest town (a station or farm name goes in `site`). US names are checked against the Census gazetteers (warnings) |
 | `site` | yes | Station or farm name, as the cooperator calls it |
 | `latitude`, `longitude` | recommended | Decimal degrees |
 | `organization`, `contact`, `contact_email` | yes | Kept in the data, never in the repo |
