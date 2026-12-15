@@ -11,6 +11,11 @@
 // monitor() call delays by up to 15 minutes, so the stop came anywhere from 15 to 30 minutes after the last
 // request (seen on the first deploy). It stays as a backstop, a little longer than the alarm. Starts and
 // stops are logged, so cold starts show in the Worker's logs.
+//
+// A deploy doesn't replace a running container: the restarted Durable Object kept forwarding to the
+// container started from the previous deploy's image (2026-12-15: the new web build met the old API). So
+// each container carries the image it was started from in a label, and the first request after the Durable
+// Object starts checks it: a container on another image (or without the label) is stopped and restarted.
 import { DurableObject } from 'cloudflare:workers'
 
 interface Env {
@@ -30,6 +35,8 @@ const BACKSTOP_MS = IDLE_MS + 5 * 60_000
 const SIGTERM = 15
 /** How long a request waits for a starting container to answer /health. */
 const START_TIMEOUT_MS = 60_000
+/** The label naming the image a container was started from (`currentImage`). */
+const IMAGE_LABEL = 'image'
 
 export class RoiApi extends DurableObject<Env> {
   private ready: Promise<void> | null = null
@@ -37,6 +44,8 @@ export class RoiApi extends DurableObject<Env> {
   private lastActive = 0
   private inFlight = 0
   private alarmSet = false
+  /** Whether the running container was checked to be on this deploy's image since this object started. */
+  private imageChecked = false
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
@@ -52,6 +61,7 @@ export class RoiApi extends DurableObject<Env> {
     try {
       await this.idleAlarm()
       try {
+        await this.currentImage(container)
         await this.started(container)
       } catch (error) {
         console.error('container did not start', error)
@@ -91,6 +101,19 @@ export class RoiApi extends DurableObject<Env> {
     this.alarmSet = true
   }
 
+  /** Stop a running container started from another deploy's image, so `started` starts this one's. */
+  private async currentImage(container: Container): Promise<void> {
+    if (this.imageChecked) return
+    this.imageChecked = true
+    const want = container.images.base
+    if (!container.running || !want) return
+    const running = (await container.inspect().catch(() => null))?.labels[IMAGE_LABEL]
+    if (running === want) return
+    console.log(`container restarting: it runs ${running ?? 'an unlabelled image'}, this deploy ${want}`)
+    this.ready = null
+    await container.destroy()
+  }
+
   /** Start the container if it isn't running, and wait until it answers /health. */
   private started(container: Container): Promise<void> {
     if (!container.running) {
@@ -101,6 +124,7 @@ export class RoiApi extends DurableObject<Env> {
       container.start({
         image,
         instance: INSTANCE,
+        labels: { [IMAGE_LABEL]: image },
         enableInternet: false, // the API calls nothing outside itself
         env: {
           CPN_ROI_ROOT_PATH: '/api',
