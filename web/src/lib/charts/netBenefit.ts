@@ -53,11 +53,12 @@ export function bandSegments(low: number, high: number): [number, number, 'loss'
   ]
 }
 
-/** The tooltip for a program, shared by the charts */
-export function programTooltip(r: ProgramResult, pct: number, muted = false): string {
+/** The tooltip for a program, shared by the charts: both intervals, the inner (`innerPct`) first */
+export function programTooltip(r: ProgramResult, pct: number, muted = false, innerPct = 80): string {
   return [
     `<strong>${escapeHtml(r.program)}</strong> <span style="opacity:.7">${escapeHtml(r.rate)}${muted ? ' · not checked' : ''}</span>`,
     `Expected net benefit: <strong>${formatSignedDollars(r.net_benefit)}</strong>/acre`,
+    `${innerPct}% interval: ${formatDollars(r.net_benefit_inner_low)} to ${formatDollars(r.net_benefit_inner_high)}`,
     `${pct}% interval: ${formatDollars(r.net_benefit_low)} to ${formatDollars(r.net_benefit_high)}`,
     `Chance to break even: <strong>${formatProbability(r.breakeven_probability)}</strong>`,
     `Total cost: ${formatDollars(r.total_cost)}/acre · breakeven cost ${formatDollars(r.breakeven_cost)}`,
@@ -69,10 +70,11 @@ export function programTooltip(r: ProgramResult, pct: number, muted = false): st
 }
 
 /**
- * Programs ranked by expected net benefit, best at the top. Each row shows the interval as a band, red
- * where it's a loss and green where it's a gain (so the share of the band past zero reads at a glance),
- * the expected value as a dot, and the chance to break even as a number on the right. `level` is the
- * interval's confidence level (0.95). `width` (px) scales the labels and ticks, down to a phone.
+ * Programs ranked by expected net benefit, best at the top. Each row shows two intervals as bands, red
+ * where they're a loss and green where they're a gain (so the share past zero reads at a glance): the
+ * inner one (`innerLevel`, 0.8) darker and taller, inside the outer one (`level`, 0.95), lighter and
+ * thinner. The expected value is a dot, and the chance to break even a number on the right. `width` (px)
+ * scales the labels and ticks, down to a phone.
  *
  * Rows are drawn in the order given. `muted` programs (unchecked: not in the user's selection) are drawn
  * in gray, and a rule marks where they start; the caller lists them last.
@@ -83,6 +85,7 @@ export function netBenefitOption(
   palette: Palette,
   width = 800,
   muted: ReadonlySet<number> = new Set(),
+  innerLevel = 0.8,
 ): EChartsCoreOption {
   const ranked = [...results].reverse() // the category axis draws its first item at the bottom
   const isMuted = (i: number) => muted.has(ranked[i]?.program_id ?? -1)
@@ -100,12 +103,13 @@ export function netBenefitOption(
   const ticks = Math.max(2, Math.min(8, Math.floor((width - labelWidth - 80) / 90)))
   const { min, max, step } = xAxisRange(results, ticks)
   const pct = Math.round(level * 100)
+  const innerPct = Math.round(innerLevel * 100)
   const fontSize = narrow ? 11 : 12
   const headingStyle = { color: palette.muted, fontSize: narrow ? 10 : 11, fontWeight: 'bold' as const }
 
   return {
     animation: false,
-    aria: { enabled: true, label: { description: describe(results, pct) } },
+    aria: { enabled: true, label: { description: describe(results, pct, innerPct) } },
     grid: { ...GRID, containLabel: true },
     textStyle: { fontFamily: 'Arial, sans-serif', color: palette.ink, fontSize },
     tooltip: {
@@ -116,7 +120,7 @@ export function netBenefitOption(
       extraCssText: 'box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 6px;',
       formatter: (p: { dataIndex: number }) => {
         const r = ranked[p.dataIndex]
-        return r ? programTooltip(r, pct, isMuted(p.dataIndex)) : ''
+        return r ? programTooltip(r, pct, isMuted(p.dataIndex), innerPct) : ''
       },
     },
     xAxis: {
@@ -125,8 +129,8 @@ export function netBenefitOption(
       max,
       interval: step,
       name: narrow
-        ? `Net benefit ($/acre), ${pct}% interval`
-        : `Expected net benefit ($/acre), with ${pct}% interval`,
+        ? `Net benefit ($/acre), ${innerPct}% and ${pct}% intervals`
+        : `Expected net benefit ($/acre), with ${innerPct}% (darker) and ${pct}% intervals`,
       nameLocation: 'middle',
       nameGap: 32,
       nameTextStyle: { color: palette.muted, fontSize },
@@ -176,25 +180,36 @@ export function netBenefitOption(
           const net = api.value(1)
           const low = api.value(2)
           const high = api.value(3)
-          const off = api.value(4) === 1
+          const innerLow = api.value(4)
+          const innerHigh = api.value(5)
+          const off = api.value(6) === 1
           const [, y] = api.coord([0, row])
-          const bandHeight = narrow ? 8 : 10
-          const r = bandHeight / 2
-          const segments = bandSegments(low, high)
-          const band = segments.map(([from, to, side], i) => {
-            const [x1] = api.coord([from, row])
-            const [x2] = api.coord([to, row])
-            const color = off ? palette.muted : side === 'gain' ? palette.gain : palette.loss
-            // round the band's two outer ends only
-            const radius = segments.length === 1 ? r : i === 0 ? [r, 0, 0, r] : [0, r, r, 0]
-            return {
-              type: 'rect',
-              shape: { x: x1, y: y - r, width: Math.max(x2 - x1, 1), height: bandHeight, r: radius },
-              style: {
-                fill: withAlpha(color, off ? (side === 'gain' ? 0.2 : 0.12) : side === 'gain' ? 0.28 : 0.24),
-              },
-            }
-          })
+          // the outer (95%) band light and thin, the inner (80%) band darker and taller over it
+          const bandOf = (
+            from: number,
+            to: number,
+            height: number,
+            alpha: { gain: number; loss: number },
+          ) => {
+            const r = height / 2
+            const segments = bandSegments(from, to)
+            return segments.map(([a, b, side], i) => {
+              const [x1] = api.coord([a, row])
+              const [x2] = api.coord([b, row])
+              const color = off ? palette.muted : side === 'gain' ? palette.gain : palette.loss
+              // round the band's two outer ends only
+              const radius = segments.length === 1 ? r : i === 0 ? [r, 0, 0, r] : [0, r, r, 0]
+              return {
+                type: 'rect',
+                shape: { x: x1, y: y - r, width: Math.max(x2 - x1, 1), height, r: radius },
+                style: { fill: withAlpha(color, off ? alpha[side] * 0.6 : alpha[side]) },
+              }
+            })
+          }
+          const band = [
+            ...bandOf(low, high, narrow ? 6 : 8, { gain: 0.22, loss: 0.18 }),
+            ...bandOf(innerLow, innerHigh, narrow ? 10 : 12, { gain: 0.5, loss: 0.42 }),
+          ]
           const [cx] = api.coord([net, row])
           const half = api.size([0, 1])[1] / 2
           return {
@@ -245,12 +260,14 @@ export function netBenefitOption(
             ],
           }
         },
-        encode: { x: [1, 2, 3], y: 0, tooltip: [1] },
+        encode: { x: [1, 2, 3, 4, 5], y: 0, tooltip: [1] },
         data: ranked.map((r, i) => [
           i,
           r.net_benefit,
           r.net_benefit_low,
           r.net_benefit_high,
+          r.net_benefit_inner_low,
+          r.net_benefit_inner_high,
           muted.has(r.program_id) ? 1 : 0,
         ]),
         markLine: {
@@ -286,13 +303,13 @@ export function netBenefitOption(
 }
 
 /** The chart's text alternative for screen readers */
-export function describe(results: ProgramResult[], pct: number): string {
+export function describe(results: ProgramResult[], pct: number, innerPct = 80): string {
   if (results.length === 0) return 'No programs to show.'
   const profitable = results.filter((r) => r.net_benefit > 0).length
   const flagged = results.filter((r) => r.flags.length > 0).length
   const best = results[0]!
   return (
-    `Expected net benefit per acre for ${results.length} fungicide programs, with ${pct}% intervals. ` +
+    `Expected net benefit per acre for ${results.length} fungicide programs, with ${innerPct}% and ${pct}% intervals. ` +
     `${profitable} of ${results.length} have a positive expected net benefit. ` +
     `Highest: ${best.program}, ${formatDollars(best.net_benefit)} per acre, ` +
     `${formatProbability(best.breakeven_probability)} chance to break even.` +

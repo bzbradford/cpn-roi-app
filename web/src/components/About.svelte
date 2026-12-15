@@ -13,7 +13,10 @@
   const facts = Promise.all(CROPS.map((c) => loadCrop(c))).then((specs) => specs.map(cropFacts))
 </script>
 
-<article class="mx-auto max-w-3xl space-y-8 rounded-lg border border-line bg-surface-raised p-5 sm:p-8">
+<!-- the card spans the page like the crop panels; the text keeps a readable line length -->
+<article
+  class="space-y-8 rounded-lg border border-line bg-surface-raised p-5 sm:p-8 [&>section>dl]:max-w-4xl [&>section>ol]:max-w-4xl [&>section>p]:max-w-4xl [&>section>ul]:max-w-4xl"
+>
   <section class="space-y-3">
     <h2 class="text-2xl font-bold text-brand-700">About this calculator</h2>
     <p>
@@ -60,11 +63,19 @@
         </dd>
       </div>
       <div>
-        <dt class="font-semibold">95% interval</dt>
+        <dt class="font-semibold">80% and 95% intervals</dt>
         <dd>
-          The range in which the program’s <em>average</em> net benefit lies, with 95% probability given the trials:
-          the uncertainty in the estimate, including the uncertainty in how well the program controls the disease.
-          It is about the average field with your inputs; any one field varies more than this.
+          The ranking shows two bands: the darker one is the range in which the program’s <em>average</em> net benefit
+          lies with 80% probability, the lighter one with 95%. Both reflect the uncertainty in the estimate given
+          the trials, including the uncertainty in how well the program controls the disease. They are about the
+          average field with your inputs; any one field varies more than this, which the chance to break even accounts
+          for.
+        </dd>
+        <dd class="mt-1">
+          Their width depends mostly on how many trials tested the program and how consistently it did in
+          them, and on disease pressure: under heavy disease, how well a program controls it and how much
+          yield that saves both vary more from place to place, so intervals widen. Your yield and price scale
+          them too, since they turn the benefit into dollars.
         </dd>
       </div>
       <div>

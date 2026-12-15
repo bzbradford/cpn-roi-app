@@ -21,6 +21,7 @@ export function resultsCsv(
 ): string {
   const units = result.yield_units
   const level = Math.round(result.level * 100)
+  const inner = Math.round(result.inner_level * 100)
   const inputNames = Object.keys(result.inputs)
   const header = [
     'program',
@@ -37,6 +38,8 @@ export function resultsCsv(
     'expected_net_benefit_usd_per_acre',
     `net_benefit_low_${level}`,
     `net_benefit_high_${level}`,
+    `net_benefit_low_${inner}`,
+    `net_benefit_high_${inner}`,
     'breakeven_cost_usd_per_acre',
     'breakeven_probability',
     'trials',
@@ -63,6 +66,8 @@ export function resultsCsv(
     r.net_benefit,
     r.net_benefit_low,
     r.net_benefit_high,
+    r.net_benefit_inner_low,
+    r.net_benefit_inner_high,
     r.breakeven_cost,
     r.breakeven_probability,
     r.trials,

@@ -33,7 +33,18 @@ describe('netBenefitOption', () => {
   it('draws each estimate and interval from the results', () => {
     const last = results.length - 1
     const r = results[0]!
-    expect(series.data[last]).toEqual([last, r.net_benefit, r.net_benefit_low, r.net_benefit_high, 0])
+    expect(series.data[last]).toEqual([
+      last,
+      r.net_benefit,
+      r.net_benefit_low,
+      r.net_benefit_high,
+      r.net_benefit_inner_low,
+      r.net_benefit_inner_high,
+      0,
+    ])
+    // the inner (80%) interval lies inside the outer (95%) one
+    expect(r.net_benefit_low).toBeLessThan(r.net_benefit_inner_low)
+    expect(r.net_benefit_inner_high).toBeLessThan(r.net_benefit_high)
   })
 
   it('shows each program’s chance to break even on the right', () => {
@@ -51,7 +62,7 @@ describe('netBenefitOption', () => {
   })
 
   it('names the interval level on the axis', () => {
-    expect(option.xAxis.name).toContain('95% interval')
+    expect(option.xAxis.name).toContain('80% (darker) and 95% intervals')
   })
 })
 
@@ -106,8 +117,8 @@ it('shortens the axis title and narrows the labels on a phone', () => {
     xAxis: { name: string }
     yAxis: { axisLabel: { width: number; overflow: string } }[]
   }
-  expect(wide.xAxis.name).toBe('Expected net benefit ($/acre), with 95% interval')
-  expect(phone.xAxis.name).toBe('Net benefit ($/acre), 95% interval')
+  expect(wide.xAxis.name).toBe('Expected net benefit ($/acre), with 80% (darker) and 95% intervals')
+  expect(phone.xAxis.name).toBe('Net benefit ($/acre), 80% and 95% intervals')
   expect(phone.yAxis[0]!.axisLabel.overflow).toBe('break')
   expect(phone.yAxis[0]!.axisLabel.width).toBeLessThan(130)
 })
@@ -136,7 +147,7 @@ it('grays out unchecked programs and draws them last', () => {
   }
   // the bottom row (first in the category axis) is the unchecked program
   expect(option.yAxis[0]!.data[0]).toBe(results[0]!.program)
-  expect(option.series[0]!.data[0]![4]).toBe(1)
+  expect(option.series[0]!.data[0]![6]).toBe(1)
   expect(option.yAxis[0]!.axisLabel.color('', 0)).toBe(DEFAULT_PALETTE.muted)
   expect(option.yAxis[0]!.axisLabel.color('', 1)).toBe(DEFAULT_PALETTE.ink)
 })

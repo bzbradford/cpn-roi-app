@@ -139,7 +139,14 @@
               label={`Chart: expected net benefit per acre for ${result.results.length} programs`}
               height={netBenefitHeight(result.results.length)}
               build={(palette, width) =>
-                netBenefitOption(arranged.rows, result.level, palette, width, arranged.muted)}
+                netBenefitOption(
+                  arranged.rows,
+                  result.level,
+                  palette,
+                  width,
+                  arranged.muted,
+                  result.inner_level,
+                )}
             />
             {#if legend.length}
               <ul class="mt-1 space-y-0.5 text-xs text-ink-muted">

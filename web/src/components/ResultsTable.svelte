@@ -18,6 +18,7 @@
   const firstMuted = $derived(rows.find((r) => muted.has(r.program_id))?.program_id)
 
   const pct = $derived(Math.round(result.level * 100))
+  const innerPct = $derived(Math.round(result.inner_level * 100))
   const breakevenCostNote =
     'The total cost (product plus application) at which the expected net benefit is zero: the most the program can cost and still pay on average.'
 </script>
@@ -37,7 +38,7 @@
 <!-- Phone: one card per program -->
 <ol
   class="space-y-2 sm:hidden"
-  aria-label={`Programs ranked by expected net benefit, with ${pct}% intervals`}
+  aria-label={`Programs ranked by expected net benefit, with ${innerPct}% and ${pct}% intervals`}
 >
   {#each rows as r, i (r.program_id)}
     {@const off = muted.has(r.program_id)}
@@ -64,6 +65,10 @@
         </p>
       </div>
       <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+        <dt class="text-ink-muted">{innerPct}% interval</dt>
+        <dd class="text-right tabular-nums">
+          {formatDollars(r.net_benefit_inner_low)} to {formatDollars(r.net_benefit_inner_high)}
+        </dd>
         <dt class="text-ink-muted">{pct}% interval</dt>
         <dd class="text-right tabular-nums">
           {formatDollars(r.net_benefit_low)} to {formatDollars(r.net_benefit_high)}
@@ -89,7 +94,7 @@
 <div class="hidden overflow-x-auto sm:block">
   <table class="w-full text-sm">
     <caption class="sr-only">
-      Fungicide programs ranked by expected net benefit per acre, with {pct}% intervals
+      Fungicide programs ranked by expected net benefit per acre, with {innerPct}% and {pct}% intervals
     </caption>
     <thead class="text-left text-xs text-ink-muted">
       <tr class="border-b border-line align-bottom">
@@ -101,7 +106,7 @@
         </th>
         <th scope="col" class="py-2 pr-3 text-right font-semibold">
           Expected net benefit
-          <span class="block font-normal">({pct}% interval)</span>
+          <span class="block font-normal">({innerPct}% and {pct}% intervals)</span>
         </th>
         <th scope="col" class="py-2 pr-3 text-right font-semibold">
           <span class="inline-flex items-center gap-1">
@@ -152,6 +157,9 @@
               class={['font-bold', off ? 'text-ink-muted' : r.net_benefit >= 0 ? 'text-gain' : 'text-loss']}
             >
               {formatSignedDollars(r.net_benefit)}
+            </span>
+            <span class="block text-xs whitespace-nowrap text-ink-muted">
+              {formatDollars(r.net_benefit_inner_low)} to {formatDollars(r.net_benefit_inner_high)}
             </span>
             <span class="block text-xs whitespace-nowrap text-ink-muted">
               {formatDollars(r.net_benefit_low)} to {formatDollars(r.net_benefit_high)}
