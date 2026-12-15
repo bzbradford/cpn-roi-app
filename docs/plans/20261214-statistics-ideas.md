@@ -93,7 +93,9 @@ Results, REML on corn, against the published structure:
   - The mean slope falls a little with the site slope (0.80 → 0.73).
 - **C4 still fails in every variant.** The published chance in the none-or-trace and low classes is 0.11–0.19 above the implied one. There the disease term is small, so slopes can't help: that failure is about the level near zero disease (D25's skew), not the slope.
 
-**To adopt a slope (a decision for the maintainer):**
+**Adopted as D30 (2026-12-14):** the site slope, published in corn `2026-12-14-25c71e7`. The leave-one-year-out validation on the published file passes C3 and still fails C4 (`pipeline/README.md`, *Corn's disease slope by site*). The steps it took, for the record:
+
+**To adopt a slope:**
 - Add it to the Bayesian model (`bayes.py`).
 - Have the publish step write its variance.
 - Extend the parameter file and `cpn_roi.roi`: Var adds σ²_slope · x², where x is the program's disease term at the inputs, so it depends on θ.

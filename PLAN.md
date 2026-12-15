@@ -2,6 +2,19 @@
 
 ## Handoff
 
+**2026-12-14, session 14: statistics ideas from a silage meta-analysis; corn's disease slope by site (D30).** The maintainer asked for a comparison of a graduate student's corn silage meta-analysis (R: lme4, metafor, clubSandwich; a copy in the gitignored `tmp/`) with our pipeline. The ideas worth borrowing are in `docs/plans/20261214-statistics-ideas.md`, with what each found. The student's data are not used: they come in through `trial-data/` only when she and the project lead agree (her publication first).
+
+*Done.*
+- **Exploratory diagnostics** (`pipeline/fit/explore/`: `robust.py` CR2 robust SEs, checked against clubSandwich, new oracle `fit/oracle/clubsandwich_fixture.R`; `profiles.py` profile likelihoods and multilevel I²; `adjusted_means.py` block-adjusted means, no material difference, arithmetic means kept; `corn_timing.py` the ranking holds under VT–R1 only).
+- **D30:** CR2 found corn's disease-slope SE 1.6× too small by trial. A random slope by site on the disease term is now in the published model, the Bayesian model, the parameter file (`Term.field_variance`) and the API (a program's field SD √(σ(S)² + v x²), per result). `params/corn.json` `2026-12-14-25c71e7`, every gate passing. Validation: **C3 now passes**; C4 still fails (the low classes' chance, D25). Numbers in `pipeline/README.md`, *Corn's disease slope by site*. `bayes.md` rebuilt. **Not deployed.**
+
+*Next.*
+1. Deploy (the live app still serves 2026-12-13's corn parameters; this file and session 12's go out together).
+2. The About page could say what D30 means for a grower (wider intervals where disease is heavy); Q4 wording.
+3. Soybean: its CR2 leaned the same way (slope 1.3 by trial, 1.6 by year, df 4–9); with 25 trials a site slope is likely unidentified (`profiles.md`: every soybean grouping is flat). Revisit with the soybean foliar fit (Q17).
+4. Alfalfa's random structure is fragile (`adjusted_means.md`: two rows flip its variance split; `profiles.md`: trial, site-year and year trade off). Worth a look before its next republish.
+5. Sessions 11–13's *Next* still stand.
+
 **2026-12-14, session 13: soybean foliar trial data (new system).** The maintainer brought a second soybean dataset, the 2022–2025 uniform fungicide trials for foliar diseases (`tmp/soybean-foliar/`, the original analyst's pipeline input: one sheet, 91 trials, 3,977 plots, 22 states). Curated as a new crop system, `soybean-foliar`, beside `soybean-white-mold`.
 
 *Done.*

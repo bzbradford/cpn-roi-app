@@ -381,6 +381,19 @@ The yield model now takes each row's θ from its trial unit's disease mix: θ_ro
 - **In the parameter file.** Each program's `theta` holds `severity` (θ_p,mix) and `severity:<disease>` per fitted disease, with their SEs and coefficient gradients; `diseases`, `disease_theta`, `disease_thin_below` and `data.disease_trials` say what may be named. The service swaps a named disease's entries with `severity` (`service.for_disease`), so `roi.py` is unchanged. The publish step's realism gate runs once without a disease and once per disease.
 - **Caveats.** θ_p,mix's SE treats the diseases' estimates as independent. The leave-one-year-out validation uses the efficacy fit from every year, so θ by disease leaks the held-out year (θ_p did not). The observed severity ranges per program are not split by disease.
 
+## Corn's disease slope by site (D30, 2026-12-14)
+
+The response per point of disease the program prevents varies by location about as much as its mean. The published model now gives the disease term a random slope by site (`corn.SLOPES`; `meta.fit_meta(slopes=…)`, `published.Spec.slopes`): a field's coefficient on the term departs from its program's by N(0, σ_s²), independent of the intercepts and not scaled by the heterogeneity's severity function. The evidence is in `docs/plans/20261214-statistics-ideas.md`: CR2 robust SEs (`fit/explore/robust.py`) put the slope's model SE 1.6× too small clustered by trial; of slopes by trial, site, year and both (`fit/explore/corn_slopes.py`) the site slope closed that gap and was the only one to pass the leave-one-year-out reliability.
+
+- **REML:** σ_s 0.59; the mean slope 0.80 → 0.73 (SE 0.099 → 0.154); REML 36 better; leave-trial-out +18 ± 9; calibration p 0.69.
+- **Bayesian:** σ_s ~ half-normal(0.1 / r), scaled with the heterogeneity priors in the sensitivity refits (`bayes.SLOPE_SD`); posterior median 0.60 (95% 0.40–0.88), the same under the old per-grouping priors.
+- **Published** (`2026-12-14-25c71e7`, every gate passing): the disease term's `field_variance` = E[σ_s²] = 0.386. The API's field variance for a program is σ(S)² + 0.386 · x², x the program's disease term at the inputs (`cpn_roi.roi.field_sd_at`; each result carries its own `field_sd`). At the defaults:
+  - none-or-trace: 0 of 19 programs pay, as before;
+  - low: 2 of 19, as before;
+  - moderate: 13 of 19 (was 14); Quilt Xcel first, +$12.14 [−0.79, +25.08], chance 0.63 (was +$13.18 [+1.68, +24.67], 0.65);
+  - high: 19 of 19; Revytek first, +$34.80 [+10.30, +59.30], chance 0.70 (was Veltyma, +$37.28 [+20.12, +54.43], 0.74).
+- **Validation** (leave one year out, on the published file): **fails C4 only**. C3 now passes: no reliability bin is missed (rows given 0.7–0.8 paid 0.58, was 0.52), Brier skill 0.013 (was 0.0002). C4 still fails in the none-or-trace and low classes (published chance 0.14 and 0.35 against 0.00 and 0.17 implied): the level near zero disease (D25's skew), which no slope reaches. C1, C2 (95% coverage 0.953) and C5 (p 0.36) pass.
+
 ## Next: the statistical strategy (D16)
 
 1. ~~Meta-analytic model in the core, for all crops~~ (done, above).
