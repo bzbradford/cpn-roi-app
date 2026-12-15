@@ -8,10 +8,10 @@ Everything here is description of the data, not the calculator's model: no smoot
 
 There is a chapter per crop and disease system, each with the same sections (soybean foliar diseases have a chapter, though the calculator doesn't offer that system yet):
 
-- **Coverage:** trials by year and state, and how many checks, comparisons, programs and plots.
+- **Coverage:** a map of the sites, trials by year and state, and how many checks, comparisons, programs and plots.
 - **Disease pressure:** the untreated plots' disease rating, by year, state and disease. Each dot is one untreated check.
-- **Yield response:** the yield benefit of each treatment over its untreated check, by program, within trials (each program against the others in the same trial), by year, by main disease (corn and soybean foliar), by disease pressure and by untreated yield. Each dot is one comparison, or in the per-check charts one untreated check.
-- **Data quality:** plots left out and why, trials without plot data or without a disease rating, and the known problems still open.
+- **Yield response:** the yield benefit of each treatment over its untreated check, by program, within trials (each program against the others in the same trial), programs by year, by year, by region and irrigation, by main disease (corn and soybean foliar), by disease pressure, against the disease the treatment prevented, and by untreated yield. Each dot is one comparison, or in the per-check charts one untreated check.
+- **Data quality:** how precise the trials were (their CV for yield), plots left out and why, trials without plot data or without a disease rating, and the known problems still open.
 - **Trial list:** one line per trial.
 
 A few words used throughout:
@@ -29,5 +29,7 @@ The trial data are curated in the trial-data project, one workbook per trial in 
 This edition was built from:
 
 {{< include _provenance.md >}}
+
+The maps place each trial at its town or county from the US Census Bureau's gazetteers, on state and province outlines from Natural Earth.
 
 To rebuild it (from the repository): `uv run --group summaries python -m pipeline.summaries`.

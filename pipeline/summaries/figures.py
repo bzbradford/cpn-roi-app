@@ -379,3 +379,170 @@ def check_scatter(
         note += f" {int((~inside).sum())} beyond the axis at its edge."
     ax.set_title(note, loc="left", fontsize=8, color=MUTED, wrap=True)
     return save(fig, path)
+
+
+LOSS = "#9c4239"  # --color-loss: below zero in the program × year grid
+
+
+def site_map(sites: pd.DataFrame, shapes: list[dict], path: Path, *, states: set[str]) -> str:
+    """Trial sites on an Albers map (`geo.albers`): one dot per site, its area growing with the trials there,
+    the states and provinces with trials shaded. `sites`: lat, lon, trials."""
+    from pipeline.summaries.geo import albers
+
+    x, y = albers(sites["lon"].to_numpy(float), sites["lat"].to_numpy(float))
+    pad = 0.035
+    x0, x1, y0, y1 = x.min() - pad, x.max() + pad, y.min() - pad, y.max() + pad
+    span = max(x1 - x0, (y1 - y0) * 1.6)  # at least a few states wide, landscape
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    x0, x1, y0, y1 = cx - span / 2, cx + span / 2, cy - span / 3.2, cy + span / 3.2
+    fig, ax = plt.subplots(figsize=(WIDTH, WIDTH / 1.6))
+    for s in shapes:
+        face = withalpha(BRAND, 0.10) if s["code"] in states else "white"
+        for ring in s["rings"]:
+            a = np.asarray(ring)
+            rx, ry = albers(a[:, 0], a[:, 1])
+            if rx.max() < x0 or rx.min() > x1 or ry.max() < y0 or ry.min() > y1:
+                continue
+            ax.fill(rx, ry, facecolor=face, edgecolor=MUTED, linewidth=0.5, zorder=1)
+    n = sites["trials"].to_numpy(float)
+    ax.scatter(x, y, s=14 + 10 * n, color=BRAND, alpha=0.7, edgecolors="white", linewidths=0.6, zorder=3)
+    ax.set_xlim(x0, x1)
+    ax.set_ylim(y0, y1)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    for k in sorted({1, int(np.median(n)), int(n.max())}):
+        ax.scatter(
+            [], [], s=14 + 10 * k, color=BRAND, alpha=0.7, edgecolors="white", label=plural(k, "trial")
+        )
+    ax.legend(
+        loc="lower left",
+        fontsize=8,
+        labelspacing=1.2,
+        borderpad=0.8,
+        frameon=True,
+        facecolor="white",
+        edgecolor=LINE,
+    )
+    return save(fig, path)
+
+
+def program_year_grid(t: pd.DataFrame, path: Path, *, thin: int = 3, limit: float = 10.0) -> str:
+    """Programs × years: the median benefit (% of untreated) in each cell, its trials beside it, the color
+    green above zero and red below, saturating at ±`limit`. Cells under `thin` trials in gray text.
+    `t`: group, year, median, trials, in the row order wanted."""
+    groups = list(dict.fromkeys(t["group"]))
+    years = sorted(t["year"].unique())
+    fig, ax = plt.subplots(figsize=(WIDTH, 0.7 + 0.3 * len(groups)))
+    for _, r in t.iterrows():
+        i, j = groups.index(r["group"]), years.index(r["year"])
+        v = float(r["median"])
+        weak = r["trials"] < thin
+        a = min(abs(v) / limit, 1.0) * (0.25 if weak else 0.75)  # pale under thin trials, so gray text reads
+        ax.add_patch(
+            plt.Rectangle(
+                (j - 0.5, i - 0.5),
+                1,
+                1,
+                facecolor=withalpha(BRAND if v >= 0 else LOSS, a),
+                edgecolor="white",
+                linewidth=1.5,
+            )
+        )
+        ink = MUTED if weak else ("white" if a > 0.45 else INK)
+        ax.text(
+            j,
+            i,
+            f"{v:.1f}",
+            ha="center",
+            va="center",
+            fontsize=8,
+            color=ink,
+            style="italic" if weak else "normal",
+        )
+        ax.text(j + 0.46, i + 0.4, f"{int(r['trials'])}", ha="right", va="bottom", fontsize=5.5, color=ink)
+    ax.set_xlim(-0.5, len(years) - 0.5)
+    ax.set_ylim(len(groups) - 0.5, -0.5)
+    ax.set_xticks(range(len(years)), [str(y) for y in years])
+    ax.set_yticks(range(len(groups)), groups)
+    ax.xaxis.tick_top()
+    ax.grid(False)
+    ax.tick_params(length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    ax.set_title(
+        f"Median yield benefit (% of untreated); small number: trials. Gray italic: under {thin} trials. "
+        f"Color saturates at ±{limit:g}%.",
+        loc="left",
+        fontsize=8,
+        color=MUTED,
+        pad=18,
+    )
+    return save(fig, path)
+
+
+def _signed_sqrt_axis(ax: plt.Axes, lo: float, hi: float) -> None:
+    f = lambda v: np.sign(v) * np.sqrt(np.abs(v))  # noqa: E731
+    g = lambda v: np.sign(v) * np.square(v)  # noqa: E731
+    ax.set_xscale("function", functions=(f, g))
+    ticks = [t for t in (-50, -20, -10, -5, -1, 0, 1, 5, 10, 20, 30, 50, 75) if lo <= t <= hi]
+    ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
+    ax.set_xlim(lo, hi)
+
+
+def benefit_vs_prevented(
+    d: pd.DataFrame, path: Path, *, xlabel: str, clip: tuple[float, float], edges: tuple[float, ...]
+) -> str:
+    """Every rated comparison's benefit (% of untreated) against the disease it prevented (untreated −
+    treated severity, points; negative: more disease on the treated plots), x on a signed square-root scale.
+    Dark steps: the median comparison between successive `edges`."""
+    d = d.dropna(subset=["benefit_pct", "prevented"])
+    lo, hi = clip
+    x, y = d["prevented"].to_numpy(float), d["benefit_pct"].to_numpy(float)
+    fig, ax = plt.subplots(figsize=(WIDTH, 3.6))
+    inside = (y >= lo) & (y <= hi)
+    ax.scatter(x[inside], y[inside], s=10, color=BRAND, alpha=0.4, linewidths=0, zorder=3)
+    ax.scatter(
+        x[~inside],
+        np.clip(y[~inside], lo, hi),
+        s=14,
+        facecolors="none",
+        edgecolors=BRAND,
+        linewidths=0.8,
+        zorder=3,
+    )
+    ax.axhline(0, color=INK, linewidth=0.8)
+    xlo = min(float(x.min()), -1.0) * 1.05
+    xhi = float(x.max()) * 1.05
+    bounds = [xlo, *edges, xhi]
+    sq = lambda v: np.sign(v) * np.sqrt(np.abs(v))  # noqa: E731
+    for a, b in pairwise(bounds):
+        sel = (x >= a) & (x < b)
+        if sel.sum() >= 5:
+            m = float(np.median(y[sel]))
+            ax.hlines(m, a, b, color=INK, linewidth=2.2, zorder=4)
+            mid = (sq(a) + sq(b)) / 2
+            ax.text(
+                np.sign(mid) * mid**2,
+                m,
+                f"{m:.1f} ({int(sel.sum())})",
+                fontsize=7.5,
+                color=INK,
+                va="bottom",
+                ha="center",
+                zorder=5,
+                bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 1},
+            )
+    for e in edges:
+        ax.axvline(e, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)))
+    _signed_sqrt_axis(ax, xlo, xhi)
+    ax.set_ylim(lo - 0.03 * (hi - lo), hi + 0.03 * (hi - lo))
+    ax.grid(axis="y", visible=True)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel("Yield benefit (% of untreated)")
+    note = (
+        "Dots: one per comparison. Dark steps: the median comparison in each band (comparisons in brackets)."
+    )
+    if (~inside).any():
+        note += f" {int((~inside).sum())} beyond the axis at its edge."
+    ax.set_title(note, loc="left", fontsize=8, color=MUTED, wrap=True)
+    return save(fig, path)

@@ -223,3 +223,35 @@ def test_benefit_summary_counts_trials_with_a_benefit():
     s = D.benefit_summary(d)
     assert s["trials"] == 2
     assert s["comparisons"] == 5
+
+
+def test_program_year_keeps_the_order_and_counts_trials():
+    t = D.program_year(_rows(), ["B", "A"])
+    assert list(t["group"]) == ["B", "B", "A", "A"]
+    assert list(t["year"]) == [2020, 2021, 2020, 2021]
+    a21 = t[(t["group"] == "A") & (t["year"] == 2021)].iloc[0]
+    assert a21["median"] == pytest.approx(1.5) and a21["trials"] == 2
+
+
+def test_conditions_drop_the_region_when_there_is_one():
+    d = pd.DataFrame({"trial_id": ["t1", "t2", "t3"], "state": ["WI", "MS", "WI"]})
+    trials = pd.DataFrame({"trial_id": ["t1", "t2", "t3"], "irrigated": ["Yes", "No", None]})
+    got = D.conditions(d, trials, {"MS"})
+    assert list(got) == ["North, irrigated", "South, not irrigated", "North, irrigation not recorded"]
+    assert list(D.conditions(d.iloc[[0, 2]], trials, {"MS"})) == ["irrigated", "irrigation not recorded"]
+
+
+def test_precision_is_the_cv_per_check():
+    d = pd.DataFrame(
+        {
+            "unit": ["a", "a", "b", "c"],
+            "trial_id": ["t1", "t1", "t2", "t3"],
+            "year": [2020, 2020, 2021, 2021],
+            "state": ["WI"] * 4,
+            "yield_mse": [25.0, 25.0, math.nan, 4.0],
+            "yield_check": [50.0, 50.0, 40.0, 0.0],
+        }
+    )
+    p = D.precision(d)
+    assert list(p["unit"]) == ["a"]  # b has no error, c no positive yield
+    assert p["cv"].iloc[0] == pytest.approx(10.0)

@@ -121,7 +121,8 @@ def program_group(row: pd.Series, crop: str) -> str:
 
 def rows(crop: str, build: Path = ingest.BUILD) -> pd.DataFrame:
     """The ingested table with each row's observed benefit (treated − untreated), its 95% sampling
-    interval from the trial's own error, the untreated severity class and the program group."""
+    interval from the trial's own error, the untreated severity class, the disease prevented (untreated −
+    treated severity, `prevented`) and the program group."""
     d = ingest.load(crop, build)
     sys_ = SYSTEMS[crop]
     d["unit"] = unit_key(d)
@@ -133,6 +134,7 @@ def rows(crop: str, build: Path = ingest.BUILD) -> pd.DataFrame:
     d["half_width"] = q * se
     d["half_width_pct"] = 100 * d["half_width"] / d["yield_check"]
     d["pressure"] = pressure_class(d["severity_check"], sys_.cuts)
+    d["prevented"] = d["severity_check"] - d["severity_treated"]
     d["group"] = [program_group(r, crop) for _, r in d.iterrows()]
     return d
 
@@ -256,6 +258,40 @@ def relative_benefit(d: pd.DataFrame, min_comparisons: int = 3) -> pd.DataFrame:
     g = b.groupby("unit")["benefit_pct"]
     b = b[g.transform("size") >= min_comparisons]
     return b.assign(relative=b["benefit_pct"] - b.groupby("unit")["benefit_pct"].transform("mean"))
+
+
+def program_year(d: pd.DataFrame, groups: list[str]) -> pd.DataFrame:
+    """Per program group (of `groups`, in that order) and year: the median benefit (% of untreated) and the
+    trials with a benefit."""
+    b = d[d["group"].isin(groups)].dropna(subset=["benefit_pct"])
+    t = b.groupby(["group", "year"]).agg(median=("benefit_pct", "median"), trials=("trial_id", "nunique"))
+    t = t.reset_index()
+    t["group"] = pd.Categorical(t["group"], categories=groups, ordered=True)
+    return (
+        t.sort_values(["group", "year"]).assign(group=lambda x: x["group"].astype(str)).reset_index(drop=True)
+    )
+
+
+def conditions(d: pd.DataFrame, trials: pd.DataFrame, south: set[str]) -> pd.Series:
+    """Each row's region and irrigation, in words ('South, irrigated'), aligned to `d`: the region from the
+    trial's state (`south`, corn's split, Q7), irrigation from the export's trials table ('not recorded'
+    where blank). The region is left out when every row is in one."""
+    irr = d["trial_id"].map(trials.set_index("trial_id")["irrigated"])
+    irr = irr.map({"Yes": "irrigated", "No": "not irrigated"}).fillna("irrigation not recorded")
+    region = pd.Series(np.where(d["state"].isin(south), "South", "North"), index=d.index)
+    if region.nunique() == 1:
+        return irr
+    return region + ", " + irr
+
+
+def precision(d: pd.DataFrame) -> pd.DataFrame:
+    """One row per untreated check with an error estimate: its trial, year, state and the trial's
+    coefficient of variation for yield, 100 · √MSE / the check's yield (%)."""
+    u = d.dropna(subset=["yield_mse", "yield_check"]).groupby("unit", sort=False).first().reset_index()
+    u = u[u["yield_check"] > 0]
+    return u.assign(cv=100 * np.sqrt(u["yield_mse"]) / u["yield_check"])[
+        ["unit", "trial_id", "year", "state", "cv"]
+    ]
 
 
 def by_group(d: pd.DataFrame, key: str) -> pd.DataFrame:

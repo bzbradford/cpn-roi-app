@@ -21,8 +21,10 @@ import numpy as np
 import pandas as pd
 
 from pipeline import ingest
+from pipeline.fit.corn import SOUTH
 from pipeline.summaries import data as D
 from pipeline.summaries import figures as F
+from pipeline.summaries import geo
 
 SOURCES = D.REPO / "reports" / "trial-summaries"
 OUT = ingest.BUILD / "summaries"
@@ -167,12 +169,35 @@ class Chapter:
             for s, r in zip(by.index, by.to_numpy().tolist(), strict=True)
         ]
         rows.append(["**All**", *(f"**{n}**" for n in by.sum().tolist()), f"**{len(t)}**"])
+        self.site_map()
         self.add("Trials by state and year:\n", table(["State", *map(str, years), "All"], rows))
         types = t["trial_type"].fillna("not recorded").value_counts()
         if len(types) > 1:
             self.add(
                 "Trial type, as recorded: " + ", ".join(f"{k} {v}" for k, v in types.items()) + " trials.\n"
             )
+
+    def site_map(self) -> None:
+        exp = self.tables["trials"]
+        exp = exp[exp["trial_id"].isin(self.trials.index)]
+        loc = geo.locate(exp)
+        found = loc.dropna(subset=["lat"])
+        if found.empty:
+            return
+        sites = found.groupby(["lat", "lon"]).size().rename("trials").reset_index()
+        missing = sorted(loc.loc[loc["lat"].isna(), "trial_id"])
+        loose = (found["how"] != "place").sum()
+        self.add(
+            figure(
+                F.site_map(sites, geo.outlines(), self.fig("map"), states=set(self.trials["state"])),
+                "Where the trials were. States and provinces with trials shaded.",
+                f"Map of {len(sites)} {self.crop} trial sites",
+            ),
+            "The exports carry no coordinates, so each trial is placed at its town, or where the data name only "
+            f"a county, the county's centre (Census gazetteers; {loose} of {len(found)} trials by county)"
+            + (f"; {', '.join(missing)} name neither and are not shown" if missing else "")
+            + ".\n",
+        )
 
     def pressure(self) -> None:
         u, s = self.u, self.sys
@@ -395,7 +420,9 @@ class Chapter:
                 + ".\n"
             )
         self.within_trials(big)
+        self.program_years(big)
         self.by_year(clip)
+        self.by_conditions(clip)
         self.by_disease(clip)
 
         self.add(
@@ -481,7 +508,103 @@ class Chapter:
         missing = d.loc[d["benefit_pct"].notna(), "pressure"].isna().sum()
         if missing:
             self.add(f"{missing} comparisons have no untreated severity and are left out of this section.\n")
+        self.prevented(clip)
         self.by_yield()
+
+    def program_years(self, big: pd.DataFrame) -> None:
+        d = self.d
+        if d["year"].nunique() < 2:
+            return
+        order = list(big.sort_values("trials", ascending=False)["group"])
+        t = D.program_year(d, order)
+        self.add(
+            "### Programs by year\n",
+            "Each program's median benefit in each year it was tested: whether a program's showing rests on "
+            "one good season, and where a protocol change ended or started a program's run.\n",
+            figure(
+                F.program_year_grid(t, self.fig("program-by-year")),
+                "Median yield benefit by program and year, most-tested programs first.",
+                f"Grid of median yield benefit by program and year, {self.crop}",
+            ),
+        )
+
+    def by_conditions(self, clip: tuple[float, float]) -> None:
+        d = self.d.dropna(subset=["benefit_pct"])
+        c = D.conditions(d, self.tables["trials"], SOUTH)
+        if c.nunique() < 2:
+            return
+        d = d.assign(condition=c)
+        g = D.by_group(d, "condition")
+        order = list(g["condition"])
+        two = " ".join(order).count("South") > 0
+        self.add(
+            "### By region and irrigation\n" if two else "### By irrigation\n",
+            (
+                f"All programs together, by region (South: {', '.join(sorted(SOUTH & set(d['state'])))}, the "
+                "corn fit's split; the rest North) and whether the trial was irrigated. "
+                if two
+                else "All programs together, by whether the trial was irrigated. "
+            )
+            + "Region and irrigation travel with other differences (diseases, hybrids or varieties, yield "
+            "level), so these are descriptions, not effects.\n",
+            figure(
+                F.strip(
+                    d,
+                    "condition",
+                    "benefit_pct",
+                    self.fig("benefit-by-conditions"),
+                    order=order,
+                    xlabel="Yield benefit (% of untreated)",
+                    clip=clip,
+                    zero=True,
+                ),
+                "Observed yield benefit by region and irrigation, all programs."
+                if two
+                else "Observed yield benefit by irrigation, all programs.",
+                f"Strip chart of yield benefit per comparison, by region and irrigation, {self.crop}",
+            ),
+            table(
+                [
+                    "Region and irrigation" if two else "Irrigation",
+                    "Trials",
+                    "Comparisons",
+                    "Median (%)",
+                    "Mean (%)",
+                    "Above 0",
+                ],
+                [
+                    [r.condition, r.trials, r.comparisons, num(r.median), num(r.mean), pct(r.positive)]
+                    for r in g.itertuples()
+                ],
+            ),
+        )
+
+    def prevented(self, clip: tuple[float, float]) -> None:
+        d = self.d.dropna(subset=["benefit_pct", "prevented"])
+        if len(d) < 20:
+            return
+        s = self.sys
+        edges = (0.0, *s.cuts)
+        self.add(
+            "### Against the disease prevented\n",
+            "Each comparison's benefit against how much less disease its treated plots had than the untreated "
+            f"check ({s.unit}: untreated minus treated, in points; below 0, the treated plots had more). "
+            "This is the quantity the calculator's corn and soybean models scale the response by. Bands at "
+            f"{', '.join(f'{c:g}' for c in edges)} points; the axis is on a square-root scale either side "
+            "of zero.\n",
+            figure(
+                F.benefit_vs_prevented(
+                    d,
+                    self.fig("benefit-vs-prevented"),
+                    xlabel=f"Disease prevented: untreated − treated ({s.unit}, points)",
+                    clip=clip,
+                    edges=edges,
+                ),
+                "Observed yield benefit against the disease the treatment prevented, with the median in each "
+                "band.",
+                f"Scatter of yield benefit against disease prevented, {self.crop}",
+            ),
+        )
 
     def within_trials(self, big: pd.DataFrame) -> None:
         """Each program's benefit relative to the other treatments against the same check."""
@@ -773,6 +896,7 @@ class Chapter:
     def quality(self) -> None:
         d, t = self.d, self.trials
         self.add("## Data quality\n")
+        self.precision()
         x = D.excluded_plots(self.tables)
         if len(x):
             self.add(
@@ -846,6 +970,39 @@ class Chapter:
                 ["ID", "Problem", "Kind", "Status", "Questions"],
                 [[r.id, r.problem, r.kind, r.status, r.questions] for r in open_.itertuples()],
                 "lllll",
+            ),
+        )
+
+    def precision(self) -> None:
+        p = D.precision(self.d)
+        if p.empty:
+            return
+        years = sorted(p["year"].unique())
+        p = p.assign(year_label=p["year"].astype(str))
+        n = float(self.d["yield_check_n"].median())
+        k = 1.96 * math.sqrt(2 / n)
+        self.add(
+            "**Trial precision.** Each untreated check's trial coefficient of variation (CV) for yield: the "
+            "plot-to-plot spread within a treatment (√MSE) as a percentage of the check's yield. With the "
+            f"typical {num(n, 0)} plots a treatment, a CV of c% gives one comparison a sampling interval of "
+            f"about ±{k:.1f} × c percentage points. Half the checks had a CV under {num(p['cv'].median())}%"
+            + (
+                f"; over 20%: {', '.join(f'{r.trial_id} ({r.cv:.0f}%)' for r in high.itertuples())}.\n"
+                if len(high := p[p["cv"] > 20].sort_values("cv", ascending=False))
+                else ".\n"
+            ),
+            figure(
+                F.strip(
+                    p,
+                    "year_label",
+                    "cv",
+                    self.fig("precision-by-year"),
+                    order=[str(y) for y in years],
+                    xlabel="Trial CV for yield (%)",
+                    dot="untreated check",
+                ),
+                "Trial coefficient of variation for yield, by year.",
+                f"Strip chart of trial CV for yield per check, by year, {self.crop}",
             ),
         )
 
