@@ -166,3 +166,60 @@ def test_control_diseases():
     assert list(d["disease"]) == ["tar spot", "gray leaf spot"]
     r = d.iloc[1]
     assert (r["control"], r["lo"], r["hi"]) == (pytest.approx(70), pytest.approx(60), pytest.approx(80))
+
+
+def test_problems_index_spells_the_system_with_spaces(tmp_path):
+    md = tmp_path / "problems.md"
+    md.write_text(
+        "| ID | System | Problem | Kind | Status | Questions |\n"
+        "| --- | --- | --- | --- | --- | --- |\n"
+        "| DI9 | soybean | stages | data | open | |\n"
+        "| DI44 | soybean foliar | scales | data | open | F6 |\n"
+    )
+    assert list(D.problems("soybean-foliar", md)["id"]) == ["DI44"]
+    assert list(D.problems("soybean", md)["id"]) == ["DI9"]
+
+
+def test_soybean_foliar_program_groups_keep_the_stage():
+    row = pd.Series({"products": "Delaro Complete fb Delaro Complete", "timing": "R3 fb R5", "harvest": 1})
+    assert D.program_group(row, "soybean-foliar") == "Delaro Complete @ R3 fb Delaro Complete @ R5"
+
+
+def _rows() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "unit": ["a", "a", "a", "b", "b", "c", "c", "c"],
+            "trial_id": ["t1", "t1", "t1", "t2", "t2", "t3", "t3", "t3"],
+            "year": [2020, 2020, 2020, 2021, 2021, 2021, 2021, 2021],
+            "yield_check": [100.0, 100, 100, 50, 50, 80, 80, 80],
+            "severity_check": [2.0, 2, 2, math.nan, math.nan, 10, 10, 10],
+            "pressure": ["1–5", "1–5", "1–5", None, None, "10+", "10+", "10+"],
+            "benefit_pct": [1.0, 2.0, 6.0, 4.0, 8.0, -1.0, 1.0, math.nan],
+            "group": ["A", "B", "C", "A", "B", "A", "B", "C"],
+        }
+    )
+
+
+def test_unit_benefit_is_one_row_per_check_with_a_benefit():
+    u = D.unit_benefit(_rows()).set_index("unit")
+    assert list(u.index) == ["a", "b", "c"]
+    assert u.loc["a", "benefit_pct"] == pytest.approx(3.0)
+    assert u.loc["c", "benefit_pct"] == pytest.approx(0.0)  # the missing benefit is left out, not 0
+    assert list(u["comparisons"]) == [3, 2, 2]
+    assert math.isnan(u.loc["b", "severity_check"])
+
+
+def test_relative_benefit_takes_out_the_checks_mean():
+    r = D.relative_benefit(_rows())
+    assert set(r["unit"]) == {"a"}  # b and c have fewer than 3 comparisons with a benefit
+    assert list(r["relative"]) == pytest.approx([-2.0, -1.0, 3.0])
+    assert set(D.relative_benefit(_rows(), min_comparisons=2)["unit"]) == {"a", "b", "c"}
+
+
+def test_benefit_summary_counts_trials_with_a_benefit():
+    d = _rows()
+    d.loc[d["unit"] == "b", "benefit_pct"] = math.nan
+    d = d.assign(half_width_pct=10.0, benefit=d["benefit_pct"])
+    s = D.benefit_summary(d)
+    assert s["trials"] == 2
+    assert s["comparisons"] == 5

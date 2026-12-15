@@ -80,6 +80,21 @@ CROPS = {
     "alfalfa": Crop(
         "alfalfa", "alfalfa-foliar", "dm_yield_t_a", "T/A", "% defoliation", ("rfq",), fungicide_only=True
     ),
+    "soybean-foliar": Crop(
+        "soybean-foliar", "soybean-foliar", "yield_bu_a", "bu/A", "% (main foliar disease, as recorded)"
+    ),
+}
+
+# Trials whose severities don't read as % leaf area (DI44, F6): ordinal scores, canopy heights, one value on
+# every plot. Kept as recorded; the summaries mark them and the exploratory fits try leaving them out.
+SCALE_SUSPECT = {
+    "soybean-foliar": (
+        "2024_AR_Pulaski",  # frogeye integers 1–5
+        "2024_NC_Lewiston-Woodville",  # 4–9
+        "2025_MS_Stoneville_2",  # multiples of 11.1 (0–9 × 100/9?)
+        "2023_MO_Columbia",  # brown spot 25 / 50 / 75
+        "2024_MS_Stoneville",  # frogeye 1 on every plot
+    ),
 }
 
 MEASURE_STATS = ("treated", "treated_n", "check", "check_n", "mse", "df")
@@ -325,7 +340,20 @@ def defoliation(ratings: pd.DataFrame, plots: pd.DataFrame) -> pd.DataFrame:
     return per.assign(source="defoliation")
 
 
-SEVERITY = {"corn": corn_severity, "soybean": white_mold_index, "alfalfa": defoliation}
+def soybean_foliar_severity(ratings: pd.DataFrame, plots: pd.DataFrame) -> pd.DataFrame:
+    """Per plot: the trial's main foliar disease's severity (`corn_severity`'s rule) from the `severity_pct`
+    ratings (whole plot, one value per plot); SDS's `index_0_100` is not a foliar pressure (DI44)."""
+    r = ratings[(ratings["rating"] == "Foliar disease") & (ratings["measure"] == "severity_pct")].copy()
+    r["measure"] = "whole_plot"
+    return corn_severity(r, plots)
+
+
+SEVERITY = {
+    "corn": corn_severity,
+    "soybean": white_mold_index,
+    "alfalfa": defoliation,
+    "soybean-foliar": soybean_foliar_severity,
+}
 
 
 # ── statistics ──

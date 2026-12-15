@@ -35,6 +35,7 @@ The rules are in the module docstring. In brief:
   - Corn: total foliar, else the main disease.
   - Soybean: the white mold disease index (DIX).
   - Alfalfa: defoliation.
+  - Soybean foliar diseases (`soybean-foliar`, Q17): the main foliar disease's severity as recorded, scales not stated (DI44; `SCALE_SUSPECT` lists the trials that don't read as % leaf area). Ingested for the trial summaries and `fit/explore/soybean_foliar.py`; no fit or parameter file yet.
 - **Alfalfa only:** insecticides are treated as absent. Insecticide-only plots are checks, and a fungicide + insecticide plot pools with the fungicide alone (D14).
 - **Corn means-only trials:** none since the 2026-12-14 export: the 2021 uniform and 2021–22 Xyway trials (42), which entered from the coordinator's means (`data_level = means`, no df), now come from their plots (`trial-data/problems.md` DI1, DI39). Corn was refitted and republished on them on 2026-12-14 (`2026-12-14-ab96e51`, with D29's θ cap); results in `docs/history/pipeline-log.md` that mention means-only trials describe the fits before. The code still handles a means-only trial (`prepare.moderation` imputes its df). A trial's untreated checks are pooled (the 2021 uniform protocol has two, codes 1 and 7; the coordinator's analyses used code 1 only).
 
@@ -123,7 +124,7 @@ The verdicts on the current files (the dated runs are in `docs/history/pipeline-
 
 ## Trial summaries
 
-A Quarto book describing the cleaned trial data, a chapter per crop system (coverage, disease pressure, observed yield response by program and pressure class, data quality, trial list; D16): descriptive, not the fit, except corn's section on control by disease, from `build/corn/efficacy.json` (skipped when absent). In `pipeline/summaries/`: `data.py` the tables (tested), `figures.py` matplotlib, `book.py` writes the chapters beside the static sources in `reports/trial-summaries/` and renders to `build/summaries/book/`. Needs Quarto and the `summaries` dependency group; the command is in CLAUDE.md.
+A Quarto book describing the cleaned trial data, a chapter per crop system, soybean foliar diseases included though not yet a crop in the app (coverage, disease pressure, observed yield response by program, within trials, by year, main disease, pressure class and untreated yield, data quality, trial list; D16): descriptive, not the fit, except corn's section on control by disease, from `build/corn/efficacy.json` (skipped when absent). In `pipeline/summaries/`: `data.py` the tables (tested), `figures.py` matplotlib, `book.py` writes the chapters beside the static sources in `reports/trial-summaries/` and renders to `build/summaries/book/`. Needs Quarto and the `summaries` dependency group; the command is in CLAUDE.md.
 
 ## The legacy app (`legacy/`, `import_legacy.py`)
 

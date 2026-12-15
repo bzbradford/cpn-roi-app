@@ -6,11 +6,11 @@ Everything here is description of the data, not the calculator's model: no smoot
 
 ## How to read it
 
-There is a chapter per crop and disease system, each with the same sections:
+There is a chapter per crop and disease system, each with the same sections (soybean foliar diseases have a chapter, though the calculator doesn't offer that system yet):
 
 - **Coverage:** trials by year and state, and how many checks, comparisons, programs and plots.
 - **Disease pressure:** the untreated plots' disease rating, by year, state and disease. Each dot is one untreated check.
-- **Yield response:** the yield benefit of each treatment over its untreated check, by program and by disease pressure. Each dot is one comparison.
+- **Yield response:** the yield benefit of each treatment over its untreated check, by program, within trials (each program against the others in the same trial), by year, by main disease (corn and soybean foliar), by disease pressure and by untreated yield. Each dot is one comparison, or in the per-check charts one untreated check.
 - **Data quality:** plots left out and why, trials without plot data or without a disease rating, and the known problems still open.
 - **Trial list:** one line per trial.
 

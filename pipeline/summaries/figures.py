@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import pairwise
 from pathlib import Path
 
 import matplotlib
@@ -307,5 +308,74 @@ def control_forest(
     )
     if (pl < lo).any() or (ph > hi).any():
         note += " Arrowheads: the range goes past the axis."
+    ax.set_title(note, loc="left", fontsize=8, color=MUTED, wrap=True)
+    return save(fig, path)
+
+
+def check_scatter(
+    u: pd.DataFrame,
+    x: str,
+    path: Path,
+    *,
+    xlabel: str,
+    clip: tuple[float, float],
+    cuts: tuple[float, ...] = (),
+    sqrt: bool = False,
+) -> str:
+    """One dot per untreated check (`data.unit_benefit`): its mean benefit over its comparisons against `x`,
+    the dot's area growing with the number of comparisons. With `cuts`, the median of the checks in each
+    class drawn as a step across the class (dashed lines at the cuts)."""
+    u = u.dropna(subset=[x, "benefit_pct"])
+    lo, hi = clip
+    xs, y = u[x].to_numpy(float), u["benefit_pct"].to_numpy(float)
+    n = u["comparisons"].to_numpy(float)
+    fig, ax = plt.subplots(figsize=(WIDTH, 3.6))
+    inside = (y >= lo) & (y <= hi)
+    size = 8 + 4 * n
+    ax.scatter(xs[inside], y[inside], s=size[inside], color=BRAND, alpha=0.45, linewidths=0, zorder=3)
+    ax.scatter(
+        xs[~inside],
+        np.clip(y[~inside], lo, hi),
+        s=size[~inside],
+        facecolors="none",
+        edgecolors=BRAND,
+        linewidths=0.8,
+        zorder=3,
+    )
+    ax.axhline(0, color=INK, linewidth=0.8)
+    if cuts:
+        edges = [0.0, *cuts, max(float(xs.max()), cuts[-1]) * 1.05]
+        for a, b in pairwise(edges):
+            sel = (xs >= a) & (xs < b) if b != edges[-1] else xs >= a
+            if sel.sum() >= 3:
+                m = float(np.median(y[sel]))
+                ax.hlines(m, a, b, color=INK, linewidth=2.2, zorder=4)
+                mid = ((np.sqrt(a) + np.sqrt(b)) / 2) ** 2 if sqrt else (a + b) / 2
+                ax.text(
+                    mid,
+                    m,
+                    f"{m:.1f}",
+                    fontsize=7.5,
+                    color=INK,
+                    va="bottom",
+                    ha="center",
+                    zorder=5,
+                    bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 1},
+                )
+        for c in cuts:
+            ax.axvline(c, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)))
+    if sqrt:
+        sqrt_axis(ax, float(xs.max()))
+    ax.set_ylim(lo - 0.03 * (hi - lo), hi + 0.03 * (hi - lo))
+    ax.grid(axis="y", visible=True)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel("Mean yield benefit (% of untreated)")
+    note = (
+        "Dots: one per untreated check, its mean over the treatments compared with it (larger: more of them)."
+    )
+    if cuts:
+        note += " Dark steps: the median check in each class."
+    if (~inside).any():
+        note += f" {int((~inside).sum())} beyond the axis at its edge."
     ax.set_title(note, loc="left", fontsize=8, color=MUTED, wrap=True)
     return save(fig, path)

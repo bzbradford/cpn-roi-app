@@ -1,11 +1,11 @@
 """Soybean foliar diseases (the 2022–25 uniform fungicide trials, `soybean-foliar`), exploratory: per-trial rows
 built the way `pipeline.ingest` builds every crop's, then the meta-analytic model for the forms PLAN.md's Q17
-names. Not on the pipeline's path: nothing is published and `pipeline.ingest` has no Crop for the system yet.
+names. Not on the pipeline's path: nothing is published.
 
     uv run python -m pipeline.fit.explore.soybean_foliar
 
-**Rows.** `ingest.ingest` with a `Crop` built here (yield bu/A; severity the main rated foliar disease) and
-a severity rule added to `ingest.SEVERITY` in-process: the export's 'Foliar disease' ratings with measure
+**Rows.** `ingest.ingest` with the system's `Crop` (yield bu/A; severity the main rated foliar disease,
+`ingest.soybean_foliar_severity`): the export's 'Foliar disease' ratings with measure
 `severity_pct` (one value per plot, no dates or subsamples, DI41/DI44) read through `ingest.corn_severity`,
 which takes a trial's 'total foliar' row where it has one (none here) and else its *main disease*, the one
 with the highest mean on the untreated plots (corn's rule). Sudden death syndrome's index is left out: a
@@ -56,19 +56,9 @@ from pipeline.fit.theta import fit_theta
 
 SYSTEM = "soybean-foliar"
 OUT = ingest.BUILD / SYSTEM
-CROP = ingest.Crop(SYSTEM, SYSTEM, "yield_bu_a", "bu/A", "% (main foliar disease, as recorded)")
-FOLIAR_MEASURE = "severity_pct"  # the Foliar disease sheet's severity; SDS is an index (`index_0_100`)
+CROP = ingest.CROPS[SYSTEM]
 ODD = ("2025_AL_Tallassee", "2024_MS_Stoneville")  # DI46: +134% under rust; +42% at 13–21 bu/A
-# DI44: values that are not % leaf area by the look of them (ordinal scores, canopy height, one value
-# everywhere); 2025 MS Stoneville_2 is in DI44 too, but 2023 MS Stoneville_2 has no yields and 2025's ratings
-# are on 11.1 multiples
-SCALE_SUSPECT = (
-    "2024_AR_Pulaski",  # frogeye integers 1–5
-    "2024_NC_Lewiston-Woodville",  # 4–9
-    "2025_MS_Stoneville_2",  # multiples of 11.1 (0–9 × 100/9?)
-    "2023_MO_Columbia",  # brown spot 25 / 50 / 75
-    "2024_MS_Stoneville",  # frogeye 1 on every plot
-)
+SCALE_SUSPECT = ingest.SCALE_SUSPECT[SYSTEM]  # DI44
 PROTOCOL_2224 = (  # the 2022–24 protocol's eleven programs, all at R3
     "Delaro Complete 8 fl oz/A @ R3",
     "Lucento 5 fl oz/A @ R3",
@@ -89,18 +79,9 @@ LABELS = ["None or trace (under 1%)", "Low (1–5%)", "Moderate (5–20%)", "Hig
 # ── rows ──
 
 
-def foliar_severity(ratings: pd.DataFrame, plots: pd.DataFrame) -> pd.DataFrame:
-    """Per plot: the trial's main foliar disease's severity (`ingest.corn_severity`'s rule) from the
-    `severity_pct` ratings (whole plot, one value per plot)."""
-    r = ratings[(ratings["rating"] == "Foliar disease") & (ratings["measure"] == FOLIAR_MEASURE)].copy()
-    r["measure"] = "whole_plot"
-    return ingest.corn_severity(r, plots)
-
-
 def build_rows() -> tuple[pd.DataFrame, dict, pd.DataFrame]:
     """(every ingested row with `yield_benefit` and `disease_diff`, the ingest report, the negative-control
     screen)."""
-    ingest.SEVERITY[SYSTEM] = foliar_severity
     rows, _, rep = ingest.ingest(CROP)
     export, _ = ingest.read_export(SYSTEM)
     types = dict(zip(export["products"]["product"], export["products"]["type"], strict=True))

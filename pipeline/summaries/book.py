@@ -26,7 +26,12 @@ from pipeline.summaries import figures as F
 
 SOURCES = D.REPO / "reports" / "trial-summaries"
 OUT = ingest.BUILD / "summaries"
-CHAPTERS = {"corn": "corn-foliar", "soybean": "soybean-white-mold", "alfalfa": "alfalfa-foliar"}
+CHAPTERS = {
+    "corn": "corn-foliar",
+    "soybean": "soybean-white-mold",
+    "soybean-foliar": "soybean-foliar",
+    "alfalfa": "alfalfa-foliar",
+}
 
 
 # ── markdown helpers ──
@@ -65,10 +70,10 @@ def listing(items: Iterable[str]) -> str:
 
 
 def clip_range(values: pd.Series, step: float = 10) -> tuple[float, float]:
-    """An axis range holding 99% of the values, in whole steps: the rest are drawn at its edge."""
+    """An axis range holding 98% of the values, in whole steps: the rest are drawn at its edge."""
     v = values.dropna()
-    lo = math.floor(min(v.quantile(0.005), 0) / step) * step
-    hi = math.ceil(max(v.quantile(0.995), 0) / step) * step
+    lo = math.floor(min(v.quantile(0.01), 0) / step) * step
+    hi = math.ceil(max(v.quantile(0.99), 0) / step) * step
     return lo, hi
 
 
@@ -231,26 +236,54 @@ class Chapter:
             self.add(f"All trials are in {rated['state'].iloc[0]}.\n")
         self.disease_figure(rated, kw)
 
+    def main_disease(self, df: pd.DataFrame) -> pd.Series:
+        """Each row's main disease (its trial's, or for alfalfa its trial and cut's), aligned to `df`;
+        'not rated by disease' where there is none. Soybean (white mold) has none."""
+        none = "not rated by disease"
+        if self.crop == "soybean":
+            return pd.Series(none, index=df.index)
+        if self.crop == "soybean-foliar":
+            src = self.d.groupby("trial_id")["severity_source"].first()
+            return df["trial_id"].map(src).fillna(none)
+        dom = D.dominant_disease(self.crop, self.tables)
+        key = df["trial_id"] if self.crop == "corn" else df["trial_id"] + "|" + df["harvest"].astype(str)
+        out = key.map(dom).fillna(none)
+        if self.crop == "corn" and "data_level" in df:
+            out[df["data_level"] == "means"] = none
+        return out
+
     def disease_figure(self, rated: pd.DataFrame, kw: dict[str, Any]) -> None:
         if self.crop == "soybean":
             return
-        dom = D.dominant_disease(self.crop, self.tables)
+        if self.crop == "soybean-foliar":
+            r = rated.assign(disease=self.main_disease(rated))
+            order = list(r.groupby("disease")["trial_id"].nunique().sort_values(ascending=False).index)
+            self.add(
+                "Each trial's main disease is the rated foliar disease with the highest mean on its untreated "
+                "plots; sudden death syndrome, a root disease, is set aside. The diseases are rated on different "
+                "parts of the canopy at times the data don't record, so one axis across them mixes scales.\n",
+                figure(
+                    F.strip(
+                        r, "disease", "severity_check", self.fig("pressure-by-disease"), order=order, **kw
+                    ),
+                    "Untreated disease pressure by main disease.",
+                    "Strip chart of untreated severity per check, by main disease, soybean foliar",
+                ),
+            )
+            return
         if self.crop == "corn":
-            key = rated["trial_id"]
             what = (
                 "Each trial's main disease is the one most severe on its untreated plots at the last rating "
                 "(total foliar ratings set aside). The trials known only from their means have no rating by "
                 "disease."
             )
         else:
-            key = rated["trial_id"] + "|" + rated["harvest"].astype(str)
             what = (
                 "Each cut's main disease is the one with the highest severity on its untreated plots "
                 "(diseases were rated by name at only some cuts; defoliation at most)."
             )
-        r = rated.assign(disease=key.map(dom).fillna("not rated by disease"))
+        r = rated.assign(disease=self.main_disease(rated))
         if self.crop == "corn":
-            r.loc[r["data_level"] == "means", "disease"] = "not rated by disease"
             src = self.d.groupby("trial_id")["severity_source"].first()
             tf = int((src == "total foliar").sum())
             what += (
@@ -361,6 +394,9 @@ class Chapter:
                 + "; ".join(f"{r.group} ({r.trials})" for r in small.itertuples())
                 + ".\n"
             )
+        self.within_trials(big)
+        self.by_year(clip)
+        self.by_disease(clip)
 
         self.add(
             "### By disease pressure\n",
@@ -422,9 +458,150 @@ class Chapter:
                 f"Scatter of yield benefit against untreated severity, {self.crop}",
             ),
         )
-        missing = d["pressure"].isna().sum()
+        u = D.unit_benefit(rated)
+        self.add(
+            "The same, one dot per untreated check: the mean of the treatments compared with it, so a trial "
+            "with many programs counts once per check rather than once per program, and the trial-to-trial "
+            "spread shows apart from the spread between programs.\n",
+            figure(
+                F.check_scatter(
+                    u,
+                    "severity_check",
+                    self.fig("check-benefit-vs-pressure"),
+                    xlabel=s.severity_short,
+                    clip=clip_range(u["benefit_pct"]),
+                    cuts=s.cuts,
+                    sqrt=True,
+                ),
+                "Mean yield benefit per untreated check against its disease pressure, with the median check in "
+                "each pressure class.",
+                f"Scatter of mean yield benefit per untreated check against untreated severity, {self.crop}",
+            ),
+        )
+        missing = d.loc[d["benefit_pct"].notna(), "pressure"].isna().sum()
         if missing:
             self.add(f"{missing} comparisons have no untreated severity and are left out of this section.\n")
+        self.by_yield()
+
+    def within_trials(self, big: pd.DataFrame) -> None:
+        """Each program's benefit relative to the other treatments against the same check."""
+        r = D.relative_benefit(self.d)
+        r = r[r["group"].isin(big["group"])]
+        if r.empty:
+            return
+        order = list(r.groupby("group")["relative"].median().sort_values().index)
+        self.add(
+            "### Within trials\n",
+            "Most of the spread above is between trials: a trial where fungicides paid lifts every program "
+            "in it. Taking each check's mean benefit over its treatments away from each comparison leaves "
+            "how a program did against the other programs in the same trial (checks with at least 3 "
+            "treatments). Programs tested in different sets of trials (a protocol changing between years) "
+            "are compared with different company, so small differences here don't rank programs.\n",
+            figure(
+                F.strip(
+                    r,
+                    "group",
+                    "relative",
+                    self.fig("benefit-within-trials"),
+                    order=order,
+                    xlabel="Benefit minus the mean of its check's treatments (% points)",
+                    clip=clip_range(r["relative"], 5),
+                    zero=True,
+                ),
+                "Yield benefit relative to the other treatments in the same trial, by program, lowest median "
+                "first.",
+                f"Strip chart of within-trial relative yield benefit by program, {self.crop}",
+            ),
+        )
+
+    def by_year(self, clip: tuple[float, float]) -> None:
+        d = self.d.dropna(subset=["benefit_pct"])
+        years = sorted(d["year"].unique())
+        if len(years) < 2:
+            return
+        d = d.assign(year_label=d["year"].astype(str))
+        g = D.by_group(d, "year_label")
+        self.add(
+            "### By year\n",
+            "All programs together, by year: how much the response moves with the season.\n",
+            figure(
+                F.strip(
+                    d,
+                    "year_label",
+                    "benefit_pct",
+                    self.fig("benefit-by-year"),
+                    order=[str(y) for y in years],
+                    xlabel="Yield benefit (% of untreated)",
+                    clip=clip,
+                    zero=True,
+                ),
+                "Observed yield benefit by year, all programs.",
+                f"Strip chart of yield benefit per comparison, by year, {self.crop}",
+            ),
+            table(
+                ["Year", "Trials", "Comparisons", "Median (%)", "Mean (%)", "Above 0"],
+                [
+                    [r.year_label, r.trials, r.comparisons, num(r.median), num(r.mean), pct(r.positive)]
+                    for r in g.itertuples()
+                ],
+            ),
+        )
+
+    def by_disease(self, clip: tuple[float, float]) -> None:
+        if self.crop not in ("corn", "soybean-foliar"):
+            return
+        d = self.d.dropna(subset=["benefit_pct"])
+        d = d.assign(disease=self.main_disease(d))
+        g = D.by_group(d, "disease")
+        order = list(g.sort_values("trials", ascending=False)["disease"])
+        order = [o for o in order if o != "not rated by disease"] + ["not rated by disease"]
+        g = g.set_index("disease").reindex([o for o in order if o in set(g["disease"])])
+        self.add(
+            "### By main disease\n",
+            "All programs together, by the trial's main disease (as under Disease pressure). The diseases "
+            "differ in pressure too, so this mixes the disease with how much of it there was.\n",
+            figure(
+                F.strip(
+                    d,
+                    "disease",
+                    "benefit_pct",
+                    self.fig("benefit-by-disease"),
+                    order=order,
+                    xlabel="Yield benefit (% of untreated)",
+                    clip=clip,
+                    zero=True,
+                ),
+                "Observed yield benefit by the trial's main disease, all programs.",
+                f"Strip chart of yield benefit per comparison, by main disease, {self.crop}",
+            ),
+            table(
+                ["Main disease", "Trials", "Comparisons", "Median (%)", "Mean (%)", "Above 0"],
+                [
+                    [k, int(r.trials), int(r.comparisons), num(r["median"]), num(r["mean"]), pct(r.positive)]
+                    for k, r in g.iterrows()
+                ],
+            ),
+        )
+
+    def by_yield(self) -> None:
+        u = D.unit_benefit(self.d)
+        unit = self.c.yield_unit
+        self.add(
+            "### By untreated yield\n",
+            "The mean benefit per untreated check against the check's own yield. The same bushels are a "
+            "larger percentage of a low yield, so low-yield checks spread wider in percent.\n",
+            figure(
+                F.check_scatter(
+                    u,
+                    "yield_check",
+                    self.fig("check-benefit-vs-yield"),
+                    xlabel=f"Untreated yield ({unit})",
+                    clip=clip_range(u["benefit_pct"]),
+                ),
+                "Mean yield benefit per untreated check against its untreated yield.",
+                f"Scatter of mean yield benefit per untreated check against untreated yield, {self.crop}",
+            ),
+        )
 
     def efficacy(self) -> None:
         """Disease control by disease, from the efficacy fit (`pipeline/fit/efficacy.py`), if it has run."""
@@ -650,6 +827,12 @@ class Chapter:
                 f"**Comparisons with an application of unknown growth stage** ({len(unknown)}, in "
                 f"{unknown['trial_id'].nunique()} trials): {', '.join(sorted(unknown['trial_id'].unique()))}.\n"
             )
+        suspect = [t for t in ingest.SCALE_SUSPECT.get(self.crop, ()) if t in self.trials.index]
+        if suspect:
+            self.add(
+                f"**Severities whose scale is in doubt** ({len(suspect)} trials, DI44): {', '.join(suspect)}. "
+                "Their values read as scores or heights rather than % leaf area; they are shown as recorded.\n"
+            )
         self.extremes()
         p = D.problems(self.crop)
         open_ = p[p["status"] != "resolved"]
@@ -722,7 +905,7 @@ class Chapter:
                 "means" if r.data_level == "means" else "plots",
                 r.checks,
                 r.comparisons,
-                num(r.plots) if pd.notna(r.plots) else "–",
+                num(int(r.plots)) if pd.notna(r.plots) else "–",
                 num(r.yld, digits),
                 num(r.sev),
                 num(r.med),
@@ -759,6 +942,7 @@ class Chapter:
         return {
             "corn": "grain yield in bu/A",
             "soybean": "grain yield in bu/A",
+            "soybean-foliar": "grain yield in bu/A",
             "alfalfa": "dry matter yield per cut in T/A",
         }[self.crop]
 
@@ -766,6 +950,7 @@ class Chapter:
         return {
             "corn": "by product, rates and timings together",
             "soybean": "by product and the growth stage of each application, rates together",
+            "soybean-foliar": "by product and the growth stage of each application, rates together",
             "alfalfa": "by the fungicide applied before the cut, rates together",
         }[self.crop]
 
@@ -773,6 +958,7 @@ class Chapter:
         return {
             "corn": " (no foliar disease rating in the data)",
             "soybean": " (no white mold rating in the data)",
+            "soybean-foliar": " (no foliar disease rated by severity)",
             "alfalfa": " (cuts without a defoliation rating)",
         }[self.crop]
 
@@ -788,6 +974,11 @@ class Chapter:
                 "three applications at set growth stages. '[360 Undercover]' marks a drop-nozzle spray and "
                 "'[seed treatment]' a seed treatment; '?' an application whose growth stage the source does "
                 "not give.\n"
+            ),
+            ("soybean-foliar", "intro"): (
+                "The 2022–25 uniform soybean foliar fungicide trials, from the original analyst's compiled "
+                "sheet (DI41): most programs are one spray at R3; 2025 added sprays at R5 and R3 followed by R5. "
+                "Not yet a crop in the ROI tool (Q17).\n"
             ),
             ("alfalfa", "intro"): (
                 "All trials are in Wisconsin. A comparison is one cut: the yield of the treated plots at "

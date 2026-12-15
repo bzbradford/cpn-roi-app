@@ -27,7 +27,7 @@ Data and the trial teams:
 
 Models:
 
-7. **Q17, soybean foliar diseases:** decide how the crop appears and its pressure input, then `pipeline.ingest` (a `Crop` for the system, its severity rule) and a fit. Revisit soybean's site slope with it (its CR2 leaned as corn's did; with 25 white mold trials a site slope is likely unidentified, `profiles.md`).
+7. **Q17, soybean foliar diseases:** decide how the crop appears and its pressure input, then a fit. `pipeline.ingest` has its `Crop` and severity rule (session 16, for the trial summaries' new chapter; the exploratory script uses them). Revisit soybean's site slope with it (its CR2 leaned as corn's did; with 25 white mold trials a site slope is likely unidentified, `profiles.md`).
 8. **Crop price defaults from USDA (Q11):** the maintainer's three decisions, then about 1.5 days of work (`docs/plans/20261212-commodity-prices.md`).
 9. **At the next refit whose form the rule chooses:** align `response.ADMISSIBILITY`'s zero at zero with D28.
 10. **Parked (the maintainer, 2026-12-14): alfalfa's random structure, until more alfalfa trial data are in.** A trial × cut grouping passed every check that matters but steepens the high class under the linear form, so refit it together with Q9's form once the new trials are in (`docs/plans/20261214-statistics-ideas.md`, *Alfalfa's random structure*). The current file stands meanwhile.

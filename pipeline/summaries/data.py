@@ -65,6 +65,18 @@ SYSTEMS = {
         "The classes were picked from the spread of untreated defoliation: about a third of the cuts "
         "had under 1%, a third 1–5%, and the rest 5–10% or 10% and over (few above 20%).",
     ),
+    "soybean-foliar": System(
+        "soybean-foliar",
+        "Soybean: foliar diseases",
+        "the severity of the trial's main foliar disease on the untreated plots (the rated disease with the "
+        "highest untreated mean: frogeye leaf spot, Septoria brown spot, Cercospora leaf blight and a few "
+        "others), as recorded: the trials did not state their scale (DI44)",
+        "Untreated severity of the main foliar disease (as recorded)",
+        "severity of the main foliar disease, as recorded",
+        (1, 5, 20),
+        "The classes are corn's provisional ones (under 1%, 1–5, 5–20, 20% and over): most checks had "
+        "little disease, and a handful of trials reached 20%.",
+    ),
 }
 
 
@@ -99,7 +111,7 @@ def program_group(row: pd.Series, crop: str) -> str:
         return "?"
     products = row["products"].split(" fb ")
     timing = str(row["timing"]).split(" fb ")
-    if crop == "soybean":
+    if crop in ("soybean", "soybean-foliar"):
         return " fb ".join(f"{p} @ {t}" for p, t in zip(products, timing, strict=False))
     if crop == "alfalfa":
         before = [p for p, t in zip(products, timing, strict=False) if t == f"before cut {row['harvest']}"]
@@ -207,7 +219,7 @@ def excluded_plots(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
 def benefit_summary(g: pd.DataFrame) -> dict[str, Any]:
     b = g["benefit_pct"].dropna()
     return {
-        "trials": g["trial_id"].nunique(),
+        "trials": g.loc[g["benefit_pct"].notna(), "trial_id"].nunique(),
         "comparisons": len(b),
         "mean": b.mean() if len(b) else np.nan,
         "median": b.median() if len(b) else np.nan,
@@ -215,6 +227,35 @@ def benefit_summary(g: pd.DataFrame) -> dict[str, Any]:
         "half_width": g["half_width_pct"].median(),
         "mean_abs": g["benefit"].mean(),
     }
+
+
+def unit_benefit(d: pd.DataFrame) -> pd.DataFrame:
+    """One row per untreated check with a yield benefit: its trial, year, untreated yield and severity,
+    pressure class, the mean benefit (% of untreated) over its comparisons and how many there are."""
+    b = d.dropna(subset=["benefit_pct"])
+    return (
+        b.groupby("unit", sort=False)
+        .agg(
+            trial_id=("trial_id", "first"),
+            year=("year", "first"),
+            yield_check=("yield_check", "first"),
+            severity_check=("severity_check", "first"),
+            pressure=("pressure", "first"),
+            benefit_pct=("benefit_pct", "mean"),
+            comparisons=("benefit_pct", "size"),
+        )
+        .reset_index()
+    )
+
+
+def relative_benefit(d: pd.DataFrame, min_comparisons: int = 3) -> pd.DataFrame:
+    """Each comparison's benefit minus the mean benefit of every comparison against the same untreated check
+    (`relative`, percentage points), for checks with at least `min_comparisons`: what is left once the
+    trial's overall response is taken out, so programs compare within trials."""
+    b = d.dropna(subset=["benefit_pct"])
+    g = b.groupby("unit")["benefit_pct"]
+    b = b[g.transform("size") >= min_comparisons]
+    return b.assign(relative=b["benefit_pct"] - b.groupby("unit")["benefit_pct"].transform("mean"))
 
 
 def by_group(d: pd.DataFrame, key: str) -> pd.DataFrame:
@@ -232,14 +273,16 @@ _ROW = re.compile(r"^\|\s*(DI\d+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*
 
 
 def problems(crop: str, path: Path = PROBLEMS) -> pd.DataFrame:
-    """The index of trial-data/problems.md, for one crop (and those for all systems)."""
+    """The index of trial-data/problems.md, for one crop (and those for all systems). Its System column
+    spells the crop key with spaces ('soybean foliar')."""
+    label = crop.replace("-", " ")
     out = []
     for line in path.read_text().splitlines():
         m = _ROW.match(line)
         if not m:
             continue
         pid, system, problem, kind, status, questions = (s.strip() for s in m.groups())
-        if system in (crop, "all"):
+        if system in (label, "all"):
             out.append(
                 {"id": pid, "problem": problem, "kind": kind, "status": status, "questions": questions}
             )

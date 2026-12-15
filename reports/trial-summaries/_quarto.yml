@@ -13,6 +13,7 @@ book:
     - index.qmd
     - corn-foliar.qmd
     - soybean-white-mold.qmd
+    - soybean-foliar.qmd
     - alfalfa-foliar.qmd
 
 format:
