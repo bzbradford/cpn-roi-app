@@ -2,6 +2,14 @@
 
 The handoffs `PLAN.md` carried at the end of each session, moved here verbatim when `PLAN.md` was reorganised (2026-12-14), newest first. Their open *Next* items were carried into `PLAN.md`'s current handoff; what is done is recorded here and in git history.
 
+## 2026-12-14, session 15: the project docs reorganised
+
+*Done.*
+- **Docs split:** decisions to `docs/decisions.md` (an index with each decision's later changes; the answered questions Q10, Q12–Q15); one methods document, `docs/methods.md` (what is adopted, per step and crop, in full; about 75 approaches tried, in brief, with why we moved on); `pipeline/README.md` is the operational guide, its dated sections moved verbatim to `docs/history/pipeline-log.md`; sessions 11–14's handoffs to `docs/history/handoffs.md`, their open items gathered below; the commodity-price research is a plan (`docs/plans/20261212-commodity-prices.md`, item 8 below).
+- **New and refreshed:** a root `README.md`; a status index of the L# findings in `docs/legacy-audit.md` (7 findings got a dated status line); a status header on reviews A, B and the validation report; `docs/source-data.md`'s gaps table says where each step now stands; CLAUDE.md's documentation list and a shorter *Layout* (the detail is in `pipeline/README.md`); the loose ends below as a checklist; stale Phase checkboxes.
+- **The About page:** the corn bullet explains the disease choice (D27) and the site slope (D30); a new *How well does it predict?* section; edited by the maintainer.
+- **Code text only:** out-of-date docstrings across `pipeline/` and `src/cpn_roi/`, `checks.REALISM_RULE` (3.01; the gates per D28), and the parameter files' notes at their source (`publish.py`'s per-crop covariate note, a D30 note for corn; `publish_efficacy.py`'s corn note): `params/` keeps the old notes until the next republish, whose version hash they will change. One behaviour change: fit.json's `model.chosen_by` now records the maintainer's choice where `response.study` was given one (corn, Q14), with the rule it overrides (`report.chosen_by`, tested); it reaches the parameter files at corn's next refit and publish.
+
 ## 2026-12-14, session 14: statistics ideas from a silage meta-analysis; corn's disease slope by site (D30)
 
 The maintainer asked for a comparison of a graduate student's corn silage meta-analysis (R: lme4, metafor, clubSandwich; a copy in the gitignored `tmp/`) with our pipeline. The ideas worth borrowing are in `docs/plans/20261214-statistics-ideas.md`, with what each found. The student's data are not used: they come in through `trial-data/` only when she and the project lead agree (her publication first).

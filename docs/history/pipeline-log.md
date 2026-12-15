@@ -315,6 +315,15 @@ The response per point of disease the program prevents varies by location about 
   - high: 19 of 19; Revytek first, +$34.80 [+10.30, +59.30], chance 0.70 (was Veltyma, +$37.28 [+20.12, +54.43], 0.74).
 - **Validation** (leave one year out, on the published file): **fails C4 only**. C3 now passes: no reliability bin is missed (rows given 0.7–0.8 paid 0.58, was 0.52), Brier skill 0.013 (was 0.0002). C4 still fails in the none-or-trace and low classes (published chance 0.14 and 0.35 against 0.00 and 0.17 implied): the level near zero disease (D25's skew), which no slope reaches. C1, C2 (95% coverage 0.953) and C5 (p 0.36) pass.
 
+## Corn refitted on the corrected trial IDs (2026-12-15, DI47)
+
+The trial-data place check (`trial-data/curation/places.py`) found trial IDs that spelt one site two ways (2019–23 IN Tippacanoe beside Tippecanoe, 2019–20 IA Obrien beside OBrien, 2019 ON ChathamKent and 2020 ON Ridgetown beside Chatham-Kent; and outside the fit's rows KS Shwanee, TN Milan for Gibson, IA Boone2, ND Cass1 and Cass2). `prepare.site` takes the site from the ID, so the published corn model had 53 sites where the data have 50. Fixed in the workbooks (DI47), re-exported and re-ingested (same rows), then the documented order: `fit.corn`, the efficacy fit, `fit.corn` again, `pipeline.fit.bayes corn`, the publish (`2026-12-15-2c95060`) and `publish_efficacy` (`2026-12-15-ce9e62e`).
+
+- **Efficacy:** unchanged (largest θ difference 2e-7; its model has trial intercepts, no site). The new version carries the new export's checksums and the notes rewritten on 2026-12-14.
+- **Yield model:** REML −5564.8 (the same). The site slope's SD falls from 0.59 to 0.50 and the mean disease slope from 0.728 to 0.682 (SE 0.149); the site intercept stays at 0. Every publish gate passes; posterior beside REML max |z| 0.34; Miravis Neo still fails zero at zero (z 3.4, a diagnostic).
+- **What a grower sees:** at the defaults, expected net benefits move by at most $0.45 / $0.98 / $2.14 / $3.79 per acre by class (none / low / moderate / high) and chances by at most 0.011 / 0.014 / 0.022 / 0.020; still 0 / 2 / 13 / 19 of 19 programs expected to pay. The high class's field SD is ±6.5% (was 6.6%).
+- **Validation** (leave one year out): **fails C4 only**, as before. C4: published chance 0.14 and 0.35 against 0.00 and 0.17 implied in the none-or-trace and low classes. C3 passes (Brier skill 0.015; rows given 0.7–0.8 paid 0.58), C2 (95% coverage 0.950, 80% 0.809), C1 and C5 (p 0.36) pass.
+
 ## Next: the statistical strategy (D16)
 
 1. ~~Meta-analytic model in the core, for all crops~~ (done, above).
