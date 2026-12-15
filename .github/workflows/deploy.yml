@@ -1,6 +1,7 @@
 # Deploy to Cloudflare (docs/deploy.md): the API's tests, then the web build, the API image and the Worker.
 # Run by hand from the Actions tab (Run workflow) on main. Needs the repository secret CLOUDFLARE_API_TOKEN
-# (the account id is in worker/wrangler.jsonc).
+# (the account id is in worker/wrangler.jsonc). It does not deploy the trial summaries (trials.cpn-tools.workers.dev):
+# they need the gitignored trial data, so bin/publish-summaries deploys them from the maintainer's machine.
 name: Deploy
 
 on:

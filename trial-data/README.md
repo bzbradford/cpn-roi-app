@@ -27,7 +27,7 @@ consumer (ROI pipeline, database, …)
 - **Exports** are generated from the clean workbooks only, and can be rebuilt at any time.
 - **Consumers** read exports only, never `data/`. Program names, aggregation to trial means and model fitting belong to them.
 
-**Rebuilding from scratch** (only if a raw file or an adapter changes): `curation.collect`, then the adapters in this order: `corn_upload`, `corn_uniform_2022`, `corn_uniform_2019_2020`, `corn_uniform_2021_2022`, `corn_trial_means` (it skips trials that have plots), `soybean_environments`, `soybean_foliar_uft`, `alfalfa_upload`; then `curation.export`. In the ROI repo, run `bin/import-trial-data` and then `uv run python -m pipeline.ingest`. With `--force`, the adapters overwrite clean workbooks. Once anyone has fixed a clean workbook by hand, stop rerunning the adapter for that source.
+**Rebuilding from scratch** (only if a raw file or an adapter changes): `curation.collect`, then the adapters in this order: `corn_upload`, `corn_uniform_2022`, `corn_uniform_2019_2020`, `corn_uniform_2021_2022`, `corn_trial_means` (it skips trials that have plots), `soybean_environments`, `soybean_foliar_uft`, `alfalfa_upload`; then `curation.export`. In the ROI repo, run `bin/import-trial-data` and then `uv run python -m pipeline.ingest`, and redeploy its trial summaries site (`bin/publish-summaries`: a separate deploy). With `--force`, the adapters overwrite clean workbooks. Once anyone has fixed a clean workbook by hand, stop rerunning the adapter for that source.
 
 ## Crop systems
 

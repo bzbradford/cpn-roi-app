@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Render the trial summaries (D16) and deploy them to their own Cloudflare site,
+# https://trials.cpn-tools.workers.dev (worker/trials.wrangler.jsonc; D31). The book needs the gitignored
+# trial data and Quarto, so it is rendered and deployed from the maintainer's machine, never committed, and
+# neither CI nor the calculator's deploy touches it.
+#
+# Run it whenever what the book shows changes: new trial-data exports (after bin/import-trial-data and
+# uv run python -m pipeline.ingest), corn's efficacy refit (its section reads build/corn/efficacy.json), or the
+# summaries' code. From a clean commit: the book's front page names the commit it was built from.
+#
+#   bin/publish-summaries             render, then deploy (asks first)
+#   bin/publish-summaries --preview   render, then serve it as deployed on http://localhost:8788 (no deploy)
+#   bin/publish-summaries --no-render deploy the book already in pipeline/build/summaries/book/
+#   --yes                             don't ask before deploying
+#   --allow-dirty                     render from uncommitted changes (the page says -dirty)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+render=1 preview=0 yes=0 dirty=0
+for arg in "$@"; do
+  case $arg in
+    --no-render) render=0 ;;
+    --preview) preview=1 ;;
+    --yes) yes=1 ;;
+    --allow-dirty) dirty=1 ;;
+    *) echo "unknown option $arg" >&2; exit 2 ;;
+  esac
+done
+
+if ((render)); then
+  if ((!dirty && !preview)) && [[ -n $(git status --porcelain -- pipeline reports/trial-summaries) ]]; then
+    echo "uncommitted changes in pipeline/ or reports/trial-summaries/: commit them, or pass --allow-dirty" >&2
+    exit 1
+  fi
+  uv run --group summaries python -m pipeline.summaries
+fi
+book=pipeline/build/summaries/book
+[[ -f $book/index.html ]] || { echo "no book in $book: render it first" >&2; exit 1; }
+
+echo "the book's inputs:"
+uv run --no-sync python - pipeline/data/*/export.json <<'PY'
+import json, sys
+for path in sys.argv[1:]:
+    e = json.load(open(path))
+    print(f"  {e['system']}: export of {e['exported']}")
+PY
+grep -o 'Built on [^<]*' "$book/index.html" | sed 's/^/  /' || true
+
+cd worker
+[[ -d node_modules ]] || pnpm install --frozen-lockfile
+if ((preview)); then
+  exec pnpm run trials:dev
+fi
+if ((!yes)); then
+  read -r -p "Deploy $(du -sh "../$book" | cut -f1) to https://trials.cpn-tools.workers.dev? [y/N] " answer
+  [[ $answer == [yY]* ]] || { echo "not deployed"; exit 1; }
+fi
+pnpm run trials:deploy

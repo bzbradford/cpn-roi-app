@@ -1,0 +1,16 @@
+// The trial summaries (D16, D31) on Cloudflare: a static-assets-only Worker serving the rendered Quarto book
+// at https://trials.cpn-tools.workers.dev. A separate deploy from the calculator (wrangler.jsonc), run from the
+// maintainer's machine by bin/publish-summaries, because the book needs the gitignored trial data to render.
+// Nothing of it is committed: the directory below is the pipeline's build output.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "trials",
+  // The CPN Cloudflare account, as in wrangler.jsonc.
+  "account_id": "ffa37a58d51e5dd1427d48b17b893203",
+  "compatibility_date": "2026-12-13",
+  "assets": {
+    "directory": "../pipeline/build/summaries/book",
+    // /corn-foliar serves corn-foliar.html, / serves index.html (Quarto's own links use both forms)
+    "html_handling": "auto-trailing-slash",
+  },
+}

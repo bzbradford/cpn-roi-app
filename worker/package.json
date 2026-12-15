@@ -6,7 +6,9 @@
     "build:web": "pnpm --dir ../web install --frozen-lockfile && pnpm --dir ../web build",
     "dev": "pnpm build:web && wrangler dev",
     "deploy": "pnpm build:web && wrangler deploy",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "trials:dev": "wrangler dev -c trials.wrangler.jsonc --port 8788",
+    "trials:deploy": "wrangler deploy -c trials.wrangler.jsonc"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261210.1",

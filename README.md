@@ -10,7 +10,7 @@ This rebuilds the Crop Protection Network's Fungicide ROI Calculator, an R Shiny
 
 The trial data are curated by a separate, self-contained project in `trial-data/`.
 
-Live (preview): https://roi.cpn-tools.workers.dev (Cloudflare Workers and Containers; `docs/deploy.md`).
+Live (preview): https://roi.cpn-tools.workers.dev (Cloudflare Workers and Containers; `docs/deploy.md`). The trial summaries: https://trials.cpn-tools.workers.dev (a separate deploy, `bin/publish-summaries`).
 
 ## Running it
 

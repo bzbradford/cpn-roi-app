@@ -32,6 +32,7 @@ def main(argv: list[str]) -> int:
     if not systems:
         print(f"no exports in {source}", file=sys.stderr)
         return 1
+    changed = False
     for system in systems:
         src = source / system
         meta = json.loads((src / "export.json").read_text())
@@ -59,6 +60,12 @@ def main(argv: list[str]) -> int:
         trials = meta["tables"].get("trials.csv", {}).get("rows")
         status = "unchanged" if same else ("updated" if previous else "new")
         print(f"{system}: export of {meta['exported']}, {trials} trials → pipeline/data/{system}/ ({status})")
+        changed = changed or not same
+    if changed:
+        print(
+            "next: uv run python -m pipeline.ingest; the fits and efficacy if their data moved; then "
+            "bin/publish-summaries (the trial summaries site is a separate deploy, docs/deploy.md)"
+        )
     return 0
 
 

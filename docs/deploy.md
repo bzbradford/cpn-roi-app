@@ -1,6 +1,6 @@
 # Deploying to Cloudflare
 
-How the calculator runs on Cloudflare (D2), and what the account needs. Checked against Cloudflare's docs on 2026-12-08 (the scheduling policy on 2026-12-13); Containers is still labelled beta, so check the linked pages before relying on exact numbers.
+How the calculator runs on Cloudflare (D2), and what the account needs. The trial summaries are a second, separate deploy ([below](#the-trial-summaries-site), D31). Checked against Cloudflare's docs on 2026-12-08 (the scheduling policy on 2026-12-13); Containers is still labelled beta, so check the linked pages before relying on exact numbers.
 
 ## Shape
 
@@ -31,6 +31,24 @@ Invocations in the dashboard count an API request twice (the Worker and the Dura
 ## Deploying
 
 From `worker/` with Docker running: `pnpm install`, then `npx wrangler login` once (a browser login to the CPN account), then `pnpm run deploy` (builds `web/dist`, builds and pushes the image, deploys the Worker). Or from GitHub: the Deploy workflow, with the secrets from step 5 below.
+
+## The trial summaries site
+
+The trial summaries (D16), a Quarto book, are their own site at **https://trials.cpn-tools.workers.dev** (D31): a static-assets-only Worker `trials` (`worker/trials.wrangler.jsonc`, in the same pnpm package as the calculator's Worker) serving `pipeline/build/summaries/book/`. The calculator's About page links to it.
+
+**It is a separate deploy, and nothing else runs it.** The book is rendered from the gitignored trial data with Quarto, so neither the Deploy workflow nor `pnpm run deploy` builds or ships it, and none of it is committed. Redeploy it from the maintainer's machine whenever what it shows changes:
+
+- new trial-data exports: `bin/import-trial-data`, `uv run python -m pipeline.ingest`, then publish (also after any refit that changes the trial IDs or exclusions the book shows);
+- corn's efficacy refit (`pipeline.fit.efficacy`: its section reads `build/corn/efficacy.json`);
+- the summaries' code or sources (`pipeline/summaries/`, `reports/trial-summaries/`), once committed.
+
+```bash
+bin/publish-summaries             # render (~1 min), list the exports it used, ask, deploy
+bin/publish-summaries --preview   # render, then serve it as deployed on http://localhost:8788
+bin/publish-summaries --no-render # deploy the book already built
+```
+
+It refuses uncommitted changes in `pipeline/` or `reports/trial-summaries/` (`--allow-dirty` overrides; the page then says `-dirty`), because the book's front page names the exports and the commit it was built from: that line is how to tell what the live site shows. Same login as the calculator (`npx wrangler login` once, from `worker/`); no Docker needed. Cost: static assets are served without running the Worker, so nothing beyond the plan.
 
 ## Account setup (the project lead and the maintainer)
 
