@@ -7,8 +7,11 @@ defoliation in percent, soybean's DIX on its 0–100 scale); the form's terms ca
 Disease pressure is given either as a value of the crop's severity input or as a pressure class. A class
 stands for its trials (D21): its results average over their untreated severities (`roi.class_benefit`);
 the inputs echo its representative severity, the median of those trials, and the result says which was
-given. Each program's result is flagged when an input lies outside that program's trials (L12), its data
-are thin (D14), or few of its trials fall in the pressure class used (D21); a program with no default
+given. Where the crop offers it (corn, D27), a request may name the main disease: each program's θ for that
+disease replaces its θ over the trials' mix (`for_disease`), and the severity is that disease's. Each
+program's result is flagged when an input lies outside that program's trials (L12), its data are thin
+(D14), few of its trials fall in the pressure class used (D21), or few rated the disease named (D27); a
+program with no default
 cost and no cost given is left out, with the reason. Each calculation also says, per pressure class, which
 of its programs would pay in that class with the other inputs as given (`by_pressure_class`): where
 programs pay, without a second call.

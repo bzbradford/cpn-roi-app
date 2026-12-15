@@ -10,8 +10,9 @@ The model is exactly the published one (`load`, from fit.json: its fixed terms l
 (soybean's form through the origin), its program deviations, diagonal G), `meta.py`'s with priors: the
 same rows, programs, trial groups and known sampling covariance V₀ (`yield_model.SAMPLING`, moderated),
 
-    y = X β + Σ_terms X_j u_{p,j} + Σ_g v_g + e + ε,   ε ~ N(0, V₀),  e ~ N(0, σ_r² I),
-    u_{p,j} ~ N(0, τ_j²) (diagonal G, as every crop's committed fit),  v_g ~ N(0, σ_g²),
+    y = X β + Σ_terms X_j u_{p,j} + Σ_g s · v_g + Σ_l w_l x_j + e + ε,   ε ~ N(0, V₀),  e ~ N(0, σ_r² s² I),
+    u_{p,j} ~ N(0, τ_j²) (diagonal G, as every crop's committed fit),  v_g ~ N(0, σ_g²),  w_l ~ N(0, σ_s²)
+    (a random slope on term j by a grouping, D30: corn's disease term by site; none for the other crops),
 
 with the likelihood in the rotated form `meta` uses (each V₀ block turned to its eigenvectors, so the
 rows are independent with variance λ + σ_r²: exact, not an approximation). Random effects are
@@ -20,8 +21,11 @@ non-centred. Sampled by NUTS (NumPyro), 4 chains, seeded.
 The heterogeneity grows with severity as in `meta` (D21): with z = log(1 + S/k) per row (its unit's
 untreated severity), the trial effects enter as s · v and the residual as σ_r² s², s = exp(b · (z − z̄)),
 b ~ N(0, 1) (a field SD that changes by a factor e per unit of z is one prior SD; the REML estimates are
-about 0.5 for corn and 1 for soybean). The rows' covariates are the API's (1 − θ_p) · S, from
-`<crop>.published_model` (the published model on the fit's rows), so this is exactly the published model.
+about 0.4 for corn and 1 for soybean). The rows' covariates are the API's, from `<crop>.published_model`
+(the published model on the fit's rows), so this is exactly the published model: (1 − θ_p) · S with the
+program's pooled θ for soybean and alfalfa; for corn the disease averted on the log damage scale,
+k · [log(1 + S/k) − log(1 + θS/k)] / 100, with each row's θ from its unit's disease mix (D27), capped at 1
+(D29).
 
 Priors (weakly informative, on the benefit scale; r_j = the 95th percentile of |x_j| over the rows, 1 for
 the intercept and indicator columns):

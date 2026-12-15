@@ -6,7 +6,8 @@ plus estimated heterogeneity, D16), or D14's mixed model on unweighted rows (`lm
 inverse-variance weights (`lmm_ivw`), kept as alternatives. `summary` is one row per fit for the reports'
 sensitivity tables and fit.json's `model.alternatives`.
 
-Corn and soybean keep the legacy linear form, benefit = b0 + b1 · disease_diff: `design_frame`,
+Helpers for the linear form, benefit = b0 + b1 · disease_diff (the legacy form; soybean's published form;
+corn's sensitivity fits and comparisons, its published form being the log damage scale): `design_frame`,
 `make_design`, `beta_row`, `program_coefs`, OLS and per-trial slopes.
 """
 

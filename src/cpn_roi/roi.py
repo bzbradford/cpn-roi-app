@@ -9,7 +9,8 @@ too, and every quantity has a closed form: no simulation (D9; legacy audit L2).
 - The interval is for the expected benefit, at `level` (L1), with an inner one at `inner_level` (80%, the
   darker band of the app's two): its SE is √(xᵀ C x + Σ_k d_k² Var(θ_k)) by the
   delta method, where d_k = (∂x/∂θ_k) · β + x · g_k is the change of the benefit with the program's own
-  disease control θ_k (through the covariate (1 − θ) · S and through the coefficients' gradient g_k, which
+  disease control θ_k (through the covariate, (1 − θ) · S or with a transform g(S) − g(θS), and through
+  the coefficients' gradient g_k, which
   the fit publishes) and C already carries the other programs' θ (D21). θ is taken as independent of the
   yield data given it.
 - The chance to break even is the chance the yield benefit pays for the program in a field like the

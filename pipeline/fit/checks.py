@@ -12,9 +12,10 @@ Every input is swept with the others at their defaults. The checks report, per p
 (d), programs that pay nowhere or everywhere, needs prices and costs: it runs on the published parameter
 files through `cpn_roi.service.sweep`, not here.
 
-`realism` (`REALISM_RULE`) is the admissibility gate on a response's shape: smooth, monotone in severity,
-zero at zero disease, bounded by the data, with intervals that never collapse; `params_realism` runs it on a
-published parameter file through the API's own evaluation, `response` on each candidate form's fit.
+`realism` (`REALISM_RULE`) checks a response's shape: smooth, monotone in severity, zero at zero disease,
+bounded by the data, with intervals that never collapse. On each candidate form's fit (`response`) checks
+(1)–(3) and (5) decide admissibility; on a published parameter file (`params_realism`, through the API's own
+evaluation) (1), (2) and (5) gate publishing and (3), (4) are diagnostics (D28).
 """
 
 from __future__ import annotations
@@ -135,15 +136,16 @@ REALISM_RULE = (
     "counts as half a point), so no jump, hinge or corner shows at the chart's scale; (2) monotone: for a "
     "program that controls the disease (θ < 1) the benefit never falls as the untreated severity rises; (3) "
     "zero at zero: at the lowest severity, other inputs at their defaults, the benefit's interval includes 0, "
-    "at a family-wise 95% over the crop's programs (Bonferroni: z ≤ Φ⁻¹(1 − 0.025 / programs), 3.04 for 19 "
+    "at a family-wise 95% over the crop's programs (Bonferroni: z ≤ Φ⁻¹(1 − 0.025 / programs), 3.01 for 19 "
     "programs; set after seeing corn's per-program z of 2.2–2.6 under the 95% level of each); (4) bounded by the "
     "data: within the input range of a program's own trials its predicted benefit never exceeds the largest "
     "benefit observed in them, and beyond that range never the largest observed in the crop's trials (a "
     "program tested only under low disease is not held to its low-disease maximum where it extrapolates; the "
     "extrapolation is flagged to the user, L12; a violation of this one is about a program's data, not the "
-    "form's shape: it does not make a form inadmissible, it gates publishing); (5) honest intervals: the SE never falls below 0.0001 anywhere, nor outside "
-    "the program's observed range below half its smallest SE inside it. A form whose fit violates any of "
-    "these is not admissible, whatever its metrics."
+    "form's shape, so it does not make a form inadmissible); (5) honest intervals: the SE never falls below "
+    "0.0001 anywhere, nor outside the program's observed range below half its smallest SE inside it. A form "
+    "whose fit violates (1), (2), (3) or (5) is not admissible, whatever its metrics. At publishing (D28) "
+    "(1), (2) and (5) gate; (3) and (4) are reported as diagnostics."
 )
 
 # curve(program, input name, values, inputs) → (mean benefit, SE), vectorised over `values`
@@ -181,8 +183,9 @@ class Realism:
 
     @property
     def shape_violations(self) -> list[str]:
-        """Violations of (1)–(3) and (5): the form's shape. (4) is about the program's data: no form fixes
-        it, so it gates publishing but not the choice of form."""
+        """Violations of (1)–(3) and (5): the form's shape, what decides a form's admissibility. (4) is about
+        the program's data: no form fixes it, so it does not count against a form (and since D28 it is a
+        diagnostic at publishing too)."""
         return [v for v in self.violations if v not in self.beyond_data]
 
     @property

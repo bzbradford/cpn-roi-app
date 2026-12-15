@@ -6,7 +6,7 @@ Reads the ingested table (`pipeline.ingest.load("corn")`) and, for what the tabl
 export it came from (pipeline/data/corn-foliar/: each product's rate and unit, the product list, label
 rates, the 2025 trials' kinds). Writes pipeline/build/corn/fit.json, report.md and fit_rows.csv.
 
-Programs (PLAN D14): products × placement, label rates pooled.
+Programs (docs/decisions.md D14): products × placement, label rates pooled.
 
 - **Placement.** An application at planting (in-furrow, 2x2, 2x0) is `at planting`, whatever the band
   (C4 asks which trials used which); any other is `foliar`. Foliar applications from V10 to R3 (V10–V15,
@@ -27,33 +27,39 @@ Programs (PLAN D14): products × placement, label rates pooled.
   Experimental or unidentified products (VJR90, C10; 'Revysol', C5). Code names pool with a product only
   once a trial team confirms it (none have).
 - **Rows.** Rows without a foliar severity in the trial (or for the treatment) are left out: the model
-  needs the disease difference. Means-only trials (2021–22, `data_level` = means) enter as they are; the
-  ingest's pooled double checks stay.
+  needs the disease difference. The ingest's pooled double checks stay. Since the 2026-12-14 export every
+  corn trial comes from plot data (DI1, DI39); the code still takes means-only trials (`data_level` =
+  means) as they are, should an export carry any.
 
 θ by disease (D27): each row's θ is its trial unit's disease mix, Σ_d w_d θ_p,d + w_other θ_p,mix, with θ_p,d
-from the efficacy fit (`pipeline.fit.efficacy`, D26; run it first) and w_d each named disease's share of
-the unit's untreated named-disease severity; θ_p,mix, the program's θ over the trials' mix on the efficacy
-fit's scale, for diseases not fitted, rows without ratings by disease and the API without a disease. The
-pooled ratio of sums (`theta.fit_theta`) is still reported. One yield response for every disease: the
-disease-specific slope failed D17's rule (pipeline/fit/explore/corn_disease_mix.py).
+from the efficacy fit (`pipeline.fit.efficacy`, D26; run it first), each capped at `THETA_MAX` = 1 (D29: a
+fungicide does not add disease), and w_d each named disease's share of the unit's untreated named-disease
+severity; θ_p,mix, the program's θ over the trials' mix on the efficacy fit's scale, for diseases not
+fitted, rows without ratings by disease and the API without a disease. The pooled ratio of sums
+(`theta.fit_theta`) is still reported but does not enter the model. One yield response for every disease:
+the disease-specific slope failed D17's rule (pipeline/fit/explore/corn_disease_mix.py).
 
-Model (D16): the form `study` chooses (D16 step 2, revisited 2026-12-12: `response.RULE`, calibration by
-pressure class first; corn: b0 + b_s · min(S, 2.5) / 2.5 + b1 · 0.5 · tanh(disease_diff / 0.5), constants
-profiled by ML and held fixed) in the meta-analytic model (`pipeline.fit.meta`): each row's known sampling
-covariance from its trial unit's MSE and plot counts, at the unit's mean yield, rows compared with one check
-sharing its error; program random intercept and disease slope (unstructured G; if at the boundary,
-diagonal), the design's random intercepts (trial, site-year, year, site, program × year:
-`prepare.random_groups`, D22) and residual heterogeneity by REML. V₀'s MSEs are moderated toward the
-crop's CV by their error df (`prepare.moderation`); the means-only trials enter with the coordinator's MSE
-and plot counts, their df imputed. `study` (`response.study`): the weights (each unit's own MSE, the pooled
-CV, moderated at each row's own means or at the unit's mean yield), forms (linear, through the origin, a
-hinge, monotone steps in untreated severity, a step plus disease_diff, a severity level that levels off, a
-saturating disease difference, both) with their calibration by pressure class, leave-trial-out log score
-and ML AIC; moderators (main disease, region, foliar timing, yield level, trial type, data level, year;
-`response.MODERATOR_RULE`); pressure classes (`CLASS_CUTS`, provisional, Q6); observed input ranges per
-program (L12). The sensitivity fits use the linear form; D14's mixed model on unweighted rows is kept as an
-alternative (fit.json `model.alternatives`). Severity is percent of leaf area (0–100), so `disease_diff` is
-(check − treated) / 100; params/corn.json's form evaluates the chosen form from the untreated severity and θ.
+Model (D16, D21, D22, D30): the form is the maintainer's choice (`FORM_CHOICE`, Q14), the disease averted on
+a log damage scale, b0 + b1 · k · [log(1 + S/k) − log(1 + θS/k)] / 100 with k = 10 (profiled by ML over
+`DAMAGE_KS` and held fixed); `study` (`response.study`, `response.RULE`: calibration by pressure class
+first) still compares it with the other candidates and reports what the rule would choose. The model is
+the meta-analytic one (`pipeline.fit.meta`, published by `published.fit` through `spec`): each row's known
+sampling covariance from its trial unit's MSE and plot counts, at the unit's mean yield, rows compared with
+one check sharing its error; program random intercept and disease slope (diagonal G; the unstructured fit is
+reported beside it), the design's random intercepts (trial, site-year, year, site, program × year:
+`prepare.random_groups`, D22), residual heterogeneity, all scaled by a function of the untreated severity
+(D21), and a random slope on the disease term by site (`SLOPES`, D30), by REML. V₀'s MSEs are moderated
+toward the crop's CV by their error df (`prepare.moderation`); means-only trials, if any, would enter with
+the coordinator's MSE and plot counts, their df imputed. `study` also covers the weights (each unit's own
+MSE, the pooled CV, moderated at each row's own means or at the unit's mean yield), the candidate forms
+(linear, through the origin, a hinge, monotone steps in untreated severity, a step plus disease_diff, the
+smooth saturating, severity-level and log-damage families) with their realism, calibration by pressure
+class, leave-trial-out log score and ML AIC; moderators (main disease, region, foliar timing, yield level,
+trial type, data level, year; `response.MODERATOR_RULE`; none adopted); inoculated trials as a moderator
+(`INOCULATION_RULE`, not adopted); pressure classes (`CLASS_CUTS`, provisional, Q6); observed input ranges
+per program (L12). The sensitivity fits use the linear form; D14's mixed model on unweighted rows is kept as
+an alternative (fit.json `model.alternatives`). Severity is percent of leaf area (0–100); params/corn.json's
+form evaluates the disease term from the untreated severity and θ.
 """
 
 from __future__ import annotations
@@ -630,9 +636,10 @@ def inoculation(rows: pd.DataFrame, form: response.Form) -> tuple[pd.DataFrame, 
 
 
 def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = ()) -> pm.Spec:
-    """Corn's frozen rules for `pm.fit`: θ per program from the rows, the API's covariates, `form`
-    with the `nuisance` columns (evaluated at 0 by the API), program deviations on the form's random terms
-    (diagonal G), the pressure classes."""
+    """Corn's frozen rules for `pm.fit`: θ per program and disease from the efficacy fit, capped at 1
+    (`efficacy_thetas`, D27, D29), each row's covariates the API's at its disease mix (`mix_covariates`),
+    `form` with the `nuisance` columns (evaluated at 0 by the API), program deviations on the form's random
+    terms (diagonal G), the site slope on the disease term (`SLOPES`, D30), the pressure classes."""
     nuisance = list(nuisance)
 
     def design(r: pd.DataFrame) -> pd.DataFrame:
@@ -732,17 +739,23 @@ LEVEL_KNOTS = (
     2.5,
 )  # the capped severity level published until 2026-12-12: kept as an inadmissible reference
 RANGES = {"severity": (0.0, 50.0)}  # the published input range (params/corn.json)
+# The other inputs' values in the fit's realism sweeps (`response.realism_spec`, `checks.realism`'s
+# "defaults" context). Only severity enters corn's benefit, and it is the swept input, so these values do
+# not change the checks. Not the published defaults: `pipeline.publish` sets those (the severity is the
+# default pressure class's median, `publish.DEFAULT_CLASS`).
 DEFAULTS = {"severity": 2.7, "yield": 180.0, "price": 5.0, "application_cost": 10.0}
 
 
-# The maintainer's choice (2026-12-12, PLAN Q14): with the design's random effects (D22) no smooth form passes
-# the realism check and the rule falls back to the linear form (17 programs above 0 at zero disease); the
-# log damage form published since D21 fails it on Miravis Neo alone (z 3.3 against 3.01). Kept, and
-# published with `--allow-unrealistic`, recorded.
+# The maintainer's choice (2026-12-13, Q14, answered in docs/decisions.md): with the design's random effects
+# (D22) no smooth form passes the realism check and the rule falls back to the linear form (17 programs above
+# 0 at zero disease at the time); the log damage form published since D21 failed it on Miravis Neo alone
+# (z 3.3 against 3.01). Kept. Since D28 zero at zero is a diagnostic at publishing, not a gate; which
+# programs fail it in the current fit is in fit.json (`model.form.comparison`) and report.md.
 FORM_CHOICE = (
     "disease_diff on a log damage scale, k = 10 (the maintainer's choice, Q14)",
-    "The form published since D21; with the D22 random effects it fails zero-at-zero on Miravis Neo alone "
-    "(z 3.3 against the family-wise 3.01), which the maintainer judged tolerable (PLAN Q14).",
+    "The form published since D21; with the D22 random effects it fails zero-at-zero on a few programs "
+    "(Miravis Neo alone when chosen, z 3.3 against the family-wise 3.01), which the maintainer judged "
+    "tolerable (Q14); zero at zero is a diagnostic at publishing since D28.",
 )
 
 

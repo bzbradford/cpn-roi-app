@@ -29,15 +29,19 @@ pipeline/build/alfalfa/fit.json and report.md.
   and waits on the maintainer (Q16); the sensitivity section has the fit with them.
 - **Model** (D16). `pipeline.fit.meta`, the meta-analytic model: each row's known sampling covariance from
   its unit's MSE and plot counts (rows of one unit, a trial × interval × class × variety × cut, share the
-  check's error), and by REML the five columns as fixed effects, program random coefficients on the
-  intercept and the defoliation slope (diagonal G; the alternatives tried are in the report), a trial
-  random intercept and residual heterogeneity. The cuts of one trial are the same plots, harvested again;
-  their sampling errors are taken as independent across cuts (the trial intercept, and a trial × cut
-  intercept in the sensitivity fits, carry what the cuts share). D14's mixed model on unweighted rows is
-  kept as an alternative. Every registered-fungicide program enters the fit; only those meeting D14 publish.
-  V₀'s MSEs are moderated (`prepare.moderation`). D16 step 2 (`study`): the linear defoliation term against
-  a form through the origin, a hinge and monotone steps in untreated defoliation (the linear form stays),
-  cut and year as moderators (none adopted), pressure classes per trial × cut × interval (`CLASS_CUTS`).
+  check's error), and by REML the four columns as fixed effects (intercept, `duration_40`, `defoliation`,
+  `interval_unlabelled`), program random coefficients on the intercept and the defoliation slope (diagonal
+  G; the alternatives tried are in the report), the design's random intercepts (`prepare.random_groups`,
+  D22: trial, site-year, year and program × year; the 3 sites are too few for a site term) and residual
+  heterogeneity, all scaled by a function of the untreated defoliation (D21). The cuts of one trial are the
+  same plots, harvested again; their sampling errors are taken as independent across cuts (the trial,
+  site-year and year intercepts, and a trial × cut intercept in the sensitivity fits, carry what the cuts
+  share). D14's mixed model on unweighted rows is kept as an alternative. Every registered-fungicide
+  program enters the fit; only those meeting D14 publish. V₀'s MSEs are moderated (`prepare.moderation`).
+  D16 step 2 (`study`): the linear defoliation term against a form through the origin, smooth saturating
+  and levelling forms, a hinge and monotone steps in untreated defoliation (the linear form stays; its
+  calibration fails and it is published by override, Q9), cut and year as moderators (none adopted),
+  pressure classes per trial × cut × interval (`CLASS_CUTS`).
 - **θ.** Defoliation: `fit_theta` (Σ treated / Σ check, trial-clustered SE, log-scale pooling), from every
   row of the program with the measure, not only the yield-fit rows. The same estimator on RFQ is reported
   (the evidence that fungicide hardly changes RFQ) and feeds the sensitivity fit with the RFQ term; it is

@@ -3,7 +3,7 @@ Bayesian hierarchical model → params/<crop>.json, a new parameter version.
 
     uv run --group bayes python -m pipeline.publish            # every crop; or: corn soybean alfalfa
 
-What is published (the orchestrated decision of session 7, PLAN.md D16):
+What is published (the orchestrated decision of session 7, docs/decisions.md D16):
 - per program, the coefficients are the posterior mean of β + u_p and their covariance the posterior
   covariance (full: the b0–b1 covariance included, L1); the crop's field SD is the posterior root mean
   square of √(Σ σ_g² + σ_resid²) over the design's groupings (year, site, trial…, D22), so that
@@ -51,8 +51,8 @@ What is published (the orchestrated decision of session 7, PLAN.md D16):
   sprayer passes, and `at_planting` marks a program with a part applied at planting (no pass);
 - inputs: the legacy app's (labels, units, ranges), the severity input's default the default class's
   representative severity (`DEFAULT_CLASS`: moderate pressure for every crop, the maintainer's choice;
-  never a thin class), corn's severity step 0.1 (its classes
-  sit at 0.4 and 2.7%), soybean's DIX capped at 40 (D15, L28); the yield described as the yield without
+  never a thin class), corn's severity step 0.1 (its lowest class's median is a fraction of a
+  percent), soybean's DIX capped at 40 (D15, L28); the yield described as the yield without
   a fungicide (`YIELD_DESCRIPTION`, Q8f), soybean's default yield 55 bu/acre (`DEFAULTS`, Q8b), alfalfa
   without the RFQ input (D24);
 - a crop-level caution (`caution`) where nearly all the trials are from one site (alfalfa);
@@ -274,18 +274,25 @@ def form_terms(form: dict) -> list[dict]:
     return out
 
 
+# How each crop's disease covariate was fitted (D21), per crop: each crop's notes put it before the common ones
+COVARIATE_NOTE = {
+    "corn": "Fitted on the covariate the API evaluates, the disease averted on the log damage scale with each "
+    "trial's disease-mix θ (D27, capped at 1, D29), not each trial's observed check − treated difference (D21).",
+    "soybean": "Fitted on the covariate the API evaluates, (1 − θ) · severity with each program's pooled θ, "
+    "not each trial's observed check − treated difference (D21).",
+    "alfalfa": "Fitted on the covariate the API evaluates, (1 − θ) · defoliation with each program's pooled "
+    "θ, not each trial's observed check − treated difference (D21).",
+}
 COMMON_NOTES = [
-    "Fitted on the covariate the API evaluates, (1 − θ) · severity with each program's pooled θ, not each "
-    "trial's observed check − treated difference (D21).",
     "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, "
     "estimated with the model (D21, `field_sd`).",
     "The chance to break even is for a field in a year to come: it includes how much years, sites and fields "
     "differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years "
     "of trials.",
     "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms "
-    "(D23): a term the trials cannot estimate adds no spread. Publishing checks it against the REML "
-    "estimate at every pressure class and records how far it moves when the priors' scales are halved and "
-    "doubled (provenance.fit.checks).",
+    "(D23): a term the trials cannot estimate adds no spread. Publishing reports it beside the REML "
+    "estimate at every pressure class and how far it moves when the priors' scales are halved and doubled "
+    "(diagnostics, D28; provenance.fit.checks).",
     "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by "
     "the delta method (θ independent of the yield data given it; D21).",
     "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
@@ -314,6 +321,9 @@ NOTES = {
         "rule (reported as a sensitivity).",
         "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare."
         "benefit_sampling_cov, scale 'unit').",
+        "The yield per point of disease averted varies by site (a random slope, D30), so a field's spread "
+        "grows with the disease its program prevents (the disease term's `field_variance`).",
+        COVARIATE_NOTE["corn"],
         *COMMON_NOTES,
     ],
     "soybean": [
@@ -331,6 +341,7 @@ NOTES = {
         "white mold leaves low, noisy yields; prepare.benefit_sampling_cov, scale 'unit').",
         "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28); the "
         "moderate-or-high class still averages over them. DIX is a 0–100 index, not a percentage (L7).",
+        COVARIATE_NOTE["soybean"],
         *COMMON_NOTES,
     ],
     "alfalfa": [
@@ -352,6 +363,7 @@ NOTES = {
         "changes RFQ by under 1%, so the legacy term (θ_rfq − 1) · RFQ was a coefficient times almost "
         "nothing; it moved no result and more than doubled the uncertainty of the benefit without disease. "
         "Rows without an RFQ measurement are still left out of the fit (Q16).",
+        COVARIATE_NOTE["alfalfa"],
         *COMMON_NOTES,
     ],
 }

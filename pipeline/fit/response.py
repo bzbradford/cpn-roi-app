@@ -620,8 +620,9 @@ ADMISSIBILITY = (
 )
 RULE = (
     "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit "
-    "fails the realism check (`checks.REALISM_RULE`: smooth, monotone in severity, 0 at 0 within its "
-    "interval, no benefit above the largest observed, no collapsed interval) is out; 1. calibration "
+    "fails the realism check (`checks.REALISM_RULE` (1)–(3), (5): smooth, monotone in severity, 0 at 0 "
+    "within its interval, no collapsed interval; (4), no benefit above the largest observed, is about a "
+    "program's data and is reported, not counted against a form) is out; 1. calibration "
     "(`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure "
     "class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form "
     "with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty "
@@ -927,9 +928,12 @@ def pressure_classes(
     severity: str = "severity_check",
     by: Sequence[str] = ("trial_id",),
 ) -> PressureClasses:
-    """Classes from cut points, each with the mean untreated severity of its environments as the
-    representative severity: an environment is a trial (`by`; alfalfa: trial × cut × cutting interval,
-    each cut its own pressure), counted once, its severity the mean over its rows."""
+    """Classes from cut points, each with the mean untreated severity of its environments as `representative`
+    (the fit's reports and realism contexts) and their median (`medians`), with every environment's severity
+    (`severities`): an environment is a trial (`by`; alfalfa: trial × cut × cutting interval, each cut its
+    own pressure), counted once, its severity the mean over its rows. The parameter files publish the median
+    as the representative severity (D21, `publish.pressure_classes`), and a class's prediction averages over
+    its environments' severities."""
     t = rows.groupby(list(by), dropna=False)[severity].mean()
     codes = class_codes(t.to_numpy(), cuts)
     reps, ns, rng, meds, sevs = [], [], [], [], []

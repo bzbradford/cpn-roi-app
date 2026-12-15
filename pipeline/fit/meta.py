@@ -7,12 +7,13 @@ The yield-response model of every crop (D16, replacing D14's unweighted rows). A
 yield benefit in one trial unit; ε is its sampling error, whose covariance V₀ comes from the trial's error
 mean square and plot counts (`prepare.benefit_sampling_cov`): block-diagonal, rows compared with the same
 check sharing the check's error. On top of it REML estimates the heterogeneity: the program-level
-deviations on chosen terms (G, as in `lmm`), random intercepts per grouping (the trial), and e, the true
+deviations on chosen terms (G, as in `lmm`), random intercepts per grouping (the design's: trial,
+site-year, year, site, program × year, `prepare.random_groups`, D22), and e, the true
 row-to-row heterogeneity left over (σ_r²). A program's coefficients are β + u_p, with their joint
 prediction-error covariance (Henderson), as in `lmm`.
 
-Random slopes on groupings (exploratory, `slopes`): a grouping's levels may also carry an independent
-random slope on a fixed column, w_g,l · x (e.g. the disease term by trial: a trial's response to disease
+Random slopes on groupings (`slopes`; in force for corn's disease term by site, D30): a grouping's levels
+may also carry an independent random slope on a fixed column, w_g,l · x (a site's response to disease
 departs from its program's line). Its variance is reported in `slope_var`, not `group_var`, and is not in
 `field_sd` (its contribution to a new field's variance is σ² · x², which depends on the row's covariate).
 The slope effects are not scaled by the heterogeneity's severity function: x already grows with severity.
@@ -448,7 +449,7 @@ def fit_meta(
     random-intercept grouping to its labels; `residual` adds the row-level heterogeneity σ_r². With
     `sampling.het_z` (and `het`), the heterogeneity grows or shrinks with severity (module docstring).
     `slopes` maps a name to (labels, fixed column): an independent random slope on that column per level
-    (exploratory; module docstring)."""
+    (D30: corn's disease term by site; module docstring)."""
     groups = groups or {}
     fixed = list(design.columns)
     missing = set(random) - set(fixed)

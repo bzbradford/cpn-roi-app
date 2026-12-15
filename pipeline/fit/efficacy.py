@@ -18,12 +18,14 @@ Every rule below was set on 2026-12-13 (D26) before the fit was run; the explora
   averages log θ, so a program's θ is its control in a typical trial: the median over trials (with the
   between-trial spread of about 0.67 on the log scale, the mean of θ over trials is about 25% higher,
   i.e. the mean percent control lower). It is not
-  yield, and it is the same θ the ROI model uses (pooled there over diseases; by disease once D26's second
-  step is done).
+  yield. The corn ROI model takes its θ from this fit (D27): each program × fitted disease's estimate,
+  capped at 1 there (D29), weighted by each yield row's disease mix, and the program's θ over the trials'
+  mix where no disease is named (`pipeline.fit.corn.efficacy_thetas`).
 - **Rows.** The corn fit's in-fit rows (label rates, V10–R3 foliar timings or at planting, the published
   programs, the negative-control screen's exclusions: `pipeline.fit.corn`), joined with every named
   disease the trial rated on those plots. 'Total foliar' is a composite of the named diseases on the same
-  plots and is left out. Means-only trials carry no ratings by disease.
+  plots and is left out. Means-only trials, if an export carried any, would have no ratings by disease
+  (none in corn since the 2026-12-14 export).
 - **Enough disease.** A row enters when its unit's untreated check averaged at least `CHECK_MIN` (2%) of
   that disease: below it, the ratio is mostly rating noise.
 - **The response.** y = log((T + c) / (C + c)), T and C the treated and check means, c = `OFFSET` (0.1

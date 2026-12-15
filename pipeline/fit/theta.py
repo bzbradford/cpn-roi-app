@@ -8,6 +8,10 @@ random-effects model fitted by REML: log θ_p ~ N(μ, τ² + s_p²), and each pr
 its empirical-Bayes mean, with a variance that includes the uncertainty in μ. τ is the between-program
 SD on the log scale; the legacy τ (SD of treated severity as a proportion of untreated) is not kept.
 
+This is the θ of soybean's and alfalfa's yield models. Corn's comes from the efficacy fit by disease
+(`pipeline.fit.efficacy`, `corn.efficacy_thetas`, D27); corn's pooled θ from here is still reported but
+does not enter its model.
+
 Few clusters (D21): a clustered SE from k trials is itself uncertain (k − 1 df), and too small on average
 when k is small, so each program's log-scale SE is widened by t_{0.975, k−1} / z_{0.975} before pooling (an
 interval with the right width under a t reference: 1.62× at 4 trials, 1.21× at 8, 1.04× at 30). Set before

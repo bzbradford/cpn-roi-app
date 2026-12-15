@@ -1,10 +1,12 @@
-"""Trial-data exports → one row per trial × program: treated and untreated means, plots, MSE.
+"""Trial-data exports → one row per trial × unit × treatment: treated and untreated means, plots, MSE.
 
     uv run python -m pipeline.ingest [CROP ...]
 
 Reads pipeline/data/<system>/ (the trial-data export, copied by bin/import-trial-data; checksums verified
 against its export.json) and writes pipeline/build/<crop>/trials.csv with ingest.json (the export it came
-from, counts, what was dropped and why). The model fits read it through `load`, which checks its schema.
+from, counts, what was dropped and why); for corn also diseases.csv, the same per named disease rated
+(`ingest_diseases`, read by `load_diseases`). The model fits read the table through `load`, which checks
+its schema.
 
 How a trial becomes rows (decided with the maintainer, 2026-12-11):
 - **Unit.** The untreated check a treatment is compared with is the one in the same experiment: within a
@@ -27,8 +29,10 @@ How a trial becomes rows (decided with the maintainer, 2026-12-11):
   the ear leaf, else the mean of the leaves around it. Soybean: the white mold disease index (0–100),
   from the class counts or incidence × severity / 3 where the index itself is missing. Alfalfa:
   defoliation (%) on the 'total foliar' row of each cut.
-- **Trials known only from their means** (corn 2019–22, `data_level` = means): the trial's own treatment
-  means, plot counts and MSE (degrees of freedom unknown).
+- **Trials known only from their means** (`data_level` = means, from the export's `trial_means` table):
+  the trial's own treatment means, plot counts and MSE (degrees of freedom unknown). Corn's 2019–22
+  means-only trials were replaced by their plot data in the 2026-12-14 export (DI1, DI39), so no crop
+  has any now; the code keeps the path for an export that does.
 
 The table: one row per trial × unit × treatment. `program` is the full label (rates, stages, non-broadcast
 methods); `products`, `timing`, `rates`, `methods` and `applications` are its parts, to pool on.

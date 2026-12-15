@@ -31,7 +31,7 @@ fit.json:
     - `expression` (in words), `terms` (the coefficients' order, as `fixed`), `fixed_at_zero` (terms that
       are exactly 0 with zero variance: soybean's form through the origin keeps the linear form's terms),
       `nuisance` (alfalfa: evaluate at 0), `severity_input` and `severity_unit`;
-    - `chosen_by` (the rule, `response.RULE`), `comparison` (every form tried: fixed parameters, ML AIC,
+    - `chosen_by` (the rule, `response.RULE`, or the maintainer's choice over it), `comparison` (every form tried: fixed parameters, ML AIC,
       the leave-trial-out log score, its differences from the current form and from the best eligible form
       with paired SEs, the trial-mean RMSE, the calibration (passed, χ², p, worst class), eligibility, field
       SD, `chosen`), `calibrations` (each form's, as `calibration`), `notes` (monotone merges, the knot and
@@ -166,7 +166,7 @@ def payload(
             "crop": crop,
             "fitted": dt.date.today().isoformat(),
             "source": source(crop),
-            "decisions": "PLAN.md D14, D15, D16",
+            "decisions": "docs/decisions.md D14, D15, D16",
             "notes": notes or [],
             "model": {**model_block(fit, response, cov), **(model_extra or {})}
             | {
@@ -306,6 +306,13 @@ def write(crop: str, fit_json: dict, sections: dict[str, str | pd.DataFrame]) ->
 # ── D16 step 2: weights, form, moderators, pressure classes ──
 
 
+def chosen_by(st, rule: str) -> str:
+    """How the published form was chosen: the rule, or the maintainer's choice over it (`response.study`'s
+    `choice`, recorded in its notes; corn's `FORM_CHOICE`, Q14), with the rule it overrides."""
+    choice = next((n for n in st.notes if n.startswith("Chosen by the maintainer")), None)
+    return rule if choice is None else f"{choice} The rule it overrides: {rule}"
+
+
 def study_blocks(
     st,
     form: dict,
@@ -326,7 +333,7 @@ def study_blocks(
     model = {
         "form": {
             **form,
-            "chosen_by": response.RULE,
+            "chosen_by": chosen_by(st, response.RULE),
             "comparison": st.forms,
             "calibrations": {k: c.as_dict() for k, c in st.calibrations.items()},
             "realism": {

@@ -10,20 +10,25 @@ damage scale k = 10, soybean's intercept, alfalfa's terms and nuisance term), th
 would otherwise re-run its F test per fold), the negative-control screen and D14's minimum (applied once to
 all the data, by `<crop>.fit_rows`), the pressure-class cut points, the soybean program rule and the
 published programs (the parameter files' programs), the diagonal program covariance. **What is
-re-estimated per fold:** θ, and the REML fit (variance components, the heterogeneity's slope, β, BLUPs) on
-the training years. What is validated is the REML fit (`published.fit`), not the Bayesian posterior the
+re-estimated per fold:** θ, and the REML fit (variance components, the heterogeneity's slope, corn's site
+slope, β, BLUPs) on the training years. For soybean and alfalfa θ is the pooled ratio of sums on the
+training years; corn's θ by disease comes from the efficacy fit (`corn.efficacy_thetas`, D27), which is
+fitted on all the years and not refitted per fold (only the disease mix's shares come from the training
+rows). What is validated is the REML fit (`published.fit`), not the Bayesian posterior the
 parameter files carry: publishing reports how far the two part (D28: a diagnostic, `publish.AGREE_SE`).
 
 **A held-out row's prediction** is its program's coefficients (β + u_p, the BLUP) at the row's own
 covariates (its untreated severity; alfalfa's cutting interval and unlabelled-interval indicator), θ
 the program's training estimate. A program without training rows gets the mean (β, its deviation drawn
-from G) and the pooled θ (exp μ, variance θ² (τ² + SE(μ)²) from `theta.fit_theta`); the `basis` column says
+from G) and the pooled θ (soybean, alfalfa: exp μ, variance θ² (τ² + SE(μ)²) from `theta.fit_theta`; every
+corn program has its efficacy-fit θ); the `basis` column says
 which. The prediction error's covariance across the held-out rows is exact for the Gaussian model given the
 variance components (universal kriging: for new trials, Cov = Z_t G Z_tᵀ − k V⁻¹ kᵀ + A (XᵀV⁻¹X)⁻¹ Aᵀ with
 k = Z_t G Z_rᵀ and A = X_t − k V⁻¹ X_r; its diagonal is the Henderson prediction-error variance of the
 program's coefficients, checked), plus θ's uncertainty by the delta method through every program's θ (the
 coefficients refitted at θ_q ± h, as `published.fit`), plus the field variance at the row's severity (the
-trial's shared effect and the residual, both scaled by the heterogeneity function) and the row's sampling
+design's groupings and the residual, scaled by the heterogeneity function, and corn's site slope, σ_s² x²,
+D30) and the row's sampling
 covariance V₀ (moderated, from all the rows; the shared check within a unit). The rows of a year share the
 coefficients' and θ's errors, which `year_test` uses.
 
@@ -418,7 +423,7 @@ def _training_cov(f) -> np.ndarray:
     V = f.V0.dense() + f.sigma2 * np.diag(rs**2)
     for g, labels in f.group_labels.items():
         V += f.group_var[g] * np.outer(rs, rs) * (labels[:, None] == labels[None, :])
-    for g, (labels, col) in f.slope_labels.items():  # random slopes on groupings (exploratory)
+    for g, (labels, col) in f.slope_labels.items():  # random slopes on groupings (D30)
         x = f.X[:, f.fixed.index(col)]
         V += f.slope_var[g] * np.outer(x, x) * (labels[:, None] == labels[None, :])
     return V
@@ -544,7 +549,7 @@ def predict_heldout(
     for g, var in f.group_var.items():
         lab = labels[g]
         cov_field = cov_field + var * np.outer(s, s) * (lab[:, None] == lab[None, :])
-    for g, c in spec.slopes:  # random slopes on groupings (exploratory): new levels, as the intercepts
+    for g, c in spec.slopes:  # random slopes on groupings (D30): new levels, as the intercepts
         lab, x = labels[g], Xt[:, fixed.index(c)]
         cov_field = cov_field + f.slope_var[pm.slope_name(g, c)] * np.outer(x, x) * (
             lab[:, None] == lab[None, :]

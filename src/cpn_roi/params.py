@@ -130,8 +130,8 @@ class PressureClass(Strict):
     lower: float = Field(description="Lowest untreated severity in the class (included).")
     upper: float | None = Field(description="Upper bound (excluded); null for the last class.")
     representative_severity: float = Field(
-        description="The severity the class's results are calculated at: its trials' mean untreated "
-        "severity, rounded to the input's step."
+        description="The severity the inputs echo for the class and the chart marks it at: its trials' "
+        "median untreated severity, rounded to the input's step (the results average over `severities`, D21)."
     )
     trials: int = Field(ge=0, description="Trials (alfalfa: trial × cut × interval) in the class.")
     thin: bool = Field(description="Fewer trials than the crop's threshold: few data behind the class.")

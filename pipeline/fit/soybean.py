@@ -6,7 +6,7 @@ Reads the ingested table (`pipeline.ingest.load("soybean")`) and, for what the t
 export it came from (pipeline/data/soybean-white-mold/: per-application notes, the original treatment
 labels, plot notes, label rates). Writes pipeline/build/soybean/fit.json, report.md and fit_rows.csv.
 
-Programs (PLAN D14): products × growth stage per application, rates within the label pooled.
+Programs (docs/decisions.md D14): products × growth stage per application, rates within the label pooled.
 
 - **Stages.** V5 and V4/V5 are one stage (V4/V5). An application without a growth stage enters only where
   the source names its timing: "timed by Sporecaster" (the white mold risk advisory) is its own stage,

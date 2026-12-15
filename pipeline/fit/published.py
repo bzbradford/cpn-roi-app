@@ -12,8 +12,9 @@ calls them on the rows of the years kept and predicts the year left out.
 untreated severity S and the program's θ: the disease it averts is (1 − θ_p) · S. The fit used to take each
 row's observed check − treated difference, which carries rating error shared with the yield through the same
 check plots. Now every row's covariate is computed as the API computes it, (1 − θ_p) · S_row with θ_p the
-program's pooled estimate (`Spec.covariates`), so the coefficients mean what the API uses them for. θ is
-estimated from the severity ratings first and plugged in (not jointly).
+program's pooled estimate (`Spec.covariates`), so the coefficients mean what the API uses them for (corn
+since D27: its form's transformed term with each row's disease-mix θ from the efficacy fit, `corn.spec`). θ
+is estimated from the severity ratings first and plugged in (not jointly).
 
 **θ's uncertainty (D21 fix 3).** A program's prediction is x(θ_p) · b_p(θ), and b depends on every θ through
 the covariates. By the delta method, Var = xᵀ C x + Σ_q (∂(x · b_p)/∂θ_q)² Var(θ_q): θ independent across
@@ -66,8 +67,8 @@ class Spec:
     form: response.Form | None = None
     form_spec: dict | None = None
     defaults: dict[str, float] = field(default_factory=dict)  # the API's other inputs at their defaults
-    # random slopes on groupings, (grouping, fixed column) pairs (exploratory, `meta.fit_meta`'s `slopes`;
-    # none published): fitted as "<grouping> × <column>"
+    # random slopes on groupings, (grouping, fixed column) pairs (`meta.fit_meta`'s `slopes`; corn's disease
+    # term by site, D30, published as the term's `field_variance`): fitted as "<grouping> × <column>"
     slopes: tuple[tuple[str, str], ...] = ()
 
 
@@ -528,7 +529,7 @@ def d21_section(
 
     f = pub.fit
     parts = [
-        "The fixes the two statistical reviews agreed (PLAN D21), in order. Every number below is from this run.\n",
+        "The fixes the two statistical reviews agreed (docs/decisions.md D21), in order. Every number below is from this run.\n",
         "**1. The covariate the API evaluates.** Every row's disease term is now (1 − θ_p) · S, its program's "
         "pooled θ applied to its untreated severity, as the API computes it (the observed check − treated "
         "difference is kept as `disease_diff_obs` for the comparison). **2. Heterogeneity that grows with "
