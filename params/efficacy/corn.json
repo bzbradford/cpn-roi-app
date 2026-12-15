@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn foliar diseases",
-  "version": "2026-12-14-b63d133",
+  "version": "2026-12-15-ce9e62e",
   "level": 0.95,
   "report_min": 3,
   "thin_below": 5,
@@ -10,8 +10,8 @@
     "data_years": "2019–2025",
     "measure": "θ: disease severity on treated plots as a share of the untreated check's, at the last rating, in a typical trial (the median over trials: the model averages log θ); percent control = 100 · (1 − θ)",
     "notes": [
-      "Percent control of each disease's severity at the last rating, not yield; the ROI calculator's yield response uses the same kind of θ (pooled over diseases for now).",
-      "From the trials in the corn ROI fit: label rates, foliar applications V10–R3 (most at VT–R1) or at planting, rates and timings pooled within a program. Rows where the untreated check had under 2% of the disease are left out; trials known only from their means have no ratings by disease.",
+      "Percent control of each disease's severity at the last rating, not yield. The ROI calculator's corn model takes its θ from the same fit (D27): with no disease named, each program's control over the trials' mix of diseases; with one named, its control of that disease. There an estimate above 1 (no control) is capped at 1 (D29); this table reports it as fitted.",
+      "From the trials in the corn ROI fit: label rates, foliar applications V10–R3 (most at VT–R1) or at planting, rates and timings pooled within a program. Rows where the untreated check had under 2% of the disease are left out.",
       "Partially pooled (D26): a program with few trials of a disease is pulled toward the disease's mean and toward the program's control of the other diseases, so thin estimates differ from the raw trial averages.",
       "Severity was rated on the ear leaf or the whole plot, on dates set by each trial team; diseases arriving late may be rated when their damage is already done."
     ],
@@ -20,15 +20,15 @@
       "system": "corn-foliar",
       "exported": "2026-12-14",
       "tables": {
-        "harvests.csv": "3effaac3fe592d0a8132bda43f2b8bd0e846d3cc28ff4357bcc1e71c12a937ed",
-        "ingredients.csv": "dd05cb9988b8f983aaa218a2fe355b832f701701068b5329aac8e46881599072",
+        "harvests.csv": "b7d3706a8ef5123980e8a97ca62b22a15e1dfc9e60258da1a7d7a7af596141e2",
+        "ingredients.csv": "da2dcf4aa22f37659371d4b09e5b12cdd5e9f48734215577ea942f7a565b1efe",
         "label-rates.csv": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8",
-        "plots.csv": "2d8477480e6dc30657c561486c74dadffd9a59f5c5f25adc1bb2b01445adf2ec",
-        "products.csv": "3baeb648ba8d4b884e106658082f73d9674d958ea4227465f0a9502a31b380da",
-        "ratings.csv": "37522b65345bc29357654cb88a3261bb1142bbd5128b65110198eeb927ca5d53",
-        "treatments.csv": "bbf7c374ca17edbf6d30b79a1863acc668a41f782139740545f0db28cf7d7fbd",
+        "plots.csv": "e3baae3dbbe9a45de37390589a26a1036f2e1cf98ef4a611bb1aa9e8b7e7102e",
+        "products.csv": "5a3a5db1172a33e4f328b9bdc03cb8cf1ae6f8bbf5772049c58a487edcd7397a",
+        "ratings.csv": "9857c68c17698f25665eca857ec2341e1463c1f005d08cefa68c7eaf82265bcf",
+        "treatments.csv": "18ddf8e638a1705217bf37963adc7b2f60a9c4d453af443512941685f27f516e",
         "trial_means.csv": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b",
-        "trials.csv": "7eea60fb622e6d96aed4e90c0d3e5dac6c4fb25827aec11e7602814b975c1dfb"
+        "trials.csv": "fb2fe2d0436f425732e4762c717cc0654cd9abaada3e3f435895cdf5c32c9dfa"
       }
     },
     "trials": 157,
@@ -37,10 +37,10 @@
       "model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity)",
       "model_version": "pipeline.fit.efficacy 1",
       "covariance": "unstructured",
-      "new_trial_sd": 0.6693799824494657,
-      "fitted": "2026-12-14",
-      "published": "2026-12-14",
-      "pipeline_commit": "2a2adaaca324f70757b839956b9a9d905c033205",
+      "new_trial_sd": 0.6693799512426394,
+      "fitted": "2026-12-15",
+      "published": "2026-12-15",
+      "pipeline_commit": "d0d251fe44b0a66ef115c19b5195375647ac5507",
       "rules": {
         "check_min": 2.0,
         "offset": 0.1,
@@ -56,40 +56,40 @@
         {
           "variant": "check ≥ 1%",
           "cells": 79,
-          "median_shift_points": 1.5701074791105885,
-          "max_shift_points": 6.4636584479378145,
+          "median_shift_points": 1.5701078769776111,
+          "max_shift_points": 6.463660438731933,
           "beyond_half_ci": 0,
           "largest": "Xyway LFR (at planting), northern corn leaf blight"
         },
         {
           "variant": "check ≥ 5%",
           "cells": 69,
-          "median_shift_points": 1.8023956519119755,
-          "max_shift_points": 9.958707807747958,
+          "median_shift_points": 1.802395730803591,
+          "max_shift_points": 9.958706508440706,
           "beyond_half_ci": 1,
           "largest": "Delaro Complete (foliar), northern corn leaf blight"
         },
         {
           "variant": "offset 0.5",
           "cells": 79,
-          "median_shift_points": 4.070420278376652,
-          "max_shift_points": 11.20189246933634,
+          "median_shift_points": 4.070417187579062,
+          "max_shift_points": 11.201909130268529,
           "beyond_half_ci": 3,
           "largest": "Xyway LFR (at planting), southern rust"
         },
         {
           "variant": "diagonal G",
           "cells": 79,
-          "median_shift_points": 1.7058057750451272,
-          "max_shift_points": 17.389976652093576,
+          "median_shift_points": 1.705804438830344,
+          "max_shift_points": 17.389965194916567,
           "beyond_half_ci": 0,
           "largest": "Xyway LFR (at planting), Curvularia leaf spot"
         },
         {
           "variant": "VT–R1 foliar only",
           "cells": 79,
-          "median_shift_points": 2.331364489883514,
-          "max_shift_points": 21.06959139839688,
+          "median_shift_points": 2.3313646775063646,
+          "max_shift_points": 21.069568747846468,
           "beyond_half_ci": 1,
           "largest": "Xyway LFR (at planting), southern rust"
         }
@@ -103,10 +103,10 @@
       "trials": 65,
       "rows": 525,
       "programs": 18,
-      "control": 64.12292573947578,
+      "control": 64.12292546593567,
       "control_ci": [
-        57.23073127182319,
-        69.90445486276988
+        57.23073291795308,
+        69.90445324551482
       ]
     },
     {
@@ -115,10 +115,10 @@
       "trials": 49,
       "rows": 435,
       "programs": 19,
-      "control": 65.83878039455675,
+      "control": 65.83877980902666,
       "control_ci": [
-        54.52181288729189,
-        74.33959005359682
+        54.52181174623376,
+        74.33958981777333
       ]
     },
     {
@@ -127,10 +127,10 @@
       "trials": 39,
       "rows": 324,
       "programs": 19,
-      "control": 49.44467303374513,
+      "control": 49.4446715422755,
       "control_ci": [
-        32.863471055124485,
-        61.930693694881256
+        32.86347457727001,
+        61.93068945145179
       ]
     },
     {
@@ -139,10 +139,10 @@
       "trials": 31,
       "rows": 207,
       "programs": 18,
-      "control": 40.36714934537857,
+      "control": 40.367150373055296,
       "control_ci": [
-        25.825125450812937,
-        52.05820166452365
+        25.825129662314538,
+        52.05820059488406
       ]
     },
     {
@@ -151,10 +151,10 @@
       "trials": 12,
       "rows": 99,
       "programs": 18,
-      "control": 24.015402864539237,
+      "control": 24.015402817023634,
       "control_ci": [
-        -2.85392623195575,
-        43.86544866729209
+        -2.853923590062668,
+        43.865447155221524
       ]
     }
   ],
@@ -201,17 +201,17 @@
           "disease": "gray-leaf-spot",
           "trials": 12,
           "rows": 12,
-          "control": 67.47862138756865,
+          "control": 67.47862164303767,
           "control_ci": [
-            59.62064868614654,
-            73.80740322863362
+            59.62065024634848,
+            73.80740262809569
           ],
           "control_pi": [
-            -22.926781297509645,
-            91.39617863829537
+            -22.92677229750344,
+            91.39617814354524
           ],
-          "theta": 0.3252137861243135,
-          "theta_log_se": 0.1104208410894145,
+          "theta": 0.32521378356962327,
+          "theta_log_se": 0.11042082538341619,
           "thin": false,
           "first_year": 2023.0,
           "last_year": 2025.0,
@@ -225,17 +225,17 @@
           "disease": "southern-rust",
           "trials": 15,
           "rows": 15,
-          "control": 74.16176035292209,
+          "control": 74.16176024593999,
           "control_ci": [
-            64.57609876717292,
-            81.15355438488082
+            64.57609862336191,
+            81.1535543053263
           ],
           "control_pi": [
-            0.39363778498239244,
-            93.29747002888564
+            0.3936432978922322,
+            93.29746960241786
           ],
-          "theta": 0.2583823964707791,
-          "theta_log_se": 0.16098827294156737,
+          "theta": 0.25838239754060005,
+          "theta_log_se": 0.16098827290037324,
           "thin": false,
           "first_year": 2023.0,
           "last_year": 2025.0,
@@ -249,17 +249,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 7,
           "rows": 7,
-          "control": 57.15588531777664,
+          "control": 57.155883052764246,
           "control_ci": [
-            36.12222791070971,
-            71.26358508030579
+            36.1222260970428,
+            71.2635828578329
           ],
           "control_pi": [
-            -68.8444124860321,
-            89.12834522696829
+            -68.84441032919848,
+            89.12834393860311
           ],
-          "theta": 0.42844114682223366,
-          "theta_log_se": 0.20378086574680318,
+          "theta": 0.42844116947235755,
+          "theta_log_se": 0.20378085326004897,
           "thin": false,
           "first_year": 2023.0,
           "last_year": 2025.0,
@@ -273,17 +273,17 @@
           "disease": "tar-spot",
           "trials": 5,
           "rows": 5,
-          "control": 42.77199615441734,
+          "control": 42.77199818218635,
           "control_ci": [
-            23.862672064894685,
-            56.985035947919435
+            23.86268279072984,
+            56.985032936504275
           ],
           "control_pi": [
-            -119.13938651940992,
-            85.05497128486329
+            -119.1393607444259,
+            85.0549705861411
           ],
-          "theta": 0.5722800384558266,
-          "theta_log_se": 0.14566354391572847,
+          "theta": 0.5722800181781365,
+          "theta_log_se": 0.14566349011795118,
           "thin": false,
           "first_year": 2024.0,
           "last_year": 2025.0,
@@ -298,17 +298,17 @@
           "disease": "curvularia-leaf-spot",
           "trials": 5,
           "rows": 5,
-          "control": 27.726214634869272,
+          "control": 27.726213004928248,
           "control_ci": [
-            1.6180498989150305,
-            46.90591063057838
+            1.6180503307938299,
+            46.90590800271593
           ],
           "control_pi": [
-            -178.15578292054184,
-            81.2209546889157
+            -178.15577091695866,
+            81.2209530314996
           ],
-          "theta": 0.7227378536513073,
-          "theta_log_se": 0.15734772358656982,
+          "theta": 0.7227378699507175,
+          "theta_log_se": 0.15734770984033242,
           "thin": false,
           "first_year": 2022.0,
           "last_year": 2025.0,
@@ -328,17 +328,17 @@
           "disease": "gray-leaf-spot",
           "trials": 12,
           "rows": 13,
-          "control": 57.755393212363025,
+          "control": 57.75539415021771,
           "control_ci": [
-            47.65794326888525,
-            65.90491635035036
+            47.65794613991148,
+            65.90491599405416
           ],
           "control_pi": [
-            -59.625135726281854,
-            88.8200138748685
+            -59.62512170660721,
+            88.82001338934865
           ],
-          "theta": 0.4224460678763698,
-          "theta_log_se": 0.10935073192710476,
+          "theta": 0.42244605849782285,
+          "theta_log_se": 0.10935071526830174,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2024.0,
@@ -353,17 +353,17 @@
           "disease": "southern-rust",
           "trials": 9,
           "rows": 9,
-          "control": 59.10005251802595,
+          "control": 59.1000536207475,
           "control_ci": [
-            39.56599930876729,
-            72.32012302851047
+            39.566000450313766,
+            72.32012399824008
           ],
           "control_pi": [
-            -60.76598356719334,
-            89.59477828013863
+            -60.76597017819652,
+            89.59477797464504
           ],
-          "theta": 0.40899947481974047,
-          "theta_log_se": 0.19919911590225864,
+          "theta": 0.408999463792525,
+          "theta_log_se": 0.19919912002085413,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2024.0,
@@ -377,17 +377,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 8,
           "rows": 8,
-          "control": 29.235921097866967,
+          "control": 29.23592264446866,
           "control_ci": [
-            -2.432876562002928,
-            51.113792456699954
+            -2.432872207215131,
+            51.113792515261494
           ],
           "control_pi": [
-            -176.56582583498678,
-            81.89380467471396
+            -176.56580195888995,
+            81.89380390304377
           ],
-          "theta": 0.7076407890213303,
-          "theta_log_se": 0.18870561518487192,
+          "theta": 0.7076407735553134,
+          "theta_log_se": 0.18870560464496897,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2024.0,
@@ -401,17 +401,17 @@
           "disease": "tar-spot",
           "trials": 4,
           "rows": 4,
-          "control": 35.411730115239756,
+          "control": 35.41173771839294,
           "control_ci": [
-            13.987495062035205,
-            51.49955684100398
+            13.987513983570699,
+            51.499557590268495
           ],
           "control_pi": [
-            -147.37437689985023,
-            83.13631080556286
+            -147.37432760073474,
+            83.13631141510064
           ],
-          "theta": 0.6458826988476024,
-          "theta_log_se": 0.14615568481282964,
+          "theta": 0.6458826228160706,
+          "theta_log_se": 0.14615563263399345,
           "thin": true,
           "first_year": 2024.0,
           "last_year": 2024.0,
@@ -431,17 +431,17 @@
           "disease": "gray-leaf-spot",
           "trials": 13,
           "rows": 23,
-          "control": 56.33550077408731,
+          "control": 56.335500025224064,
           "control_ci": [
-            46.94404188952183,
-            64.06457331936878
+            46.944042586572024,
+            64.06457161463517
           ],
           "control_pi": [
-            -64.4951193952582,
-            88.40945251349086
+            -64.49511153251864,
+            88.40945156190676
           ],
-          "theta": 0.43664499225912695,
-          "theta_log_se": 0.09939558801168054,
+          "theta": 0.4366449997477594,
+          "theta_log_se": 0.09939557255812599,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2020.0,
@@ -456,17 +456,17 @@
           "disease": "southern-rust",
           "trials": 12,
           "rows": 23,
-          "control": 55.83836362130803,
+          "control": 55.83836367254107,
           "control_ci": [
-            41.032538150357425,
-            66.92667334713119
+            41.03253837632057,
+            66.9266732971327
           ],
           "control_pi": [
-            -69.23673056455395,
-            88.47620063837203
+            -69.23672016222851,
+            88.47619995678686
           ],
-          "theta": 0.44161636378691965,
-          "theta_log_se": 0.1475176804392796,
+          "theta": 0.44161636327458925,
+          "theta_log_se": 0.14751767907605473,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2020.0,
@@ -481,17 +481,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 12,
           "rows": 20,
-          "control": 20.61264949250665,
+          "control": 20.61265018038959,
           "control_ci": [
-            -7.675008338593603,
-            41.46876310627901
+            -7.675005734675233,
+            41.468762705144556
           ],
           "control_pi": [
-            -205.28193516897971,
-            79.35563590714555
+            -205.2819132637324,
+            79.355634783589
           ],
-          "theta": 0.7938735050749335,
-          "theta_log_se": 0.1555020749017656,
+          "theta": 0.7938734981961041,
+          "theta_log_se": 0.155502066984154,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2020.0,
@@ -512,17 +512,17 @@
           "disease": "gray-leaf-spot",
           "trials": 27,
           "rows": 37,
-          "control": 64.45443986565625,
+          "control": 64.45443721782883,
           "control_ci": [
-            57.73954480586412,
-            70.10238438133128
+            57.739542093328886,
+            70.1023818461318
           ],
           "control_pi": [
-            -33.50484179831963,
-            90.53602230267465
+            -33.50484346773206,
+            90.53602101105301
           ],
-          "theta": 0.35545560134343746,
-          "theta_log_se": 0.08828556394764642,
+          "theta": 0.3554556278217118,
+          "theta_log_se": 0.08828555868992065,
           "thin": false,
           "first_year": 2021.0,
           "last_year": 2025.0,
@@ -538,17 +538,17 @@
           "disease": "southern-rust",
           "trials": 23,
           "rows": 30,
-          "control": 65.28713850864423,
+          "control": 65.28714003741499,
           "control_ci": [
-            55.425692517447935,
-            72.96687663875156
+            55.42569474101744,
+            72.96687767131914
           ],
           "control_pi": [
-            -31.984793470518703,
-            90.87029102949495
+            -31.984779583429578,
+            90.87029087304457
           ],
-          "theta": 0.3471286149135576,
-          "theta_log_se": 0.12757752854117524,
+          "theta": 0.34712859962585024,
+          "theta_log_se": 0.12757752555944424,
           "thin": false,
           "first_year": 2021.0,
           "last_year": 2025.0,
@@ -564,17 +564,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 14,
           "rows": 21,
-          "control": 31.898684387252775,
+          "control": 31.898685686560025,
           "control_ci": [
-            9.876194860649168,
-            48.53979832502648
+            9.876198014827986,
+            48.53979848762933
           ],
           "control_pi": [
-            -160.48431413098024,
-            82.1955145220185
+            -160.4842927141629,
+            82.19551373753224
           ],
-          "theta": 0.6810131561274723,
-          "theta_log_se": 0.14295558903450334,
+          "theta": 0.6810131431343998,
+          "theta_log_se": 0.14295558091228538,
           "thin": false,
           "first_year": 2021.0,
           "last_year": 2025.0,
@@ -590,17 +590,17 @@
           "disease": "tar-spot",
           "trials": 15,
           "rows": 19,
-          "control": 49.11983316156705,
+          "control": 49.11982959143854,
           "control_ci": [
-            35.03887755375248,
-            60.14860458039525
+            35.0388756747814,
+            60.14860014054195
           ],
           "control_pi": [
-            -93.25072770057874,
-            86.60397604547276
+            -93.25072818106828,
+            86.60397419885187
           ],
-          "theta": 0.5088016683843295,
-          "theta_log_se": 0.12465319698963502,
+          "theta": 0.5088017040856146,
+          "theta_log_se": 0.12465317594698282,
           "thin": false,
           "first_year": 2021.0,
           "last_year": 2025.0,
@@ -616,17 +616,17 @@
           "disease": "curvularia-leaf-spot",
           "trials": 5,
           "rows": 8,
-          "control": 25.923266300391546,
+          "control": 25.923264821968527,
           "control_ci": [
-            -0.28165233496277864,
-            45.280494010273095
+            -0.28165233303891757,
+            45.280491825040144
           ],
           "control_pi": [
-            -184.7381955205961,
-            80.72839344377391
+            -184.73818295439452,
+            80.7283918240249
           ],
-          "theta": 0.7407673369960845,
-          "theta_log_se": 0.1545340908909365,
+          "theta": 0.7407673517803147,
+          "theta_log_se": 0.15453408069831118,
           "thin": false,
           "first_year": 2022.0,
           "last_year": 2024.0,
@@ -647,17 +647,17 @@
           "disease": "gray-leaf-spot",
           "trials": 40,
           "rows": 58,
-          "control": 60.47357703737561,
+          "control": 60.473575457018725,
           "control_ci": [
-            53.40859619469389,
-            66.46724535820164
+            53.40859486877785,
+            66.467243631057
           ],
           "control_pi": [
-            -48.29389695936046,
-            89.46458253336996
+            -48.29389367608703,
+            89.46458145765226
           ],
-          "theta": 0.39526422962624386,
-          "theta_log_se": 0.08390290519788308,
+          "theta": 0.3952642454298128,
+          "theta_log_se": 0.08390289931823122,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -673,17 +673,17 @@
           "disease": "southern-rust",
           "trials": 36,
           "rows": 55,
-          "control": 62.25029285225332,
+          "control": 62.25029355609173,
           "control_ci": [
-            53.1624228058186,
-            69.57484833528774
+            53.16242399739773,
+            69.57484869579768
           ],
           "control_pi": [
-            -42.672689157370456,
-            90.01182077553193
+            -42.67267772909782,
+            90.01182034792205
           ],
-          "theta": 0.3774970714774668,
-          "theta_log_se": 0.11005717245738834,
+          "theta": 0.37749706443908265,
+          "theta_log_se": 0.11005716899008243,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -699,17 +699,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 27,
           "rows": 43,
-          "control": 30.574404733789017,
+          "control": 30.574403707879082,
           "control_ci": [
-            11.658004327107484,
-            45.44029437692777
+            11.65800413767062,
+            45.44029288145332
           ],
           "control_pi": [
-            -163.5282526251503,
-            81.710070058698
+            -163.52824006462194,
+            81.71006864640152
           ],
-          "theta": 0.6942559526621098,
-          "theta_log_se": 0.12294102914231538,
+          "theta": 0.6942559629212092,
+          "theta_log_se": 0.12294102269691334,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -725,17 +725,17 @@
           "disease": "tar-spot",
           "trials": 13,
           "rows": 19,
-          "control": 40.81928625179111,
+          "control": 40.81928777180389,
           "control_ci": [
-            24.632428967820285,
-            53.52965696277996
+            24.632433806583453,
+            53.529656366394704
           ],
           "control_pi": [
-            -124.67374016070538,
-            84.41136522122139
+            -124.67371930727475,
+            84.41136457510383
           ],
-          "theta": 0.5918071374820889,
-          "theta_log_se": 0.12336011501329473,
+          "theta": 0.5918071222819611,
+          "theta_log_se": 0.1233600953609267,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -751,17 +751,17 @@
           "disease": "curvularia-leaf-spot",
           "trials": 7,
           "rows": 11,
-          "control": 21.309647728533566,
+          "control": 21.30964846027509,
           "control_ci": [
-            -6.425885822773081,
-            41.817054255775076
+            -6.425882782848014,
+            41.81705367593681
           ],
           "control_pi": [
-            -202.4074137181671,
-            79.5237442611828
+            -202.40739157415928,
+            79.52374314261105
           ],
-          "theta": 0.7869035227146643,
-          "theta_log_se": 0.1540478693849994,
+          "theta": 0.7869035153972491,
+          "theta_log_se": 0.15404785955585132,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2024.0,
@@ -783,17 +783,17 @@
           "disease": "gray-leaf-spot",
           "trials": 28,
           "rows": 48,
-          "control": 64.89934857016794,
+          "control": 64.89934883292386,
           "control_ci": [
-            58.434255609144834,
-            70.35886764800405
+            58.43425641651066,
+            70.35886751603411
           ],
           "control_pi": [
-            -31.766005160737887,
-            90.6496692428702
+            -31.765995980050054,
+            90.6496687313827
           ],
-          "theta": 0.3510065142983206,
-          "theta_log_se": 0.08625499635747676,
+          "theta": 0.35100651167076136,
+          "theta_log_se": 0.08625499026652704,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2022.0,
@@ -809,17 +809,17 @@
           "disease": "southern-rust",
           "trials": 21,
           "rows": 39,
-          "control": 68.07239285492213,
+          "control": 68.07239224880891,
           "control_ci": [
-            59.45860175791364,
-            74.85602021115764
+            59.45860123852527,
+            74.85601957861907
           ],
           "control_pi": [
-            -21.146064178172196,
-            91.58559458843652
+            -21.14605905408662,
+            91.58559391305656
           ],
-          "theta": 0.3192760714507788,
-          "theta_log_se": 0.12186579420587991,
+          "theta": 0.3192760775119109,
+          "theta_log_se": 0.12186579105649756,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2022.0,
@@ -835,17 +835,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 19,
           "rows": 34,
-          "control": 52.96037827880846,
+          "control": 52.960377616547994,
           "control_ci": [
-            39.103535725321755,
-            63.66412996176394
+            39.10353570596187,
+            63.664128950186225
           ],
           "control_pi": [
-            -79.13041395215097,
-            87.64740189645374
+            -79.13040524793318,
+            87.64740094840326
           ],
-          "theta": 0.4703962172119153,
-          "theta_log_se": 0.13172938649036336,
+          "theta": 0.47039622383452,
+          "theta_log_se": 0.13172937946938507,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2022.0,
@@ -861,17 +861,17 @@
           "disease": "tar-spot",
           "trials": 11,
           "rows": 17,
-          "control": 39.8698624137396,
+          "control": 39.86986392206957,
           "control_ci": [
-            23.22857288217428,
-            52.90391774802523
+            23.22857799606498,
+            52.90391697362195
           ],
           "control_pi": [
-            -128.38377769987912,
-            84.16860653345555
+            -128.38375650182488,
+            84.16860585826497
           ],
-          "theta": 0.601301375862604,
-          "theta_log_se": 0.12465604313321071,
+          "theta": 0.6013013607793043,
+          "theta_log_se": 0.12465602194533312,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2022.0,
@@ -887,17 +887,17 @@
           "disease": "curvularia-leaf-spot",
           "trials": 5,
           "rows": 9,
-          "control": 24.684569491750473,
+          "control": 24.684569255057976,
           "control_ci": [
-            -1.9321595206293285,
-            44.351085081298955
+            -1.9321578204309464,
+            44.35108380331768
           ],
           "control_pi": [
-            -189.48268659466657,
-            80.40499713689105
+            -189.48266896171876,
+            80.40499582015987
           ],
-          "theta": 0.7531543050824953,
-          "theta_log_se": 0.15440204892163187,
+          "theta": 0.7531543074494202,
+          "theta_log_se": 0.1544020388079827,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2022.0,
@@ -919,17 +919,17 @@
           "disease": "gray-leaf-spot",
           "trials": 32,
           "rows": 45,
-          "control": 65.7021333121044,
+          "control": 65.70213239842356,
           "control_ci": [
-            59.27842240553329,
-            71.11252243084752
+            59.2784217726027,
+            71.11252134074144
           ],
           "control_pi": [
-            -28.79581169383232,
-            90.86660005577657
+            -28.79580712835239,
+            90.8665992454011
           ],
-          "theta": 0.3429786668789561,
-          "theta_log_se": 0.08759087350236298,
+          "theta": 0.3429786760157645,
+          "theta_log_se": 0.08759086784067623,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -944,17 +944,17 @@
           "disease": "southern-rust",
           "trials": 25,
           "rows": 36,
-          "control": 71.3044572940024,
+          "control": 71.30445741379371,
           "control_ci": [
-            63.31393421154321,
-            77.55457955235897
+            63.31393457913417,
+            77.55457951485751
           ],
           "control_pi": [
-            -9.016900763818004,
-            92.44672921884215
+            -9.0168936374043,
+            92.44672878814946
           ],
-          "theta": 0.28695542705997595,
-          "theta_log_se": 0.12533658874361203,
+          "theta": 0.2869554258620629,
+          "theta_log_se": 0.1253365857612381,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -969,17 +969,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 17,
           "rows": 25,
-          "control": 45.3536344277909,
+          "control": 45.35363462293079,
           "control_ci": [
-            27.8839523629267,
-            58.59139029249343
+            27.883953779177528,
+            58.59138977502738
           ],
           "control_pi": [
-            -108.8984153574199,
-            85.70489266210008
+            -108.89840141637563,
+            85.70489181019623
           ],
-          "theta": 0.546463655722091,
-          "theta_log_se": 0.1415300932717162,
+          "theta": 0.5464636537706921,
+          "theta_log_se": 0.1415300850738414,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -994,17 +994,17 @@
           "disease": "tar-spot",
           "trials": 13,
           "rows": 18,
-          "control": 45.24046374803464,
+          "control": 45.240463598626526,
           "control_ci": [
-            29.94754298505641,
-            57.19483743602818
+            29.947545795018872,
+            57.19483548543358
           ],
           "control_pi": [
-            -108.06075889777556,
-            85.58783104312532
+            -108.06074531347463,
+            85.58783002350829
           ],
-          "theta": 0.5475953625196536,
-          "theta_log_se": 0.12566190890392165,
+          "theta": 0.5475953640137348,
+          "theta_log_se": 0.1256618870460188,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1020,17 +1020,17 @@
           "disease": "curvularia-leaf-spot",
           "trials": 4,
           "rows": 5,
-          "control": 26.595450351684956,
+          "control": 26.595448752713622,
           "control_ci": [
-            0.6052099302897296,
-            45.7896343933829
+            0.6052097604889228,
+            45.78963212426418
           ],
           "control_pi": [
-            -182.16920002233064,
-            80.90426627482543
+            -182.16918807800351,
+            80.90426463457109
           ],
-          "theta": 0.7340454964831504,
-          "theta_log_se": 0.15465272978748515,
+          "theta": 0.7340455124728638,
+          "theta_log_se": 0.1546527195451271,
           "thin": true,
           "first_year": 2019.0,
           "last_year": 2024.0,
@@ -1051,17 +1051,17 @@
           "disease": "gray-leaf-spot",
           "trials": 14,
           "rows": 14,
-          "control": 54.64866756847553,
+          "control": 54.64867048194123,
           "control_ci": [
-            43.37321265682843,
-            63.678968032385484
+            43.373217514506656,
+            63.678969583298404
           ],
           "control_pi": [
-            -71.58132255152442,
-            88.01301142379864
+            -71.58130056449146,
+            88.01301142788289
           ],
-          "theta": 0.4535133243152447,
-          "theta_log_se": 0.1132891177676136,
+          "theta": 0.4535132951805877,
+          "theta_log_se": 0.11328910677660214,
           "thin": false,
           "first_year": 2023.0,
           "last_year": 2025.0,
@@ -1075,17 +1075,17 @@
           "disease": "southern-rust",
           "trials": 14,
           "rows": 14,
-          "control": 51.114283826070384,
+          "control": 51.11428331844237,
           "control_ci": [
-            32.17756726589772,
-            64.76367553480038
+            32.17756651307661,
+            64.76367519413331
           ],
           "control_pi": [
-            -88.98775150779075,
-            87.35466596765407
+            -88.98774228766075,
+            87.3546650881095
           ],
-          "theta": 0.48885716173929616,
-          "theta_log_se": 0.16704784274687842,
+          "theta": 0.48885716681557634,
+          "theta_log_se": 0.16704784311214496,
           "thin": false,
           "first_year": 2023.0,
           "last_year": 2025.0,
@@ -1099,17 +1099,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 4,
           "rows": 4,
-          "control": 26.60170129043278,
+          "control": 26.601708601406713,
           "control_ci": [
-            -16.52818181020601,
-            53.768177193107
+            -16.528165574690323,
+            53.76817996178149
           ],
           "control_pi": [
-            -194.97996089595787,
-            81.73669073283587
+            -194.97991060353624,
+            81.73669125734615
           ],
-          "theta": 0.7339829870956722,
-          "theta_log_se": 0.23583718595848271,
+          "theta": 0.7339829139859328,
+          "theta_log_se": 0.23583716569275703,
           "thin": true,
           "first_year": 2023.0,
           "last_year": 2025.0,
@@ -1123,17 +1123,17 @@
           "disease": "tar-spot",
           "trials": 6,
           "rows": 6,
-          "control": 30.556577688269314,
+          "control": 30.556588344789205,
           "control_ci": [
-            8.19941919700361,
-            47.46886283089866
+            8.199441754833215,
+            47.468866045060665
           ],
           "control_pi": [
-            -165.55792771046646,
-            81.8405387331417
+            -165.5578659731699,
+            81.84054008476522
           ],
-          "theta": 0.6944342231173068,
-          "theta_log_se": 0.1424037753026222,
+          "theta": 0.694434116552108,
+          "theta_log_se": 0.14240372822506828,
           "thin": false,
           "first_year": 2024.0,
           "last_year": 2025.0,
@@ -1153,17 +1153,17 @@
           "disease": "gray-leaf-spot",
           "trials": 11,
           "rows": 11,
-          "control": 54.18124154632188,
+          "control": 54.181244508279015,
           "control_ci": [
-            42.34799875410384,
-            63.585676457572426
+            42.348004533209846,
+            63.58567751537021
           ],
           "control_pi": [
-            -73.5760754080119,
-            87.90525352470551
+            -73.57605266393867,
+            87.90525350363458
           ],
-          "theta": 0.4581875845367812,
-          "theta_log_se": 0.11721204121669868,
+          "theta": 0.4581875549172098,
+          "theta_log_se": 0.11721202305507399,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2024.0,
@@ -1178,17 +1178,17 @@
           "disease": "southern-rust",
           "trials": 8,
           "rows": 8,
-          "control": 59.19523902550915,
+          "control": 59.19524067666156,
           "control_ci": [
-            38.23289260887724,
-            73.04344353310883
+            38.23289430382443,
+            73.04344497497365
           ],
           "control_pi": [
-            -61.531864656600035,
-            89.69225965585794
+            -61.531849333322455,
+            89.69225951224162
           ],
-          "theta": 0.4080476097449085,
-          "theta_log_se": 0.21152032283582065,
+          "theta": 0.40804759323338435,
+          "theta_log_se": 0.21152032948072108,
           "thin": false,
           "first_year": 2023.0,
           "last_year": 2024.0,
@@ -1202,17 +1202,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 5,
           "rows": 5,
-          "control": 16.898751223166276,
+          "control": 16.8987557345183,
           "control_ci": [
-            -28.29180738461039,
-            46.17101676987041
+            -28.291796610762198,
+            46.17101809382614
           ],
           "control_pi": [
-            -230.96715543278097,
-            79.13443242052527
+            -230.9671151595293,
+            79.13443214700473
           ],
-          "theta": 0.8310124877683372,
-          "theta_log_se": 0.22155901267248326,
+          "theta": 0.831012442654817,
+          "theta_log_se": 0.22155899752331498,
           "thin": false,
           "first_year": 2023.0,
           "last_year": 2024.0,
@@ -1226,17 +1226,17 @@
           "disease": "tar-spot",
           "trials": 3,
           "rows": 3,
-          "control": 31.70901579077645,
+          "control": 31.709031042212168,
           "control_ci": [
-            8.448384818455501,
-            49.059789769776266
+            8.448415708369438,
+            49.05979533529622
           ],
           "control_pi": [
-            -161.93213153434206,
-            82.19516446132167
+            -161.93205088637544,
+            82.19516693198952
           ],
-          "theta": 0.6829098420922355,
-          "theta_log_se": 0.14955640043550364,
+          "theta": 0.6829096895778783,
+          "theta_log_se": 0.14955634223329117,
           "thin": true,
           "first_year": 2024.0,
           "last_year": 2024.0,
@@ -1256,17 +1256,17 @@
           "disease": "gray-leaf-spot",
           "trials": 15,
           "rows": 28,
-          "control": 62.13959293165134,
+          "control": 62.139592329370494,
           "control_ci": [
-            53.89268739210633,
-            68.91142982955677
+            53.89268779972869,
+            68.91142856560121
           ],
           "control_pi": [
-            -42.67714102287836,
-            89.95346827736606
+            -42.67713413814054,
+            89.9534674729419
           ],
-          "theta": 0.3786040706834865,
-          "theta_log_se": 0.10054555400852865,
+          "theta": 0.378604076706295,
+          "theta_log_se": 0.10054554138142668,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2020.0,
@@ -1281,17 +1281,17 @@
           "disease": "southern-rust",
           "trials": 10,
           "rows": 21,
-          "control": 66.99489933814124,
+          "control": 66.99489960006053,
           "control_ci": [
-            55.4709455711462,
-            75.53649670598969
+            55.470946001904075,
+            75.53649685760975
           ],
           "control_pi": [
-            -26.769401299588957,
-            91.40694316978713
+            -26.76939268524128,
+            91.40694272224823
           ],
-          "theta": 0.33005100661858755,
-          "theta_log_se": 0.1527986085268172,
+          "theta": 0.33005100399939474,
+          "theta_log_se": 0.15279860764010944,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2020.0,
@@ -1306,17 +1306,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 7,
           "rows": 12,
-          "control": 38.97546701863863,
+          "control": 38.97546588416909,
           "control_ci": [
-            13.113797920123794,
-            57.13941297411389
+            13.11379836233204,
+            57.13941116238486
           ],
           "control_pi": [
-            -137.4555699506724,
-            84.31709297715416
+            -137.45555887872754,
+            84.31709166279776
           ],
-          "theta": 0.6102453298136137,
-          "theta_log_se": 0.18027029058731073,
+          "theta": 0.6102453411583091,
+          "theta_log_se": 0.18027027850550956,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2020.0,
@@ -1337,17 +1337,17 @@
           "disease": "gray-leaf-spot",
           "trials": 13,
           "rows": 20,
-          "control": 74.21871465081018,
+          "control": 74.21871440839767,
           "control_ci": [
-            68.59973585308637,
-            78.83219481382352
+            68.59973643342545,
+            78.83219402453341
           ],
           "control_pi": [
-            2.841622692357737,
-            93.15885369151727
+            2.841628058071566,
+            93.15885318505504
           ],
-          "theta": 0.2578128534918982,
-          "theta_log_se": 0.10059748653650859,
+          "theta": 0.2578128559160234,
+          "theta_log_se": 0.10059747230939223,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1362,17 +1362,17 @@
           "disease": "southern-rust",
           "trials": 18,
           "rows": 29,
-          "control": 68.34365152424681,
+          "control": 68.34365048752971,
           "control_ci": [
-            58.93009325448359,
-            75.59954530630331
+            58.93009209336515,
+            75.59954439796091
           ],
           "control_pi": [
-            -20.600059062504084,
-            91.69051485871209
+            -20.600055671610164,
+            91.6905140808191
           ],
-          "theta": 0.31656348475753193,
-          "theta_log_se": 0.13282741273229398,
+          "theta": 0.31656349512470283,
+          "theta_log_se": 0.13282741044789087,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1387,17 +1387,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 10,
           "rows": 15,
-          "control": 78.85873174653595,
+          "control": 78.85873008065232,
           "control_ci": [
-            70.6030524040898,
-            84.7959308732071
+            70.60305061129233,
+            84.79592940434819
           ],
           "control_pi": [
-            18.224967375748502,
-            94.53435591498159
+            18.22496613793919,
+            94.53435513635321
           ],
-          "theta": 0.21141268253464057,
-          "theta_log_se": 0.1681989447641514,
+          "theta": 0.21141269919347674,
+          "theta_log_se": 0.16819893567629243,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1412,17 +1412,17 @@
           "disease": "tar-spot",
           "trials": 3,
           "rows": 5,
-          "control": 46.64479753088852,
+          "control": 46.64478637103151,
           "control_ci": [
-            29.58006818433069,
-            59.57426317918648
+            29.58005985678971,
+            59.5742510487302
           ],
           "control_pi": [
-            -103.96732776971885,
-            86.04297236401547
+            -103.96735438931582,
+            86.04296834698766
           ],
-          "theta": 0.5335520246911148,
-          "theta_log_se": 0.1415867122291318,
+          "theta": 0.5335521362896849,
+          "theta_log_se": 0.14158666584762422,
           "thin": true,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1437,17 +1437,17 @@
           "disease": "curvularia-leaf-spot",
           "trials": 4,
           "rows": 5,
-          "control": 33.153300357919655,
+          "control": 33.1532962478308,
           "control_ci": [
-            9.184519730200636,
-            50.79604006097521
+            9.18451636591817,
+            50.79603583310863
           ],
           "control_pi": [
-            -157.15340056323174,
-            82.62328538821035
+            -157.15339962856794,
+            82.62328318822718
           ],
-          "theta": 0.6684669964208034,
-          "theta_log_se": 0.15634360035131845,
+          "theta": 0.668467037521692,
+          "theta_log_se": 0.15634358788168226,
           "thin": true,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1468,17 +1468,17 @@
           "disease": "gray-leaf-spot",
           "trials": 9,
           "rows": 9,
-          "control": 52.04735077636222,
+          "control": 52.04735392960607,
           "control_ci": [
-            40.19633475387611,
-            61.54990571059879
+            40.19634106349718,
+            61.549906710658966
           ],
           "control_pi": [
-            -81.38717262990494,
-            87.32293726052521
+            -81.38714856502342,
+            87.32293724586468
           ],
-          "theta": 0.47952649223637783,
-          "theta_log_se": 0.11268212224686015,
+          "theta": 0.47952646070393934,
+          "theta_log_se": 0.11268210196682085,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2024.0,
@@ -1492,17 +1492,17 @@
           "disease": "southern-rust",
           "trials": 9,
           "rows": 9,
-          "control": 35.754928027403835,
+          "control": 35.754926076289486,
           "control_ci": [
-            6.732727850429376,
-            55.74622075206621
+            6.732724412592772,
+            55.746219695300006
           ],
           "control_pi": [
-            -151.28664344159088,
-            83.57481632833604
+            -151.28663673429966,
+            83.57481489225705
           ],
-          "theta": 0.6424507197259617,
-          "theta_log_se": 0.1901893343032862,
+          "theta": 0.6424507392371052,
+          "theta_log_se": 0.19018933761466586,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2024.0,
@@ -1516,17 +1516,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 8,
           "rows": 8,
-          "control": 25.06815900988617,
+          "control": 25.068165042509328,
           "control_ci": [
-            -9.231321781310676,
-            48.59733726001305
+            -9.231310845761008,
+            48.597340390568824
           ],
           "control_pi": [
-            -193.41889737343428,
-            80.86428364216171
+            -193.41885491338203,
+            80.86428395423287
           ],
-          "theta": 0.7493184099011383,
-          "theta_log_se": 0.1922938080058481,
+          "theta": 0.7493183495749067,
+          "theta_log_se": 0.19229379800283658,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2024.0,
@@ -1540,17 +1540,17 @@
           "disease": "tar-spot",
           "trials": 3,
           "rows": 3,
-          "control": 27.58079149606386,
+          "control": 27.580801997704274,
           "control_ci": [
-            2.889950228487348,
-            45.99383099199
+            2.889975776073095,
+            45.99383244718095
           ],
           "control_pi": [
-            -177.78109564973303,
-            81.11987517340036
+            -177.78103163034578,
+            81.1198762978358
           ],
-          "theta": 0.7241920850393614,
-          "theta_log_se": 0.14968300255339384,
+          "theta": 0.7241919800229573,
+          "theta_log_se": 0.14968294231406423,
           "thin": true,
           "first_year": 2024.0,
           "last_year": 2024.0,
@@ -1564,17 +1564,17 @@
           "disease": "curvularia-leaf-spot",
           "trials": 4,
           "rows": 4,
-          "control": 11.69014993118459,
+          "control": 11.690159466251481,
           "control_ci": [
-            -20.43641950276365,
-            35.24691574712829
+            -20.43640289636217,
+            35.24692080178647
           ],
           "control_pi": [
-            -240.01905489836747,
-            77.06413947445479
+            -240.01899560604335,
+            77.06414042781354
           ],
-          "theta": 0.8830985006881541,
-          "theta_log_se": 0.1583040930597717,
+          "theta": 0.8830984053374852,
+          "theta_log_se": 0.15830407779808311,
           "thin": true,
           "first_year": 2021.0,
           "last_year": 2024.0,
@@ -1594,17 +1594,17 @@
           "disease": "gray-leaf-spot",
           "trials": 14,
           "rows": 14,
-          "control": 66.08814254534833,
+          "control": 66.08814277556941,
           "control_ci": [
-            58.05619518523248,
-            72.5820277606356
+            58.05619597034153,
+            72.58202761969348
           ],
           "control_pi": [
-            -28.102917326280163,
-            91.02273312718157
+            -28.10290847774497,
+            91.02273262897887
           ],
-          "theta": 0.3391185745465167,
-          "theta_log_se": 0.10845403936609688,
+          "theta": 0.33911857224430597,
+          "theta_log_se": 0.10845403327960267,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2022.0,
@@ -1619,17 +1619,17 @@
           "disease": "southern-rust",
           "trials": 6,
           "rows": 6,
-          "control": 64.98081794870771,
+          "control": 64.98081410705532,
           "control_ci": [
-            44.08239457257602,
-            78.0687477196563
+            44.08238749589148,
+            78.06874568340143
           ],
           "control_pi": [
-            -41.009072370097186,
-            91.30309070949102
+            -41.00908051407133,
+            91.3030893036549
           ],
-          "theta": 0.35019182051292286,
-          "theta_log_se": 0.23877138015473318,
+          "theta": 0.3501918589294468,
+          "theta_log_se": 0.23877138875397064,
           "thin": false,
           "first_year": 2021.0,
           "last_year": 2022.0,
@@ -1643,17 +1643,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 6,
           "rows": 6,
-          "control": 59.19787794829014,
+          "control": 59.197877427327825,
           "control_ci": [
-            37.391635737979186,
-            73.40909344069019
+            37.39163693531853,
+            73.40909225313197
           ],
           "control_pi": [
-            -62.19416756839102,
-            89.73567799088312
+            -62.194158603485185,
+            89.73567716143637
           ],
-          "theta": 0.40802122051709855,
-          "theta_log_se": 0.21845543889485883,
+          "theta": 0.4080212257267217,
+          "theta_log_se": 0.21845542262298245,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2022.0,
@@ -1667,17 +1667,17 @@
           "disease": "tar-spot",
           "trials": 11,
           "rows": 11,
-          "control": 39.95562889894014,
+          "control": 39.95562797999804,
           "control_ci": [
-            22.010700881518275,
-            53.771523251612216
+            22.01070430079567,
+            53.771519809824674
           ],
           "control_pi": [
-            -128.8002494446308,
-            84.2424712836938
+            -128.80023657660064,
+            84.24246991515082
           ],
-          "theta": 0.6004437110105986,
-          "theta_log_se": 0.13341460419059864,
+          "theta": 0.6004437202000196,
+          "theta_log_se": 0.13341457401285584,
           "thin": false,
           "first_year": 2020.0,
           "last_year": 2022.0,
@@ -1698,17 +1698,17 @@
           "disease": "gray-leaf-spot",
           "trials": 45,
           "rows": 69,
-          "control": 63.6256400027565,
+          "control": 63.62564015706611,
           "control_ci": [
-            57.23822178245514,
-            69.05895590969105
+            57.2382223991706,
+            69.05895572597572
           ],
           "control_pi": [
-            -36.42321095725332,
-            90.30154725192881
+            -36.42320192704784,
+            90.30154669224987
           ],
-          "theta": 0.363743599972435,
-          "theta_log_se": 0.08254260885058387,
+          "theta": 0.36374359842933895,
+          "theta_log_se": 0.08254260365668438,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1724,17 +1724,17 @@
           "disease": "southern-rust",
           "trials": 40,
           "rows": 59,
-          "control": 84.78014307120854,
+          "control": 84.78014305285751,
           "control_ci": [
-            81.20129454241824,
-            87.67765974866867
+            81.20129465132956,
+            87.67765964756371
           ],
           "control_pi": [
-            42.519235769819105,
-            95.97005975763881
+            42.51923923553728,
+            95.97005950494145
           ],
-          "theta": 0.15219856928791467,
-          "theta_log_se": 0.10775047822972271,
+          "theta": 0.15219856947142485,
+          "theta_log_se": 0.10775047465859412,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1750,17 +1750,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 29,
           "rows": 42,
-          "control": 38.82912854162745,
+          "control": 38.8291261141134,
           "control_ci": [
-            22.348596803512557,
-            51.81187511179448
+            22.348594715850933,
+            51.8118725827249
           ],
           "control_pi": [
-            -132.09444420777436,
-            83.87778937255838
+            -132.09443891993908,
+            83.87778772565161
           ],
-          "theta": 0.6117087145837256,
-          "theta_log_se": 0.12171575725171092,
+          "theta": 0.611708738858866,
+          "theta_log_se": 0.1217157507214364,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1776,17 +1776,17 @@
           "disease": "tar-spot",
           "trials": 14,
           "rows": 22,
-          "control": 37.54318122432322,
+          "control": 37.5431940285745,
           "control_ci": [
-            20.697118539531566,
-            50.810687584886026
+            20.69713755920978,
+            50.81069595609138
           ],
           "control_pi": [
-            -136.9837869306922,
-            83.53957347842295
+            -136.9837226081474,
+            83.5395757597987
           ],
-          "theta": 0.6245681877567678,
-          "theta_log_se": 0.1218384866710741,
+          "theta": 0.624568059714255,
+          "theta_log_se": 0.12183846890225294,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1802,17 +1802,17 @@
           "disease": "curvularia-leaf-spot",
           "trials": 10,
           "rows": 14,
-          "control": 25.73028137325477,
+          "control": 25.730278161290563,
           "control_ci": [
-            -0.3782605929463445,
-            45.04795089781103
+            -0.3782630467793924,
+            45.047947488106566
           ],
           "control_pi": [
-            -185.37503971349904,
-            80.67108072789524
+            -185.37503384240827,
+            80.67107865838975
           ],
-          "theta": 0.7426971862674523,
-          "theta_log_se": 0.1536978970398462,
+          "theta": 0.7426972183870943,
+          "theta_log_se": 0.1536978874471037,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1834,17 +1834,17 @@
           "disease": "gray-leaf-spot",
           "trials": 51,
           "rows": 73,
-          "control": 73.92376614709218,
+          "control": 73.92376639777594,
           "control_ci": [
-            69.45628321737264,
-            77.73781178005524
+            69.45628374876067,
+            77.73781182078099
           ],
           "control_pi": [
-            2.2433876309091105,
-            93.04425597949084
+            2.2433945979965286,
+            93.04425561749483
           ],
-          "theta": 0.2607623385290782,
-          "theta_log_se": 0.08068243937068519,
+          "theta": 0.2607623360222407,
+          "theta_log_se": 0.08068243539911912,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1860,17 +1860,17 @@
           "disease": "southern-rust",
           "trials": 38,
           "rows": 55,
-          "control": 73.71992815415378,
+          "control": 73.71992809408042,
           "control_ci": [
-            67.45704347447763,
-            78.77752208281412
+            67.45704362830982,
+            78.77752188546985
           ],
           "control_pi": [
-            0.7074979551096927,
-            93.04436727850207
+            0.7075038342289286,
+            93.04436683485868
           ],
-          "theta": 0.26280071845846215,
-          "theta_log_se": 0.10905814089814816,
+          "theta": 0.26280071905919594,
+          "theta_log_se": 0.10905813732005115,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1886,17 +1886,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 29,
           "rows": 44,
-          "control": 72.6326324014372,
+          "control": 72.63263131102617,
           "control_ci": [
-            65.23399854755229,
-            78.4567457290337
+            65.23399761794361,
+            78.45674458836288
           ],
           "control_pi": [
-            -3.850815666477825,
-            92.78799300257565
+            -3.850813311197032,
+            92.78799226430833
           ],
-          "theta": 0.2736736759856279,
-          "theta_log_se": 0.12208826350249732,
+          "theta": 0.2736736868897383,
+          "theta_log_se": 0.12208825681642613,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1912,17 +1912,17 @@
           "disease": "tar-spot",
           "trials": 23,
           "rows": 31,
-          "control": 50.63518130068756,
+          "control": 50.635175422480586,
           "control_ci": [
-            37.93605066527734,
-            60.73589658187232
+            37.93604489308922,
+            60.735890882694974
           ],
           "control_pi": [
-            -86.98379260453754,
-            86.96739812968768
+            -86.98380276545817,
+            86.96739573413235
           ],
-          "theta": 0.4936481869931244,
-          "theta_log_se": 0.11680178705508232,
+          "theta": 0.49364824577519417,
+          "theta_log_se": 0.1168017737523053,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1938,17 +1938,17 @@
           "disease": "curvularia-leaf-spot",
           "trials": 12,
           "rows": 16,
-          "control": 34.17406579379419,
+          "control": 34.174062467806095,
           "control_ci": [
-            11.081964069928807,
-            51.26912590008818
+            11.081961215488878,
+            51.26912253999151
           ],
           "control_pi": [
-            -152.89991268965707,
-            82.86652783689574
+            -152.89990934945047,
+            82.86652587919676
           ],
-          "theta": 0.658259342062058,
-          "theta_log_se": 0.15342174938718142,
+          "theta": 0.658259375321939,
+          "theta_log_se": 0.1534217399864508,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2025.0,
@@ -1970,17 +1970,17 @@
           "disease": "gray-leaf-spot",
           "trials": 22,
           "rows": 32,
-          "control": 51.81205036321601,
+          "control": 51.812053288390736,
           "control_ci": [
-            42.146355678782285,
-            59.86288301382577
+            42.14635976401063,
+            59.862885052540136
           ],
           "control_pi": [
-            -81.22593831489174,
-            87.18683146690366
+            -81.2259160875231,
+            87.186831450975
           ],
-          "theta": 0.48187949636783983,
-          "theta_log_se": 0.09327082889219965,
+          "theta": 0.4818794671160927,
+          "theta_log_se": 0.0932708238361337,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2022.0,
@@ -1994,17 +1994,17 @@
           "disease": "southern-rust",
           "trials": 11,
           "rows": 14,
-          "control": -19.133230977712778,
+          "control": -19.1332513550571,
           "control_ci": [
-            -69.94217132101959,
-            16.484963014982903
+            -69.9422006415846,
+            16.484948854108982
           ],
           "control_pi": [
-            -363.7939499215432,
-            69.39863763727416
+            -363.79400205033375,
+            69.39863060823515
           ],
-          "theta": 1.1913323097771278,
-          "theta_log_se": 0.18123585861451513,
+          "theta": 1.191332513550571,
+          "theta_log_se": 0.18123585937264958,
           "thin": false,
           "first_year": 2020.0,
           "last_year": 2022.0,
@@ -2018,17 +2018,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 12,
           "rows": 19,
-          "control": 49.18008834856869,
+          "control": 49.180091593521965,
           "control_ci": [
-            29.140292382925637,
-            63.552440348526574
+            29.14029840676967,
+            63.55244190458805
           ],
           "control_pi": [
-            -96.70516994009415,
-            86.87038362516945
+            -96.70514469504245,
+            86.87038361682511
           ],
-          "theta": 0.5081991165143132,
-          "theta_log_se": 0.16960196024794738,
+          "theta": 0.5081990840647803,
+          "theta_log_se": 0.16960194945241885,
           "thin": false,
           "first_year": 2019.0,
           "last_year": 2022.0,
@@ -2042,17 +2042,17 @@
           "disease": "tar-spot",
           "trials": 15,
           "rows": 21,
-          "control": 19.57549318237948,
+          "control": 19.575492785308025,
           "control_ci": [
-            -2.396023865301511,
-            36.832495514024465
+            -2.3960201416032056,
+            36.832492593156275
           ],
           "control_pi": [
-            -205.30974256292623,
-            78.81462529639265
+            -205.30972342174988,
+            78.81462375899797
           ],
-          "theta": 0.8042450681762052,
-          "theta_log_se": 0.12323131619376157,
+          "theta": 0.8042450721469198,
+          "theta_log_se": 0.12323129512049248,
           "thin": false,
           "first_year": 2020.0,
           "last_year": 2022.0,
@@ -2066,17 +2066,17 @@
           "disease": "curvularia-leaf-spot",
           "trials": 3,
           "rows": 5,
-          "control": 7.822558457636319,
+          "control": 7.822570078790003,
           "control_ci": [
-            -25.041882212611654,
-            32.049321563724
+            -25.04186366762631,
+            32.049328619536624
           ],
           "control_pi": [
-            -254.47831136028353,
-            76.03046376323982
+            -254.4782437669158,
+            76.03046523648854
           ],
-          "theta": 0.9217744154236368,
-          "theta_log_se": 0.1555810766936661,
+          "theta": 0.9217742992121,
+          "theta_log_se": 0.15558106534832228,
           "thin": true,
           "first_year": 2021.0,
           "last_year": 2022.0,
@@ -2096,17 +2096,17 @@
           "disease": "gray-leaf-spot",
           "trials": 13,
           "rows": 15,
-          "control": 66.6722743996766,
+          "control": 66.67227432078498,
           "control_ci": [
-            58.712133992617325,
-            73.09773061432041
+            58.71213437473693,
+            73.0977302379764
           ],
           "control_pi": [
-            -25.92894662580225,
-            91.17965072009213
+            -25.928939086367663,
+            91.17965015025486
           ],
-          "theta": 0.333277256003234,
-          "theta_log_se": 0.10927701020897919,
+          "theta": 0.33327725679215014,
+          "theta_log_se": 0.10927700427919856,
           "thin": false,
           "first_year": 2020.0,
           "last_year": 2022.0,
@@ -2122,17 +2122,17 @@
           "disease": "southern-rust",
           "trials": 5,
           "rows": 7,
-          "control": 66.45834533586297,
+          "control": 66.4583424297719,
           "control_ci": [
-            46.68599759057942,
-            78.8978027016514
+            46.685992146346564,
+            78.89780119988966
           ],
           "control_pi": [
-            -34.85320629508295,
-            91.65727958187044
+            -34.85321089668603,
+            91.65727842090197
           ],
-          "theta": 0.33541654664137033,
-          "theta_log_se": 0.23643848584152166,
+          "theta": 0.3354165757022809,
+          "theta_log_se": 0.23643849373713724,
           "thin": false,
           "first_year": 2021.0,
           "last_year": 2022.0,
@@ -2148,17 +2148,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 5,
           "rows": 7,
-          "control": 56.95422713033875,
+          "control": 56.95422818748306,
           "control_ci": [
-            33.322438564644465,
-            72.21046297947017
+            33.32244244383051,
+            72.21046272766733
           ],
           "control_pi": [
-            -71.61985795289803,
-            89.20323915863506
+            -71.61984195483235,
+            89.20323868248904
           ],
-          "theta": 0.43045772869661253,
-          "theta_log_se": 0.22327167980556661,
+          "theta": 0.4304577181251694,
+          "theta_log_se": 0.2232716626523558,
           "thin": false,
           "first_year": 2020.0,
           "last_year": 2022.0,
@@ -2174,17 +2174,17 @@
           "disease": "tar-spot",
           "trials": 9,
           "rows": 13,
-          "control": 42.74002663948918,
+          "control": 42.74002441219312,
           "control_ci": [
-            25.680568239845936,
-            55.883616550950734
+            25.68056973085503,
+            55.88361223380567
           ],
           "control_pi": [
-            -118.15970199807539,
-            84.97108073022885
+            -118.15969488889553,
+            84.97107907129215
           ],
-          "theta": 0.5725997336051082,
-          "theta_log_se": 0.13304867653031194,
+          "theta": 0.5725997558780688,
+          "theta_log_se": 0.1330486464480611,
           "thin": false,
           "first_year": 2020.0,
           "last_year": 2022.0,
@@ -2206,17 +2206,17 @@
           "disease": "gray-leaf-spot",
           "trials": 4,
           "rows": 4,
-          "control": 75.76888338516011,
+          "control": 75.76887945445412,
           "control_ci": [
-            67.76878292338667,
-            81.78328137574431
+            67.76878006176736,
+            81.7832770829657
           ],
           "control_pi": [
-            7.217292193754243,
-            93.67180559519686
+            7.217284135963775,
+            93.671804091689
           ],
-          "theta": 0.24231116614839893,
-          "theta_log_se": 0.14556279699327657,
+          "theta": 0.24231120545545876,
+          "theta_log_se": 0.1455627595266769,
           "thin": true,
           "first_year": 2019.0,
           "last_year": 2020.0,
@@ -2230,17 +2230,17 @@
           "disease": "southern-rust",
           "trials": 5,
           "rows": 5,
-          "control": 78.16535181412479,
+          "control": 78.16534957752633,
           "control_ci": [
-            64.56893641102039,
-            86.5442407563167
+            64.56893194558727,
+            86.54423969552751
           ],
           "control_pi": [
-            11.595727174307891,
-            94.60714006051538
+            11.595722469449775,
+            94.60713924270377
           ],
-          "theta": 0.21834648185875208,
-          "theta_log_se": 0.24698967291125667,
+          "theta": 0.21834650422473675,
+          "theta_log_se": 0.24698968495133874,
           "thin": false,
           "first_year": 2020.0,
           "last_year": 2020.0,
@@ -2254,17 +2254,17 @@
           "disease": "northern-corn-leaf-blight",
           "trials": 3,
           "rows": 3,
-          "control": 76.5399360058031,
+          "control": 76.53992956048505,
           "control_ci": [
-            58.574730905506655,
-            86.71403675480349
+            58.57472211883734,
+            86.71403227261692
           ],
           "control_pi": [
-            1.9798902727848566,
-            94.38508481429497
+            1.9798712851491929,
+            94.38508281673357
           ],
-          "theta": 0.23460063994196897,
-          "theta_log_se": 0.2901030287795257,
+          "theta": 0.23460070439514957,
+          "theta_log_se": 0.2901029968264895,
           "thin": true,
           "first_year": 2019.0,
           "last_year": 2020.0,
