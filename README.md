@@ -1,0 +1,45 @@
+# CPN Fungicide ROI
+
+A calculator for whether a foliar fungicide pays in corn, soybean (white mold) and alfalfa, for the [Crop Protection Network](https://cropprotectionnetwork.org). For a field's expected yield, crop price, disease pressure and costs, it gives each fungicide program's expected return per acre, an interval on it and the chance it pays for itself. The numbers come from multi-state, multi-year university fungicide trials, refitted from the trials' plot data.
+
+This rebuilds the Crop Protection Network's Fungicide ROI Calculator, an R Shiny app (`bzbradford/cpn-roi-tools`), as three parts:
+
+- **Pipeline** (`pipeline/`, Python): curated trial data → yield-response models (a meta-analytic mixed model, published from its Bayesian fit) → versioned parameter files in `params/`, each number with its source, data years and model version.
+- **API** (`src/cpn_roi/`, FastAPI): the ROI calculation in closed form from those files, with OpenAPI docs and the same operations as MCP tools. The web app, the CPN chat agent and anyone else call the same endpoints.
+- **Web app** (`web/`, Svelte 5): a static site calling the API; it also works embedded in an iframe.
+
+The trial data are curated by a separate, self-contained project in `trial-data/`.
+
+Live (preview): https://roi.cpn-tools.workers.dev (Cloudflare Workers and Containers; `docs/deploy.md`).
+
+## Running it
+
+Needs [uv](https://docs.astral.sh/uv/) (Python 3.13), Node with [pnpm](https://pnpm.io), and Docker for the API image.
+
+```bash
+uv sync                         # Python environment
+(cd web && pnpm install)        # web dependencies
+bin/dev                         # API on :8000 and the web app on :5173 (next free ports)
+bin/ci                          # every check: Python tests and lint, then the web app's
+```
+
+The API alone: `uv run uvicorn cpn_roi.api.app:app --reload`, with its docs at `/docs` and MCP at `/mcp/`. For example:
+
+```bash
+curl -s localhost:8000/v1/crops
+curl -s -X POST localhost:8000/v1/roi/corn -H 'content-type: application/json' -d '{}'   # every input at its default
+```
+
+Running the pipeline needs the trial data, which are not in the repo (`trial-data/README.md`); the published parameter files are. Every command is listed in `CLAUDE.md`, *Commands*.
+
+## Documentation
+
+- `PLAN.md`: where things stand, open questions, the work ahead.
+- `docs/methods.md`: how the numbers are made: the models in force, per crop, and the approaches tried.
+- `docs/decisions.md`: the decisions (D#) and answered questions.
+- `pipeline/README.md`: how the pipeline runs, step by step.
+- `docs/legacy-audit.md`: what checking the legacy app's code and data found (L#).
+- `docs/source-data.md`: the trial data and original analyses per crop.
+- `docs/deploy.md`: the Cloudflare deployment.
+- `trial-data/README.md`: the trial-data curation project.
+- `CLAUDE.md`: conventions and the repository layout (written for Claude Code, useful to anyone working in the code).

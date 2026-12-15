@@ -10,6 +10,10 @@ Reproduce: `uv run python -m pipeline.validate [corn soybean alfalfa]` (about 75
 `pipeline/build/<crop>/validation.md` (every table), `validation.json` and a reliability figure. Code and
 method: `pipeline/validate.py` (its docstring); tests: `tests/test_validate.py`.
 
+## Status (2026-12-14)
+
+Added after the fact; the report below is unchanged except for its later sections, added the same and next day. Its verdicts are on the models of 2026-12-12. What followed: corn's and alfalfa's year failures (C5) led to the design's random effects in every model (D22); alfalfa's RFQ weakness to dropping the term (D24); corn's chance near zero disease to the frozen 2026 test (D25); the site slope (D30) made corn pass C3. **Today corn fails C4 only, soybean passes (one class judged), alfalfa fails C3 and C5**: the current results are in `docs/methods.md` (*Leave-one-year-out validation*), and `pipeline/validate.py` reruns them.
+
 ## The short answer
 
 **Corn: the average is right, the year is not predictable, and the confidence is overstated.** Out of

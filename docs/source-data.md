@@ -57,7 +57,7 @@ The NMA ran in SAS (`results-metanalysis.html`, `Results.xlsx`); its `.sas` scri
 
 ## Soybean (foliar diseases)
 
-New on 2026-12-14, not a legacy crop: the 2022–2025 uniform fungicide trials for foliar diseases (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight; 91 trials), as the original analyst's pipeline input (`tmp/soybean-foliar/`), curated as `trial-data/` system `soybean-foliar` (problems DI41–DI46). The legacy app has no foliar soybean model, and we have no analysis of these trials, no protocol and no cooperators' files; how the crop enters the calculator is PLAN.md Q17.
+New on 2026-12-14, not a legacy crop: the 2022–2025 uniform fungicide trials for foliar diseases (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight; 91 trials), as the original analyst's pipeline input (`tmp/soybean-foliar/`), curated as `trial-data/` system `soybean-foliar` (problems DI41–DI46). The legacy app has no foliar soybean model, and we have no analysis of these trials, no protocol and no cooperators' files; how the crop enters the calculator is `PLAN.md` Q17.
 
 ## Alfalfa
 
@@ -65,7 +65,9 @@ New on 2026-12-14, not a legacy crop: the 2022–2025 uniform fungicide trials f
 
 Raw data: `1_data/raw_data/` (105 workbooks, one per trial × cut × variety, 2011–2020, 2,098 plot rows). The upstream aggregation pools application rates (e.g. Aproach 6 and 12 fl oz into one row), and raw rates disagree with the app's labels (Fontelis "1.5" vs "16 fl oz/a").
 
-## What a reproducible pipeline needs that isn't here
+## What a reproducible pipeline needed, and where it stands
+
+*As surveyed on 2026-12-08:*
 
 | Step | Corn | Soybean | Alfalfa |
 | --- | --- | --- | --- |
@@ -75,4 +77,14 @@ Raw data: `1_data/raw_data/` (105 workbooks, one per trial × cut × variety, 20
 | θ/τ and yield-response fits | R script (input file missing; Monte Carlo bug) | notebooks; b1 = 0.55 unexplained | notebook cells unsaved; reproduced |
 | Default costs | source of the legacy values unknown | cost xlsx in `tmp/cpn-roi-tools/documents/` | 2025 cost survey in `4_materials/` |
 
-In every case the analysis-ready per-trial dataset (or a near reconstruction) is here, so we can refit now; what we can't yet do from raw files alone is the plot → per-trial step for soybean and alfalfa and the 2019–2022 SAS ANOVAs for corn, and the external upload-tool repos would fill those gaps.
+*Where it stands (2026-12-14).* The rebuild no longer depends on the missing pieces: every step from the plots on is done in this repo.
+
+| Step | Now |
+| --- | --- |
+| Raw plot data | Collected per crop system into `trial-data/` (`trial-data/docs/data-inventory.md`): corn from the upload-tool workbooks and the coordinator's plot workbooks (every corn trial from its plots since 2026-12-14, DI1), soybean white mold from the standardised environment files, alfalfa from the 105 upload-tool workbooks, soybean foliar from the original analyst's pipeline input. |
+| Merge, name standardisation, cleaning | `trial-data/curation/` adapters into one workbook per trial, with the product list and every problem found recorded (`trial-data/problems.md`, DI#). |
+| Plot → per-trial means and MSE | `pipeline/ingest.py` (arithmetic means, MSE from `value ~ treatment + rep`). Checked against the coordinator's 2019–2022 corn ANOVAs (`trial-data/curation/checks/`: the parity checks for each source; the exceptions are explained in `trial-data/problems.md`, e.g. DI39) and against the legacy per-trial datasets (`pipeline/legacy/compare_ingest.py`). |
+| Fits | Refitted from those tables (`pipeline/fit/`, `docs/methods.md`); the legacy fits are reproduced only for the parity tests (`pipeline/import_legacy.py`). |
+| Default costs | Still the legacy defaults, whose source for corn is unknown (L11); the cost-survey ingest is not built (`PLAN.md`, Phase 4). |
+
+So the original analysts' missing code (the upload tool's repos, the soybean cleaning code, the corn merged file and fit script) would now only explain the legacy numbers, not feed ours; the questions about them stay open in `docs/legacy-audit.md` for that purpose.

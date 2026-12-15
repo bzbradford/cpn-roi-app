@@ -1,0 +1,532 @@
+# Methods
+
+How the calculator's numbers are made: from the trial data to the parameter files the API serves, and the calculation the API does with them. Two parts:
+
+- **Currently adopted:** the models and rules in force today, per pipeline step and per crop, in enough detail to follow them without reading the code.
+- **Approaches tried:** what was tried and passed over, superseded, parked or deferred, each in brief with the reason.
+
+Decisions (D#) are in `docs/decisions.md`, open questions (Q#) in `PLAN.md`, legacy-audit findings (L#) in `docs/legacy-audit.md`, data problems (DI#) in `trial-data/problems.md`. How to run each step is in `pipeline/README.md`; the dated record of the fits, as written at the time, in `docs/history/pipeline-log.md`; the reviews in `docs/reviews/`. Update this document when a decision changes a method: the adopted part describes what is in force, and a method it replaces moves to the approaches tried.
+
+## Currently adopted
+
+What is in force on 2026-12-14: the rules in the code and the numbers in the published parameter files, corn `2026-12-14-25c71e7`, soybean `2026-12-12-fd79ded`, alfalfa `2026-12-13-3350647` and corn efficacy `2026-12-14-b63d133`. Each choice cites the decision that set it (D# in `docs/decisions.md`, open questions Q# in `PLAN.md`), the legacy-audit finding (L#), the data problem (DI#) or the review (review C R#). Ideas that were tried and set aside are in *Approaches tried*.
+
+### 1. The question and the shape of the pipeline
+
+The calculator answers one question per crop: for a field with a given expected yield, price, disease pressure and product and application costs, what does each fungicide program return per acre, how sure is that, and how likely is it to pay for itself? Every number comes from fungicide trials in which treated plots are compared with untreated checks in the same trial.
+
+The work runs in one direction, each step reading only the previous step's output:
+
+```
+trial workbooks ─ trial-data/ (curation) ─ exports/<system>/            one export per crop system
+   bin/import-trial-data (checksums verified) ─ pipeline/data/<system>/
+   pipeline/ingest.py      ─ build/<crop>/trials.csv                    one row per trial × unit × treatment
+   pipeline/fit/efficacy.py ─ build/corn/efficacy.json                  corn only: θ by program × disease
+   pipeline/fit/<crop>.py  ─ build/<crop>/fit.json, report.md           REML fit, θ, checks, form, classes
+   pipeline/publish.py     ─ params/<crop>.json, build/<crop>/publish.md  Bayesian posterior summaries
+   pipeline/publish_efficacy.py ─ params/efficacy/corn.json
+   pipeline/validate.py    ─ build/<crop>/validation.md                 leave-one-year-out check
+   src/cpn_roi (API)       ─ closed-form ROI from params/<crop>.json
+```
+
+The pipeline is Python only; R is used as a test oracle (lme4, metafor, clubSandwich fixtures), never on the pipeline's path (D14). The Bayesian sampler runs only in the publish step; the API evaluates published summaries in closed form, with no simulation (D9, D16, D18). Every parameter file records the export's table checksums, the ingest's checksum, the pipeline commit, the seed and the checks run, so each published number traces to its data (`provenance`).
+
+### 2. Data
+
+#### 2.1 Curation and export (`trial-data/`)
+
+Trial data are curated in a self-contained project (`trial-data/`, D13; its `README.md` is the reference). Each source format has an adapter, run once, that brings its trials into **one Excel workbook per trial** in a common data template (`trial-data/docs/data-template.md`); from then on the clean workbook is the source of truth, fixed in place with a provenance entry, and raw files never change. A validator checks every workbook. Parity checks compare the curated trials with the legacy analysis datasets and the coordinators' ANOVA workbooks (`trial-data/curation/checks/`).
+
+Each crop system (`corn-foliar`, `soybean-white-mold`, `alfalfa-foliar`; `soybean-foliar` is curated but not yet modelled) is exported as tidy long tables (`trials`, `treatments`, `plots`, `harvests`, `ratings`, `trial_means`, the product and label-rate lists) with an `export.json` holding a data dictionary and each table's SHA-256. Excluded plots stay in the tables with their flag; the consumer decides. Problems found in the data are recorded as DI# in `trial-data/problems.md`, questions for the trial teams in `trial-data/questions.md`.
+
+Since the 2026-12-14 export every corn trial in the fit comes from plot data (DI1 resolved; DI39); the `trial_means` table (trials known only from their means) is empty for corn.
+
+#### 2.2 Ingest (`pipeline/ingest.py`)
+
+The ingest turns plots into one row per **trial × unit × treatment**:
+
+- **Unit.** The plots compared with one untreated check: within a trial, the same experiment, hybrid or variety, alfalfa cutting interval and class, and harvest (alfalfa cut). Two untreated treatments in one unit (the corn protocol's codes 1 and 7) are pooled as the check.
+- **Program.** A treatment's applications in order, each with its products, rates, growth stage and non-broadcast method. Nothing is pooled at ingest; the fits decide what to pool (2.3).
+- **Means and error.** Arithmetic means and plot counts per treatment. The error mean square (MSE) and its degrees of freedom come from an additive model, value ~ treatment + rep, fitted per unit and measure (rep as blocks; treatment alone when there are no reps). Excluded plots are left out and counted. Block-adjusted means were compared and made no material difference, so arithmetic means are kept (`docs/plans/20261214-statistics-ideas.md`, item 3).
+- **Severity**, per crop:
+  - Corn: the trial's "total foliar" rating where it recorded one, otherwise its main disease (the highest mean on the untreated plots); each plot's last rating; the whole plot, else the ear leaf, else the mean of the leaves around it. Percent of leaf area, 0–100.
+  - Soybean: the white mold disease index (DIX, 0–100), from the class counts, or incidence × severity / 3 where the index itself is missing.
+  - Alfalfa: defoliation (%) on each cut's total foliar row.
+- **Alfalfa: fungicides only** (D14). Insecticides are treated as absent: an insecticide-only treatment is a check, and a fungicide + insecticide treatment is pooled plot by plot with the same fungicide alone before means and MSE.
+- **Corn by disease** (for the efficacy fit and the disease mix): `ingest_diseases` writes `build/corn/diseases.csv`, one row per unit × treatment × named disease rated, with treated and check means, plot counts, the unit's mean over all its plots and the MSE from the same model.
+
+#### 2.3 Programs and rows in the fits
+
+Each crop's fit names the published program a row belongs to, or leaves it out with a counted reason (`prepare.assign`; the reasons and counts are in each `report.md` and fit.json's `excluded`).
+
+- **Corn** (`pipeline/fit/corn.py`): products × placement. At-planting applications (in-furrow, 2x2, 2x0) pool as `at planting`; foliar applications at V10–R3 pool, with the timing kept per row (`timing_group`: V10–V15, VT–R1, R2–R3); earlier (V5, V6), later (R4) or unrecorded timings are left out. Label rates only, each product's rate checked against its corn label range with 3% tolerance for rounded rates. Generic products, additives (the 2025 tank-mix and additive trials, L20), and experimental or unidentified products are left out; code names pool with a product only once a trial team confirms it. Rows without a foliar severity are left out.
+- **Soybean** (`pipeline/fit/soybean.py`): products × growth stage per application (V4/V5 and V5 one stage; "timed by Sporecaster" its own stage). Drop-nozzle and 360 Undercover sprays are left out (D14). Rates within the label pooled (1% tolerance). Rows without a DIX or yield are left out, as are the 2022 IA Marcus treatments recorded as not applied.
+- **Alfalfa** (`pipeline/fit/alfalfa.py`): the fungicide applied before each cut is that cut's program (D14). Rows with biological, experimental or unlisted products (DI22), rates off the label, or missing yield or defoliation are left out. The unit with the suspect 2016 Arlington cut-3 check plot is left out (DI32, D15). Rows without an RFQ measurement are still left out (`REQUIRE_RFQ`, 48 rows of three 2014–15 Arlington trials; Q16), although the model no longer has an RFQ term (D24).
+
+Data rules applied in the fits (D21; each set before its effect was seen unless noted):
+
+- **Negative-control screen** (`prepare.NEGATIVE_RULE`). A treatment whose products are all additives or foliar nutrients should yield about what the check does. Per trial, the GLS mean of such treatments' yield benefits, with each unit's sampling covariance; a trial with |z| > 3 is left out whole. It removes one trial, 2025 AL Escambia (additives +71% over its check; DI38, question C26).
+- **Inoculated corn trials** (`corn.INOCULATION_RULE`): tested as a moderator (intercept, or intercept and slope shift). The current fit finds ΔAIC −7.7 and −23.4 but leave-trial-out gains of 3.5 ± 3.0 and 10.5 ± 7.9, under 2 SE, so no term is adopted; the inoculated trials stay in, and the fit without them is a sensitivity in `report.md`.
+- **Publishing minimum** (D14, `prepare.PUBLISH_MIN_TRIALS`, `PUBLISH_MIN_YEARS`): a program is published with at least 5 trials and 2 years; under 10 trials it is flagged thin (`THIN_TRIALS`; L20, L22).
+- **Soybean program rule** (`soybean.PROGRAM_RULE`): a soybean program is published only if at least 5 of its trials had DIX 20 or more in the untreated check, since a soybean program differs from the others only through its response under white mold. Set after seeing review B's counts for five programs (recorded). Cobra @ R1, Endura @ R1, Endura @ R2 and fluazinam @ R1 fb R3 stay in the fit (they inform the common response) but are not published.
+- **Thin flags per class and disease** (D21, D27): in the API a program is also flagged when it has under 5 trials in the pressure class used, or (corn) under 5 trials rating the disease named.
+
+The resulting data, as recorded in the parameter files:
+
+| | Corn | Soybean (white mold) | Alfalfa |
+| --- | --- | --- | --- |
+| Years | 2019–2025 | 2019–2024 | 2013–2020 |
+| Trials / rows in the yield fit | 214 / 1669 | 25 / 157 | 13 / 255 |
+| Programs fitted / published | 19 / 19 | 15 / 11 (8 with a default cost) | 7 / 4 |
+| Sites | 53 | 10 | 3 (11 of 13 trials at Arlington, WI) |
+
+### 3. Quantities
+
+**Yield benefit.** For a treated mean T and its unit's check mean C, the response is the proportional benefit y = T / C − 1 (`prepare.responses`). Benefits are proportions of the untreated yield throughout; the API multiplies by the grower's yield and price.
+
+**Disease term.** The model's disease covariate is the disease the program prevents, computed as the API computes it, not as each trial observed it (D21): from the unit's untreated severity S and the program's θ, (1 − θ) · S / 100 (soybean; alfalfa in % points of defoliation without the /100), or corn's transformed form (5.2). θ is estimated first from the severity ratings and plugged in (not jointly). The observed check − treated difference is kept in the rows (`*_obs`) for comparison only. This removes the rating error that the observed difference shares with the yield through the same check plots.
+
+**Sampling (co)variance V₀** (`prepare.benefit_sampling_cov`, `scale="unit"`, `variance="moderated"`). The yield model treats each row's sampling error as known (D16). By the delta method on T / C, evaluated at the unit's mean yield m (the mean of the check and the unit's treated means, each once), not at the row's own means:
+
+  Var(yᵢ) = s² (1/n_T + 1/n_C),  Cov(yᵢ, yⱼ) = s² / n_C for two rows of one unit,  s² = MSE / m².
+
+Evaluating at the unit's mean keeps a row's weight from depending on its own estimate (at the row's own means, a check lowered by disease raised both the benefit and its variance, and the largest losses were down-weighted; D19). Rows of one unit share the check's error, so V₀ is block-diagonal by unit.
+
+**Moderated MSEs** (`prepare.moderation`; Smyth 2004, limma's `squeezeVar`). Each unit's s² on its error df d is shrunk toward the crop's prior s₀² with prior df d₀ estimated from the units: s̃² = (d₀ s₀² + d s²) / (d₀ + d). The prior's CV follows a smooth trend in log(1 + S) (a natural spline, 3 columns; limma-trend) only where its F test against one constant CV has p < 0.05. Current values:
+
+| | prior CV | prior df d₀ | trend in severity |
+| --- | --- | --- | --- |
+| Corn | 0.060 | 3.2 | no |
+| Soybean | 0.060 (at the median severity) | 4.1 | yes (F test p 0.020) |
+| Alfalfa | 0.091 | 2.5 | no |
+
+The trials' true plot variances differ a lot, so each unit keeps most of its own MSE.
+
+**θ, disease control.** The disease left on treated plots as a share of the untreated check's (so percent control is 100 · (1 − θ)).
+
+- *Pooled θ (soybean, alfalfa; `pipeline/fit/theta.py`, D14).* θ_p = Σ treated / Σ check over the program's rows with check severity above 0 (rows with a clean check carry no information and are dropped and counted; zeros and treated above check stay in). Its SE is the ratio estimator's, clustered by trial, widened by t₀.₉₇₅,ₖ₋₁ / z₀.₉₇₅ for k trials (`SMALL_SAMPLE`: 1.62× at 4 trials, 1.04× at 30; D21). Programs are then pooled on the log scale by a random-effects model fitted by REML, log θ_p ~ N(μ, τ² + s_p²), each program taking its empirical-Bayes mean. Soybean: τ = 0.21 on the log scale, θ 0.65–0.92 across published programs. Alfalfa: τ = 0, so every program takes the pooled θ = 0.690.
+- *Corn's θ by disease (D27, D29).* Corn's θ comes from the efficacy fit (section 4), per program and fitted disease, θ_p,d, each capped at 1 (`corn.THETA_MAX`, D29: a fungicide does not add disease, so θ above 1 means no control, a disease term of 0 and a benefit flat in severity; its SE is the delta method's at the capped value). Currently one cell is capped: Xyway LFR (at planting) against southern rust. The program's θ over the trials' mix of diseases, on the same scale, is θ_p,mix = exp(Σ_d s_d log θ_p,d), with s_d the fit rows' mean share of each fitted disease (renormalised); its SE by the delta method, treating the diseases' estimates as independent (an approximation). Each yield row's θ is its unit's disease mix,
+
+  θ_row = Σ_d w_d θ_p,d + w_other θ_p,mix,
+
+  w_d each named disease's share of the unit's untreated named-disease severity, w_other the share of diseases not fitted; rows without ratings by disease take θ_p,mix. In the API, θ_p,mix is used when no disease is named and θ_p,d when one is (section 8). The pooled ratio-of-sums θ is still computed and reported for corn but does not enter the model.
+
+### 4. Corn efficacy by disease (D26, D29)
+
+Efficacy by disease is its own product (`pipeline/fit/efficacy.py`, published as `params/efficacy/corn.json`, served at `/v1/efficacy/corn` and the MCP tool `get_efficacy`) and the source of corn's θ. Its rules were set before the fit (an exploratory table had been seen); one changed after the first fit, recorded below.
+
+- **Rows.** The corn yield fit's in-fit rows (same programs, exclusions and screen), joined with every named disease rated on those plots. "Total foliar" is a composite and is left out. A row enters when its unit's untreated check averaged at least 2% of the disease (`CHECK_MIN`). Published fit: 1590 rows from 157 trials, 2019–2025.
+- **Response.** y = log((T + c) / (C + c)), c = 0.1 percentage points (`OFFSET`, the ratings' usual resolution), so complete control stays finite.
+- **Sampling error.** Each unit × disease's MSE as a squared CV of its mean over all plots M, moderated toward the disease's median CV² with 4 prior df (`DF_PRIOR`), then by the delta method at M (not each row's own means, as D19 for yield): Var = CV²ₘ · (M / (M + c))² · (1/n_T + 1/n_C), rows sharing a check covarying by the check's part.
+- **Model** (`meta.fit_meta`, REML):
+
+  log θ = β_d + u_p,d + v_trial + v_trial×disease + e + ε,
+
+  β_d one mean per disease; u_p,d the program's deviation for each disease, with an **unstructured** covariance between diseases (a program good on one disease tends to be good on another); trial and trial × disease random intercepts; e the residual heterogeneity; ε the known sampling error. The fitted G is singular (rank about 3 of 5): a boundary estimate, kept because its REML criterion is 26.5 better than a diagonal G's (this rule was changed after the first fit; the diagonal fit is a sensitivity). A program's θ for a disease is exp(β_d + u_p,d), partially pooled toward the disease's mean and the program's other diseases. Because the model averages log θ, θ is the control in a typical trial (the median over trials); the mean of θ over trials is about 25% higher.
+- **Diseases fitted.** Named diseases with at least 10 trials at the check threshold (`MIN_DISEASE_TRIALS`): gray leaf spot (65 trials), southern rust (49), northern corn leaf blight (39), tar spot (31), Curvularia leaf spot (12). Southern corn leaf blight (5), common rust (3) and six rarer diseases are not fitted.
+- **Intervals.** 95% intervals on the typical trial's θ from the prediction-error variance of β + u (normal on the log scale); 95% prediction intervals for a new trial add the trial, trial × disease and residual variances (SD 0.67 on the log scale, about ×2 either way).
+- **Reported cells.** Program × disease with at least 3 trials (`REPORT_MIN`), flagged thin under 5: 79 cells over 18 programs. Mean control: southern rust 66%, gray leaf spot 64%, northern corn leaf blight 49%, tar spot 40%, Curvularia leaf spot 24%. The ROI model uses θ_p,d for every program × fitted disease, reported or not, with the cap of D29; the efficacy file reports the estimate as fitted.
+- **Sensitivity** (reported, not used): check threshold 1% and 5%, offset 0.5, diagonal G, VT–R1 foliar only. The offset moves cells most (median 4.1 points, 3 cells beyond half their interval).
+
+### 5. The yield model shared by every crop
+
+#### 5.1 The meta-analytic mixed model (`pipeline/fit/meta.py`, D16, D22)
+
+Each row's benefit is a trial-level estimate with the known sampling covariance V₀ of section 3; the model estimates the heterogeneity on top:
+
+  y = X β + Σ_j X_j u_p,j + Σ_g s · v_g + Σ_l w_l x_slope + e + ε,
+
+  u_p,j ~ N(0, τ_j²),  v_g ~ N(0, σ_g² I),  w_l ~ N(0, σ_s²),  e ~ N(0, σ_r² s² I),  ε ~ N(0, V₀).
+
+- **Fixed effects β:** the crop's form (section 6).
+- **Program random coefficients u_p** on the intercept and the disease term (alfalfa: intercept and defoliation), so thin programs are pulled toward the common fit (L9, L25). G is diagonal for every crop (the unstructured G is at the boundary). A program's published coefficients are β + u_p with their joint prediction-error covariance (Henderson), b0–b1 covariance included (L1).
+- **The design's random intercepts v_g** (D22, `prepare.random_groups`): trial, site-year, year, site (`<state>_<site>` from the trial id) and program × year, in that order. A grouping is left out when it partitions the rows exactly as an earlier one, has under 5 levels (`RANDOM_MIN_LEVELS`), or has one level per row; program × year also when year has under 5 levels. In force: corn all five; soybean trial, year, site, program × year (its site-years are its trials); alfalfa trial, site-year, year, program × year (its 3 sites are too few). Program × site is not in the model (the maintainer's choice, for run time).
+- **Heterogeneity that grows with disease** (D21, a location-scale meta-analysis): with z = log(1 + S / k), k = 1 (`prepare.HET_K`), S the unit's untreated severity, every heterogeneity component is scaled by s = exp(b · (z − z̄)); b is estimated with the variance components by REML. The field SD at severity S is then field_sd · exp(b · (log(1 + S) − z̄)). REML b: corn 0.42, soybean 1.06, alfalfa 0.27. s is constant within a unit, so the eigen-rotation below still applies. Checked against metafor's `rma(scale = ~ z)`.
+- **Random slopes** (D30, corn only, `corn.SLOPES`): each site's coefficient on the disease term departs from its program's by w_l ~ N(0, σ_s²), independent of the intercepts and not scaled by s (the term already grows with severity). Section 6.1.
+- **Residual heterogeneity e:** the true row-to-row variation left over.
+
+The **field SD** (D8, D16) is √(Σ_g σ_g² + σ_r²) at the given severity: how far a new field's true benefit falls from its program's line. It sums every grouping, so it is the spread for a field in a year and at a site to come (D22). It leaves out V₀: plot noise is the trials' measurement error, not something a grower's field has. A random slope adds σ_s² x² for the program's term value x at the inputs (section 8).
+
+**Computation.** R = V₀ + σ_r² I is block-diagonal by unit; each block is rotated once to the eigenvectors of its V₀ block, which makes R diagonal for every σ_r². The model is then solved by the lme4 method (random effects b = Λ_θ w, one Cholesky factor of the penalised system per evaluation), minimising the REML criterion
+
+  log|R| + log|ΛᵀZᵀR⁻¹ZΛ + I| + log|XᵀV⁻¹X| + rᵀV⁻¹r + (n − p) log 2π
+
+with bounded L-BFGS-B from several starts (stopping once two agree), then a Nelder–Mead polish. Components at the boundary are reported. ML (`method="ML"`) is used only for AIC comparisons of fixed effects.
+
+**Oracles.** `meta.py` is checked against metafor's `rma.mv` on fixtures written by `pipeline/fit/oracle/metafor_fixture.R` (REML criterion 1e-5, β 1e-5, covariances and variance components 1e-4 relative) and against dense textbook formulas; the random slopes against metafor with a second GEN term; `lmm.py` against lme4 (`lme4_fixture.R`, about 1e-8). The CR2 cluster-robust SEs (`fit/explore/robust.py`, a diagnostic) match clubSandwich to 1e-8.
+
+#### 5.2 How the form and moderators are chosen (`pipeline/fit/response.py`)
+
+A crop's form is chosen by `response.RULE` (D17, D19, D20), from candidates built on constants from grids stated in advance and profiled by ML:
+
+0. **Admissibility** (`ADMISSIBILITY`, D20): a form must be plausible a priori: smooth (no hinge, cap, knot or step), able to rise monotonically with severity for a program that controls the disease, near 0 without disease up to the intercept's uncertainty, bounded or at most linear, sensible at the range limits; and its fitted curves must pass the realism check (section 9.2) for every program.
+1. **Calibration** by pressure class (`CALIBRATION_RULE`, section 9.1). A form fixing a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score.
+2. The best **leave-trial-out log predictive density** (`response.loto`, exact given the variance components); forms within 2 paired SE tie; among ties, those more than 4 ML AIC units above the lowest drop out, then those whose calibration χ² is more than 2 above the lowest.
+3. The fewest fixed parameters (a profiled constant counts), then the lower AIC.
+
+Corn's form is the maintainer's choice rather than the rule's (Q14, section 6.1). Zero at zero is still part of admissibility in `response.ADMISSIBILITY`, although D28 made it a diagnostic at publishing; to be aligned at the next refit whose form the rule chooses (`PLAN.md`, *Next*).
+
+A **moderator** (a covariate that shifts the response, e.g. region, timing, disease, yield level) is adopted only if a grower could supply it, its leave-trial-out log score improves by at least 2 paired SE and its ML AIC by at least 4 (`MODERATOR_RULE`, D17); year never (it is a random effect, D22). None is adopted for any crop.
+
+### 6. Per crop
+
+Severity S below is the untreated severity at the field (the API's severity input), θ the program's control, β₀, β₁, … the program's coefficients (β + u_p).
+
+#### 6.1 Corn (foliar diseases)
+
+**Form** (`averted_disease_diff`, the disease averted on a log damage scale):
+
+  b = β₀ + β₁ · k · [log(1 + S/k) − log(1 + θS/k)] / 100,  k = 10.
+
+Each point of severity costs less yield the more disease there is, so the benefit rises with severity and levels off, bounded by β₁ · k · log(1/θ) / 100. With θ = 1 the disease term is 0 and the benefit is β₀. k was profiled by ML over a grid stated in advance (2.5, 5, 10, 20, 50, 100) and is held fixed (its uncertainty is not in the coefficients' covariance). The form was published since D21; with D22's random effects it fails zero at zero on one program by the form-selection rule, and the maintainer kept it (`corn.FORM_CHOICE`, Q14). In the parameter file the term is `disease_diff` with `transform: log, k = 10`, `scale 0.01`.
+
+**θ:** each row's disease mix (section 3), from the efficacy fit, capped at 1 (D29). One yield response for every disease: a disease-specific slope (the trial's main fitted disease × the disease term) failed the moderator rule (ΔAIC +3.7, leave-trial-out −2.7 ± 2.4; D27 (3)). The mix covariate was adopted over the pooled θ by D27 (2): both calibrated, leave-trial-out +1.1 ± 6.2 (a tie), and the mix is the covariate the API evaluates once a disease is named.
+
+**Random structure:** program random intercept and disease slope (diagonal G); trial, site-year, year, site and program × year intercepts; residual heterogeneity, all scaled by the severity function; and the **site random slope on the disease term** (D30). D30 came from a diagnostic: CR2 cluster-robust SEs put the disease slope's model SE 1.6× too small clustered by trial (about 2× by year and site), with the intercepts fine (`docs/plans/20261214-statistics-ideas.md`). Of slopes by trial, site, year and trial + site, the site slope closed the CR2 gap by every clustering (1.0–1.3), improved REML by 36 and the leave-trial-out score by 18 ± 9, and was the only one to pass the leave-one-year-out reliability (C3). It likely absorbs Q7's region × slope finding.
+
+**REML fit** (fit.json, 2026-12-14): β₀ = 0.0142 (SE 0.0044), β₁ = 0.728 (SE 0.154). SDs (points of benefit, at the mean severity): trial 2.1, year 1.1, residual 1.2, site-year 0.5, program × year 0.3, site about 0, program intercept 0.4, program slope about 0; site slope σ_s = 0.59 (on β₁'s scale, about the size of the mean slope); severity slope b = 0.42; field SD 0.027 at the mean z, 0.011 at S = 0.
+
+**Published** (`2026-12-14-25c71e7`): 19 programs, 214 trials. Program β₀ 0.009–0.020, β₁ 0.68–0.74; θ_p,mix 0.28–0.65. Field SD σ(S): 0.012 at 0%, 0.015 at 1%, 0.024 at 5%, 0.040 at 20%, 0.053 at 40%; the disease term's field variance E[σ_s²] = 0.386. Pressure classes (untreated severity): none or trace < 1% (27 trials, median 0.2%), low 1–5% (61, 2.6%), moderate 5–20% (68, 9.7%), high ≥ 20% (58, 36.6%); provisional (Q6). Defaults: 180 bu/acre, $5/bu, $10/acre application, the moderate class (severity 9.7%). At the defaults by class (none / low / moderate / high), 0 / 2 / 13 / 19 of 19 programs are expected to pay; at moderate pressure the first is Quilt Xcel, +$12.14 (95% interval −$0.79 to +$25.08), chance to break even 0.63.
+
+**Diseases the API accepts** (D27): gray leaf spot, southern rust, northern corn leaf blight, tar spot, Curvularia leaf spot, or unknown (the default: θ_p,mix).
+
+#### 6.2 Soybean (white mold)
+
+**Form** (`linear_disease_diff`):
+
+  b = β₀ + β₁ · (1 − θ) · S / 100,  S the DIX (0–100).
+
+Chosen by the rule (calibrated; the form through the origin only tied the linear form on the leave-trial-out score, so it was not eligible). Every smooth candidate (saturating, smooth severity levels, the log damage scale) was admissible and none beat the linear one. The current fit's calibration p is 0.27 (9.1). The intercept and its uncertainty stay in every interval; it is about 0, not the legacy 7.3% (L5).
+
+**θ:** pooled ratio of sums (section 3), θ 0.65–0.92 across published programs.
+
+**Random structure:** program random intercept and slope (diagonal G); trial, year, site and program × year intercepts (site and program × year at REML's boundary); residual heterogeneity; severity slope b = 1.06 (REML), so the field SD grows steeply with white mold. Moderated MSEs follow severity (limma-trend). No random slope (CR2 leaned the same way as corn's, 1.3 by trial, but with 25 trials a site slope is likely unidentified; revisited with Q17).
+
+**REML fit:** β₀ = 0.0055 (SE 0.010), β₁ = 1.45 (SE 0.32); program slope SD 0.29.
+
+**Published** (`2026-12-12-fd79ded`): 11 programs (8 with a default cost; Cobra @ V4/V5 fb Domark and both Heads Up programs have none, so the user gives the cost). Program β₀ −0.003 to 0.013, β₁ 1.44–1.66. Field SD σ(S): 0.006 at DIX 0, 0.026 at 5, 0.080 at 20, 0.152 at 40. Pressure classes (DIX): none or trace < 5 (12 trials, median 0), low 5–20 (3, thin, median 11), moderate or high ≥ 20 (10, median 32). The severity input is capped at DIX 40 (D15, L28): two Michigan trials above it drive the slope. Defaults: 55 bu/acre (Q8b), $12/bu, the moderate-or-high class (DIX 32). At the defaults 0 / 1 / 6 of 8 priced programs are expected to pay by class; at moderate or high, Endura @ R3 +$76.62 (95% interval +$3.49 to +$149.76), chance 0.73.
+
+The program differences lean on the program-SD prior (review C R4): the prior-sensitivity refits move the served numbers by at most $4.70 and a chance by 0.02 (publish.md); the parameter file's notes say so.
+
+#### 6.3 Alfalfa (foliar diseases)
+
+**Form** (`alfalfa_linear`):
+
+  b = β₀ + β₄₀ · [interval = 40] + β_def · (1 − θ) · D  (+ β_u · [interval unlabelled], evaluated at 0),
+
+D the untreated defoliation in % on the day of cutting. Only three trials label their cutting interval; the others carry the nuisance indicator `interval_unlabelled`, so the intercept is the labelled 30-day cutting's benefit without disease (D15, DI33); the API evaluates it at 0. The served level stays the labelled 30-day cutting's (3 trials) pending question A8.
+
+**No RFQ term** (D24): fungicide changes relative forage quality by under 1% (θ_rfq about 1.007), so the legacy (θ_rfq − 1) · RFQ term was a coefficient times almost nothing; it moved the answer by under $1/acre and more than doubled the intercept's SE. RFQ is not an input.
+
+**θ:** pooled ratio of sums on defoliation, from every row of the program with the measure; τ = 0, so every program has θ = 0.690.
+
+**Random structure:** program random intercept and defoliation slope (diagonal G); β₄₀ is shared; trial (at REML's boundary), site-year, year and program × year intercepts; residual heterogeneity; severity slope b = 0.27. The cuts of one trial are the same plots; their sampling errors are taken as independent across cuts (the trial, site-year and year intercepts carry what they share).
+
+**REML fit:** β₀ = 0.003 (SE 0.023), β₄₀ = 0.019 (SE 0.017), β_def = 0.0087 per % point (SE 0.0037), β_u = 0.015.
+
+**Published** (`2026-12-13-3350647`): Aproach, Headline, Priaxor, Quadris (Aproach, Priaxor and Quadris thin). Field SD σ(D): 0.035 at 0%, 0.049 at 5%, 0.075 at 20%. Pressure classes, by environment (trial × cut × interval): low < 5% (25, median 1%), moderate 5–15% (14, 7%), high ≥ 15% (4, thin, 40-day cuttings only, 25%). Defaults: 1 dry ton/acre, $150/ton, 30-day interval, the moderate class (7%). No program is expected to pay in any class (L26): at moderate, Headline −$15.73 (95% interval −$23.42 to −$8.04).
+
+**Published by override.** Calibration fails (p 0.020: the low class over-predicted by 1.9 ± 0.8 points, the moderate class under by 3.8 ± 2.4); no smooth form the API can carry fixes it, and no program pays in any class either way (Q9). The file is published with `--allow-miscalibration`, recorded in its checks. **One-site caution** (D24): 11 of the 13 trials (251 of 255 comparisons) are at Arlington, WI; the parameter file's `provenance.caution` says so, and the API returns it with the crop and every result (`publish.ONE_SITE_SHARE`, written where one site holds 75% or more of the trials).
+
+#### 6.4 Soybean (foliar diseases)
+
+The 2022–2025 uniform foliar trials (91 trials) are curated and exported as `soybean-foliar` (DI41–DI46) but not yet ingested or modelled; how they enter the calculator, with what pressure input and which programs, is open (Q17).
+
+### 7. Publication
+
+#### 7.1 The Bayesian model (`pipeline/fit/bayes.py`, D16, D18, D23, D28, D30)
+
+The published numbers are posterior summaries of a Bayesian version of exactly the published REML model: the same rows, form, terms, program deviations (diagonal G), groupings, slopes, heterogeneity function and V₀ (built from fit.json; its REML fit must reproduce fit.json's coefficients). The likelihood is in `meta`'s rotated form (exact). Random effects are non-centred. θ is held at its point estimate, as in the API; its uncertainty is added by the delta method (7.2).
+
+Priors (weakly informative, on the benefit scale; r_j is the 95th percentile of |x_j| over the rows, 1 for the intercept and indicators):
+
+| Parameter | Prior | Corn's values |
+| --- | --- | --- |
+| Fixed effects | N(0, 0.1) for the intercept and indicators; N(0, 0.5 / r_j) for a continuous term | 0.1; 6.32 |
+| Program SD on term j | half-normal(0.05 / r_j) | 0.05; 0.632 |
+| Groupings' total SD (D23) | sd_total ~ half-normal(0.1), split by shares ~ Dirichlet(0.5, …): σ_g = sd_total · √share_g | |
+| Residual heterogeneity SD | half-normal(0.1) | |
+| Heterogeneity's severity slope b | N(0, 1) | |
+| Random slope SD (D30) | half-normal(0.1 / r_j) | 1.26 |
+
+One prior on the groupings' total replaced one prior per grouping (D23, review C R1): with D22's four or five groupings, each one the data could not estimate kept a variance of its prior's size, and the published field SD was 1.5–3.5 × REML's for soybean and alfalfa. Under the total, a grouping the data cannot see adds no variance. The variant was chosen after seeing four variants' results and is recorded as such (`bayes.PRIOR_CHOSEN`, in each file's `provenance.fit.priors`).
+
+**Sampler:** NUTS (NumPyro), 4 chains, seed 20261212, target acceptance 0.99, 2000 warmup + 2000 draws (`publish.SAMPLER`, raised for corn's plot-level refit; soybean's and alfalfa's current files were sampled at 1000 + 1000). Current diagnostics: corn max R-hat 1.0024, min ESS 1022; soybean 1.0050, 1258; alfalfa 1.0038, 1076; no divergences.
+
+#### 7.2 What the parameter file carries (`pipeline/publish.py`, `src/cpn_roi/params.py`)
+
+- **Per program:** the posterior mean of β + u_p and its posterior covariance C (full, b0–b1 included; L1), plus what the other programs' θ uncertainty adds, Σ_{q≠p} (∂b_p/∂θ_q)(∂b_p/∂θ_q)ᵀ Var(θ_q) (a quadratic form in x, so exact in the covariance). θ (per measure; corn per disease and the mix), its SE, and the gradient of the coefficients with respect to the program's own θ, computed by refitting the GLS and BLUPs at θ ± h with the variance components held (D21). θ is taken as independent of the yield data given it, and independent across programs. Observed input ranges (L12), trials per class and per disease, data summary, default cost (legacy where the program matches; derived from the parts where defensible, recorded in `default_cost_source`; null otherwise, never 0).
+- **The field SD as a function of severity** (D21): σ(S)² = exp(c₀ + c₁ z + c₂ z²), z = log(1 + S), fitted to the posterior mean of the field variance E[σ²(S)] over S from 0 to the crop's largest observed severity, checked to 2% relative error (corn 0.13%, soybean 0.82%; alfalfa 4.6%, flagged, not a gate: 1.2% in SD or less at the classes). Then xᵀCx + σ(S)² is the posterior predictive variance of a new field's benefit (law of total variance). Field SD coefficients: corn (−8.904, 0.775, 0.012), soybean (−10.361, 1.614, 0.044), alfalfa (−6.693, 0.166, 0.109).
+- **Random-slope variance** (D30): the term's `field_variance`, E[σ_s²] from the posterior (corn's disease term: 0.386; posterior median σ_s 0.60, 95% 0.40–0.88).
+- **Pressure classes as mixtures** (D21): each class's cut points, the untreated severities of its environments (each once), their median as the representative severity (the axis mark and the value echoed), trial counts and a thin flag (under 5). Classes come from the fit's trials and are provisional (Q6). The default class is moderate pressure for every crop (`publish.DEFAULT_CLASS`, Q8a), never a thin one.
+- **Inputs** (the legacy app's, with the changes above: yield described as the yield without a fungicide, Q8f; soybean 55 bu/acre; soybean DIX capped at 40; alfalfa without RFQ), the severity scale in words, corn's diseases (D27) and thin threshold, the crop-level caution, notes with audit IDs, and the priors.
+- **Provenance:** export checksums, ingest checksum, data years, trials and rows, the REML and Bayesian model versions (`pipeline.fit.meta 1`, `pipeline.fit.bayes 3`), the weights' description, fit and publish dates, pipeline commit, seed, sampler diagnostics, and every check with its result.
+- **Version** `<fit date>-<hash of the content>`: the same numbers give the same version; the same seed on the same rows gives the same file.
+
+#### 7.3 Gates and diagnostics (D28)
+
+Publishing fails only when the numbers would be wrong or computed wrongly:
+
+1. **Convergence:** max split R-hat ≤ 1.01, ESS ≥ 400, no divergences.
+2. **The Bayesian problem is the published model:** its REML fit reproduces fit.json's coefficients (to 0.001 REML SE); fit.json is newer than the ingest.
+3. **Calibration** by pressure class (section 9.1); `--allow-miscalibration` overrides and records the check as flagged (alfalfa).
+4. **Realism of shape** on the parameter file through the API's own evaluation, without a disease and with each disease: smooth, monotone in severity, intervals that never collapse (`checks.REALISM_RULE` (1), (2), (5)); `--allow-unrealistic` overrides and records.
+
+Recorded as diagnostics (`info` checks in the file and `publish.md`): the posterior means beside REML in REML SEs (reporting line 0.5; corn max 0.34); the published field SD beside REML's at each class (reporting line 30% or 0.005; corn 0.0125 / 0.0193 / 0.0302 / 0.0515 against REML 0.0118 / 0.0187 / 0.0294 / 0.0499); zero at zero (family-wise z 3.01 over 19 programs; corn: Delaro, Miravis Neo and Veltyma at z 3.0–3.5, +1.5 to +2.0% at no disease) and bounded by the data (realism checks (3), (4)); the field variance's closed form; behaviour checks (signs, losses, rank changes; L9, L19, L25); programs that pay nowhere or everywhere (L26); and **prior sensitivity**: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale each halved and doubled, each refit run through the API at the default class (corn: chance moved by at most 0.004 and expected net by $0.23; field SD at 9.7% 0.0301 / 0.0302 / 0.0302).
+
+Soybean's and alfalfa's current files predate D28: their checks list the REML agreement and field-SD comparison under the earlier gate wording; they keep their files until next republished.
+
+### 8. The calculation the API does (`src/cpn_roi/roi.py`, `service.py`)
+
+All clients (REST, MCP, the web app) call `service.calculate`; the API layer only translates. Inputs use the parameter files' names and units.
+
+1. **Terms.** x, the form's terms at the inputs and the program's θ (`roi.terms`): a constant, an indicator (alfalfa's 40-day interval), or a controlled severity term, (1 − θ) · S · scale, or with a transform g, [g(S) − g(θS)] · scale (corn: g(v) = 10 log(1 + v/10)).
+2. **Expected benefit** x · β, with SE √(xᵀCx + Σ_k d_k² Var(θ_k)), where d_k = (∂x/∂θ_k) · β + x · g_k is how the benefit moves with the program's own θ_k (through the covariate and through the published gradient g_k). C already carries the other programs' θ.
+3. **Dollars.** Revenue R = yield × price. Total cost = product cost + application cost × sprayer passes (an at-planting part has no pass). Net benefit = R · x · β − cost; break-even cost R · x · β.
+4. **Intervals:** at 95% (`level`, by default) and 80% (the inner band), mean ± z · SE, on the **expected** benefit: the long-run average over fields, years and sites for this program at these inputs. It includes the uncertainty in the coefficients (with the years' and sites' shared deviations, D22) and in θ; it is not a range for one field's outcome.
+5. **The chance to break even** (D8, D9, L3): the probability that a new field's true benefit pays for the program, P(benefit > cost / R) with benefit ~ N(x · β, SE² + F²), the exact normal upper tail (`erfc`), no simulation. F² is the field variance for this program at these inputs,
+
+   F² = σ(S)² + Σ_t v_t x_t²  (`roi.field_sd_at`),
+
+   σ(S) the crop's field SD at the untreated severity and v_t a term's random-slope variance (corn: 0.386 × the program's disease term², so the spread grows with the disease the program prevents, D30). It includes coefficient and θ uncertainty and how fields, sites and years differ; it excludes plot noise (a field has none), the uncertainty of the variance components beyond their posterior mean (the predictive is a scale mixture of normals, matched in mean and variance), the fixed constants (k) and any skew of field deviations (D25). Each result carries its own `field_sd`; `probability_basis` is `field` (or `mean_response` where a crop has no field SD).
+6. **Pressure classes** (D21): a class's expected benefit is the mean prediction over its environments' severities (x̄ · β, SE from x̄), its chance the mean of their normal tails (exact: given the severity, the benefit is normal), its field SD the root mean square over them. The inputs echo the representative severity, and the result says whether a class or a value was given.
+7. **Disease** (corn, D27): an optional disease id or name, or unknown (the default). Naming one swaps the program's θ, SE and gradient for that disease's into the slot the form reads (`service.for_disease`), so θ_p,d enters through the covariate and the delta method; the severity input is then that disease's severity. The yield response is the same for every disease.
+8. **Ranking and flags.** Results are ranked by expected net benefit. Each program is flagged when an input lies outside its trials' observed range (L12; for a class, its representative severity), its data are thin (under 10 trials, or under 5 in the class used), or (corn) under 5 of its trials rated the disease named. A program with no default cost and none given is left out with the reason. `by_pressure_class` summarises which programs would pay in each class with the other inputs as given (D21's integration point for the chat agent and the Crop Risk Tool). Responses echo the inputs used, the defaults applied, the parameter version and the crop's caution.
+9. **Sweep** (`service.sweep`): the same calculation across values of one input, for the what-if view.
+
+### 9. How it is checked
+
+#### 9.1 Calibration by pressure class (D19, `response.CALIBRATION_RULE`)
+
+Per class, each environment (trial; alfalfa trial × cut × interval) counted once: the gap is the mean over the class's environments of observed − predicted mean benefit, the prediction being what the API gives for each row (its program's coefficients at the row's own untreated severity and θ). The SE is the SD of the environments' gaps over √(environments), so it includes the sampling noise. A class fails when |gap| > 2 SE and > 1 percentage point; the form fails when any class with at least 5 environments fails or the joint χ² of the classes' z has p < 0.05. The rule was set after seeing corn's first fit (recorded). It chooses forms (5.2) and gates publishing (7.3).
+
+| | gaps by class, points (observed − predicted, SE) | joint p | result |
+| --- | --- | --- | --- |
+| Corn | −0.9 (0.8), −0.3 (0.6), +0.6 (0.7), +0.1 (1.1) | 0.69 | passes |
+| Soybean | −2.0 (1.3), −2.0 (5.7, not gated), −2.1 (3.2) | 0.27 | passes |
+| Alfalfa | −1.9 (0.8), +3.8 (2.4), −6.1 (2.5, not gated) | 0.020 | fails, published by override (Q9) |
+
+#### 9.2 Realism checks (D20, `checks.REALISM_RULE`)
+
+Every program is swept over every input's published range (401 points; other inputs at their defaults, at each class's severity and each value of a discrete input; corn also with each disease named), as the API evaluates it:
+
+1. *smooth:* over any 5% of the range the slope changes by at most 2 × the curve's mean slope (a rise under half a point counts as half a point);
+2. *monotone:* for a program that controls the disease, the benefit never falls as severity rises;
+3. *zero at zero:* at the lowest severity the benefit's interval includes 0, family-wise 95% over the crop's programs (Bonferroni);
+4. *bounded by the data:* within a program's own range it never predicts more than its trials' largest benefit, beyond it never more than the crop's;
+5. *honest intervals:* the SE never falls below 0.0001, nor outside the program's range below half its smallest SE inside.
+
+At publishing (1), (2) and (5) gate; (3) and (4) are diagnostics (D28). In form selection (1), (2), (3) and (5) decide admissibility; (4) is reported only (`Realism.shape_violations`, 5.2). Corn's largest kink index is 1.90 over 114 sweeps. The kink limit, the Bonferroni threshold and the data bound were judgement calls confirmed by the maintainer (Q10).
+
+#### 9.3 Leave-one-year-out validation (`pipeline/validate.py`, D21)
+
+For each year, the model is fitted to the other years and predicts the held-out year. **Frozen:** the form and its constants, HET_K, the moderation's CV trend (decided on all data), the negative-control screen, D14's minimum, the class cut points, the soybean program rule, the published programs, the diagonal G, and corn's random slope. **Re-estimated per fold:** the REML fit, and θ for soybean and alfalfa. Corn's θ by disease comes from the efficacy fit on every year and is not refitted per fold; only the disease-mix shares come from the training rows (the leak noted below). What is validated is the REML fit, not the posterior; a diagnostic section repeats the scores with the published field SD.
+
+A held-out row's prediction is its program's BLUP coefficients at the row's covariates; its predictive variance is exact for the Gaussian model given the variance components (universal kriging, checked against the Henderson variance every run), plus θ's uncertainty by the delta method, the field variance at the row's severity and the row's V₀. The published chance excludes plot noise, so it is scored by deconvolution: per class, the true residual's bias b and spread κ (relative to the published spread) are estimated from the held-out residuals less their known sampling variance, and the implied chance Φ((pred + b − c) / (κ τ)) is compared with the published one.
+
+**Criteria**, set at 2026-12-12T18:40-06:00 before any held-out prediction was computed (`CRITERIA`, pinned by `tests/test_validate.py`); a class is judged at 10 or more held-out environments:
+
+- **C1** expected benefit: no judged class's mean observed − predicted beyond 1 point and 2 SE;
+- **C2** spread: the 95% predictive interval covers 90–98% and the 80% covers 72–88% of held-out rows; mean z² 0.5–2.0 per judged class;
+- **C3** the chance as a trial sees it (plot noise included): Brier skill against the training years' class frequency ≥ 0, pooled over thresholds (the default cost; 2, 4, 6, 8% of the yield's value), and no bin of predicted chance (≥ 30 rows from ≥ 10 trials) off by more than 0.15 and 2 SE;
+- **C4** the published chance: per judged class at the default costs, within 0.10 of the chance the held-out residuals imply without plot noise;
+- **C5** years: χ² test of the per-year standardised mean residuals, p ≥ 0.05.
+
+Current results (on the files listed at the top):
+
+| | Judged classes | Result | Detail |
+| --- | --- | --- | --- |
+| Corn | all four | **fails C4 only** | C2 covers 0.953 (95%) and 0.809 (80%); C3 Brier skill 0.013, no bin missed (rows given 0.7–0.8 paid 0.58); C5 p 0.36. C4: the published chance is 0.14 and 0.35 in the none-or-trace and low classes against 0.00 and 0.17 implied (the level near zero disease, D25's skew, not the slope) |
+| Soybean | none or trace only | passes | C2 0.953 and 0.859; C3 skill 0.10; C5 p 0.37. The heavy class has 9 held-out trials, so it is not judged |
+| Alfalfa | low, moderate | fails C3 and C5 | C2 0.975; C3 misses the 0.4–0.5 and 0.6–0.7 bins; C5 p 0.049 (2014's 4 rows at z 3.4) |
+
+Two diagnostics sit beside the criteria (review C R3, R7): reliability with SEs clustered by held-out year, and the scores with the published field SD in place of each fold's. Known leak: corn's θ by disease comes from the efficacy fit on every year, so it sees the held-out year (the pooled θ did not).
+
+#### 9.4 The 2026 test (D21, D25)
+
+The 2026 trials are the out-of-sample test of the frozen models: exported and ingested as usual, then `pipeline.validate --years 2026` with no refit, no change of form, class, screen or program list, and the same criteria (C5 as |z| ≤ 2 for the one year; a crop without a class of 10 or more 2026 environments is reported as not judged). The procedure is in `docs/reviews/2026-12-12-loyo-validation.md`, *The 2026 check*. Set in advance for corn (D25): the challenger to the normal tail is a shifted lognormal field deviation (mean 0, SD σ(S), shape s = 0.44) convolved with the normal coefficient uncertainty; the form with the lower Brier score on the 2026 rows is adopted (log score as a check, trial-bootstrap interval reported); and with 2026 in, C3's bins are judged with SEs clustered by year over the eight years.
+
+### 10. Known limits
+
+- Pressure classes, their names and cut points are provisional (Q6); the default classes and some derived default costs are open (Q8a, Q8d).
+- Corn serves one response for northern and southern trials; region is not an input (Q7). The site random slope widens intervals where disease is heavy, which the About page does not yet explain (handoff, session 14).
+- Corn's chance to break even is overstated near zero disease (C4; the skew test is frozen for 2026, D25). Corn's form fails zero at zero by the selection rule on a few programs (Q14, D28).
+- Alfalfa is uncalibrated and published by override (Q9), rests on one station (D24), its served level on 3 labelled trials (A8), and 48 rows without RFQ are out (Q16). A trial × cut grouping is parked until more alfalfa data arrive (handoff, session 14).
+- Soybean's program differences follow the program-SD prior (review C R4); only its none-or-trace class is judged out of sample.
+- θ is taken as independent of the yield data and across programs; θ_p,mix's SE treats the diseases as independent; efficacy is pooled over V10–R3 timings and rates; rare corn diseases are not fitted; observed severity ranges are not split by disease (handoff, session 10 loose ends).
+- Corn's efficacy numbers have not yet been checked against the CPN corn fungicide efficacy table (handoff, session 11 *Next* 2).
+- Soybean foliar diseases are curated, not modelled (Q17).
+
+## Approaches tried
+
+This section lists every statistical approach the project tried and then superseded, rejected, parked or deferred, so that a reader of the adopted method (above) can see what else was considered and why it was set aside. Each entry says what was tried, what it showed, why we moved on and where the full record is. The adopted models appear here only as the "replaced by" pointer. Entries run in pipeline order and, within each step, roughly in date order.
+
+Status words: *superseded* (replaced by a later approach), *rejected* (tested and not adopted), *parked* (promising, waiting on data or a decision), *deferred to the 2026 trials* (frozen now and tested prospectively), *diagnostic only* (kept as a report, never changes a published number), *open* (no decision yet), *not pursued* (discussed, not built).
+
+Pointers: D# are in `docs/decisions.md`; Q# are `PLAN.md`'s open questions (answered ones in `docs/decisions.md`); L# is `docs/legacy-audit.md`; DI# is `trial-data/problems.md`. Reviews A, B and C are `docs/reviews/2026-12-12-statistical-review-a.md`, `-b.md` and `docs/reviews/2026-12-13-statistical-review-c.md`; the validation write-up is `docs/reviews/2026-12-12-loyo-validation.md`; "the statistics ideas" is `docs/plans/20261214-statistics-ideas.md`. The dated sections of the pipeline's record are in `docs/history/pipeline-log.md` under their original titles.
+
+### The legacy analyses
+
+**The legacy yield fits** (*superseded*, D12, D14; L5, L9, L19–L22, L25). The legacy app used ordinary least squares of the proportional yield benefit on the observed disease difference: per program for corn (about 1,560 rows; three programs with negative disease slopes, L9) and alfalfa (4 parameters on as few as 9 rows, 78 rows from 3 trials, with signs running against the other programs, L19, L25), and one pooled fit for soybean whose app values mixed two fits (b0 from an n = 80 OLS, b1 = 0.55 from no saved fit, L21). No fit allowed for rows sharing a trial (L24), so every SE was too small, and soybean's 7% intercept was an extrapolation from a dataset without its zero-disease environments (L5). Replaced by one partially pooled model per crop fitted from the raw trial data (D12, D14, then D16). Record: L5, L9, L21, L22; `docs/source-data.md`.
+
+**The legacy interval and covariance** (*superseded*, D9; L1, L17). Corn's and soybean's "95% interval" moved both coefficients by one SE at once, and their b0–b1 covariance was never stored. Replaced by the delta method on the full coefficient covariance at a stated level. Record: L1.
+
+**Simulated chances to break even** (*superseded*, D9; L2, L3, L23). The app drew 10,000 unseeded normal samples on every recalculation (about ±0.5 points of jitter); the original corn app read stored draws at fixed severities that used the wrong program's coefficients (a stale loop variable). The quantity is linear in normal terms, so the exact normal tail replaces simulation. The legacy probability also meant different things per crop (coefficient uncertainty only for corn and soybean, a field-level predictive for alfalfa); D8 settled on the field-level one for every crop. Record: L2, L3, L23.
+
+**θ by a beta likelihood, with τ** (*superseded*, D14; L6, L20, L28). The legacy θ (proportion of disease remaining) came from a per-program beta likelihood with a separately fitted spread τ; the beta likelihood fails at treated or check severity 0 (14 and 7 corn rows), and the soybean app's τ was a copy of θ. Replaced by the ratio of sums with a trial-clustered SE, pooled on the log scale (D14), and for corn later by the efficacy fit (D26, D27). The beta fit still runs in soybean's report as a parity check. Record: L20, L28; `pipeline/fit/soybean.py` (`legacy_beta_theta`).
+
+**The legacy per-trial step** (*superseded*, L27). Upstream pipelines pooled rates, placements and stages before taking means, took the MSE from a mixed model with rep random, summed primary and secondary severity whatever the diseases, and compared 2022 corn trials with one of two checks. Replaced by `pipeline/ingest.py`, which keeps treatments apart and leaves pooling to the fits. Record: L27.
+
+**R in the pipeline** (*superseded*, D5 → D14). D5 allowed model fitting to call R until a Python port reproduced it. D14 made the pipeline Python only, with lme4, metafor and clubSandwich as test oracles on fixtures (`pipeline/fit/oracle/`).
+
+### Data and weighting
+
+**D14's unweighted mixed model** (*superseded*, D14 → D16; L24, L30). The first refit was a REML mixed model on unweighted per-trial rows, with program random intercepts and slopes and a trial intercept; inverse-variance weights were only a sensitivity fit. Its field SD (corn 0.088) was mostly plot noise: corn's intercept carried 90–98% of every program's benefit and every chance to break even sat at 0.41–0.56. The meta-analytic model, with each row's known sampling covariance and heterogeneity estimated on top, lowered the REML criterion by 1016 (corn), 87 and 143 and the field SD to 0.034, 0.056, 0.048. D14's fit stays in each report's sensitivity table (`yield_model.fit`: `lmm`, `lmm_ivw`). Record: pipeline-log, *What the first fits showed*, *The meta-analytic refit*; L30.
+
+**Each unit's own MSE, or one pooled CV** (*rejected*, D17). Against moderated MSEs (each unit's shrunk toward the crop's CV by its error df), the units' own MSEs scored corn −2.2 ± 2.5 on the leave-trial-out log score and soybean +1.9 ± 0.9; the pooled CV was far worse everywhere (corn −342) and, for soybean, raised the slope from 0.94 to 1.23 by giving two noisy heavy-mold trials 15% of the weight instead of 3%. Moderation was adopted as one rule for all crops, soybean's small loss included. Record: pipeline-log, *Shape, weights, moderators and pressure classes*.
+
+**Sampling variances at each row's own means** (*superseded*, D19). The textbook delta method evaluates a row's variance at its own treated and check means, so a check lowered by disease raises both the benefit and its variance: corn's trial benefit correlated 0.43 with its log sampling SD and the noisiest high-loss trials got 1/20 of the precise ones' weight. The likelihood preferred these weights (corn AIC 120 lower) because they explain large benefits as noise, but the fit failed calibration (p 0.013). Replaced by variances at the trial unit's mean yield (`prepare.SCALE = "unit"`), which calibrated (p 0.10). Record: pipeline-log, *Calibration, weights and shape revisited*; L30.
+
+**Precision varying with disease pressure** (*diagnostic only*, D20). Checked whether plot CV changes with untreated severity, which would bias the shape through the weights. Corn and alfalfa showed no trend; soybean did (F test p 0.020), so the moderation's prior CV follows a smooth trend there, which moved its slope by under 1%. The check stays in each report. Record: pipeline-log, *Precision and disease pressure*.
+
+**Means-only corn trials** (*superseded*, D13; DI1, DI39). 42 corn trials (249 rows) first entered from the coordinator's means and MSEs, flagged, with a sensitivity fit without them. From 2026-12-14 they come from their plots (40 of 42 reproduce every workbook mean and MSE), and the `trial_means` table is empty. Record: PLAN Handoff, session 12.
+
+**Inoculated trials as a moderator** (*rejected; sensitivity fit*, D21; review B, I3). 31 inoculated corn trials respond more (intercept and slope shift, ΔAIC −23), but the leave-trial-out gain was 10.5 ± 7.6, under 2 SE. The fit without them is in corn's report. Record: pipeline-log, *The reviews' fixes*.
+
+**Block-adjusted means** (*diagnostic only*, 2026-12-14). Least-squares treatment means from value ~ treatment + rep, in place of arithmetic means, for unbalanced units (177 of corn's 1669 fit rows). Under 1% of rows moved by more than half a sampling SD and corn's class predictions by at most 0.06 points, so arithmetic means stay. Record: the statistics ideas, *3. Block-adjusted means*.
+
+### Disease control (θ)
+
+**Mean of per-trial ratios** (*diagnostic only*, D14; L28). Each trial counted once, against the adopted ratio of sums, which high-disease trials dominate (Endura R1 fb R3: 0.60 pooled, 0.45 as a raw mean of ratios, legacy 0.35). Kept as the sensitivity check in `theta.py`.
+
+**θ treated as known** (*superseded*, D21; review A, C2; review B, I7). Until D21 the intervals carried only the coefficients' covariance; for soybean, where θ alone separated the programs, adding θ's uncertainty widened the 95% interval of the net return from about ±$23 to ±$36–78. Replaced by the delta method through each program's θ, with the clustered SE widened by t for few trials (`theta.SMALL_SAMPLE`). Estimating θ inside the Bayesian model, review A's preferred fix, was not built. Record: pipeline-log, *The reviews' fixes*.
+
+**Pooled θ across diseases in corn** (*superseded*, D26, D27). Corn's θ was one ratio of sums per program over every disease; disease as a moderator of the yield response had failed D17's rule. Replaced by θ by disease from the efficacy fit, mixed over each trial unit's diseases (leave-trial-out +1.1 ± 6.2 against the pooled θ, a tie, adopted as the covariate the API evaluates once a disease is named). Soybean and alfalfa keep the pooled ratio of sums. Record: pipeline-log, *Disease-aware corn ROI*.
+
+**The ratio-of-sums θ for the "other" share** (*superseded*, D27, after the first test). D27's rule first filled the share of undiagnosed disease with the pooled ratio of sums, which sits about 25% above the efficacy fit's typical-trial θ (a median over trials). Mixing the two scales in one covariate was a mistake; θ_p,mix, on the efficacy fit's scale, replaced it. Record: pipeline-log, *Disease-aware corn ROI*.
+
+**Uncapped θ above 1** (*superseded*, D29). After the plot-level refit, Xyway LFR against southern rust estimated θ 1.19 (95% 0.84–1.70, 11 trials), and the log-damage form then bent its curve enough to fail the kink limit (2.4 > 2). θ is now capped at 1 in the yield model (no control, not added disease); the efficacy table still reports the fitted value.
+
+**A diagonal fallback for a singular efficacy G** (*rejected*, D26). The efficacy fit's rules said a singular program × disease covariance would fall back to a diagonal one. After the first fit that rule was dropped (recorded in the module): the singular G (rank about 3) was REML 26.5 better. The diagonal G stays as a sensitivity fit, as do check thresholds of 1% and 5% and an offset of 0.5 (the offset moves 3 cells beyond half their interval). Record: pipeline-log, *Efficacy by disease*.
+
+### The yield response's form
+
+**A step in untreated severity** (*rejected*, D16 → D17; L30). The first look at corn read the response as a step: about 0.5% under 1% severity, then a flat 3–4%. Part of that came from a bug in `explore/corn_meta.py` (rows lost their shared-check covariance); corrected, the step was smaller and more gradual. A monotone step scored −44 ± 30 on the leave-trial-out score and +99 AIC against the linear form, which carries the within-trial contrast between programs; a step beside the disease difference was −3.4 ± 2.2. Steps were later inadmissible a priori (D20). Record: pipeline-log, *The meta-analytic refit*, *Shape, weights, moderators and pressure classes*; L30.
+
+**A hinge (levelling off at a profiled knot)** (*rejected*, D17, D20). The knot went to the largest value tried for corn, so the data showed no levelling off; inadmissible a priori under D20 (a corner). Record: as above.
+
+**Squared, saturating and log curves in untreated severity** (*rejected*, 2026-12-11; L30). Fitted in `explore/corn_meta.py` in place of the disease difference; all fitted worse than the linear disease-difference form. √S was never tried: its infinite slope at 0 would make the curve jump at trace disease.
+
+**Through the origin** (*superseded for soybean, rejected for corn and alfalfa*, D17 → D19). Soybean's origin form tied the linear one (−2.1 ± 1.9, ΔAIC +0.5) and was published as the simpler, but it removed the intercept's uncertainty from every interval (±$1–6). D19 required an origin form to beat the linear one by 2 SE, and soybean went back to linear. For corn it lost badly (−22.7 ± 6.7, ΔAIC +38, calibration p < 0.001); under D20 its interval collapses at 0. Record: pipeline-log, *Calibration, weights and shape revisited*; L5.
+
+**The capped severity level with a saturating disease difference** (*superseded*, D19 → D20). b0 + b_s · min(S, 2.5)/2.5 + b1 · 0.5 · tanh(d/0.5), the knot and constant profiled and held fixed, fixed corn's under-prediction (calibration p 0.58). In the what-if chart it drew a dogleg at 2.5% (kink index 11.3 against a limit of 2), which led the maintainer to D20: only smooth, monotone, plausible forms are admissible, and metrics choose among those. Record: pipeline-log, *Admissibility first*.
+
+**Smooth severity levels beside a saturating disease difference** (*superseded*, D20 → D21). Under D20 the rule chose 1 − exp(−S/5) + a disease difference saturating at 0.3 (calibration p 0.48, kink 1.43); S/(S + 5) was admissible and close behind. k ≤ 2.5 kinked, k ≥ 7.5 failed zero at zero. When the fit moved to the covariate the API evaluates (D21), the severity-level forms failed zero at zero and the log-damage form, which had fitted worse than linear on the observed disease difference, became the only admissible one. Record: pipeline-log, *Admissibility first*, *The reviews' fixes*.
+
+**A saturating disease difference alone, c · tanh(d/c)** (*rejected*, D20). For corn no c gave a realistic fit (benefit at 0 not 0); for soybean c went to 1, linear over the data. Record: pipeline-log, *Admissibility first*.
+
+**The fitted covariate: the observed disease difference** (*superseded*, D21; review A, I1). Fitting on each row's observed (check − treated)/100 but evaluating (1 − θ)·S in the API made the split between the disease term and a severity level fragile (corn's disease coefficient 0.205 → 0.077 when swapped). Every crop now fits on (1 − θ_p)·S, the observed difference kept as a column. Record: pipeline-log, *The reviews' fixes*.
+
+**The rule's linear fallback for corn under D22** (*rejected by the maintainer*, Q14). With the design's random effects corn's intercept rose and the log-damage form failed zero at zero on Miravis Neo alone (z 3.3 against 3.01). No smooth form passed, so the rule fell back to linear (17 realism violations), which over-predicted out of sample (C1, C3, C4 failed). The maintainer kept the log-damage form (`corn.FORM_CHOICE`). Record: PLAN Q14; pipeline-log, *The design's random effects*.
+
+**Earlier form-selection rules** (*superseded*, D17 → D19 → D20 → D28). D17 chose by leave-trial-out score, ties within 2 SE broken by ML AIC (added after corn's origin form tied while 14 AIC worse), then simplicity. D19 put in-sample calibration first; D20 put admissibility before calibration; D28 retired zero at zero as a gate but left it in `response.ADMISSIBILITY`, to align at the next rule-chosen refit. Each change was made after seeing results and is recorded as such (review A, I3; review B, I5).
+
+**Soybean foliar: pressure-free or linear in the disease prevented** (*open*, Q17). A first fit found the programs indistinguishable (about 4% ± 0.8) and the linear form better by AIC (15) but tied out of sample, with an intercept of 2.8% that fails zero at zero and a slope on about 13 heavy-disease trials of unsettled severity scales. The recommendation is a pressure-free headline with the linear form as challenger, compared by leave-one-year-out once F6 settles the scales. Record: the statistics ideas, *Follow-ups*.
+
+### Moderators
+
+**Year as a fixed moderator** (*rejected*, D17; random since D22). A grower cannot say what year is coming, so year was never eligible as a fixed term. The validation then found corn's years beyond the model, and D22 put year in as a random effect.
+
+**Region × disease slope for corn** (*rejected; revisit on the 2026 trials*, Q7; DI37, C27). North 0.200 against South 0.052 per point of disease (ΔAIC −27.8), but a leave-trial-out gain of only 13.4 ± 12.9, against the extension view that fungicides pay under heavy southern rust, and possibly a rating-time artefact. With D22's site effect the South × slope term fell to −0.185 ± 0.260 (AIC 1.5 worse); D30's site slope likely absorbs it. A region or state input was declined (24 states, 12 with under 9 trials); if a term passes on the 2026 trials it would enter as an optional region input with partial pooling. Record: PLAN Q7; review B, I1; review C, R8.
+
+**Disease as a moderator of the yield response** (*rejected*, D17, D26, D27). Disease on the intercept, or intercept and slope: ΔAIC +5.7 / +9.9, leave-trial-out −3.8 / −7.6. Retested on the mix covariate as D27 (3), the main fitted disease × the disease term: ΔAIC +3.7, −2.7 ± 2.4. The yield lost per point of disease is the same for every disease; disease enters through each program's control of it. Record: pipeline-log, *Disease-aware corn ROI*.
+
+**Foliar timing** (*rejected*, D17). VT–R1 best by 0.5–1.5 points (ΔAIC −6), with no out-of-sample gain. See the single-timing fit below.
+
+**Yield level** (*rejected*, D19). The log of the unit's mean yield, which the app could take from the grower: with unit-scale weights it explained nothing (corn −0.012 ± 0.017, ΔAIC +1.5); under equal weights it over-corrected the low class, and the check yield is partly the disease's own effect. Record: pipeline-log, *Calibration, weights and shape revisited*.
+
+**Other moderators** (*rejected*, D17). Corn trial type and data level; soybean state and year; alfalfa cut and year; soybean foliar irrigation and main disease (Q17's first fit). None passed. Inoculation is under *Data and weighting*.
+
+### Random structure
+
+**A trial intercept only** (*superseded*, D14 → D22; L24). D14's only grouping was the trial. The leave-one-year-out validation found corn's year means beyond the model (χ² p 0.0015, intervals on the expected return 2–4× too narrow). D22 added the design's groupings (site-year, year, site, program × year); corn's year test then passed (p 0.34). Record: pipeline-log, *Validation: leave one year out*, *The design's random effects*.
+
+**Trial × program intercept** (*rejected*, D14; L20). Its variance was 0, so a program's repeated rows in one trial need nothing beyond the trial intercept.
+
+**An unstructured program covariance** (*rejected*). Corn's unstructured G sat at its boundary in the first fits (soybean's program slope variance was then 0, since estimated at 0.29 by REML); the published G is diagonal. Record: `pipeline/README.md` *Per crop* as it stood before the 2026-12-14 reorganisation (git history).
+
+**Program × site** (*rejected for speed*, D22). Part of the design and REML 15 better for corn, but its 556 levels made each corn fit take 79 s instead of 14 s; the maintainer left it out.
+
+**A site grouping for alfalfa** (*rejected*, D22). Alfalfa has 3 sites; REML put every trial-level difference on them. Groupings with under 5 levels are left out.
+
+**Dropping groupings REML puts at zero** (*not done*, D23; review C, R1). It would select the structure on the data and break D22's one rule; the prior on the groupings' total SD handles unidentified groupings instead.
+
+**Random disease slopes by trial, year, or trial and site, for corn** (*rejected in favour of the site slope*, D30). All beat the published structure on REML (trial −41.9, year −12.7, trial + site −49.8), and trial and trial + site gained more than 2 SE out of sample; only the site slope closed the CR2 gap by every clustering and passed the leave-one-year-out reliability (C3). Record: the statistics ideas, *Followed up: random disease slopes by environment*; `explore/corn_slopes.py`.
+
+**Random disease slopes for soybean white mold** (*rejected; revisit with more trials*, 2026-12-14). The site slope is not identified (10 sites; REML −0.2); the trial slope is (REML −8.3) but gains 4.8 ± 3.6, 1.3 SE, short of D17's bar. Record: the statistics ideas, *Follow-ups*.
+
+**Alfalfa's trial × cut grouping** (*parked until more alfalfa trials*, the maintainer, 2026-12-14). A trial's cuts are the same plots in different weather. Adding the grouping improved REML by 6.5, passed calibration (p 0.020 → 0.128) and all five validation criteria, and cut the two-row instability from 3.16 to 0.72 points; but it steepens the defoliation slope (0.87 → 1.34) and raises the thin high class by 2.3 points, the linear form's extrapolation, so it is to be decided with Q9's form. Record: PLAN Handoff, session 14; the statistics ideas, *Alfalfa's random structure*.
+
+**Student-t trial effects** (*diagnostic only*, D16 step 3). A Bayesian variant estimated ν ≈ 8 for corn and soybean, moving corn's chance by about 0.02. It stays in `bayes.md`; with several groupings it takes every mixing variable at the same quantile, exact only with one.
+
+### Uncertainty and priors
+
+**One field SD for every severity** (*superseded*, D21; review A, C1). The published field SD was constant, though corn's spread ran from about 0.016 in trials under 1% severity to 0.068 at 20% or more (0.042 used everywhere): the chance at no disease was overstated and at high disease too extreme. Every heterogeneity component now scales with exp(b · (log(1 + S) − z̄)), b by REML (REML 80–100 better for corn and soybean). Review A's alternative, one variance per pressure class, was not fitted. Record: pipeline-log, *The reviews' fixes*.
+
+**Published uncertainty from REML** (*superseded*, D16 → D18). The first parameter files took coefficients and field SD from REML. Its boundary zeros (soybean's program slope SD and residual, alfalfa's program slope SD) understated the uncertainty; the Bayesian model, at first a comparison only, became the source of the published mean, covariance and field SD (D18), and D28 committed to it. Record: pipeline-log, *The Bayesian comparison*.
+
+**A half-normal(0.1) prior per variance component** (*superseded*, D18 → D23; review C, R1). Sound with the trial grouping alone, but after D22 each grouping the data could not estimate kept a variance of its prior's size and they added: soybean's published field SD was 1.5–3.5× REML's, with year and site 48% of its field variance, and it moved with the prior's scale. Four variants were tried (one total over the groupings and residual, or over the groupings alone, each with a Dirichlet(1) or (0.5) split); the groupings-only total with Dirichlet(0.5) was chosen after seeing all four. Leaving corn on the old priors (its field SD fell 8–10%) was offered and declined (Q15a). Record: pipeline-log, *The prior on the groupings' total SD*.
+
+### The chance to break even
+
+**A Student-t closed form** (*not pursued*, Q8e; D9). Where the field SD is uncertain the posterior predictive is a scale mixture of normals: soybean's normal-tail chance was off by up to 0.034 near the middle and chances under 5% about 2.5-fold too small. A t matched to the mixture would close most of that; the gain was judged too small for another form in the API. Record: pipeline-log, *The Bayesian comparison*.
+
+**A skewed field deviation (shifted lognormal)** (*deferred to the 2026 trials*, D25; review C, R3). Corn's trial deviations are right-skewed (41% of trials above their line), so the normal tail overstates middle-range chances (0.50 would be about 0.41). The challenger is frozen (shape s = 0.44, profile 95% 0.25–0.65), to be adopted if its Brier score beats the normal tail on the 2026 trials. Not adopted now: measured on the years it would be judged on, it closes about a fifth of the back-test gap and would need wording the app lacks. C4 (the low classes' chance) still fails and is attributed to this.
+
+### Inputs and pressure classes
+
+**A continuous severity slider** (*superseded in the app*, D16). Replaced by a few disease-pressure classes a grower picks from experience or the outlook; the API keeps a continuous severity, both from one fit. Classes by what a grower can observe at spray time, and an "unsure" option averaging over classes (review B, C3), were raised as product questions (Q12); D21 kept the classes, with the Crop Risk Tool mapping as the future route.
+
+**A class at one representative severity** (*superseded*, D17 → D21; review A, I5; review B, C3). D17 evaluated each class at its trials' mean untreated severity. The answer moved within a class (corn moderate: 3, 9 or 11 programs pay at 5%, the median and the mean), and soybean's moderate-or-high class sat at the DIX 40 cap against a median of 31.6. A class is now a mixture over its trials' severities, its median the mark on the axis.
+
+**The RFQ input** (*superseded*, D24). Removed with alfalfa's RFQ term (below).
+
+**The legacy yield input and soybean's default yield** (*superseded*, Q8b, Q8f; L32, L33). "Absent any disease pressure" overstated the gain by the untreated loss: relabelled as the yield without a fungicide. Soybean's default 40 bu/acre sat below the trials: now 55.
+
+### Alfalfa
+
+**The RFQ term** (*superseded*, D24; L31; review C, R6). The legacy model's (θ_RFQ − 1)·RFQ: fungicide changes RFQ by under 1% (θ_RFQ about 1.007, τ = 0), so the term was a coefficient (0.005 ± 0.034) times almost nothing, swinging between folds (0.26 without 2016) and raising the intercept's SE from 2.3 to 5.5 points. Dropped; the fit with it is a sensitivity fit.
+
+**Defoliation + 1 − exp(−S/20)** (*rejected by override*, Q9). The admissibility rule would choose it (calibration p 0.056, the linear form fails at 0.020), but with no likelihood gain (ΔAIC +3.7), a worse leave-trial-out score (−1.0 ± 0.7) and k at its grid's edge. The step forms that also calibrate cannot be carried by the API. Alfalfa stays linear, published by `--allow-miscalibration`; no program pays in any class either way.
+
+**Letting in the rows without RFQ** (*open*, Q16). 48 rows of three trials, left out while the model had an RFQ term and still out (`alfalfa.REQUIRE_RFQ`): they average +9.8% against +2.2%, may share check plots, and lower the expected net by $2–7; no program pays either way. Waits on the trial team (A8).
+
+### Publication gates
+
+**Gates D28 retired to diagnostics** (*superseded*, D28). Four comparisons once refused a publish: the posterior within 0.5 REML SE of each coefficient (D18; overridden for corn at z −0.60 and soybean at +0.51 before D23 made both unnecessary), the field SD within max(30%, 0.5 points) of REML's (D23; set after seeing results), zero benefit at zero disease at a family-wise 95% (D20; loosened from per-program after corn's z of 2.2–2.6, Q10), and bounded by the data (D20). None had a basis beyond a judgement made when the Bayesian model was new or after seeing results, and where the posterior and REML part it is usually REML's boundary variance, the reason for the Bayesian model. All are now `info` checks; `--allow-disagreement` and `--allow-field-sd` are gone. The equivalence bound or zero-centred prior on the intercept proposed for zero at zero (review A, I2; review B, I2) was not adopted.
+
+**Publishing every fitted soybean program** (*superseded*, D21; review B, C1). Cobra @ R1 ranked second at heavy white mold with a 0.86 chance while its own heavy-mold trials averaged −0.05%. Programs now publish only with 5 or more trials at DIX 20 or above (set after seeing review B's counts); 11 of 15 publish. Review B's other option, one pooled bloom-timed response, was not taken.
+
+### Diagnostics borrowed from the silage meta-analysis
+
+From a graduate student's corn silage meta-analysis, tried 2026-12-14 as exploratory scripts in `pipeline/fit/explore/`; none is a gate (D28). Record: the statistics ideas, *Results*.
+
+**CR2 cluster-robust SEs** (*diagnostic only; led to D30*). A Python port matching clubSandwich to 1e-8. Corn's intercepts held, but its disease slope's model SE was 1.56× too small by trial (about 2× by year and site), which led to the random slope by site.
+
+**t-based inference for β** (*diagnostic only*). Satterthwaite df beside the normal intervals in `robust.md`; with 7 years the year-clustered df are about 5. No published interval changed.
+
+**Profile likelihoods and multilevel I²** (*diagnostic only*). Corn identifies trial, year, site, the residual and b; soybean only the residual and b; alfalfa's groupings trade off. Where a component is flat the priors set its posterior, as D23 expected.
+
+**A single-timing fit** (*diagnostic only*). Corn with foliar rows at VT–R1 only (1221 of 1669 rows): Spearman 0.97–0.98 with the pooled ranking, no program beyond 0.44 SE. Program differences are not mainly timing differences.
+
+### Computation
+
+**Simulation in the API** (*rejected*, D9). Every interval and chance is closed form; MCMC runs only in the pipeline, seeded.
+
+**The ROI in the browser** (*not pursued*, `docs/history/handoffs.md`, session 11). Discussed after the deploy; the server stays the one implementation unless latency calls for it (warm calls about 0.1 s, a cold start 2.4 s).
+
+**A Bayesian refit per validation fold** (*not built*; review C, R7). The validation scores each fold's REML fit and, since review C, repeats every score with the published field SD; refitting the posterior per held-out year stays the fuller test.
+
+### Proposed, not tried
+
+Raised by the reviews or the plans and not taken up, listed so they are not mistaken for tried and rejected: θ estimated jointly with yield in the Bayesian model (review A, C2); model averaging over admissible forms or integrating over the forms' constants (review A, I3); calibration on leave-trial-out rather than in-sample predictions (review A, I4); the benefit in bu/acre rather than in proportion (review A, I4); measurement error in severity ratings and literature-informed priors (D16 step 3); chances shown in words rather than numbers (reviews A and B).

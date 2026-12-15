@@ -2,6 +2,24 @@
 
 An independent review of branch `d16-stats` (params corn `2026-12-12-a4d4af9`, soybean `2026-12-12-744eb78`, alfalfa `2026-12-12-6f9b1b6`). Reviewer role: a quantitative plant pathologist and agricultural economist. This review set the modelling aside. It re-analysed the trial table with deliberately simple methods, checked the tool's answers against the trials it was fitted to and against the literature, and asked what the numbers mean to a grower. No repo file was changed apart from this report. The scripts are in the reviewer's scratchpad (`simple.py`, `progcal.py`, `pcal.py`, `alf.py`, `inoc.py`, `spot.py`); every number below can be reproduced from `pipeline/build/<crop>/fit_rows.csv` (or `trials.csv`) and `cpn_roi.service.calculate`.
 
+## Status (2026-12-14)
+
+Added after the fact; the review's text below is unchanged. **Closed:** acted on with review A under D21 (`PLAN.md` Q12 at the time; both now in `docs/decisions.md`), then D22, D25 and D28. What became of each finding:
+
+- **C1** (soybean programs not supported by their own data): fixed, a program is published only with 5 or more trials at DIX 20 or more (D21).
+- **C2** (the chance overstated): the field SD by severity (D21) and the design's random effects (D22). Corn still overstates the chance in the two lowest classes (validation C4); a skewed form is frozen for the 2026 test (D25).
+- **C3** (the pressure input): the classes stay, explored with the what-if view; the Crop Risk Tool mapping is the integration point (D21).
+- **I1** (one curve for North and South): not adopted (Q7); the site random slope (D30) likely absorbs it.
+- **I2** (a benefit without disease): as review A, I2 (D21, Q14, D28).
+- **I3** (inoculated trials): tested as a covariate; it did not cross-validate beyond 2 SE, so it is reported as a sensitivity (L30).
+- **I4** (a negative-control screen): adopted (D21; DI38).
+- **I5** (rules set after results): as review A, I3 (D21, D25).
+- **I6** (defaults and the yield input's meaning): soybean's default yield is 55 bu/acre and the yield is described as the yield without a fungicide (Q8 (b), (f)).
+- **I7** (θ's uncertainty): fixed (D21).
+- **I8** (the thin flag): a per-class thin threshold of 5 trials (D21).
+
+The methods now in force: `docs/methods.md`.
+
 ## Executive summary (for the maintainer)
 
 **Would I stand behind these numbers today? For alfalfa, yes, with one caveat. For corn, partly: the average size of the yield benefit is about right, but the chance to break even and some of the rankings are not ready. For soybean, no.**

@@ -2,6 +2,22 @@
 
 One of two independent reviews, written by an outside reviewer (applied statistics: meta-analysis, REML mixed models, Bayesian hierarchical models). It covers the fitting pipeline (`pipeline/fit/`), the publish step, the API's ROI calculation (`src/cpn_roi/roi.py`, `service.py`), the build outputs in `pipeline/build/<crop>/` and the published `params/<crop>.json` (corn `2026-12-12-a4d4af9`, soybean `-744eb78`, alfalfa `-6f9b1b6`). I treated the docs' claims as claims to check, and reproduced the numbers that matter. My scripts are listed at the end. No repository file other than this one was changed.
 
+## Status (2026-12-14)
+
+Added after the fact; the review's text below is unchanged. **Closed:** acted on with review B under D21 (`PLAN.md` Q12 at the time; both now in `docs/decisions.md`), then D22, D25 and D28. What became of each finding:
+
+- **C1** (one field SD for every disease level): fixed, the heterogeneity is a smooth function of severity and the field SD is published per severity (D21).
+- **C2** (θ treated as known): fixed, θ's uncertainty is in the intervals (D21).
+- **I1** (fitted on the observed disease difference): fixed, fitted on the covariate the API evaluates (D21).
+- **I2** (a benefit without disease): corn's form changed (D21); with the design's random effects one program still exceeds zero at zero, accepted by the maintainer (Q14), and zero at zero is now a diagnostic (D28).
+- **I3** (forking paths): every rule frozen and validated leave-one-year-out (D21); the frozen-model test on the 2026 trials (D25); post hoc choices are recorded where made.
+- **I4** (in-sample calibration): the leave-one-year-out validation is the out-of-sample test (D21).
+- **I5** (a class at one severity): a class is a mixture over its trials' severities (D21).
+- **I6** (small, clustered samples): the soybean program rule (D21) and alfalfa's one-site caution (D24).
+- **I7** (corn's regional difference): not adopted (Q7); the site random slope (D30) likely absorbs it.
+
+The methods now in force: `docs/methods.md`.
+
 ## Executive summary (for the maintainer)
 
 **Is it sound enough to publish? Not yet as it stands, but it is close, and much better than the legacy tool.** The core machinery is correct. I refitted the published corn model independently in R (metafor) and got the same coefficients and variance components to every printed digit. I also reproduced the API's net return, 95% interval and chance to break even by hand from the parameter file. The pipeline's approach is the right one, and it is the approach the plant-pathology literature uses for exactly this question: a random-effects meta-analysis with each trial's known sampling error, and a break-even probability taken from the predictive distribution (Paul et al. 2011). The expected net returns for corn are defensible.

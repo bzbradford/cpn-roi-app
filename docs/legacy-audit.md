@@ -1,8 +1,50 @@
 # Legacy audit
 
-Findings from checking the legacy ROI calculator (`tmp/cpn-roi-tools/app`, "the app") against the original analysis code (the analyst's repos in `tmp/cpn-roi-tools/`), the docs and the cost surveys. IDs are permanent. Status: **open** (needs a decision or information), **planned** (fix agreed, not built), **fixed** (with where), **kept** (checked, deliberately unchanged).
+Findings from checking the legacy ROI calculator (`tmp/cpn-roi-tools/app`, "the app") against the original analysis code (the analyst's repos in `tmp/cpn-roi-tools/`), the docs and the cost surveys. IDs are permanent. The status in each heading is as first written; the index below gives the current one.
 
 First pass 2026-12-08, from reading the code. Second pass the same day, after the corn and soybean trial data and analyses arrived: `docs/source-data.md` maps them and says where each legacy parameter comes from; updates below are marked *Second pass*. The legacy functions' outputs are recorded as fixtures (`pipeline/legacy/extract_legacy.R` → `tests/fixtures/legacy/`) and `tests/test_legacy_parity.py` compares the new core with them. Numbers marked "verify" still need checking against data.
+
+Most findings predate the refit from the raw trial data (D12 onward). Decisions (D#) are in `docs/decisions.md`, the methods now adopted, and the legacy ones they superseded, in `docs/methods.md`, open questions (Q#) in `PLAN.md`, and questions for the trial teams (A#, C#) in `trial-data/questions.md`.
+
+## Index
+
+Status (2026-12-14): **fixed** (corrected in the current code, parameters or app), **replaced** (what the finding concerns is gone, superseded by the refit or a decision), **decided** (a recorded call, to revisit when the people named answer), **kept** (checked and left as it is, or a historical record), **open** (needs a decision, tracked where shown), **waiting** (needs an answer from the trial teams, the original analyst or the project lead).
+
+| Id | Finding | Status | Where |
+| --- | --- | --- | --- |
+| L1 | "95% interval" was ±1 SE on both coefficients | fixed | D9; full covariance published, D18 |
+| L2 | Breakeven probability from unseeded random draws | fixed | D9: the exact normal tail |
+| L3 | Breakeven probability means different things per crop | fixed | D8; field SD for every crop, D18, D21, D22 |
+| L4 | Probability floors the benefit at 0, the mean does not | fixed | D9: one untruncated normal throughout |
+| L5 | Soybean: every program shares one intercept and slope | replaced | refit, D14, D21: zero-disease trials in, program slopes |
+| L6 | Soybean θ named as a reduction, used as the remainder | fixed | θ described as the proportion remaining; τ dropped, D14 |
+| L7 | Soybean severity scale disagrees with the docs | waiting | DIX labelled; classes provisional, Q6 (project lead) |
+| L8 | Soybean cost of Endura R1 fb R3 differs from the original API | open | legacy cost still published; cost-survey ingest (PLAN, Phase 4) |
+| L9 | Corn: negative disease slopes | replaced | partial pooling, D14; the form, D21, D27 |
+| L10 | Corn: Xyway LFR has no sprayer pass | fixed | the refit derives sprayer passes, D14 |
+| L11 | Corn: provenance gaps | waiting | coefficients refitted, D12, D14; the default costs' survey (original analyst) |
+| L12 | Severity inputs reach beyond the data | fixed | observed ranges and flags, D18; whether to flag yield is open |
+| L13 | Alfalfa: yield and hay price on the same basis | open | yield labelled dry; the price basis, Q11 |
+| L14 | Units of defoliation and RFQ | kept | verified against the fit; RFQ dropped, D24 |
+| L15 | Cutting duration default | kept | 30 days |
+| L16 | Alfalfa input check that never fires | fixed | the API validates explicit ranges |
+| L17 | Alfalfa covariance matrices not checked | fixed | import and schema checks |
+| L18 | Default costs rounded to $2.50 | fixed | unrounded defaults, shown to the cent |
+| L19 | Alfalfa: negative intercepts predict loss without disease | replaced | pooled refit, D14, D16 |
+| L20 | Corn: the fit pools data unevenly | replaced | programs and minimum data, D14; random effects, D22 |
+| L21 | Soybean: the app's yield model mixes two fits | replaced | refit, D14 |
+| L22 | Alfalfa: the fit's filters and sample | replaced | refit, D14, D16 |
+| L23 | Original corn Monte Carlo used the wrong coefficients | kept | historical record; D9 |
+| L24 | Standard errors ignore clustering | fixed | trial intercept, D14; the design's random effects, D22; site slope, D30 |
+| L25 | Alfalfa: single programs' terms run against the rest | replaced | pooling, D14; RFQ term dropped, D24 |
+| L26 | Alfalfa: no program pays at the defaults | kept | confirmed by every refit and said in the app; price default, Q11 |
+| L27 | The per-trial step: pooled treatments, one check | fixed | `pipeline/ingest.py` |
+| L28 | Soybean: within-trial slope steeper than between-trial | decided | D15: DIX capped at 40, until the original analyst answers |
+| L29 | Alfalfa: "Aproach fb Fontelis" looks like a tank mix | waiting | A9 (trial team); not published |
+| L30 | Corn: plot noise read as field variation; a step shape | fixed | D16, D19, D21; per-program over-prediction noted in the finding |
+| L31 | Alfalfa: the RFQ term has nothing to act on | replaced | D24; rows without RFQ, Q16 |
+| L32 | Yield input described as disease-free | fixed | Q8f |
+| L33 | Soybean default yield of 40 bu/acre | replaced | Q8b: 55 bu/acre |
 
 ## Calculation
 
@@ -36,6 +78,8 @@ Corn and soybean: uncertainty in the mean response only (parameter SEs). Alfalfa
 
 The app truncates draws at 0 (`pmax(0, rnorm(...))`) before comparing with the cost threshold: harmless when cost > 0, but it encodes "a fungicide never reduces yield", while the mean and interval use the untruncated values (and can be negative, see L9). Decide whether negative responses are possible and treat both the same way.
 
+*Status (2026-12-14):* fixed by D9: the mean, the interval and the chance to break even all come from one untruncated normal, so a negative response is allowed in all three.
+
 ## Parameters
 
 ### L5. Soybean: every program shares one intercept and slope (open)
@@ -57,6 +101,8 @@ All 8 rows of `soybean-programs.csv` have `b0 = 0.0733, b1 = 0.55, b0_se = 0.029
 The original API calls it `proportional_disease_reduction`, but the formula uses `(1 - theta)` as the reduction, and the values only make sense that way (Endura R1 fb R3 = 0.35, the strongest program). `tau` is a copy of `theta` in every soybean row and unused. Name it for what it is once confirmed.
 
 *Second pass, verified in the economic notebooks and the paper:* θ is the mean of treated disease as a proportion of untreated (proportion remaining), as for corn. τ is a separately fitted spread (SD of treated disease as a proportion of untreated; 0.22–0.37), so the legacy `tau = theta` is a copy error. Neither the app nor the API uses τ.
+
+*Status (2026-12-14):* done: the parameter schema describes θ as the measure with the program as a proportion of untreated, and τ left the parameter files (D14).
 
 ### L7. Soybean severity scale disagrees with the docs (open)
 
@@ -96,6 +142,8 @@ Plausibly deliberate (applied in-furrow at planting, no sprayer pass), and "Xywa
 
 *Second pass:* the coefficients are a 2019–2025 refit (about 1,560 rows, 212 trials), reproduced to 7 decimals for 9 of 17 programs and closely for the rest (`docs/source-data.md`). The script run and merged file are missing. The default costs match neither the manuscript's cost survey nor anything in the corn folder: still unknown.
 
+*Status (2026-12-14):* the coefficients are now refitted from the trial data (D12, D14); the default costs' survey is still unconfirmed (`params/corn.json`, `provenance.cost_source`).
+
 ### L12. Severity inputs reach beyond the data (flagged in the API)
 
 Corn and soybean custom sliders go to 50%. A linear model extrapolated past the observed severities can give confident nonsense. Need the observed range per crop; the API should flag (or refuse) values outside it.
@@ -106,6 +154,8 @@ Corn and soybean custom sliders go to 50%. A linear model extrapolated past the 
 
 *Published (2026-12-12, D18; `params/<crop>.json`, versions 2026-12-12-e12c130, -2f64f50, -84ec1b8):* published per program (`observed_ranges`), and every ROI result flags an input outside its program's trials (`flags[]`, kind `outside_observed_range`). Yield is flagged too: at soybean's default 40 bu/A two programs are flagged (their trials' minimum is 50.8). Open: whether to flag yield at all (the benefit is proportional) or change the default yield. The web app shows the flags as tags in the table and cards, marks in the ranking chart and a caution in the answer; the what-if view dashes a program's line outside its trials and shades values beyond every program's.
 
+*Status (2026-12-14):* soybean's default yield is now 55 bu/acre (L33); with the current trials' ranges it flags four programs instead (fluazinam @ R3, Cobra @ V4/V5 fb Domark @ R3 and the two Heads Up programs, whose trials reach 54.1). Whether to flag yield at all is still open.
+
 ## Alfalfa
 
 ### L13. Yield units: the original alfalfa app multiplied by a dry-matter factor (answered; label planned)
@@ -113,6 +163,8 @@ Corn and soybean custom sliders go to 50%. A linear model extrapolated past the 
 The original alfalfa app used `HY * tondm * benefit` (hay price × tons of dry matter); the app uses `hay_price * hay_yield`, labelled "Hay Yield (dry ton/acre)", "expected alfalfa dry yield on the next cutting", range 0.1–2, default 1. Still to confirm: whether the hay price ($/ton) is per dry ton or per as-fed ton; if as-fed, the benefit is understated by the hay's moisture fraction.
 
 *Second pass:* the fitting data are dry-matter tons/acre per cutting, and the response is a ratio (treated / untreated − 1), so the model is unit-free: the benefit is right as long as the yield and the price are on the same basis. The inputs should say so (dry tons and $/dry ton, or both as-fed) and that the yield is the treated cutting's, not the season's.
+
+*Status (2026-12-14):* the yield input now says dry tons for the next cutting; whether the hay price is per dry or as-fed ton is part of Q11.
 
 ### L14. Units of defoliation and RFQ (kept)
 
@@ -137,6 +189,8 @@ The original alfalfa app defaulted to 40 days; the UI edit notes ask for 30, and
 ### L18. Default costs are rounded to $2.50 in the inputs (planned)
 
 `global.R` `build_costs_ui` fills each program's cost input with `round_to(default_cost, 2.5)`, so the calculation uses the rounded value, not the U.S. median the tooltip promises: Tilt $3.23 → $2.50 (−23%), Cobra @ R1 $2.03 → $2.50 (+23%), Quadris $7.20 → $7.50. The API uses the unrounded defaults (the parity fixtures do too); the web app should show them to the cent.
+
+*Status (2026-12-14):* fixed: the API and the web app use the unrounded defaults, shown to the cent (`web/src/lib/format.ts`).
 
 ## Model behaviour
 
@@ -172,6 +226,8 @@ This may be the honest answer (fungicide on a single alfalfa cutting rarely pays
 *Published (2026-12-12, D18; `params/<crop>.json`, versions 2026-12-12-e12c130, -2f64f50, -84ec1b8):* at the defaults no program pays in any class (best: Headline, −$21.93 / −$21.04 / −$17.87 per acre at low / moderate / high; chance to break even at most 2%).
 
 *Meta-analytic refit (2026-12-12, D16; `pipeline/build/alfalfa/report.md`):* with each row's sampling error known, the residual heterogeneity is 0.023 (from 0.081) and the field SD 0.048 (from 0.090). At the defaults the chance to break even is under 0.5%. At the best observed inputs with 2 t/acre × $300/t, Priaxor (+$28), Headline (+$10) and Quadris (+$1.8) pay and Aproach (−$6) does not; the D14 fit had all four paying. The suspect check plot (DI32) moves the intercept by only −0.004 now, because its inflated MSE takes its weight away.
+
+*Status (2026-12-14):* the parameter file says so (its notes) and the app's answer says plainly when no program is expected to pay (`web/src/lib/summary.ts`).
 
 ### L28. Soybean: the within-trial slope is steeper than the between-trial slope (decided for now)
 

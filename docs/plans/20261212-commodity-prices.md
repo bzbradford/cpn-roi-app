@@ -1,5 +1,7 @@
 # Default crop prices from USDA
 
+*Plan, not started (2026-12-12). Waiting on the maintainer's decisions in `PLAN.md` Q11; tracked there under* Next *and Phase 4. Prices and release dates below are as of the research date: recheck them when the work starts.*
+
 Can the sale-price default (now fixed: corn $5/bu, soybean $12/bu, alfalfa hay $150/ton, from the legacy app) follow the market instead? Researched 2026-12-12. Every call below was actually made on that date, without an API key, unless marked otherwise. Fungicide product costs are out of scope; they stay with the cost surveys.
 
 ## Recommendation
@@ -21,7 +23,7 @@ Yes. Do it in the pipeline, not at request time, using two keyless USDA releases
 - **NASS API key: optional, not needed.** The Quick Stats API is the tidy way to get long state histories (e.g. for the state basis adjustment), but it needs a free key by email. The release files cover the defaults without one. If a key is obtained later, it goes in a GitHub Actions secret, never in the repo.
 - **Show the NASS-required notice if Quick Stats is used** ("This product uses the NASS API but is not endorsed or certified by NASS."). The ESMIS files are public-domain USDA releases; cite them.
 
-Effort: about a day for the pipeline step, parser tests and workflow; half a day for the API (price source in the response, model fields) and the web label; plus the maintainer's decisions on the alfalfa basis, the hay range and whether to add states (Q for PLAN.md).
+Effort: about a day for the pipeline step, parser tests and workflow; half a day for the API (price source in the response, model fields) and the web label; plus the maintainer's decisions on the alfalfa basis, the hay range and whether to add states (`PLAN.md` Q11).
 
 ## Evidence
 
