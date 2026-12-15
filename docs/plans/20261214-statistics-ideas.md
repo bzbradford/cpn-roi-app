@@ -167,3 +167,64 @@ We want silage in the ROI app eventually. Two possible uses:
 - The data come in through `trial-data/` like any other system: the one-workbook-per-trial template, curation and export. Her compiled workbook is not read directly.
 - Check her stage-1 choices against our ingest rules before reusing any of them: the control groups (hybrid × seeding rate × N rate, our unit), the Michigan harvest-date filter (the ~65% moisture harvest only), and the pooled Tarspotter plots.
 - One Wisconsin site holds about half the trials: the `ONE_SITE_SHARE` caution may apply to a silage crop.
+
+## Follow-ups (2026-12-14, after D30)
+
+Both are exploratory scripts. Their reports are in `pipeline/build/`, which is not committed, so the numbers are summarised here.
+
+### Soybean (`explore/soybean_slopes.py`, `explore/soybean_foliar.py`)
+
+**White mold: no slope.** The published structure reproduces fit.json.
+
+| Variant | REML Δ | Slope SD [profile 95%] | Leave-trial-out gain |
+| --- | --- | --- | --- |
+| Site slope (D30's) | −0.2 | 0.34 [0, 2.5] | −0.1 ± 0.8 |
+| Trial slope | −8.3 (p 0.002) | 1.14 [0.56, 2.10] | +4.8 ± 3.6 |
+| Year slope | −4.2 | | +1.5 ± 3.1 |
+
+- The site slope is not identified: there are only 10 sites.
+- The trial slope is identified and closes the CR2 gap, but its gain is 1.3 SE, short of D17's 2 SE. With 25 trials it mostly re-expresses D21's variance that grows with severity.
+- Every variant passes the leave-one-year-out validation.
+- Revisit when more white mold trials come in.
+
+**Foliar (Q17), a first fit.**
+
+The rows, built in the script with ingest's own functions:
+- 853 rows from 90 trials; mean gain 3.74%, three in four trials positive. No year or program × year grouping: there are only four years.
+- D14's minimum publishes 12 programs: the eleven 2022–24 protocol programs and Aproach Prima.
+- Every program shrinks to about 4% ± 0.8: the programs are indistinguishable.
+
+The forms, on the 76 rated trials:
+- **Pressure-free:** 4.5 ± 0.9%, field SD about 4%; calibrated (p 0.63).
+- **Linear in the disease prevented:** the better fit (ML AIC 15 lower). Its leave-trial-out gain is a tie (8.3 ± 4.6), it is calibrated (p 0.50), and its slope is 0.27 ± 0.08. But its intercept is 2.8% at no disease, so zero at zero fails. Its slope rests on about 13 heavy-disease trials and on unsettled severity scales: the main disease is frogeye in 33 trials, brown spot in 28, Cercospora in 13, and five trials look off-scale.
+- **A site slope:** not identified (SD 0).
+- **Moderators:** neither irrigation nor the main disease passes.
+
+The recommendation for Q17:
+- A crop of its own, headlined by the pressure-free estimate, saying plainly that the trials showed little link to rated disease.
+- The linear form kept as a challenger until F6 settles one severity scale per disease. Then compare the two by the leave-one-year-out validation (which needs this system's ingest and validate paths).
+
+### Alfalfa's random structure (`explore/alfalfa_structure.py`)
+
+**Why the split moves.** Trial, site-year and year differ in only a few cases: three Arlington site-years hold more than one trial, and 2014 holds two Waupaca trials. The class predictions rest on the 3 trials with a labelled cutting interval, two of which share a site-year with unlabelled trials. So whether the variance sits on trial or on site-year moves the labelled level by 1.3–3.2 points.
+
+**The candidate: add a trial × cut grouping** (35 levels: a trial's cuts are the same plots, harvested under different weather and disease). It is the only change that improves every check that matters for the app:
+
+| Check | Published | With trial × cut |
+| --- | --- | --- |
+| REML | | 6.5 better for one parameter (boundary p ≈ 0.005) |
+| Leave-trial-out | | +2.4 ± 1.5 |
+| Calibration | fails (p 0.020) | passes (p 0.128) |
+| Two-row stability (REML) | moves up to 3.16 points | moves up to 0.72 |
+| Validation | fails C3 and C5 | **passes all five** (on knife edges: C5 p 0.066, from 2014's 4 rows) |
+
+- **The cost is in the high class (4 environments):**
+  - the defoliation slope steepens from 0.87 to 1.34;
+  - the high class's prediction rises about 2.3 points;
+  - its field SD goes from 7.5 to 8.9 (posterior 8.0 to 10.0);
+  - its in-sample gap worsens from −6.1 to −8.0 points.
+
+  That is the linear form's extrapolation, so decide the grouping together with Q9 (the form).
+- **The posterior is not fragile.** The Dirichlet split spreads the variance over the three groupings, so the two adjusted rows move the published posterior's predictions by at most 0.56 points. The case for the change is calibration and the design, not rescuing the published file.
+- **No program pays in any class either way.**
+- **Chosen after seeing results:** the "published + trial × cut" variant was added after the first results.
