@@ -30,8 +30,14 @@ def test_defaults_are_applied_and_listed() -> None:
     assert calc.defaults_applied == list(params.inputs)
     assert calc.probability_basis == "field"
     klass = params.pressure_class(params.default_pressure_class)
+    for r in calc.results:  # each program's: the root mean square over the class's severities (D30)
+        p = next(x for x in params.programs if x.id == r.program_id)
+        nodes = [
+            benefit(params.form, p, {**calc.inputs, "severity": s}, params.field_sd) for s in klass.severities
+        ]
+        assert r.field_sd == pytest.approx((sum(n.field_sd**2 for n in nodes) / len(nodes)) ** 0.5)
     assert calc.field_sd == pytest.approx(
-        (sum(params.field_sd.at(s) ** 2 for s in klass.severities) / len(klass.severities)) ** 0.5
+        (sum(r.field_sd**2 for r in calc.results) / len(calc.results)) ** 0.5
     )
     assert calc.severity_given_as == "default"
     assert calc.pressure_class is not None and calc.pressure_class.id == params.default_pressure_class
@@ -356,3 +362,78 @@ def test_unknown_disease_is_an_input_error(edited) -> None:
     assert "unknown, rust, spot" in e.value.problems["disease"]
     sw = sweep("corn", "severity", values=[5, 20], disease="rust")
     assert all(c.disease is not None and c.disease.id == "rust" for c in sw.calculations)
+
+
+# Random slopes by site (D30)
+
+
+def with_slope(data: dict, v: float | None = 0.5) -> None:
+    """Corn with a random slope over sites on its disease term (v None: without one)."""
+    for t in data["form"]["terms"]:
+        t.pop("field_variance", None)
+        if t["name"] == "disease_diff" and v is not None:
+            t["field_variance"] = v
+
+
+def without_slope(data: dict) -> None:
+    with_slope(data, None)
+
+
+def test_files_without_field_variance_load_and_evaluate_as_before() -> None:
+    for crop in ("soybean", "alfalfa"):
+        params = load_params(crop)
+        assert all(t.field_variance is None for t in params.form.terms)
+        calc = calculate(crop)
+        sd = params.field_sd
+        sev = calc.inputs[sd.input]
+        klass = calc.pressure_class
+        severities = klass.severities if klass is not None and klass.severities else [sev]
+        want = (sum(sd.at(s) ** 2 for s in severities) / len(severities)) ** 0.5
+        assert calc.field_sd == pytest.approx(want, rel=1e-12)
+        assert all(r.field_sd == pytest.approx(want, rel=1e-12) for r in calc.results)
+
+
+def test_a_random_slope_widens_each_programs_field_sd(edited) -> None:
+    from statistics import NormalDist
+
+    from cpn_roi.roi import terms
+
+    inputs = {"severity": 20, "yield": 200, "price": 4.5, "application_cost": 12}
+    edited("corn", without_slope)
+    plain = calculate("corn", inputs=inputs)
+    edited("corn", with_slope)
+    params = service.load_params("corn")
+    sloped = calculate("corn", inputs=inputs)
+    by = {r.program_id: r for r in plain.results}
+    sigma = params.field_sd.at(20)
+    i = params.form.names.index("disease_diff")
+    for r in sloped.results:
+        p = next(x for x in params.programs if x.id == r.program_id)
+        x = terms(params.form, p.theta, inputs)[i]
+        assert r.field_sd == pytest.approx((sigma**2 + 0.5 * x**2) ** 0.5)
+        b = benefit(params.form, p, inputs, params.field_sd)
+        sd = (b.se**2 + r.field_sd**2) ** 0.5
+        chance = 1 - NormalDist(b.mean, sd).cdf(r.total_cost / (200 * 4.5))
+        assert r.economics.breakeven_probability == pytest.approx(chance, abs=1e-12)
+        assert r.economics.yield_benefit == by[r.program_id].economics.yield_benefit
+        assert by[r.program_id].field_sd == pytest.approx(sigma)
+    assert sloped.field_sd == pytest.approx(
+        (sum(r.field_sd**2 for r in sloped.results) / len(sloped.results)) ** 0.5
+    )
+    assert sloped.field_sd > plain.field_sd
+
+
+def test_the_crop_spec_field_sd_includes_the_slopes() -> None:
+    from cpn_roi.api.models import field_sd_out
+
+    data = json.loads((PARAMS_DIR / "corn.json").read_text())
+    without_slope(data)
+    params = parse_params(data)
+    with_slope(data)
+    sloped = parse_params(data)
+    a, b = field_sd_out(params), field_sd_out(sloped)
+    assert a is not None and b is not None
+    assert b.at_zero == pytest.approx(a.at_zero)  # no disease: the disease term is 0
+    top = params.pressure_classes[-1].id
+    assert b.by_class[top] > a.by_class[top]
+    assert "disease_diff" in b.expression and "disease_diff" not in a.expression

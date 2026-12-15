@@ -7,7 +7,9 @@ Every crop has one form: a program's proportional yield benefit is x · coeffici
 form's terms evaluated at the inputs (`Term`: a constant, an input's value or an indicator of it, or a
 smooth transform of it, the change the program's disease control makes to it, scaled, possibly levelling
 off), and its coefficients have a full covariance. A new field's
-benefit varies around that by the crop's `field_sd`, a function of the untreated severity (`FieldSd`).
+benefit varies around that by the crop's `field_sd`, a function of the untreated severity (`FieldSd`), and,
+where a term has a `field_variance` (a random slope over sites, D30), by its coefficient's departure from the
+program's, which adds field_variance · x² at the term's value x.
 Each program's disease control θ carries its SE and the gradient of the coefficients with respect to it,
 so intervals include θ's uncertainty (D21). The core (`cpn_roi.roi`) evaluates any form the same way, so a
 new crop or term is a parameter-file change, not code.
@@ -197,6 +199,12 @@ class Term(Strict):
     control: Control | None = None
     saturation: float | None = Field(
         None, gt=0, description="The term levels off: s · tanh(v / s) of its value v (s fixed in the fit)."
+    )
+    field_variance: float | None = Field(
+        default=None,
+        ge=0,
+        description="Variance of a new field's coefficient on this term around its program's (a random slope "
+        "over sites, D30): adds field_variance · x² to the field variance at the inputs. Null: none.",
     )
 
     @model_validator(mode="after")

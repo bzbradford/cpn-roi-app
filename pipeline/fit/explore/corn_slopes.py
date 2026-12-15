@@ -40,7 +40,7 @@ from pipeline.fit.report import md_table
 OUT = ingest.BUILD / "corn"
 TERM = "disease_diff"
 VARIANTS: dict[str, tuple[tuple[str, str], ...]] = {
-    "published": (),
+    "published": (),  # the structure before D30 (the site slope is published since)
     "trial slope": (("trial", TERM),),
     "site slope": (("site", TERM),),
     "year slope": (("year", TERM),),

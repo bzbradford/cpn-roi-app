@@ -1,12 +1,23 @@
 from __future__ import annotations
 
+import math
 import random
 from statistics import NormalDist
 
 import pytest
+from pydantic import ValidationError
 
-from cpn_roi.params import Form, Program, Term
-from cpn_roi.roi import Benefit, benefit, economics, linear_benefit, term_value, terms
+from cpn_roi.params import FieldSd, Form, Program, Term
+from cpn_roi.roi import (
+    Benefit,
+    benefit,
+    class_benefit,
+    economics,
+    field_sd_at,
+    linear_benefit,
+    term_value,
+    terms,
+)
 
 LINEAR = Form(
     name="linear_disease_diff",
@@ -206,4 +217,81 @@ def test_theta_uncertainty_enters_by_the_delta_method():
             var += d**2 * se**2
         b = benefit(params.form, p, inputs, params.field_sd)
         assert b.se == pytest.approx(var**0.5)
-        assert b.field_sd == pytest.approx(params.field_sd.at(inputs[params.field_sd.input]))
+        slopes = sum((t.field_variance or 0) * v * v for t, v in zip(params.form.terms, x, strict=True))
+        assert b.field_sd == pytest.approx(
+            (params.field_sd.at(inputs[params.field_sd.input]) ** 2 + slopes) ** 0.5
+        )
+
+
+# A random slope over sites on the disease term (D30): a new field's coefficient departs from the program's by
+# N(0, v), adding v · x² to the field variance at the term's value x for that program
+
+
+SD = FieldSd(input="severity", k=1.0, log_variance=[math.log(0.01**2), 0.5, 0.0])  # σ(S)² = 1e-4 (1 + S)^0.5
+SLOPED = LINEAR.model_copy(
+    update={"terms": [LINEAR.terms[0], LINEAR.terms[1].model_copy(update={"field_variance": 0.04})]}
+)
+PROGRAM = Program(
+    id=1,
+    name="P",
+    rate="1 fl oz",
+    applications=1,
+    default_cost=None,
+    theta={"severity": 0.6},
+    coefficients={"intercept": 0.01, "disease_diff": 1.0},
+    covariance=[[1e-5, 0.0], [0.0, 0.01]],
+    data={"trials": 5, "rows": 5, "years": 2, "thin": True},
+)
+
+
+def test_term_field_variance_is_optional_and_nonnegative() -> None:
+    assert LINEAR.terms[1].field_variance is None
+    with pytest.raises(ValidationError):
+        Term(name="t", description="t", input="severity", field_variance=-0.1)
+
+
+def test_a_random_slope_adds_its_variance_times_the_term_squared() -> None:
+    s = 30.0
+    x = (1 - 0.6) * s * 0.01  # the disease term for this program: 0.12
+    sigma2 = 1e-4 * (1 + s) ** 0.5
+    b = benefit(SLOPED, PROGRAM, {"severity": s}, SD)
+    assert b.field_sd == pytest.approx(math.sqrt(sigma2 + 0.04 * x**2))
+    assert field_sd_at(SLOPED, PROGRAM, {"severity": s}, SD) == b.field_sd
+    # the slope leaves the mean and its SE alone
+    plain = benefit(LINEAR, PROGRAM, {"severity": s}, SD)
+    assert (b.mean, b.se) == (plain.mean, plain.se)
+    assert plain.field_sd == pytest.approx(math.sqrt(sigma2))
+    # a program that controls more disease leaves less of the term, so less of the slope's variance
+    better = PROGRAM.model_copy(update={"theta": {"severity": 0.9}})
+    assert benefit(SLOPED, better, {"severity": s}, SD).field_sd == pytest.approx(
+        math.sqrt(sigma2 + 0.04 * (0.1 * s * 0.01) ** 2)
+    )
+    # without disease the term is 0 and only σ(0) is left
+    assert benefit(SLOPED, PROGRAM, {"severity": 0.0}, SD).field_sd == pytest.approx(0.01)
+    # random slopes alone are not a field basis
+    assert benefit(SLOPED, PROGRAM, {"severity": s}).field_sd is None
+
+
+def test_the_chance_to_break_even_uses_the_slopes_field_sd() -> None:
+    s, crop_yield, price, cost = 30.0, 200.0, 5.0, 100.0
+    b = benefit(SLOPED, PROGRAM, {"severity": s}, SD)
+    x = 0.4 * s * 0.01
+    mean = 0.01 + x
+    se = math.sqrt(1e-5 + 0.01 * x**2)
+    sd = math.sqrt(se**2 + 1e-4 * (1 + s) ** 0.5 + 0.04 * x**2)
+    e = economics(b, crop_yield=crop_yield, price=price, total_cost=cost)
+    assert e.breakeven_probability == pytest.approx(1 - NormalDist(mean, sd).cdf(cost / (crop_yield * price)))
+    assert e.probability_basis == "field"
+    plain = economics(
+        benefit(LINEAR, PROGRAM, {"severity": s}, SD), crop_yield=crop_yield, price=price, total_cost=cost
+    )
+    assert plain.breakeven_probability != pytest.approx(e.breakeven_probability)  # mean above the cost here
+    assert e.breakeven_probability < plain.breakeven_probability
+
+
+def test_a_class_with_slopes_averages_its_nodes() -> None:
+    sev = [2.0, 10.0, 40.0]
+    c = class_benefit(SLOPED, PROGRAM, {"severity": 10.0}, "severity", sev, SD)
+    want = [math.sqrt(1e-4 * (1 + s) ** 0.5 + 0.04 * (0.4 * s * 0.01) ** 2) for s in sev]
+    assert [n.field_sd for n in c.nodes] == pytest.approx(want)
+    assert c.field_sd == pytest.approx(math.sqrt(sum(v * v for v in want) / 3))

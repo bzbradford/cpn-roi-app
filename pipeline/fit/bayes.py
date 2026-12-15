@@ -34,7 +34,13 @@ the intercept and indicator columns):
     data cannot estimate then adds no variance: the groupings divide one total instead of each bringing its
     own prior (review C, R1; a concentration under 1 favours a few groupings carrying most of the variance,
     which is what REML finds);
-  - the residual heterogeneity SD: half-normal(0.1), on its own (every crop's data identify it).
+  - the residual heterogeneity SD: half-normal(0.1), on its own (every crop's data identify it);
+  - a random slope on a term by a grouping (D30: corn's disease term by site), w_l · x_j with w_l ~ N(0, σ_s²),
+    independent of the intercepts and not scaled by the severity function (x_j already grows with
+    severity): σ_s ~ half-normal(0.1 / r_j), a field's benefit at the range's end departing by 10 points as
+    one prior SD, scaled with the heterogeneity priors in the sensitivity fits. The parameter file carries
+    its posterior mean variance, E[σ_s²], so x·C·x + E[σ²(S)] + E[σ_s²] x_j² is the posterior predictive
+    variance.
 The prior on the total replaced one half-normal(0.1) per grouping on 2026-12-13: with D22's four or five
 groupings, each one the data could not estimate kept a variance of its own prior's size (0.1² on average,
 ten points of benefit), and the published field SD came out 1.5 to 3.5 × REML's for soybean and alfalfa
@@ -78,7 +84,9 @@ from pipeline.fit.meta import MetaFit, SamplingCov, fit_meta
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "pipeline" / "build"
 Z95 = float(norm.ppf(0.975))
-VERSION = "pipeline.fit.bayes 2"  # 2: one prior on the groupings' total SD (review C, R1)
+VERSION = (
+    "pipeline.fit.bayes 3"  # 2: one prior on the groupings' total SD (review C, R1); 3: random slopes (D30)
+)
 CROPS = ("corn", "soybean", "alfalfa")
 
 # prior scales (see the docstring)
@@ -87,6 +95,7 @@ FIXED_RANGE = 0.5
 PROGRAM_SD = 0.05
 HETEROGENEITY_SD = 0.1  # half-normal scale of the groupings' total SD, and of the residual SD
 SHARE_CONCENTRATION = 0.5  # Dirichlet over the groupings' shares of the total's variance
+SLOPE_SD = 0.1  # half-normal scale (at the term's range r_j: 0.1 / r_j) of a random slope's SD (D30)
 HET_SLOPE_SD = 1.0  # N(0, 1) on b, the heterogeneity's slope on z = log(1 + S/k)
 NU_PRIOR = (2.0, 0.1)  # Gamma(2, rate 0.1) on the Student-t degrees of freedom (Juárez and Steel 2010)
 T_GRID = 128  # quantile points of the t's mixing distribution in the predictive
@@ -105,6 +114,8 @@ class Problem:
     random: list[str]  # columns with program deviations (diagonal G)
     groups: dict[str, np.ndarray]  # random-intercept groupings
     sampling: SamplingCov  # with `het_z`: the heterogeneity a function of severity (D21)
+    # random slopes (D30): name → (a grouping's labels per row, the fixed column the slope is on)
+    slopes: dict[str, tuple[np.ndarray, str]] = field(default_factory=dict)
 
     @property
     def fixed(self) -> list[str]:
@@ -129,6 +140,7 @@ class Priors:
     nu: tuple[float, float] | None = None  # Gamma(shape, rate) for Student-t group effects; None: normal
     # the priors before review C (R1), for comparison: a half-normal scale per grouping instead of the total
     groups: np.ndarray | None = None
+    slopes: np.ndarray = field(default_factory=lambda: np.zeros(0))  # half-normal scale per random slope
 
     def to_dict(self, prob: Problem) -> dict:
         """The priors as the reports and the parameter file's provenance record them."""
@@ -147,6 +159,8 @@ class Priors:
         else:
             out["group_sd_halfnormal"] = dict(zip(prob.groups, self.groups.tolist(), strict=True))
         out["residual_sd_halfnormal"] = self.resid
+        if prob.slopes:
+            out["slope_sd_halfnormal"] = dict(zip(prob.slopes, self.slopes.tolist(), strict=True))
         return out
 
 
@@ -174,6 +188,7 @@ def default_priors(
     beta = np.array([FIXED_LEVEL if level[c] else FIXED_RANGE / r[c] for c in prob.fixed])
     program = np.array([sd_scale * program_scale * PROGRAM_SD / r[c] for c in prob.random])
     het = sd_scale * het_scale * HETEROGENEITY_SD
+    slopes = np.array([sd_scale * het_scale * SLOPE_SD / r[col] for _, col in prob.slopes.values()])
     return Priors(
         beta,
         program,
@@ -181,6 +196,7 @@ def default_priors(
         resid=het,
         nu=NU_PRIOR if robust else None,
         groups=np.full(len(prob.groups), het) if per_component else None,
+        slopes=slopes,
     )
 
 
@@ -203,6 +219,9 @@ class Arrays:
     hz_block: np.ndarray | None = None  # blocks × width: the same per rotated entry (0 in padding)
     zc: float = 0.0
     het_k: float = 1.0
+    slope_codes: list[np.ndarray] = field(default_factory=list)  # per random slope: level code per row
+    slope_levels: list[np.ndarray] = field(default_factory=list)
+    slope_x: list[np.ndarray] = field(default_factory=list)  # per random slope: its column's values
 
 
 def arrays(prob: Problem) -> Arrays:
@@ -240,8 +259,14 @@ def arrays(prob: Problem) -> Arrays:
         hzb = np.zeros((B, width))
         for k, b in enumerate(blocks):
             hzb[k, : len(b)] = hz[b]
+    scodes, slevels, sx = [], [], []
+    for labels, col in prob.slopes.values():
+        lv, codes = np.unique(np.asarray(labels).astype(str), return_inverse=True)
+        scodes.append(codes)
+        slevels.append(lv)
+        sx.append(X[:, prob.fixed.index(col)])
     return Arrays(X, prog, list(levels), ri, gcodes, glevels, idx, Qt, yr, lam, mask, hz, hzb, zc,
-                  prob.sampling.het_k)  # fmt: skip
+                  prob.sampling.het_k, scodes, slevels, sx)  # fmt: skip
 
 
 # ── the model and the sampler ──
@@ -290,6 +315,11 @@ def _model(a: Arrays, pri: Priors):
         z_g = numpyro.sample(f"z_group_{g}", base.expand([len(levels)]).to_event(1))
         v_g = numpyro.deterministic(f"v_group_{g}", sd_g * z_g)
         mu = mu + v_g[codes] * s_row
+    for j, (codes, levels, x) in enumerate(zip(a.slope_codes, a.slope_levels, a.slope_x, strict=True)):
+        sd_s = numpyro.sample(f"sd_slope_{j}", dist.HalfNormal(float(pri.slopes[j])))
+        z_s = numpyro.sample(f"z_slope_{j}", dist.Normal(0.0, 1.0).expand([len(levels)]).to_event(1))
+        w_s = numpyro.deterministic(f"w_slope_{j}", sd_s * z_s)
+        mu = mu + w_s[codes] * jnp.asarray(x)
     sd_r = numpyro.sample("sd_resid", dist.HalfNormal(pri.resid))
     mu_pad = jnp.concatenate([mu, jnp.zeros(1)])
     mr = jnp.einsum("bij,bj->bi", jnp.asarray(a.Qt), mu_pad[a.idx])
@@ -315,6 +345,14 @@ class Posterior:
     het_b: np.ndarray | None = None  # chains × draws: the heterogeneity's slope on z (D21)
     het_zc: float = 0.0
     het_k: float = 1.0
+    sd_slopes: np.ndarray | None = None  # chains × draws × random slopes (D30)
+    slope_effects: list[np.ndarray] = field(default_factory=list)  # per random slope: chains × draws × levels
+
+    def slope_var_at(self, x: np.ndarray) -> np.ndarray:
+        """Per flattened draw, the random slopes' variance at slope covariates `x` (one per slope)."""
+        if self.sd_slopes is None or not self.sd_slopes.shape[-1]:
+            return np.zeros(self.beta.shape[0] * self.beta.shape[1])
+        return (self.flat(self.sd_slopes) ** 2 * np.asarray(x, float) ** 2).sum(-1)
 
     @property
     def field_sd(self) -> np.ndarray:
@@ -387,7 +425,10 @@ def sample(
     C, D = s["beta"].shape[:2]
     q, P = len(a.ri), len(a.prog_levels)
     g = len(a.group_codes)
+    k = len(a.slope_codes)
     return Posterior(
+        sd_slopes=np.stack([s[f"sd_slope_{i}"] for i in range(k)], -1) if k else None,
+        slope_effects=[s[f"w_slope_{i}"] for i in range(k)],
         het_b=s.get("het_b"),
         het_zc=a.zc,
         het_k=a.het_k,
@@ -480,7 +521,7 @@ def closed_form(fit: MetaFit, program: str, x: np.ndarray, threshold: float, sev
     threshold (θ held at its point estimate in both, as the comparison is of the yield model's posterior)."""
     m, se = fit.predict(program, x)
     m, se = float(m[0]), float(se[0])
-    sd = float(np.sqrt(se**2 + float(fit.field_sd_at(severity)) ** 2))
+    sd = float(np.sqrt(se**2 + float(fit.field_sd_x(severity, np.asarray(x, float)[None, :])[0]) ** 2))
     return {
         "mean": m,
         "se": se,
@@ -557,6 +598,7 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
         random=random,
         groups=prepare.random_groups(rows),
         sampling=_sampling(rows, variance),
+        slopes=dict(pub.fit.slope_labels),
     )
     params = import_legacy.load(name)
     inp = params["inputs"]
@@ -676,8 +718,9 @@ def load(crop: str, variance: str | None = None) -> Crop:
 
 def reml(prob: Problem) -> MetaFit:
     return fit_meta(
-        prob.design, prob.y, prob.programs, prob.random, prob.sampling, prob.groups, cov="diagonal"
-    )
+        prob.design, prob.y, prob.programs, prob.random, prob.sampling, prob.groups, cov="diagonal",
+        slopes=prob.slopes,
+    )  # fmt: skip
 
 
 # ── what the publish step takes ──
@@ -712,9 +755,16 @@ def posterior_summary(crop: Crop, post: Posterior, programs: list[str]) -> dict:
         progs[p] = {"mean": d.mean(0), "covariance": (cov + cov.T) / 2}
     if post.het_b is not None:
         named["het_b"] = post.het_b
+    if post.sd_slopes is not None:
+        named["sd_slopes"] = post.sd_slopes
     diag = diagnostics(named)
     return {
         "terms": crop.terms,
+        # D30: per term with a random slope, E[σ_s²] (a new field's variance gains it × the term's value²)
+        "slope_variance": {
+            col: float((post.sd_slopes[..., j] ** 2).mean())
+            for j, (_, col) in enumerate(crop.prob.slopes.values())
+        },
         "programs": progs,
         "field_variance": field_variance(post, crop.severity_max),
         "field_sd": float(np.sqrt((post.field_sd**2).mean())),
@@ -867,6 +917,9 @@ def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
     for j, g in enumerate(prob.groups):
         sds.append({"component": g, "reml": float(np.sqrt(fit.group_var[g])), **_q(post.sd_groups[..., j])})
     sds.append({"component": "residual", "reml": float(np.sqrt(max(fit.sigma2, 0))), **_q(post.sd_resid)})
+    for j, g in enumerate(prob.slopes):
+        sds.append({"component": f"random slope: {g}", "reml": float(np.sqrt(fit.slope_var[g])),
+                    **_q(post.sd_slopes[..., j])})  # fmt: skip
     sds.append({"component": "field SD (at z̄)", "reml": fit.field_sd, **_q(post.field_sd)})
     if post.het_b is not None:
         sds.append(
@@ -905,6 +958,9 @@ def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
             thr = cost / R
             sev = float(inputs[crop.severity_input])
             fsd = post.field_sds(sev)
+            if prob.slopes:  # D30: each draw's random slopes at the point's covariate
+                xs = [x[prob.fixed.index(col)] for _, col in prob.slopes.values()]
+                fsd = np.sqrt(fsd**2 + post.slope_var_at(xs)[:, None])
             cf = closed_form(fit, p, x, thr, sev)
             ms = draws @ x
             means_named[f"mean benefit: {p} @ {label}"] = (coefficients(post, prob, p) @ x)[..., None]
@@ -957,6 +1013,8 @@ def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
         mu = mu + (a.X[:, a.ri] * u[a.prog]).sum(1)
     for codes, eff in zip(a.group_codes, post.group_effects, strict=True):
         mu = mu + post.flat(eff).mean(0)[codes]
+    for codes, x, eff in zip(a.slope_codes, a.slope_x, post.slope_effects, strict=True):
+        mu = mu + post.flat(eff).mean(0)[codes] * x
     sr2 = float((post.flat(post.sd_resid) ** 2).mean())
     resid = a.yr - np.einsum("bij,bj->bi", a.Qt, np.r_[mu, 0.0][a.idx])
     std = (resid / np.sqrt(a.lam + sr2))[a.mask]

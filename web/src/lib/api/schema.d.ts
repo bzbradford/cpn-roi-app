@@ -799,23 +799,27 @@ export interface components {
             /** Version */
             version: string;
         };
-        /** FieldSdOut */
+        /**
+         * FieldSdOut
+         * @description The crop's field SD σ(S), shared by every program, with summaries that add each program's random
+         *     slopes (D30) where the form has them.
+         */
         FieldSdOut: {
             /**
              * At Zero
-             * @description The field SD without disease.
+             * @description The field SD without disease: the root mean square over the crop's programs at the other inputs' defaults (random slopes included; without them, σ(0)).
              */
             at_zero: number;
             /**
              * By Class
-             * @description Per pressure class, the root mean square field SD over its trials' severities.
+             * @description Per pressure class, the root mean square field SD over its trials' severities and the crop's programs at the other inputs' defaults (random slopes included; without them, σ(S) alone).
              */
             by_class: {
                 [key: string]: number;
             };
             /**
              * Expression
-             * @description The field SD as a function of the untreated severity S, in words.
+             * @description The field SD as a function of the untreated severity S, in words (with random slopes: plus the terms' field variances, so it differs by program).
              */
             expression: string;
             /** Input */
@@ -1049,6 +1053,11 @@ export interface components {
              */
             cost_source: "default" | "user";
             /**
+             * Field Sd
+             * @description SD of a new field's true proportional benefit around this program's mean, as in its chance to break even: the crop's field SD at the severity with the program's random slopes (D30) (a pressure class: the root mean square over its trials' severities). Null: not available.
+             */
+            field_sd: number | null;
+            /**
              * Flags
              * @description Caveats on this result: inputs outside its trials, thin data.
              */
@@ -1160,7 +1169,7 @@ export interface components {
             disease?: components["schemas"]["DiseaseOut"] | null;
             /**
              * Field Sd
-             * @description SD of a new field's true proportional benefit around a program's mean at the severity used (a pressure class: the root mean square over its trials' severities), as in the chance to break even.
+             * @description SD of a new field's true proportional benefit around a program's mean at the severity used (a pressure class: the root mean square over its trials' severities), as in the chance to break even: the root mean square over the programs in `results`, whose own values differ where the model has random slopes (each result's `field_sd`).
              */
             field_sd: number | null;
             /**

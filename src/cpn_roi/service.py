@@ -63,6 +63,9 @@ class ProgramResult:
     application_cost: float  # for all applications
     total_cost: float
     economics: Economics
+    field_sd: float | None = (
+        None  # a new field's SD around this program's mean (a class: the root mean square)
+    )
     trials: int = 0
     thin: bool = False
     flags: list[Flag] = field(default_factory=list)
@@ -98,7 +101,9 @@ class Calculation:
     probability_basis: ProbabilityBasis
     results: list[ProgramResult]  # highest expected net benefit first
     left_out: list[LeftOut] = field(default_factory=list)
-    field_sd: float | None = None  # a new field's SD at the severity used (a class: the root mean square)
+    # a new field's SD at the severity used, the root mean square over the programs compared (and a class's
+    # severities): each program's is in its result (they differ with random slopes, D30)
+    field_sd: float | None = None
     severity_input: str = "severity"
     severity_given_as: SeverityGivenAs = "value"
     pressure_class: PressureClass | None = None  # the class given (or the default one), else None
@@ -256,7 +261,7 @@ def calculate(
         probability_basis="mean_response" if params.field_sd is None else "field",
         results=results,
         left_out=left_out,
-        field_sd=field_sd_used(params, values, klass),
+        field_sd=field_sd_used(params, values, klass, results),
         severity_input=sev,
         severity_given_as=given_as,
         pressure_class=klass,
@@ -266,12 +271,20 @@ def calculate(
 
 
 def field_sd_used(
-    params: CropParams, values: Mapping[str, float], klass: PressureClass | None
+    params: CropParams,
+    values: Mapping[str, float],
+    klass: PressureClass | None,
+    results: Sequence[ProgramResult] = (),
 ) -> float | None:
-    """A new field's SD at the severity used; over a class's severities, its root mean square."""
+    """A new field's SD at the severity used: the root mean square of the results' (each over a class's
+    severities, with its random slopes, D30); without results, the crop's σ(S) alone, over a class's
+    severities its root mean square."""
     f = params.field_sd
     if f is None:
         return None
+    sds = [r.field_sd for r in results if r.field_sd is not None]
+    if sds:
+        return math.sqrt(sum(v * v for v in sds) / len(sds))
     sev = klass.severities if klass is not None and klass.severities else [values[params.severity_input]]
     return math.sqrt(sum(f.at(float(s)) ** 2 for s in sev) / len(sev))
 
@@ -306,8 +319,9 @@ def _results(
             left_out.append(_left_out(p, user))
             continue
         total = product + appl * p.applications
+        b = program_benefit(params, p, values, klass)
         e = economics(
-            program_benefit(params, p, values, klass),
+            b,
             crop_yield=values["yield"],
             price=values["price"],
             total_cost=total,
@@ -324,6 +338,7 @@ def _results(
                 application_cost=appl * p.applications,
                 total_cost=total,
                 economics=e,
+                field_sd=b.field_sd,
                 trials=p.data.trials,
                 thin=p.data.thin or class_thin(params, p, values, klass)[0],
                 flags=flags(params, p, values, klass, disease),

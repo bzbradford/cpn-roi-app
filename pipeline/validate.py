@@ -61,7 +61,7 @@ import argparse
 import json
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -350,6 +350,8 @@ class Setup:
     form: str
     field_var: Callable[[np.ndarray], np.ndarray]  # the parameter file's field variance at a severity
     version: str  # the parameter file's
+    # the parameter file's random-slope variances (D30): term → variance of a field's coefficient on it
+    slope_var: dict[str, float] = field(default_factory=dict)
 
 
 def setup(crop: str) -> Setup:
@@ -396,6 +398,7 @@ def setup(crop: str) -> Setup:
         crop, rows.reset_index(drop=True), theta_rows, model, [p["name"] for p in params["programs"]], costs,
         revenue, tuple(sp.by), list(sp.cuts), list(sp.labels), trend, fj["model"]["form"]["expression"],
         published_field_var(params), params["version"],
+        {t["name"]: float(t["field_variance"]) for t in params["form"]["terms"] if t.get("field_variance")},
     )  # fmt: skip
 
 
@@ -556,6 +559,8 @@ def predict_heldout(
             "var_field": np.diag(cov_field),
             "var_sampling": np.diag(V0_test),
             "severity_unit": sev,
+            # each published term's value, for the published random slopes' variance (D30, `_pf`)
+            **{f"x:{c}": Xt[:, fixed.index(c)] for c in fixed},
         }
     )
     out.attrs["check"] = check
@@ -600,7 +605,9 @@ def run_crop(crop: str, years: Sequence[int] | None = None) -> dict:
         d["resid"] = d["yield_benefit"] - d["pred"]
         d["z"] = d["resid"] / d["sd_obs"]
         # the same rows with the published field SD in place of the fold's (R7; `_pf`)
-        d["var_field_pf"] = st.field_var(d["severity_unit"].to_numpy(float))
+        d["var_field_pf"] = st.field_var(d["severity_unit"].to_numpy(float)) + sum(
+            v * d[f"x:{t}"].to_numpy(float) ** 2 for t, v in st.slope_var.items()
+        )
         d["tau2_pf"] = d["var_coef"] + d["var_theta"] + d["var_field_pf"]
         d["sd_obs_pf"] = np.sqrt(d["tau2_pf"] + d["var_sampling"])
         d = d[ok].reset_index(drop=True)

@@ -202,6 +202,8 @@ def model_block(fit: LmmFit, response: str, cov: str) -> dict:
         "boundary": yield_model.boundary(fit),
         "sigma2": fit.sigma2,
         "group_var": fit.group_var,
+        # random slopes on groupings (D30): name → variance; not in field_sd (a field's variance gains σ² · x²)
+        "slope_var": getattr(fit, "slope_var", {}),
         "field_sd": fit.field_sd,
         "field_sd_basis": (
             "sqrt(group variances + residual heterogeneity): the sampling error of the trials' means "

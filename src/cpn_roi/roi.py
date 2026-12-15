@@ -12,11 +12,14 @@ too, and every quantity has a closed form: no simulation (D9; legacy audit L2).
   the fit publishes) and C already carries the other programs' θ (D21). θ is taken as independent of the
   yield data given it.
 - The chance to break even is the chance the yield benefit pays for the program in a field like the
-  user's (D8, L3): N(mean, SE² + σ(S)²) above cost / revenue, the exact normal tail, with σ(S) the field SD
-  at the untreated severity (`params.FieldSd`: it grows with disease, D21). Published parameters take β and
-  C from the posterior of the hierarchical model and σ(S)² as the posterior mean of the field variance, so
-  that variance is the posterior predictive variance (D16). Without a field SD (null) it covers the
-  estimate's uncertainty only, and `probability_basis` says so.
+  user's (D8, L3): N(mean, SE² + F²) above cost / revenue, the exact normal tail, with F² the field
+  variance: σ(S)², the field SD at the untreated severity (`params.FieldSd`: it grows with disease, D21),
+  plus Σ_t v_t x_t² over the terms with a random slope over sites (`Term.field_variance` v_t, D30: a new
+  field's coefficient on the term departs from the program's by N(0, v_t), x_t the term at the inputs for
+  that program, so for corn's disease term it depends on the program's θ and the severity; `field_sd_at`).
+  Published parameters take β and C from the posterior of the hierarchical model and the variances as
+  posterior means, so the total is the posterior predictive variance (D16). Without a field SD (null) it
+  covers the estimate's uncertainty only, and `probability_basis` says so.
 - A pressure class stands for its trials' severities (D21): its expected benefit is the mean of the
   predictions over them (x̄ · β, with x̄ the mean design), and its chance to break even the mean of their
   normal tails (exact: given the severity, the benefit is normal). `class_benefit`.
@@ -154,17 +157,38 @@ def linear_benefit(
     return Benefit(mean=mean, se=math.sqrt(max(var, 0.0)))
 
 
+def field_sd_at(
+    form: Form,
+    program: Program,
+    inputs: Mapping[str, float],
+    sd: FieldSd | None,
+    x: Sequence[float] | None = None,
+) -> float | None:
+    """A new field's SD around the program's mean at the inputs: √(σ(S)² + Σ_t v_t x_t²), the crop's field
+    SD at the severity and each random slope's variance v_t times its term's square (x: the terms, if
+    already computed). None without a field SD (the random slopes alone are not a field basis)."""
+    if sd is None:
+        return None
+    if x is None:
+        x = terms(form, program.theta, inputs)
+    var = sd.at(float(inputs[sd.input])) ** 2 + sum(
+        (t.field_variance or 0.0) * v * v for t, v in zip(form.terms, x, strict=True)
+    )
+    return math.sqrt(var)
+
+
 def benefit(
     form: Form, program: Program, inputs: Mapping[str, float], field_sd: FieldSd | None = None
 ) -> Benefit:
     """A program's benefit at the inputs (parameter-file names and units): its mean, the SE with θ's
-    uncertainty, and (`field_sd` given) a new field's SD at the inputs' severity."""
+    uncertainty, and (`field_sd` given) a new field's SD at the inputs (`field_sd_at`: the crop's at the
+    severity with the program's random slopes)."""
     beta = list(program.coefficients.values())
     x = terms(form, program.theta, inputs)
     b = linear_benefit(beta, program.covariance, x)
     d = theta_slopes(form, program, inputs, beta, x)
     var = b.se**2 + sum(d[k] ** 2 * program.theta_se[k] ** 2 for k in d)
-    fsd = field_sd.at(float(inputs[field_sd.input])) if field_sd is not None else None
+    fsd = field_sd_at(form, program, inputs, field_sd, x)
     return Benefit(mean=b.mean, se=math.sqrt(max(var, 0.0)), field_sd=fsd)
 
 
@@ -178,7 +202,7 @@ def class_benefit(
 ) -> Benefit:
     """A program's benefit over a pressure class: the mean over the class's trial severities (each once) of
     the predictions, its SE from the mean design (coefficients and θ), and each severity's prediction as a
-    node for the chance to break even."""
+    node for the chance to break even; its field SD is the root mean square of the nodes'."""
     if not severities:
         raise ValueError("a class needs its severities")
     beta = list(program.coefficients.values())

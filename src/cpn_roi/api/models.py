@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from ..efficacy import EfficacyParams
 from ..params import CROPS, CropParams, DefaultCostBasis, NumberInput, PressureClass, load_params
-from ..roi import ProbabilityBasis
+from ..roi import ProbabilityBasis, field_sd_at
 from ..service import (
     DEFAULT_LEVEL,
     MAX_SWEEP_VALUES,
@@ -138,15 +138,25 @@ class PressureClassOut(Out):
 
 
 class FieldSdOut(Out):
-    expression: str = Field(description="The field SD as a function of the untreated severity S, in words.")
+    """The crop's field SD σ(S), shared by every program, with summaries that add each program's random
+    slopes (D30) where the form has them."""
+
+    expression: str = Field(
+        description="The field SD as a function of the untreated severity S, in words (with random slopes: "
+        "plus the terms' field variances, so it differs by program)."
+    )
     input: str
     k: float
     log_variance: list[float] = Field(
         description="c₀, c₁, c₂ in σ(S) = √exp(c₀ + c₁ z + c₂ z²), z = log(1 + S/k)."
     )
-    at_zero: float = Field(description="The field SD without disease.")
+    at_zero: float = Field(
+        description="The field SD without disease: the root mean square over the crop's programs at the other "
+        "inputs' defaults (random slopes included; without them, σ(0))."
+    )
     by_class: dict[str, float] = Field(
-        description="Per pressure class, the root mean square field SD over its trials' severities."
+        description="Per pressure class, the root mean square field SD over its trials' severities and the "
+        "crop's programs at the other inputs' defaults (random slopes included; without them, σ(S) alone)."
     )
 
 
@@ -248,16 +258,30 @@ def field_sd_out(p: CropParams) -> FieldSdOut | None:
     f = p.field_sd
     if f is None:
         return None
-    by = {}
-    for c in p.pressure_classes:
-        sev = c.severities or [c.representative_severity]
-        by[c.id] = (sum(f.at(s) ** 2 for s in sev) / len(sev)) ** 0.5
+    defaults = {name: spec.default for name, spec in p.inputs.items()}
+
+    def rms(severities: list[float]) -> float:
+        sds = [
+            field_sd_at(p.form, prog, {**defaults, f.input: s}, f) or 0.0
+            for s in severities
+            for prog in p.programs
+        ]
+        return (sum(v * v for v in sds) / len(sds)) ** 0.5
+
+    by = {c.id: rms(c.severities or [c.representative_severity]) for c in p.pressure_classes}
+    slopes = [t.name for t in p.form.terms if t.field_variance]
+    expression = f"√exp(c₀ + c₁ z + c₂ z²), z = log(1 + {f.input} / {f.k:g})"
+    if slopes:
+        expression = (
+            f"√(σ(S)² + Σ v_t x_t²), σ(S) = {expression}, with v_t each term's field variance "
+            f"({', '.join(slopes)}) and x_t its value for the program"
+        )
     return FieldSdOut(
-        expression=f"√exp(c₀ + c₁ z + c₂ z²), z = log(1 + {f.input} / {f.k:g})",
+        expression=expression,
         input=f.input,
         k=f.k,
         log_variance=f.log_variance,
-        at_zero=f.at(0.0),
+        at_zero=rms([0.0]),
         by_class=by,
     )
 
@@ -487,6 +511,11 @@ class ProgramResultOut(Out):
         description="The chance to break even (see probability_note), rounded to 4 decimals: 0 means under "
         "0.00005."
     )
+    field_sd: float | None = Field(
+        description="SD of a new field's true proportional benefit around this program's mean, as in its "
+        "chance to break even: the crop's field SD at the severity with the program's random slopes (D30) "
+        "(a pressure class: the root mean square over its trials' severities). Null: not available."
+    )
     trials: int = Field(description="Trials behind this program's estimate.")
     thin: bool = Field(description="Fewer trials than the crop's threshold.")
     flags: list[FlagOut] = Field(description="Caveats on this result: inputs outside its trials, thin data.")
@@ -573,7 +602,8 @@ class RoiResponse(Out):
     field_sd: float | None = Field(
         description="SD of a new field's true proportional benefit around a program's mean at the severity "
         "used (a pressure class: the root mean square over its trials' severities), as in the chance to "
-        "break even."
+        "break even: the root mean square over the programs in `results`, whose own values differ where the "
+        "model has random slopes (each result's `field_sd`)."
     )
     results: list[ProgramResultOut] = Field(description="Highest expected net benefit first.")
     left_out: list[LeftOutOut] = Field(description="Programs left out, with the reason.")
@@ -619,6 +649,7 @@ def roi_response(calc: Calculation) -> RoiResponse:
                 net_benefit_high=round(r.economics.net_benefit_high, 2),
                 breakeven_cost=round(r.economics.breakeven_cost, 2),
                 breakeven_probability=round(r.economics.breakeven_probability, 4),
+                field_sd=r.field_sd,
                 trials=r.trials,
                 thin=r.thin,
                 flags=[FlagOut(**f.__dict__) for f in r.flags],

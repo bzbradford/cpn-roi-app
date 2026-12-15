@@ -589,6 +589,15 @@ def field_sd_basis(fj: dict, summary: dict) -> str:
         f"is the posterior predictive variance. Field SD {sd}. The trials' plot-level sampling error is left "
         "out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and "
         "a half-normal on the residual SD (D23; scales in provenance.fit.priors)."
+        + (
+            " Besides it, a random slope by site on "
+            + ", ".join(f"{t} (variance {v:.4g})" for t, v in summary["slope_variance"].items())
+            + " (D30): a new site's response per unit of that term departs from its program's, so a field's "
+            "variance gains the term's `field_variance` × its value at the inputs², which grows with the "
+            "disease the program prevents; not included in the SDs above."
+            if summary.get("slope_variance")
+            else ""
+        )
     )
 
 
@@ -876,6 +885,9 @@ def build(
     for t in terms:
         if t.get("input") == "severity":
             t["input"] = SEVERITY_INPUT[crop]
+        # D30: a term with a random slope carries its posterior mean variance (the API adds it × x²)
+        if t["name"] in summary.get("slope_variance", {}):
+            t["field_variance"] = float(summary["slope_variance"][t["name"]])
     sev = SEVERITY_INPUT[crop]
     unit = legacy["inputs"][sev]["unit"]
     step = 0.1 if crop == "corn" else legacy["inputs"][sev]["step"]

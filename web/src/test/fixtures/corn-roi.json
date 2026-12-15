@@ -121,6 +121,7 @@
       "net_benefit_high": 24.67,
       "breakeven_cost": 33.68,
       "breakeven_probability": 0.653,
+      "field_sd": 0.035174778572322256,
       "trials": 33,
       "thin": false,
       "flags": []
@@ -142,6 +143,7 @@
       "net_benefit_high": 25.15,
       "breakeven_cost": 34.63,
       "breakeven_probability": 0.6452,
+      "field_sd": 0.035174778572322256,
       "trials": 42,
       "thin": false,
       "flags": []
@@ -163,6 +165,7 @@
       "net_benefit_high": 23.76,
       "breakeven_cost": 29.39,
       "breakeven_probability": 0.6449,
+      "field_sd": 0.035174778572322256,
       "trials": 33,
       "thin": false,
       "flags": []
@@ -184,6 +187,7 @@
       "net_benefit_high": 23.17,
       "breakeven_cost": 24.91,
       "breakeven_probability": 0.641,
+      "field_sd": 0.035174778572322256,
       "trials": 34,
       "thin": false,
       "flags": []
@@ -205,6 +209,7 @@
       "net_benefit_high": 23.15,
       "breakeven_cost": 44.26,
       "breakeven_probability": 0.6176,
+      "field_sd": 0.035174778572322256,
       "trials": 47,
       "thin": false,
       "flags": []
@@ -226,6 +231,7 @@
       "net_benefit_high": 22.86,
       "breakeven_cost": 40.79,
       "breakeven_probability": 0.6192,
+      "field_sd": 0.035174778572322256,
       "trials": 53,
       "thin": false,
       "flags": []
@@ -247,6 +253,7 @@
       "net_benefit_high": 20.96,
       "breakeven_cost": 42.85,
       "breakeven_probability": 0.6082,
+      "field_sd": 0.035174778572322256,
       "trials": 170,
       "thin": false,
       "flags": []
@@ -268,6 +275,7 @@
       "net_benefit_high": 18.95,
       "breakeven_cost": 33.07,
       "breakeven_probability": 0.5974,
+      "field_sd": 0.035174778572322256,
       "trials": 126,
       "thin": false,
       "flags": []
@@ -289,6 +297,7 @@
       "net_benefit_high": 18.92,
       "breakeven_cost": 41.43,
       "breakeven_probability": 0.583,
+      "field_sd": 0.035174778572322256,
       "trials": 96,
       "thin": false,
       "flags": []
@@ -310,6 +319,7 @@
       "net_benefit_high": 17.78,
       "breakeven_cost": 37.49,
       "breakeven_probability": 0.5764,
+      "field_sd": 0.035174778572322256,
       "trials": 143,
       "thin": false,
       "flags": []
@@ -331,6 +341,7 @@
       "net_benefit_high": 17.17,
       "breakeven_cost": 30.81,
       "breakeven_probability": 0.5585,
+      "field_sd": 0.035174778572322256,
       "trials": 38,
       "thin": false,
       "flags": []
@@ -352,6 +363,7 @@
       "net_benefit_high": 16.2,
       "breakeven_cost": 33.58,
       "breakeven_probability": 0.5501,
+      "field_sd": 0.035174778572322256,
       "trials": 87,
       "thin": false,
       "flags": []
@@ -373,6 +385,7 @@
       "net_benefit_high": 16.07,
       "breakeven_cost": 33.31,
       "breakeven_probability": 0.5456,
+      "field_sd": 0.035174778572322256,
       "trials": 40,
       "thin": false,
       "flags": []
@@ -394,6 +407,7 @@
       "net_benefit_high": 11.44,
       "breakeven_cost": 33.99,
       "breakeven_probability": 0.4929,
+      "field_sd": 0.035174778572322256,
       "trials": 91,
       "thin": false,
       "flags": []
@@ -415,6 +429,7 @@
       "net_benefit_high": 9.37,
       "breakeven_cost": 20.91,
       "breakeven_probability": 0.4657,
+      "field_sd": 0.035174778572322256,
       "trials": 69,
       "thin": false,
       "flags": []
@@ -436,6 +451,7 @@
       "net_benefit_high": 3.79,
       "breakeven_cost": 28.96,
       "breakeven_probability": 0.3955,
+      "field_sd": 0.035174778572322256,
       "trials": 45,
       "thin": false,
       "flags": []
@@ -457,6 +473,7 @@
       "net_benefit_high": 3.03,
       "breakeven_cost": 35.37,
       "breakeven_probability": 0.3669,
+      "field_sd": 0.035174778572322256,
       "trials": 38,
       "thin": false,
       "flags": []
@@ -478,6 +495,7 @@
       "net_benefit_high": 3.89,
       "breakeven_cost": 41.68,
       "breakeven_probability": 0.3445,
+      "field_sd": 0.035174778572322256,
       "trials": 5,
       "thin": true,
       "flags": [
@@ -508,6 +526,7 @@
       "net_benefit_high": 2.41,
       "breakeven_cost": 37.15,
       "breakeven_probability": 0.3149,
+      "field_sd": 0.035174778572322256,
       "trials": 13,
       "thin": true,
       "flags": [

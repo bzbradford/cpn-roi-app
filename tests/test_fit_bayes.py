@@ -168,3 +168,26 @@ def test_sampler_agrees_with_reml_on_synthetic_data():
     diag = bayes.diagnostics({"beta": post.beta, "sd_groups": post.sd_groups, "sd_resid": post.sd_resid})
     assert diag["rhat"].max() < 1.05
     assert post.divergences <= 5
+
+
+def test_random_slope_priors_and_sampler():
+    """D30: a random slope on x by trial. Its prior scales with the heterogeneity's (0.1 / r_x), is recorded,
+    and the sampler's posterior covers REML's estimate; the slopes' variance per draw at a covariate is
+    σ_s² · x²."""
+    d = make_meta()
+    prob = _problem(d)
+    prob.slopes = {"trial × x": (d["trial_id"].to_numpy(), "x")}
+    pri = bayes.default_priors(prob)
+    r = bayes.range_of(d["x"].to_numpy())
+    assert pri.slopes.tolist() == pytest.approx([0.1 / r])
+    assert bayes.default_priors(prob, het_scale=2.0).slopes.tolist() == pytest.approx([0.2 / r])
+    assert pri.to_dict(prob)["slope_sd_halfnormal"] == {"trial × x": pytest.approx(0.1 / r)}
+    fit = bayes.reml(prob)
+    assert set(fit.slope_var) == {"trial × x"}
+    pytest.importorskip("numpyro")
+    post = bayes.sample(prob, pri, seed=1, chains=2, warmup=400, draws=400)
+    assert post.divergences <= 5 and post.sd_slopes.shape == (2, 400, 1)
+    lo, hi = np.quantile(post.flat(post.sd_slopes)[:, 0], [0.025, 0.975])
+    assert lo < np.sqrt(fit.slope_var["trial × x"]) < hi
+    v = post.slope_var_at([0.2])
+    assert np.allclose(v, post.flat(post.sd_slopes)[:, 0] ** 2 * 0.04)

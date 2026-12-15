@@ -126,7 +126,7 @@ class Published:
                 "benefit": mean,
                 "se_coefficients": np.sqrt(np.clip(var_c, 0, None)),
                 "se": np.sqrt(np.clip(var, 0, None)),
-                "field_sd": self.fit.field_sd_at(sev),
+                "field_sd": self.fit.field_sd_x(sev, X),
             }
         )
 
@@ -332,6 +332,8 @@ def fit_json_block(pub: Published) -> dict:
             "z_c": f.het_zc,
             "field_sd": f.field_sd,
             "field_sd_at_0": f.field_sd_zero,
+            # random slopes on groupings (D30): term → variance of a new field's coefficient on it
+            "slope_variance": {col: f.slope_var[g] for g, (_, col) in f.slope_labels.items()},
         },
         "programs": progs,
         "classes": [

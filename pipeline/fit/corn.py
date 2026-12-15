@@ -646,11 +646,20 @@ def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = ()) -> pm.
 
     terms = yield_model.form_block(form, "%", "")["terms"]
     zero = yield_model.form_block(form, "%", "")["fixed_at_zero"]
+    names = set(terms)
     return pm.Spec(
         CROP, efficacy_thetas, mix_covariates, design,
         frame, list(form.random), terms, CLASS_CUTS, CLASS_LABELS, nuisance=nuisance, zero=zero, form=form,
-        form_spec=response.form_spec(form),
+        form_spec=response.form_spec(form), slopes=tuple((g, c) for g, c in SLOPES if c in names),
     )  # fmt: skip
+
+
+# D30 (2026-12-14): a random slope on the disease term by site. The response per point of disease varies by
+# location as much as its mean (the CR2 check, docs/plans/20261214-statistics-ideas.md; explore/corn_slopes.py):
+# REML 36 better, leave-trial-out +18 ± 9, the slope's SE 1.5× the program-only model's, and the
+# leave-one-year-out reliability (C3) passes with it. A new field's variance gains σ² · x² (the API's
+# `Term.field_variance`).
+SLOPES: tuple[tuple[str, str], ...] = (("site", "disease_diff"),)
 
 
 def fit_rows() -> pd.DataFrame:
