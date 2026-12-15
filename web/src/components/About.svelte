@@ -1,6 +1,6 @@
 <!--
   About and methods, adapted from the CPN documentation drafts (tmp/cpn-roi-tools/documents/
-  cpn_roi_documentation.md) and rewritten for the refit (PLAN.md D16–D18): the meta-analytic model, pressure
+  cpn_roi_documentation.md) and rewritten for the refit (docs/decisions.md D16–D18): the meta-analytic model, pressure
   classes, the interval and the chance to break even. The per-crop facts come from the API's crop specs.
   Contributors, funding and contacts per crop are still to come: names go in case by case, once the
   project lead confirms the list (PLAN.md, Q5).
@@ -155,7 +155,7 @@
     <p>
       How the benefit depends on disease pressure was chosen for each crop among several candidates. First, a
       candidate had to be believable on its own terms: a smooth curve with no corners or jumps, rising (never
-      falling) with disease for a program that controls it, near zero without disease, never above the largest
+      falling) with disease for a program that controls it, small without disease, never above the largest
       benefit seen in the trials, and with uncertainty that never vanishes. Then it had to reproduce the
       trials’ average benefit in every disease-pressure class, and among those the one that best predicted
       trials left out of the fit was kept.
@@ -165,7 +165,11 @@
         <strong>Corn:</strong> a small baseline plus a part that grows with the disease the program prevents (the
         untreated severity on the ear leaf times the program’s disease control), measured on a scale where each
         point of severity costs less yield the more disease there already is, so the benefit rises with disease
-        and levels off.
+        and levels off. A program’s control differs by disease: if you choose the main disease you expect, its control
+        of that disease is used (estimated from the trials that rated it); otherwise its average control over the
+        mix of diseases in the trials. How much yield a point of disease costs also differs from site to site, so
+        the field-to-field spread, and with it the uncertainty in the chance to break even, grows with the disease
+        the program prevents.
       </li>
       <li>
         <strong>Soybean (white mold):</strong> a baseline plus a part that grows in a straight line with the white
@@ -191,6 +195,33 @@
       it: its expected benefit is the average of the estimates at each of those trials’ untreated disease, and
       its chance to break even the average of their chances. The classes and their cut points are provisional,
       pending review with the working groups. You can also enter your own value.
+    </p>
+    <h3 class="text-lg font-bold">How well does the model predict?</h3>
+    <p>
+      To test our accuracy, we refitted each crop’s model while holding out one year of trial data at a time,
+      then tested how well the model predicted those unseen results.
+    </p>
+    <ul class="list-disc space-y-1 pl-5">
+      <li>
+        <strong>Corn:</strong> Expected yield benefits and their ranges closely matched the held-out trials, and
+        the chance to break even was slightly more accurate than simply relying on historical averages for each
+        disease-pressure class. However, the model overestimates the chance to break even when disease pressure
+        is very low—predicting about a 14% chance at little to no disease (when trials suggest almost none) and
+        a 35% chance at low pressure (when trials suggest closer to 17%).
+      </li>
+      <li>
+        <strong>Soybean (white mold):</strong> Predictions held up well at little to no white mold, though there
+        were too few trials with heavy white mold to test its accuracy under high pressure.
+      </li>
+      <li>
+        <strong>Alfalfa:</strong> Expected yield benefits held up well, though one anomalous year skewed the results.
+        Because the predicted chance to break even did not align closely with the held-out trials, treat those percentages
+        as rough estimates.
+      </li>
+    </ul>
+    <p>
+      The upcoming 2026 trial results will serve as our next real-world test using a locked version of this
+      model.
     </p>
     <h3 class="text-lg font-bold">The data behind each crop</h3>
     {#await facts}
