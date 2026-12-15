@@ -1069,6 +1069,13 @@ export interface components {
             net_benefit: number;
             /** Net Benefit High */
             net_benefit_high: number;
+            /** Net Benefit Inner High */
+            net_benefit_inner_high: number;
+            /**
+             * Net Benefit Inner Low
+             * @description The net benefit's interval at `inner_level` (80%).
+             */
+            net_benefit_inner_low: number;
             /** Net Benefit Low */
             net_benefit_low: number;
             /**
@@ -1172,6 +1179,11 @@ export interface components {
              * @description SD of a new field's true proportional benefit around a program's mean at the severity used (a pressure class: the root mean square over its trials' severities), as in the chance to break even: the root mean square over the programs in `results`, whose own values differ where the model has random slopes (each result's `field_sd`).
              */
             field_sd: number | null;
+            /**
+             * Inner Level
+             * @description Confidence level of the net benefit's _inner_low/_inner_high interval.
+             */
+            inner_level: number;
             /**
              * Inputs
              * @description Every input used, defaults included.

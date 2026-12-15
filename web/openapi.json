@@ -2389,6 +2389,15 @@
             "type": "number",
             "title": "Net Benefit High"
           },
+          "net_benefit_inner_low": {
+            "type": "number",
+            "title": "Net Benefit Inner Low",
+            "description": "The net benefit's interval at `inner_level` (80%)."
+          },
+          "net_benefit_inner_high": {
+            "type": "number",
+            "title": "Net Benefit Inner High"
+          },
           "breakeven_cost": {
             "type": "number",
             "title": "Breakeven Cost",
@@ -2447,6 +2456,8 @@
           "net_benefit",
           "net_benefit_low",
           "net_benefit_high",
+          "net_benefit_inner_low",
+          "net_benefit_inner_high",
           "breakeven_cost",
           "breakeven_probability",
           "field_sd",
@@ -2683,6 +2694,11 @@
             "title": "Level",
             "description": "Confidence level of the _low/_high intervals."
           },
+          "inner_level": {
+            "type": "number",
+            "title": "Inner Level",
+            "description": "Confidence level of the net benefit's _inner_low/_inner_high interval."
+          },
           "probability_basis": {
             "type": "string",
             "enum": [
@@ -2747,6 +2763,7 @@
           "pressure_class",
           "yield_units",
           "level",
+          "inner_level",
           "probability_basis",
           "probability_note",
           "field_sd",

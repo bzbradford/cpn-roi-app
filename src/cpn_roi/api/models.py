@@ -504,6 +504,8 @@ class ProgramResultOut(Out):
     net_benefit: float = Field(description="Expected yield benefit × price − total cost, $/acre.")
     net_benefit_low: float
     net_benefit_high: float
+    net_benefit_inner_low: float = Field(description="The net benefit's interval at `inner_level` (80%).")
+    net_benefit_inner_high: float
     breakeven_cost: float = Field(
         description="The total cost at which the expected net benefit is zero, $/acre."
     )
@@ -597,6 +599,9 @@ class RoiResponse(Out):
     )
     yield_units: str
     level: float = Field(description="Confidence level of the _low/_high intervals.")
+    inner_level: float = Field(
+        description="Confidence level of the net benefit's _inner_low/_inner_high interval."
+    )
     probability_basis: ProbabilityBasis
     probability_note: str
     field_sd: float | None = Field(
@@ -628,6 +633,7 @@ def roi_response(calc: Calculation) -> RoiResponse:
         disease=DiseaseOut(id=calc.disease.id, name=calc.disease.name) if calc.disease else None,
         yield_units=p.inputs["yield"].unit,
         level=calc.level,
+        inner_level=calc.inner_level,
         probability_basis=calc.probability_basis,
         probability_note=PROBABILITY_NOTES[calc.probability_basis],
         field_sd=calc.field_sd,
@@ -647,6 +653,8 @@ def roi_response(calc: Calculation) -> RoiResponse:
                 net_benefit=round(r.economics.net_benefit, 2),
                 net_benefit_low=round(r.economics.net_benefit_low, 2),
                 net_benefit_high=round(r.economics.net_benefit_high, 2),
+                net_benefit_inner_low=round(r.economics.net_benefit_inner_low, 2),
+                net_benefit_inner_high=round(r.economics.net_benefit_inner_high, 2),
                 breakeven_cost=round(r.economics.breakeven_cost, 2),
                 breakeven_probability=round(r.economics.breakeven_probability, 4),
                 field_sd=r.field_sd,

@@ -147,6 +147,21 @@ def test_interval_is_the_stated_level() -> None:
     assert e.net_benefit_high == pytest.approx(1000 * (0.05 + z * 0.01) - 20)
     narrow = economics(b, field_sd=0.03, crop_yield=200, price=5, total_cost=20, level=0.5)
     assert narrow.yield_benefit_low > e.yield_benefit_low
+    # the inner interval (80% by default) sits inside the outer one, at its own level
+    zi = NormalDist().inv_cdf(0.9)
+    assert e.net_benefit_inner_low == pytest.approx(1000 * (0.05 - zi * 0.01) - 20)
+    assert e.net_benefit_inner_high == pytest.approx(1000 * (0.05 + zi * 0.01) - 20)
+    assert (
+        e.net_benefit_low
+        < e.net_benefit_inner_low
+        < e.net_benefit
+        < e.net_benefit_inner_high
+        < e.net_benefit_high
+    )
+    half = economics(b, field_sd=0.03, crop_yield=200, price=5, total_cost=20, inner_level=0.5)
+    assert half.net_benefit_inner_high == pytest.approx(
+        1000 * (0.05 + NormalDist().inv_cdf(0.75) * 0.01) - 20
+    )
 
 
 def test_breakeven_probability_matches_simulation() -> None:

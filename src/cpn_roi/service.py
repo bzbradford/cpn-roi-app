@@ -25,6 +25,7 @@ from .params import CROPS, CropParams, DiseaseOption, NumberInput, PressureClass
 from .roi import Economics, ProbabilityBasis, benefit, class_benefit, economics
 
 DEFAULT_LEVEL = 0.95
+INNER_LEVEL = 0.80  # the inner interval every result also carries (net_benefit_inner_*)
 
 FlagKind = Literal["outside_observed_range", "thin_data", "thin_disease_data"]
 UNKNOWN_DISEASE = "unknown"
@@ -99,7 +100,8 @@ class Calculation:
     defaults_applied: list[str]
     level: float
     probability_basis: ProbabilityBasis
-    results: list[ProgramResult]  # highest expected net benefit first
+    results: list[ProgramResult]
+    inner_level: float = INNER_LEVEL  # highest expected net benefit first
     left_out: list[LeftOut] = field(default_factory=list)
     # a new field's SD at the severity used, the root mean square over the programs compared (and a class's
     # severities): each program's is in its result (they differ with random slopes, D30)
@@ -326,6 +328,7 @@ def _results(
             price=values["price"],
             total_cost=total,
             level=level,
+            inner_level=INNER_LEVEL,
         )
         results.append(
             ProgramResult(

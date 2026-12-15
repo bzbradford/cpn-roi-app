@@ -6,7 +6,8 @@ transform of an input or level off, with its constants fixed in the fit) and β 
 covariance C. With normally distributed coefficients the benefit is normal
 too, and every quantity has a closed form: no simulation (D9; legacy audit L2).
 
-- The interval is for the expected benefit, at `level` (L1): its SE is √(xᵀ C x + Σ_k d_k² Var(θ_k)) by the
+- The interval is for the expected benefit, at `level` (L1), with an inner one at `inner_level` (80%, the
+  darker band of the app's two): its SE is √(xᵀ C x + Σ_k d_k² Var(θ_k)) by the
   delta method, where d_k = (∂x/∂θ_k) · β + x · g_k is the change of the benefit with the program's own
   disease control θ_k (through the covariate (1 − θ) · S and through the coefficients' gradient g_k, which
   the fit publishes) and C already carries the other programs' θ (D21). θ is taken as independent of the
@@ -60,6 +61,9 @@ class Economics:
     net_benefit: float  # $/acre
     net_benefit_low: float
     net_benefit_high: float
+    # the same interval at `inner_level` (80% by default): the darker band inside the outer one
+    net_benefit_inner_low: float
+    net_benefit_inner_high: float
     breakeven_cost: float  # the total cost at which the expected net benefit is zero
     breakeven_probability: float
     probability_basis: ProbabilityBasis
@@ -240,17 +244,19 @@ def economics(
     total_cost: float,
     level: float = 0.95,
     field_sd: float | None = None,
+    inner_level: float = 0.80,
 ) -> Economics:
     """Dollars from a proportional benefit. `crop_yield` and `price` must be positive. A new field's SD
     around the mean is the benefit's own (`Benefit.field_sd`, per node for a class), else `field_sd` (None:
     not available, the estimate's uncertainty only)."""
     if crop_yield <= 0 or price <= 0:
         raise ValueError("yield and price must be positive")
-    if not 0 < level < 1:
-        raise ValueError("level must be between 0 and 1")
+    if not 0 < level < 1 or not 0 < inner_level < 1:
+        raise ValueError("level and inner_level must be between 0 and 1")
     revenue = crop_yield * price  # $/acre of the untreated crop
     z = STANDARD_NORMAL.inv_cdf(0.5 + level / 2)
     low, high = b.mean - z * b.se, b.mean + z * b.se
+    zi = STANDARD_NORMAL.inv_cdf(0.5 + inner_level / 2)
 
     # P(revenue · (benefit + field deviation) > cost); for a class, averaged over its severities
     threshold = total_cost / revenue
@@ -268,6 +274,8 @@ def economics(
         net_benefit=revenue * b.mean - total_cost,
         net_benefit_low=revenue * low - total_cost,
         net_benefit_high=revenue * high - total_cost,
+        net_benefit_inner_low=revenue * (b.mean - zi * b.se) - total_cost,
+        net_benefit_inner_high=revenue * (b.mean + zi * b.se) - total_cost,
         breakeven_cost=revenue * b.mean,
         breakeven_probability=prob,
         probability_basis="mean_response" if any(f is None for f in fields) else "field",

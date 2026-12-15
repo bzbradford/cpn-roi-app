@@ -12,7 +12,7 @@
 1. Deploy (the live app still serves 2026-12-13's corn parameters; this file and session 12's go out together).
 2. The About page could say what D30 means for a grower (wider intervals where disease is heavy); Q4 wording.
 3. Soybean: its CR2 leaned the same way (slope 1.3 by trial, 1.6 by year, df 4–9); with 25 trials a site slope is likely unidentified (`profiles.md`: every soybean grouping is flat). Revisit with the soybean foliar fit (Q17).
-4. Alfalfa's random structure is fragile (`adjusted_means.md`: two rows flip its variance split; `profiles.md`: trial, site-year and year trade off). Worth a look before its next republish.
+4. **Parked (the maintainer, 2026-12-14): alfalfa's random structure, until more alfalfa trial data are in.** Adding a trial × cut grouping passed every check that matters (calibration, all five validation criteria, two-row stability; `docs/plans/20261214-statistics-ideas.md`, *Alfalfa's random structure*), but it steepens the high class under the linear form, so refit it together with Q9's form once the new trials are in. The published posterior is not fragile (0.56 points at most), so the current file stands meanwhile.
 5. Sessions 11–13's *Next* still stand.
 
 **2026-12-14, session 13: soybean foliar trial data (new system).** The maintainer brought a second soybean dataset, the 2022–2025 uniform fungicide trials for foliar diseases (`tmp/soybean-foliar/`, the original analyst's pipeline input: one sheet, 91 trials, 3,977 plots, 22 states). Curated as a new crop system, `soybean-foliar`, beside `soybean-white-mold`.
