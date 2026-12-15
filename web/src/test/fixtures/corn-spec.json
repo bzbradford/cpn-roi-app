@@ -1,28 +1,28 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "parameters_version": "2026-12-14-ab96e51",
+  "parameters_version": "2026-12-14-25c71e7",
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
   "field_sd": {
-    "expression": "\u221aexp(c\u2080 + c\u2081 z + c\u2082 z\u00b2), z = log(1 + severity / 1)",
+    "expression": "\u221a(\u03c3(S)\u00b2 + \u03a3 v_t x_t\u00b2), \u03c3(S) = \u221aexp(c\u2080 + c\u2081 z + c\u2082 z\u00b2), z = log(1 + severity / 1), with v_t each term's field variance (disease_diff) and x_t its value for the program",
     "input": "severity",
     "k": 1.0,
     "log_variance": [
-      -8.981358823673583,
-      0.9055292694059311,
-      0.011464861058980924
+      -8.903788892670107,
+      0.7748778820347451,
+      0.012148694843749919
     ],
-    "at_zero": 0.011213022960509116,
+    "at_zero": 0.01165646349553382,
     "by_class": {
-      "none-or-trace": 0.01296780780135006,
-      "low": 0.020242429578076135,
-      "moderate": 0.03517477857232226,
-      "high": 0.06649772340670182
+      "none-or-trace": 0.01329689974881089,
+      "low": 0.020966164974065313,
+      "moderate": 0.03783549475586274,
+      "high": 0.06627476305072726
     }
   },
-  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.485), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 87.875 (largest relative error 0.0013), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0112 at 0, 0.0154 at 1, 0.0257 at 5, 0.0469 at 20, 0.0652 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.419), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 87.875 (largest relative error 0.0013), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0117 at 0, 0.0153 at 1, 0.0238 at 5, 0.0401 at 20, 0.0534 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors). Besides it, a random slope by site on disease_diff (variance 0.3862) (D30): a new site's response per unit of that term departs from its program's, so a field's variance gains the term's `field_variance` \u00d7 its value at the inputs\u00b2, which grows with the disease the program prevents; not included in the SDs above.",
   "model": "benefit = b0 + b1 \u00b7 10 \u00b7 [log(1 + S / 10) \u2212 log(1 + \u03b8 \u00b7 S / 10)] / 100 (the disease averted on a log damage scale), S the untreated severity (% leaf area (untreated))",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
@@ -48,14 +48,14 @@
     "caution": null,
     "trials": 214,
     "rows": 1669,
-    "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 2)",
+    "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
     "data_export": "corn-foliar, exported 2026-12-14",
-    "pipeline_commit": "4b142e48e26e9cf6b5f573a5bf96ff7b582b8337",
+    "pipeline_commit": "7d46b76d7753850a5f2dc8632fe1e4191144193a",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
         "result": "passed",
-        "detail": "None or trace (under 1%): observed 0.007, predicted 0.015, gap -0.008 (SE 0.008, 27 environments); Low (1\u20135%): observed 0.019, predicted 0.023, gap -0.003 (SE 0.006, 61 environments); Moderate (5\u201320%): observed 0.044, predicted 0.039, gap +0.004 (SE 0.007, 68 environments); High (20% or more): observed 0.059, predicted 0.061, gap -0.003 (SE 0.011, 58 environments); joint \u03c7\u00b2 p = 0.779"
+        "detail": "None or trace (under 1%): observed 0.007, predicted 0.016, gap -0.009 (SE 0.008, 27 environments); Low (1\u20135%): observed 0.019, predicted 0.023, gap -0.003 (SE 0.006, 61 environments); Moderate (5\u201320%): observed 0.044, predicted 0.038, gap +0.006 (SE 0.007, 68 environments); High (20% or more): observed 0.059, predicted 0.058, gap +0.001 (SE 0.011, 58 environments); joint \u03c7\u00b2 p = 0.688"
       },
       {
         "name": "the Bayesian model is the published REML model",
@@ -65,12 +65,12 @@
       {
         "name": "posterior means beside REML (a diagnostic, D28)",
         "result": "info",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.92 over 38 program terms; 5 over 0.5: Lucento (foliar) disease_diff -0.55; Topguard EQ (foliar) disease_diff -0.52; Xyway LFR (at planting) disease_diff -0.52; Xyway LFR (at planting) fb Lucento (foliar) disease_diff -0.92; Xyway LFR (at planting) fb Topguard EQ (foliar) disease_diff -0.66"
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.34 over 38 program terms; 0 over 0.5"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0033 (\u2264 1.01), min ESS 858 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0024 (\u2264 1.01), min ESS 1022 (\u2265 400), divergences 0"
       },
       {
         "name": "the field variance's closed form against the posterior (D21)",
@@ -95,17 +95,17 @@
       {
         "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
         "result": "info",
-        "detail": "none-or-trace (0.2): published 0.0122, REML 0.0115; low (2.6): published 0.0202, REML 0.0195; moderate (9.7): published 0.0339, REML 0.0331; high (36.6): published 0.0625, REML 0.0610"
+        "detail": "none-or-trace (0.2): published 0.0125, REML 0.0118; low (2.6): published 0.0193, REML 0.0187; moderate (9.7): published 0.0302, REML 0.0294; high (36.6): published 0.0515, REML 0.0499"
       },
       {
         "name": "realism of shape (checks.REALISM_RULE (1), (2), (5)): smooth, monotone in severity, intervals that never collapse, over every input's published range, without a disease named and with each disease",
         "result": "passed",
-        "detail": "114 sweeps, largest kink index 1.97 (limit 2)"
+        "detail": "114 sweeps, largest kink index 1.90 (limit 2)"
       },
       {
         "name": "zero at zero and bounded by the data (checks.REALISM_RULE (3), (4); diagnostics, D28)",
         "result": "info",
-        "detail": "Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0182 (z 3.1 > 3.01), not 0 (every case); Xyway LFR (at planting) fb Trivapro (foliar), severity (defaults): predicts 0.099 at severity 37.25, above the largest observed in its trials (0.092) ((southern-rust))"
+        "detail": "Delaro (foliar), severity (defaults): benefit at severity 0 is +0.0177 (z 3.0 > 3.01), not 0 (every case); Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0202 (z 3.5 > 3.01), not 0 (every case); Veltyma (foliar), severity (defaults): benefit at severity 0 is +0.0151 (z 3.0 > 3.01), not 0 (every case); Xyway LFR (at planting) fb Trivapro (foliar), severity (defaults): predicts 0.093 at severity 37.25, above the largest observed in its trials (0.092) ((southern-rust))"
       },
       {
         "name": "pays nowhere or everywhere (L26) over severity 0\u201350 % at the defaults",
@@ -115,7 +115,7 @@
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
         "result": "info",
-        "detail": "field SD at the default severity (9.7): 0.0337 / 0.0339 / 0.0339 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 14 of 19 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.001, expected net by at most $0.08, 0 of 19 programs change rank, 14 expected to pay; \u00d7 2: chance to break even by at most 0.002, expected net by at most $0.14, 0 of 19 programs change rank, 14 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.003, expected net by at most $0.22, 0 of 19 programs change rank, 14 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.24, 0 of 19 programs change rank, 14 expected to pay."
+        "detail": "field SD at the default severity (9.7): 0.0301 / 0.0302 / 0.0302 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 13 of 19 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.004, expected net by at most $0.19, 0 of 19 programs change rank, 13 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.23, 0 of 19 programs change rank, 13 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.002, expected net by at most $0.16, 2 of 19 programs change rank, 13 expected to pay; \u00d7 2: chance to break even by at most 0.002, expected net by at most $0.13, 0 of 19 programs change rank, 13 expected to pay."
       }
     ]
   },
