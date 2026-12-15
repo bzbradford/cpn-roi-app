@@ -9,309 +9,344 @@
   import { cropFacts } from '@/lib/about'
   import { CROPS, loadCrop } from '@/lib/catalog'
 
+  import Outline from './Outline.svelte'
+
   const link = 'font-semibold text-brand-700 underline hover:text-brand-800'
   const facts = Promise.all(CROPS.map((c) => loadCrop(c))).then((specs) => specs.map(cropFacts))
+
+  let text: HTMLElement | undefined = $state()
+
+  const TRIAL_SUMMARIES = 'https://trials.cpn-tools.workers.dev/'
 </script>
 
-<!-- the card spans the page like the crop panels; the text keeps a readable line length -->
-<article
-  class="space-y-8 rounded-lg border border-line bg-surface-raised p-5 sm:p-8 [&>section>dl]:max-w-4xl [&>section>ol]:max-w-4xl [&>section>p]:max-w-4xl [&>section>ul]:max-w-4xl"
->
-  <section class="space-y-3">
-    <h2 class="text-2xl font-bold text-brand-700">About this calculator</h2>
-    <p>
-      The Fungicide ROI Calculator helps farmers, agronomists and other agricultural professionals explore the
-      economic return of fungicide programs in corn, soybean (white mold) and alfalfa. It draws on multi-year,
-      university-conducted fungicide trials across the U.S. and Ontario, Canada, and combines them with your
-      yield, sale price, expected disease pressure and treatment costs.
-    </p>
-    <p>
-      Its numbers are estimates from past trials, not predictions for your field. Use them alongside other
-      information, such as disease scouting, weather, field history and hybrid or variety susceptibility.
-    </p>
-  </section>
+<!-- the card spans the page like the crop panels; the text keeps a readable line length, and on wide screens
+     the outline floats in the space beside it -->
+<article class="rounded-lg border border-line bg-surface-raised p-5 sm:p-8 xl:flex xl:gap-10">
+  <div
+    bind:this={text}
+    class="min-w-0 flex-1 space-y-8 [&_h2]:scroll-mt-6 [&_h3]:scroll-mt-6 [&>section>dl]:max-w-4xl [&>section>ol]:max-w-4xl [&>section>p]:max-w-4xl [&>section>ul]:max-w-4xl"
+  >
+    <section class="space-y-3">
+      <h2 class="text-2xl font-bold text-brand-700">About this calculator</h2>
+      <p>
+        The Fungicide ROI Calculator helps farmers, agronomists and other agricultural professionals explore
+        the economic return of fungicide programs in corn, soybean (white mold) and alfalfa. It draws on
+        multi-year, university-conducted fungicide trials across the U.S. and Ontario, Canada, and combines
+        them with your yield, sale price, expected disease pressure and treatment costs.
+      </p>
+      <p>
+        Its numbers are estimates from past trials, not predictions for your field. Use them alongside other
+        information, such as disease scouting, weather, field history and hybrid or variety susceptibility.
+      </p>
+    </section>
 
-  <section class="space-y-3">
-    <h2 class="text-xl font-bold text-brand-700">How to use it</h2>
-    <ol class="list-decimal space-y-1 pl-5">
-      <li>Choose a crop from the tabs at the top.</li>
-      <li>
-        Enter your expected yield and sale price, and choose the disease pressure you expect: one of a few
-        classes, or your own value.
-      </li>
-      <li>
-        On the <em>Program costs</em> tab, set product and application costs to your local prices (they default
-        to U.S. median prices), and uncheck any programs you don’t want to compare.
-      </li>
-      <li>
-        Read the answer at the top of the results, then the views below it: <em>Ranking</em> (every program,
-        best first, with its uncertainty), <em>Cost vs. benefit</em>, <em>What if…</em> (how results change
-        with disease pressure, price, yield or cost) and <em>Table</em> (every number, and a CSV download).
-      </li>
-    </ol>
-  </section>
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-brand-700">How to use it</h2>
+      <ol class="list-decimal space-y-1 pl-5">
+        <li>Choose a crop from the tabs at the top.</li>
+        <li>
+          Enter your expected yield and sale price, and choose the disease pressure you expect: one of a few
+          classes, or your own value.
+        </li>
+        <li>
+          On the <em>Program costs</em> tab, set product and application costs to your local prices (they default
+          to U.S. median prices), and uncheck any programs you don’t want to compare.
+        </li>
+        <li>
+          Read the answer at the top of the results, then the views below it: <em>Ranking</em> (every program,
+          best first, with its uncertainty), <em>Cost vs. benefit</em>, <em>What if…</em> (how results change
+          with disease pressure, price, yield or cost) and <em>Table</em> (every number, and a CSV download).
+        </li>
+      </ol>
+    </section>
 
-  <section class="space-y-3">
-    <h2 class="text-xl font-bold text-brand-700">Reading the results</h2>
-    <dl class="space-y-3">
-      <div>
-        <dt class="font-semibold">Expected net benefit ($/acre)</dt>
-        <dd>
-          The value of the yield a program is expected to preserve, less what it costs: yield × price ×
-          proportional yield benefit − (product cost + application cost × applications). Positive means the
-          program is expected to pay for itself.
-        </dd>
-      </div>
-      <div>
-        <dt class="font-semibold">80% and 95% intervals</dt>
-        <dd>
-          The ranking shows two bands: the darker one is the range in which the program’s <em>average</em> net benefit
-          lies with 80% probability, the lighter one with 95%. Both reflect the uncertainty in the estimate given
-          the trials, including the uncertainty in how well the program controls the disease. They are about the
-          average field with your inputs; any one field varies more than this, which the chance to break even accounts
-          for.
-        </dd>
-        <dd class="mt-1">
-          Their width depends mostly on how many trials tested the program and how consistently it did in
-          them, and on disease pressure: under heavy disease, how well a program controls it and how much
-          yield that saves both vary more from place to place, so intervals widen. Your yield and price scale
-          them too, since they turn the benefit into dollars.
-        </dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Chance to break even</dt>
-        <dd>
-          The chance that the program pays for itself in a field like yours. It includes both the uncertainty
-          in the program’s estimate (including how well it controls the disease) and the field-to-field
-          variation in how much a program helps, which is small without disease and grows with disease
-          pressure, so a program whose average just pays still has a fair chance of losing money in a given
-          field. For a disease-pressure class it is averaged over the trials in that class. It leaves out the
-          plot-to-plot noise of the trials and any uncertainty in your own inputs (yield, price). Shown as a
-          whole percent, and as “&lt;1%” or “&gt;99%” at the extremes.
-        </dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Breakeven cost ($/acre)</dt>
-        <dd>
-          The total cost at which the expected net benefit is zero: the most a program can cost and still pay
-          on average.
-        </dd>
-      </div>
-      <div>
-        <dt class="font-semibold">Caveats on a program</dt>
-        <dd>
-          <em>Few trials</em> (fewer than each crop’s threshold, listed below): the estimate rests on little
-          data, so it is less certain and leans more on the other programs. <em>Outside trials</em>: one of
-          your inputs, such as yield, lies outside the range of that program’s trials, so the estimate
-          extrapolates. In
-          <em>What if…</em>, a program’s line is dashed where it leaves its trials’ range, and shading marks
-          values no trial covered.
-        </dd>
-      </div>
-      <div>
-        <dt class="font-semibold">When nothing pays</dt>
-        <dd>
-          At low disease pressure, fungicide yield responses in the trials are usually too small to cover a
-          program’s cost, so the calculator often finds that no program is expected to pay. That is what the
-          trials show, not a fault; the answer then says at which disease pressure programs would pay.
-        </dd>
-      </div>
-    </dl>
-  </section>
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-brand-700">Reading the results</h2>
+      <dl class="space-y-3">
+        <div>
+          <dt class="font-semibold">Expected net benefit ($/acre)</dt>
+          <dd>
+            The value of the yield a program is expected to preserve, less what it costs: yield × price ×
+            proportional yield benefit − (product cost + application cost × applications). Positive means the
+            program is expected to pay for itself.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-semibold">80% and 95% intervals</dt>
+          <dd>
+            The ranking shows two bands: the darker one is the range in which the program’s <em>average</em> net
+            benefit lies with 80% probability, the lighter one with 95%. Both reflect the uncertainty in the estimate
+            given the trials, including the uncertainty in how well the program controls the disease. They are about
+            the average field with your inputs; any one field varies more than this, which the chance to break even
+            accounts for.
+          </dd>
+          <dd class="mt-1">
+            Their width depends mostly on how many trials tested the program and how consistently it did in
+            them, and on disease pressure: under heavy disease, how well a program controls it and how much
+            yield that saves both vary more from place to place, so intervals widen. Your yield and price
+            scale them too, since they turn the benefit into dollars.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-semibold">Chance to break even</dt>
+          <dd>
+            The chance that the program pays for itself in a field like yours. It includes both the
+            uncertainty in the program’s estimate (including how well it controls the disease) and the
+            field-to-field variation in how much a program helps, which is small without disease and grows
+            with disease pressure, so a program whose average just pays still has a fair chance of losing
+            money in a given field. For a disease-pressure class it is averaged over the trials in that class.
+            It leaves out the plot-to-plot noise of the trials and any uncertainty in your own inputs (yield,
+            price). Shown as a whole percent, and as “&lt;1%” or “&gt;99%” at the extremes.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-semibold">Breakeven cost ($/acre)</dt>
+          <dd>
+            The total cost at which the expected net benefit is zero: the most a program can cost and still
+            pay on average.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-semibold">Caveats on a program</dt>
+          <dd>
+            <em>Few trials</em> (fewer than each crop’s threshold, listed below): the estimate rests on little
+            data, so it is less certain and leans more on the other programs. <em>Outside trials</em>: one of
+            your inputs, such as yield, lies outside the range of that program’s trials, so the estimate
+            extrapolates. In
+            <em>What if…</em>, a program’s line is dashed where it leaves its trials’ range, and shading marks
+            values no trial covered.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-semibold">When nothing pays</dt>
+          <dd>
+            At low disease pressure, fungicide yield responses in the trials are usually too small to cover a
+            program’s cost, so the calculator often finds that no program is expected to pay. That is what the
+            trials show, not a fault; the answer then says at which disease pressure programs would pay.
+          </dd>
+        </div>
+      </dl>
+    </section>
 
-  <section class="space-y-3">
-    <h2 class="text-xl font-bold text-brand-700">Methods</h2>
-    <h3 class="text-lg font-bold">How were products selected?</h3>
-    <p>
-      For each crop, a coordinating working group develops annual testing protocols with university extension
-      specialists. Products are chosen for availability and market share, and typically represent products
-      available to and used by most farmers, with a focus on newer products where data are limited.
-    </p>
-    <h3 class="text-lg font-bold">How were treatment costs determined?</h3>
-    <p>
-      Each working group collects product and application prices from university extension specialists every
-      year, by surveys or direct feedback from Extension, industry, farmers and other agricultural personnel.
-      The defaults are U.S. medians; methods vary by state and year, so enter your own prices where you can.
-    </p>
-    <h3 class="text-lg font-bold">Where do the estimates come from?</h3>
-    <p>
-      From university fungicide trials: in each trial, plots treated with a program are compared with
-      untreated plots alongside them. A program’s yield benefit in a trial is the treated plots’ yield above
-      the untreated plots’, as a share of the untreated yield. The calculator multiplies that share by your
-      yield and price.
-    </p>
-    <h3 class="text-lg font-bold">How are the trials combined?</h3>
-    <p>
-      By a meta-analysis. Each trial is weighted by how precisely it measured the benefit, so trials with more
-      plots and less plot-to-plot noise count for more. The precision is judged from the trial’s plot noise
-      relative to its average yield, not from its own result, so a trial where disease cut the untreated yield
-      hard is not discounted for it. The model separates two kinds of variation: the noise among plots within
-      a trial, which averages out, and real differences between fields and years in how much a program helps,
-      which a grower meets in any one field. That field-to-field variation is estimated from the trials, grows
-      with disease pressure (trials agree closely when there is little disease and differ widely under heavy
-      disease), and goes into the chance to break even. Programs share information: one with few trials is
-      pulled toward the others, rather than resting on its own few results.
-    </p>
-    <p>
-      How the benefit depends on disease pressure was chosen for each crop among several candidates. First, a
-      candidate had to be believable on its own terms: a smooth curve with no corners or jumps, rising (never
-      falling) with disease for a program that controls it, small without disease, never above the largest
-      benefit seen in the trials, and with uncertainty that never vanishes. Then it had to reproduce the
-      trials’ average benefit in every disease-pressure class, and among those the one that best predicted
-      trials left out of the fit was kept.
-    </p>
-    <ul class="list-disc space-y-1 pl-5">
-      <li>
-        <strong>Corn:</strong> a small baseline plus a part that grows with the disease the program prevents (the
-        untreated severity on the ear leaf times the program’s disease control), measured on a scale where each
-        point of severity costs less yield the more disease there already is, so the benefit rises with disease
-        and levels off. A program’s control differs by disease: if you choose the main disease you expect, its control
-        of that disease is used (estimated from the trials that rated it); otherwise its average control over the
-        mix of diseases in the trials. How much yield a point of disease costs also differs from site to site, so
-        the field-to-field spread, and with it the uncertainty in the chance to break even, grows with the disease
-        the program prevents.
-      </li>
-      <li>
-        <strong>Soybean (white mold):</strong> a baseline plus a part that grows in a straight line with the white
-        mold the program prevents, each program with its own slope from its own trials. Only programs tested in
-        at least 5 trials with white mold of 20 DIX or more are shown. Severity is the disease index (DIX, 0–100),
-        capped at 40 because too few trials lie above it.
-      </li>
-      <li>
-        <strong>Alfalfa:</strong> a baseline benefit, plus parts for the defoliation the program prevents and the
-        cutting interval. Forage quality is not part of it: in the trials, fungicide changed relative forage quality
-        by under 1%.
-      </li>
-    </ul>
-    <p>
-      The model was fitted in a Bayesian way, and the calculator uses a summary of it: each program’s average
-      response with its uncertainty, and the field-to-field spread. From those, the intervals and the chance
-      to break even are calculated exactly from the normal distribution, without simulation, so the same
-      inputs always give the same answer.
-    </p>
-    <h3 class="text-lg font-bold">What are the disease-pressure classes?</h3>
-    <p>
-      Ranges of the disease in untreated plots at the end of the season. Each class stands for the trials in
-      it: its expected benefit is the average of the estimates at each of those trials’ untreated disease, and
-      its chance to break even the average of their chances. The classes and their cut points are provisional,
-      pending review with the working groups. You can also enter your own value.
-    </p>
-    <h3 class="text-lg font-bold">How well does the model predict?</h3>
-    <p>
-      To test our accuracy, we refitted each crop’s model while holding out one year of trial data at a time,
-      then tested how well the model predicted those unseen results.
-    </p>
-    <ul class="list-disc space-y-1 pl-5">
-      <li>
-        <strong>Corn:</strong> Expected yield benefits and their ranges closely matched the held-out trials, and
-        the chance to break even was slightly more accurate than simply relying on historical averages for each
-        disease-pressure class. However, the model overestimates the chance to break even when disease pressure
-        is very low—predicting about a 14% chance at little to no disease (when trials suggest almost none) and
-        a 35% chance at low pressure (when trials suggest closer to 17%).
-      </li>
-      <li>
-        <strong>Soybean (white mold):</strong> Predictions held up well at little to no white mold, though there
-        were too few trials with heavy white mold to test its accuracy under high pressure.
-      </li>
-      <li>
-        <strong>Alfalfa:</strong> Expected yield benefits held up well, though one anomalous year skewed the results.
-        Because the predicted chance to break even did not align closely with the held-out trials, treat those percentages
-        as rough estimates.
-      </li>
-    </ul>
-    <p>
-      The upcoming 2026 trial results will serve as our next real-world test using a locked version of this
-      model.
-    </p>
-    <h3 class="text-lg font-bold">The data behind each crop</h3>
-    {#await facts}
-      <p class="text-ink-muted">Loading…</p>
-    {:then crops}
-      <div class="grid gap-3 sm:grid-cols-3">
-        {#each crops as c (c.name)}
-          <section class="rounded-md border border-line p-3 text-sm" aria-label={c.name}>
-            <h4 class="font-heading text-base font-bold text-brand-700">{c.name}</h4>
-            <dl class="mt-1 space-y-1">
-              {#if c.years}<div>
-                  <dt class="inline font-semibold">Trial years:</dt>
-                  <dd class="inline">{c.years}</dd>
-                </div>{/if}
-              {#if c.trials !== null}<div>
-                  <dt class="inline font-semibold">Trials:</dt>
-                  <dd class="inline">
-                    {c.trials}{c.comparisons !== null
-                      ? `, with ${c.comparisons} treated-vs-untreated comparisons`
-                      : ''}
-                  </dd>
-                </div>{/if}
-              <div>
-                <dt class="inline font-semibold">Programs:</dt>
-                <dd class="inline">
-                  {c.programs}, each from {c.programTrials[0]} to {c.programTrials[1]} trials{c.thin
-                    ? `; ${c.thin} with few trials (under ${c.thinBelow})`
-                    : ''}
-                </dd>
-              </div>
-              {#if c.scale}
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-brand-700">Methods</h2>
+      <h3 class="text-lg font-bold">How were products selected?</h3>
+      <p>
+        For each crop, a coordinating working group develops annual testing protocols with university
+        extension specialists. Products are chosen for availability and market share, and typically represent
+        products available to and used by most farmers, with a focus on newer products where data are limited.
+      </p>
+      <h3 class="text-lg font-bold">How were treatment costs determined?</h3>
+      <p>
+        Each working group collects product and application prices from university extension specialists every
+        year, by surveys or direct feedback from Extension, industry, farmers and other agricultural
+        personnel. The defaults are U.S. medians; methods vary by state and year, so enter your own prices
+        where you can.
+      </p>
+      <h3 class="text-lg font-bold">Where do the estimates come from?</h3>
+      <p>
+        From university fungicide trials: in each trial, plots treated with a program are compared with
+        untreated plots alongside them. A program’s yield benefit in a trial is the treated plots’ yield above
+        the untreated plots’, as a share of the untreated yield. The calculator multiplies that share by your
+        yield and price.
+      </p>
+      <h3 class="text-lg font-bold">How are the trials combined?</h3>
+      <p>
+        By a meta-analysis. Each trial is weighted by how precisely it measured the benefit, so trials with
+        more plots and less plot-to-plot noise count for more. The precision is judged from the trial’s plot
+        noise relative to its average yield, not from its own result, so a trial where disease cut the
+        untreated yield hard is not discounted for it. The model separates two kinds of variation: the noise
+        among plots within a trial, which averages out, and real differences between fields and years in how
+        much a program helps, which a grower meets in any one field. That field-to-field variation is
+        estimated from the trials, grows with disease pressure (trials agree closely when there is little
+        disease and differ widely under heavy disease), and goes into the chance to break even. Programs share
+        information: one with few trials is pulled toward the others, rather than resting on its own few
+        results.
+      </p>
+      <p>
+        How the benefit depends on disease pressure was chosen for each crop among several candidates. First,
+        a candidate had to be believable on its own terms: a smooth curve with no corners or jumps, rising
+        (never falling) with disease for a program that controls it, small without disease, never above the
+        largest benefit seen in the trials, and with uncertainty that never vanishes. Then it had to reproduce
+        the trials’ average benefit in every disease-pressure class, and among those the one that best
+        predicted trials left out of the fit was kept.
+      </p>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>
+          <strong>Corn:</strong> a small baseline plus a part that grows with the disease the program prevents (the
+          untreated severity on the ear leaf times the program’s disease control), measured on a scale where each
+          point of severity costs less yield the more disease there already is, so the benefit rises with disease
+          and levels off. A program’s control differs by disease: if you choose the main disease you expect, its
+          control of that disease is used (estimated from the trials that rated it); otherwise its average control
+          over the mix of diseases in the trials. How much yield a point of disease costs also differs from site
+          to site, so the field-to-field spread, and with it the uncertainty in the chance to break even, grows
+          with the disease the program prevents.
+        </li>
+        <li>
+          <strong>Soybean (white mold):</strong> a baseline plus a part that grows in a straight line with the white
+          mold the program prevents, each program with its own slope from its own trials. Only programs tested in
+          at least 5 trials with white mold of 20 DIX or more are shown. Severity is the disease index (DIX, 0–100),
+          capped at 40 because too few trials lie above it.
+        </li>
+        <li>
+          <strong>Alfalfa:</strong> a baseline benefit, plus parts for the defoliation the program prevents and
+          the cutting interval. Forage quality is not part of it: in the trials, fungicide changed relative forage
+          quality by under 1%.
+        </li>
+      </ul>
+      <p>
+        The model was fitted in a Bayesian way, and the calculator uses a summary of it: each program’s
+        average response with its uncertainty, and the field-to-field spread. From those, the intervals and
+        the chance to break even are calculated exactly from the normal distribution, without simulation, so
+        the same inputs always give the same answer.
+      </p>
+      <h3 class="text-lg font-bold">What are the disease-pressure classes?</h3>
+      <p>
+        Ranges of the disease in untreated plots at the end of the season. Each class stands for the trials in
+        it: its expected benefit is the average of the estimates at each of those trials’ untreated disease,
+        and its chance to break even the average of their chances. The classes and their cut points are
+        provisional, pending review with the working groups. You can also enter your own value.
+      </p>
+      <h3 class="text-lg font-bold">How well does the model predict?</h3>
+      <p>
+        To test our accuracy, we refitted each crop’s model while holding out one year of trial data at a
+        time, then tested how well the model predicted those unseen results.
+      </p>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>
+          <strong>Corn:</strong> Expected yield benefits and their ranges closely matched the held-out trials, and
+          the chance to break even was slightly more accurate than simply relying on historical averages for each
+          disease-pressure class. However, the model overestimates the chance to break even when disease pressure
+          is very low—predicting about a 14% chance at little to no disease (when trials suggest almost none) and
+          a 35% chance at low pressure (when trials suggest closer to 17%).
+        </li>
+        <li>
+          <strong>Soybean (white mold):</strong> Predictions held up well at little to no white mold, though there
+          were too few trials with heavy white mold to test its accuracy under high pressure.
+        </li>
+        <li>
+          <strong>Alfalfa:</strong> Expected yield benefits held up well, though one anomalous year skewed the results.
+          Because the predicted chance to break even did not align closely with the held-out trials, treat those
+          percentages as rough estimates.
+        </li>
+      </ul>
+      <p>
+        The upcoming 2026 trial results will serve as our next real-world test using a locked version of this
+        model.
+      </p>
+      <h3 class="text-lg font-bold">The data behind each crop</h3>
+      {#await facts}
+        <p class="text-ink-muted">Loading…</p>
+      {:then crops}
+        <div class="grid gap-3 sm:grid-cols-3">
+          {#each crops as c (c.name)}
+            <section class="rounded-md border border-line p-3 text-sm" aria-label={c.name}>
+              <h4 class="font-heading text-base font-bold text-brand-700">{c.name}</h4>
+              <dl class="mt-1 space-y-1">
+                {#if c.years}<div>
+                    <dt class="inline font-semibold">Trial years:</dt>
+                    <dd class="inline">{c.years}</dd>
+                  </div>{/if}
+                {#if c.trials !== null}<div>
+                    <dt class="inline font-semibold">Trials:</dt>
+                    <dd class="inline">
+                      {c.trials}{c.comparisons !== null
+                        ? `, with ${c.comparisons} treated-vs-untreated comparisons`
+                        : ''}
+                    </dd>
+                  </div>{/if}
                 <div>
-                  <dt class="inline font-semibold">Pressure classes</dt>
+                  <dt class="inline font-semibold">Programs:</dt>
                   <dd class="inline">
-                    ({c.scale}): {c.classes}{c.classThinBelow !== null
-                      ? `; a class with under ${c.classThinBelow} trials is marked as few`
+                    {c.programs}, each from {c.programTrials[0]} to {c.programTrials[1]} trials{c.thin
+                      ? `; ${c.thin} with few trials (under ${c.thinBelow})`
                       : ''}
                   </dd>
                 </div>
-              {/if}
-              {#if c.fieldSd}
+                {#if c.scale}
+                  <div>
+                    <dt class="inline font-semibold">Pressure classes</dt>
+                    <dd class="inline">
+                      ({c.scale}): {c.classes}{c.classThinBelow !== null
+                        ? `; a class with under ${c.classThinBelow} trials is marked as few`
+                        : ''}
+                    </dd>
+                  </div>
+                {/if}
+                {#if c.fieldSd}
+                  <div>
+                    <dt class="inline font-semibold">Field-to-field spread:</dt>
+                    <dd class="inline">{c.fieldSd} of yield (one standard deviation)</dd>
+                  </div>
+                {/if}
                 <div>
-                  <dt class="inline font-semibold">Field-to-field spread:</dt>
-                  <dd class="inline">{c.fieldSd} of yield (one standard deviation)</dd>
+                  <dt class="inline font-semibold">Parameters:</dt>
+                  <dd class="inline tabular-nums">{c.version}</dd>
                 </div>
-              {/if}
-              <div>
-                <dt class="inline font-semibold">Parameters:</dt>
-                <dd class="inline tabular-nums">{c.version}</dd>
-              </div>
-              {#if c.caution}
-                <div>
-                  <dt class="inline font-semibold">Caution:</dt>
-                  <dd class="inline">{c.caution}</dd>
-                </div>
-              {/if}
-            </dl>
-          </section>
-        {/each}
-      </div>
-    {:catch}
-      <p class="text-ink-muted">Couldn’t load the crops’ details.</p>
-    {/await}
-  </section>
+                {#if c.caution}
+                  <div>
+                    <dt class="inline font-semibold">Caution:</dt>
+                    <dd class="inline">{c.caution}</dd>
+                  </div>
+                {/if}
+              </dl>
+            </section>
+          {/each}
+        </div>
+      {:catch}
+        <p class="text-ink-muted">Couldn’t load the crops’ details.</p>
+      {/await}
+      <!-- The trial summaries (D16), their own site (D31: bin/publish-summaries deploys them); a new tab, so an
+           embedded calculator stays where it is. -->
+      <p class="pt-2">
+        <a
+          class="inline-flex items-center gap-1 rounded-md bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          href={TRIAL_SUMMARIES}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Read the trial summaries <span aria-hidden="true">»</span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
+      </p>
+      <p class="text-sm text-ink-muted">
+        What the trials behind each crop show: coverage, disease pressure, the yield response by program and
+        pressure class, data quality and the list of trials.
+      </p>
+    </section>
 
-  <section class="space-y-3">
-    <h2 class="text-xl font-bold text-brand-700">Disclaimer</h2>
-    <p>
-      This information is only a guide, but it is based on multi-year research across multiple locations.
-      Contributors and data managers assume no liability resulting from the use of these estimates. References
-      to products are not intended as an endorsement to the exclusion of others that may be similar.
-      Individuals using such products assume responsibility for their use in accordance with current
-      directions of the manufacturer.
-    </p>
-    <p>
-      Any opinions, findings, conclusions, or recommendations expressed in this publication are those of the
-      author(s) and should not be construed to represent any official USDA or U.S. Government determination or
-      policy. USDA is an equal opportunity provider, employer, and lender.
-    </p>
-  </section>
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-brand-700">Disclaimer</h2>
+      <p>
+        This information is only a guide, but it is based on multi-year research across multiple locations.
+        Contributors and data managers assume no liability resulting from the use of these estimates.
+        References to products are not intended as an endorsement to the exclusion of others that may be
+        similar. Individuals using such products assume responsibility for their use in accordance with
+        current directions of the manufacturer.
+      </p>
+      <p>
+        Any opinions, findings, conclusions, or recommendations expressed in this publication are those of the
+        author(s) and should not be construed to represent any official USDA or U.S. Government determination
+        or policy. USDA is an equal opportunity provider, employer, and lender.
+      </p>
+    </section>
 
-  <section class="space-y-3">
-    <h2 class="text-xl font-bold text-brand-700">About the Crop Protection Network</h2>
-    <p>
-      The Crop Protection Network (CPN) is a multi-state and international collaboration of university and
-      provincial extension specialists, and public and private professionals, who provide unbiased,
-      research-based information to farmers and agricultural personnel. Find more resources at the
-      <a class={link} href="https://cropprotectionnetwork.org/" target="_blank" rel="noopener noreferrer">
-        Crop Protection Network
-      </a>.
-    </p>
-  </section>
+    <section class="space-y-3">
+      <h2 class="text-xl font-bold text-brand-700">About the Crop Protection Network</h2>
+      <p>
+        The Crop Protection Network (CPN) is a multi-state and international collaboration of university and
+        provincial extension specialists, and public and private professionals, who provide unbiased,
+        research-based information to farmers and agricultural personnel. Find more resources at the
+        <a class={link} href="https://cropprotectionnetwork.org/" target="_blank" rel="noopener noreferrer">
+          Crop Protection Network
+        </a>.
+      </p>
+    </section>
+  </div>
+
+  <aside class="hidden w-60 shrink-0 xl:block">
+    <div class="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto">
+      <Outline root={text} />
+    </div>
+  </aside>
 </article>
