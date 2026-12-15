@@ -35,8 +35,14 @@ const BACKSTOP_MS = IDLE_MS + 5 * 60_000
 const SIGTERM = 15
 /** How long a request waits for a starting container to answer /health. */
 const START_TIMEOUT_MS = 60_000
-/** The label naming the image a container was started from (`currentImage`). */
+/** The label naming the image a container was started from (`currentImage`): a hash, as labels hold 64 bytes. */
 const IMAGE_LABEL = 'image'
+
+/** A short hash of an image reference, for the label. */
+async function imageTag(image: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(image))
+  return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
 
 export class RoiApi extends DurableObject<Env> {
   private ready: Promise<void> | null = null
@@ -105,8 +111,9 @@ export class RoiApi extends DurableObject<Env> {
   private async currentImage(container: Container): Promise<void> {
     if (this.imageChecked) return
     this.imageChecked = true
-    const want = container.images.base
-    if (!container.running || !want) return
+    const image = container.images.base
+    if (!container.running || !image) return
+    const want = await imageTag(image)
     const running = (await container.inspect().catch(() => null))?.labels[IMAGE_LABEL]
     if (running === want) return
     console.log(`container restarting: it runs ${running ?? 'an unlabelled image'}, this deploy ${want}`)
@@ -115,16 +122,18 @@ export class RoiApi extends DurableObject<Env> {
   }
 
   /** Start the container if it isn't running, and wait until it answers /health. */
-  private started(container: Container): Promise<void> {
+  private async started(container: Container): Promise<void> {
     if (!container.running) {
       const image = container.images.base
       if (!image) throw new Error('no "base" image in the container config')
+      const tag = await imageTag(image)
+      if (container.running) return this.started(container)
       this.ready = null
       console.log('container starting (cold start)')
       container.start({
         image,
         instance: INSTANCE,
-        labels: { [IMAGE_LABEL]: image },
+        labels: { [IMAGE_LABEL]: tag },
         enableInternet: false, // the API calls nothing outside itself
         env: {
           CPN_ROI_ROOT_PATH: '/api',
