@@ -1,9 +1,23 @@
-"""The trial summaries' figures (matplotlib, static PNG). Colors are the web app's tokens (web/src/app.css)."""
+"""The trial summaries' figures (matplotlib, static PNG). Colors are the web app's tokens (web/src/app.css).
+
+Every figure is the same fixed width, `WIDTH` × `DPI` = 1400 px, shown at the book's ~700 px column: twice
+the display resolution, so text set in points reads at about 1.4 px per point (9.5 pt body ≈ 13 px, 8.5 pt
+ticks ≈ 12 px). The layout is constrained within that size (no tight bounding box that grows the image), long
+category labels wrap, and no figure is taller than `MAX_HEIGHT` (1.5 × its width): charts with a row per
+category fit their rows to it (`rows`), and `start` refuses a figure that would still be taller, so new data
+fails the build rather than shipping an unreadable figure.
+
+Each figure carries a short title and a muted subtitle (`Head`: the crop and data scope, a reading key) in a
+band above the plot, left-aligned, so a saved image stands alone. The longer explanation of the marks goes in
+the caption below the figure: each function returns a `Fig`, its file name and that note, and `book.figure`
+adds the note to the caption."""
 
 from __future__ import annotations
 
+import textwrap
 from itertools import pairwise
 from pathlib import Path
+from typing import NamedTuple
 
 import matplotlib
 
@@ -25,7 +39,11 @@ FONTS = [f for f in ("Arial", "Liberation Sans", "DejaVu Sans") if f in _install
 plt.rcParams.update(
     {
         "font.family": FONTS,
-        "font.size": 9,
+        "font.size": 9.5,
+        "axes.labelsize": 9.5,
+        "xtick.labelsize": 8.5,
+        "ytick.labelsize": 8.5,
+        "legend.fontsize": 8.5,
         "text.color": INK,
         "axes.labelcolor": INK,
         "axes.edgecolor": LINE,
@@ -39,12 +57,19 @@ plt.rcParams.update(
         "xtick.color": MUTED,
         "ytick.color": INK,
         "legend.frameon": False,
-        "savefig.dpi": 160,
-        "savefig.bbox": "tight",
+        "figure.dpi": 200,
+        "savefig.dpi": 200,
+        "figure.constrained_layout.use": True,
+        "figure.constrained_layout.h_pad": 0.04,
+        "figure.constrained_layout.w_pad": 0.04,
     }
 )
 
-WIDTH = 7.5
+WIDTH = 7.0  # inches: 1400 px at DPI, shown at ~700 px
+MAX_HEIGHT = 1.5 * WIDTH  # inches, title band included
+DPI = 200
+LABEL_WRAP = 44  # characters: longer category labels wrap onto a second line
+NBSP = "\u00a0"  # textwrap breaks only at ASCII whitespace
 RNG_SEED = 20261212  # jitter only: the points' positions along the value axis are the data
 
 
@@ -52,19 +77,136 @@ def plural(n: int, word: str) -> str:
     return f"{n} {word}" if n == 1 else f"{n} {word}s"
 
 
-def save(fig: plt.Figure, path: Path) -> str:
+class Head(NamedTuple):
+    """A figure's title (one line) and subtitle (at most two lines)."""
+
+    title: str
+    subtitle: str = ""
+
+
+TITLE_SIZE, SUBTITLE_SIZE = 10.5, 9
+TITLE_CHARS, SUBTITLE_CHARS = 80, 118  # what fits across WIDTH at those sizes
+PAD = 0.06  # inches: the title band's margins
+
+
+class FigureTooTall(ValueError):
+    pass
+
+
+def _band(head: Head) -> tuple[float, list[str]]:
+    """The title band's height (inches) and the subtitle's lines."""
+    if len(head.title) > TITLE_CHARS:
+        raise ValueError(f"figure title longer than one line: {head.title!r}")
+    sub = textwrap.wrap(head.subtitle, SUBTITLE_CHARS) if head.subtitle else []
+    if len(sub) > 2:
+        raise ValueError(f"figure subtitle longer than two lines: {head.subtitle!r}")
+    h = 2 * PAD + TITLE_SIZE * 1.25 / 72 + len(sub) * SUBTITLE_SIZE * 1.3 / 72
+    return h, sub
+
+
+def band_height(head: Head) -> float:
+    return _band(head)[0]
+
+
+def start(height: float, head: Head, *, layout: bool = True) -> tuple[plt.Figure, plt.Axes]:
+    """A figure `height` inches tall below its title band: the title and subtitle at the top left, the plot
+    laid out (constrained) in the rest."""
+    band, sub = _band(head)
+    total = height + band
+    if total > MAX_HEIGHT + 1e-6:
+        raise FigureTooTall(f"{head.title!r}: {total:.2f} in tall, over the {MAX_HEIGHT:g} in cap")
+    fig, ax = plt.subplots(figsize=(WIDTH, total), layout="constrained" if layout else "none")
+    if layout:
+        fig.get_layout_engine().set(rect=(0, 0, 1, 1 - band / total))
+    else:
+        fig.subplots_adjust(0, 0, 1, 1 - band / total)
+    x, y = PAD / WIDTH, 1 - PAD / total
+    fig.text(x, y, head.title, ha="left", va="top", fontsize=TITLE_SIZE, weight="bold", color=INK)
+    if sub:
+        y -= TITLE_SIZE * 1.3 / 72 / total
+        fig.text(
+            x, y, "\n".join(sub), ha="left", va="top", fontsize=SUBTITLE_SIZE, color=MUTED, linespacing=1.3
+        )
+    return fig, ax
+
+
+class Rows(NamedTuple):
+    """Category rows laid out in inches down the y axis: each row's centre and height, the whole span, and
+    `unit`, a one-line row's height (marks scale with it)."""
+
+    centers: np.ndarray
+    heights: np.ndarray
+    span: float
+    unit: float
+
+
+def rows(
+    labels: list[str],
+    budget: float,
+    *,
+    single: float = 0.25,
+    extra: float = 0.09,
+    floor_line: float = 0.14,
+    floor_pad: float = 0.04,
+) -> Rows:
+    """Rows for `labels`: `single` inches for a one-line label, `extra` more per wrapped line. Over `budget`
+    inches, every row shrinks toward its floor (its label's lines at `floor_line` plus `floor_pad`, so labels
+    never overlap) in the same proportion; under the floors, `FigureTooTall`."""
+    lines = np.array([label.count("\n") + 1 for label in labels], float)
+    want = single + extra * (lines - 1)
+    floor = floor_line * lines + floor_pad
+    f = 0.0
+    if want.sum() > budget:
+        f = (want.sum() - budget) / (want.sum() - floor.sum())
+        if f > 1:
+            raise FigureTooTall(f"{len(labels)} rows need {floor.sum():.2f} in, the cap leaves {budget:.2f}")
+    h = want - f * (want - floor)
+    edges = np.concatenate([[0.0], np.cumsum(h)])
+    unit = single - f * (single - floor_line - floor_pad)
+    return Rows(edges[:-1] + h / 2, h, float(edges[-1]), float(unit))
+
+
+def row_axis(ax: plt.Axes, r: Rows, labels: list[str], *, top: float = 0.0, least: int = 3) -> None:
+    """The y axis for `rows`: a label at each row's centre, the first row at the top. Under `least` rows,
+    the rows sit in the middle of `least` rows' space. `top`: extra room above the first row (inches)."""
+    ax.set_yticks(r.centers, labels)
+    for t in ax.get_yticklabels():
+        t.set_linespacing(1.0)
+    margin = max(0.0, least * r.unit - r.span) / 2
+    ax.set_ylim(r.span + margin, -margin - top)
+    ax.tick_params(axis="y", length=0)
+
+
+def row_plot_height(r: Rows, least: int = 3) -> float:
+    return max(r.span, least * r.unit)
+
+
+class Fig(NamedTuple):
+    """A saved figure: its file name and the note explaining its marks, for the caption."""
+
+    name: str
+    note: str = ""
+
+
+def save(fig: plt.Figure, path: Path, note: str = "") -> Fig:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path)
+    fig.savefig(path, dpi=DPI)
     plt.close(fig)
-    return path.name
+    return Fig(path.name, note)
 
 
-def trials_by_year(trials: pd.DataFrame, path: Path) -> str:
+def wrap(name: str, count: str = "", width: int = LABEL_WRAP) -> str:
+    """A category label, wrapped at `width` characters; `count` (e.g. "(12 trials)") is kept whole."""
+    label = f"{name}  {count.replace(' ', NBSP)}" if count else name
+    return textwrap.fill(label, width, break_long_words=False)
+
+
+def trials_by_year(trials: pd.DataFrame, path: Path, *, head: Head) -> Fig:
     """Bars: trials per year, plot-level and means-only stacked."""
     t = trials.groupby(["year", "data_level"]).size().unstack(fill_value=0)
     years = list(range(int(t.index.min()), int(t.index.max()) + 1))
     t = t.reindex(years, fill_value=0)
-    fig, ax = plt.subplots(figsize=(WIDTH, 2.4))
+    fig, ax = start(2.6, head)
     bottom = np.zeros(len(t))
     for level, color, label in (("plots", BRAND, "plot data"), ("means", MEANS, "trial means only")):
         if level not in t:
@@ -73,7 +215,7 @@ def trials_by_year(trials: pd.DataFrame, path: Path) -> str:
         bottom += t[level].to_numpy()
     for x, n in zip(t.index, bottom, strict=True):
         if n:
-            ax.text(x, n, f"{int(n)}", ha="center", va="bottom", fontsize=8, color=INK)
+            ax.text(x, n, f"{int(n)}", ha="center", va="bottom", fontsize=8.5, color=INK)
     ax.set_xticks(years)
     ax.set_ylabel("Trials")
     ax.grid(axis="x", visible=False)
@@ -133,7 +275,8 @@ def strip(
     count_label: str = "trial",
     dot: str = "comparison",
     sqrt: bool = False,
-) -> str:
+    head: Head,
+) -> Fig:
     """One row per category: a box plot (quartiles, median, whiskers, × at the mean) with every value
     as a dot on top (jittered vertically). Values outside `clip` are drawn at its edge as open circles. Dashed lines at `cuts`. `sqrt`: the
     x axis on a square-root scale (`sqrt_axis`, for severities)."""
@@ -142,7 +285,10 @@ def strip(
         order = list(df.groupby(cat, observed=True)[value].median().sort_values().index)
     order = [o for o in order if (df[cat] == o).any()]
     rng = np.random.default_rng(RNG_SEED)
-    fig, ax = plt.subplots(figsize=(WIDTH, 0.8 + 0.32 * max(len(order), 3)))
+    labels = [wrap(c, f"({plural(df.loc[df[cat] == c, count].nunique(), count_label)})") for c in order]
+    fixed = 0.75  # the x axis, its label and the margins
+    r = rows(labels, MAX_HEIGHT - band_height(head) - fixed)
+    fig, ax = start(fixed + row_plot_height(r), head)
     # The box, whiskers and mean are computed on the axis's own scale (square root for severities) and
     # back-transformed, so they describe the shape the reader sees; medians and quartiles are the same on
     # either scale, the whiskers (1.5 × IQR) and the mean are not.
@@ -153,9 +299,9 @@ def strip(
         stats = box_stats(v, fwd, back)
         ax.bxp(
             [stats],
-            positions=[i],
+            positions=[r.centers[i]],
             orientation="horizontal",
-            widths=0.62,
+            widths=0.62 * r.unit,
             showfliers=False,
             showmeans=True,
             meanline=False,
@@ -167,7 +313,7 @@ def strip(
             meanprops={"marker": "x", "markeredgecolor": INK, "markersize": 7, "markeredgewidth": 1.6},
             zorder=2,
         )
-        y = i + rng.uniform(-0.25, 0.25, len(v))
+        y = r.centers[i] + rng.uniform(-0.25, 0.25, len(v)) * r.unit
         if clip:
             lo, hi = clip
             out = (v < lo) | (v > hi)
@@ -183,9 +329,7 @@ def strip(
             )
             v, y = v[~out], y[~out]
         ax.scatter(v, y, s=12, color=BRAND, alpha=0.45, linewidths=0, zorder=3)
-    labels = [f"{c}  ({plural(df.loc[df[cat] == c, count].nunique(), count_label)})" for c in order]
-    ax.set_yticks(range(len(order)), labels)
-    ax.set_ylim(len(order) - 0.5, -0.5)
+    row_axis(ax, r, labels)
     for x in cuts:
         ax.axvline(x, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)))
     if zero:
@@ -195,7 +339,6 @@ def strip(
     if sqrt:
         sqrt_axis(ax, float(df[value].max()))
     ax.set_xlabel(xlabel)
-    ax.tick_params(axis="y", length=0)
     mean = "mean on the square-root scale, squared back" if sqrt else "mean"
     note = (
         f"Dots: one per {dot}. Box: middle half, dark line: median, whiskers: to 1.5 × the box's width"
@@ -203,18 +346,23 @@ def strip(
     )
     if outside:
         note += f" {outside} beyond the axis drawn at its edge as open circles."
-    ax.set_title(note, loc="left", fontsize=8, color=MUTED)
-    return save(fig, path)
+    return save(fig, path, note)
 
 
 def benefit_vs_severity(
-    d: pd.DataFrame, path: Path, *, xlabel: str, cuts: tuple[float, ...], clip: tuple[float, float]
-) -> str:
+    d: pd.DataFrame,
+    path: Path,
+    *,
+    xlabel: str,
+    cuts: tuple[float, ...],
+    clip: tuple[float, float],
+    head: Head,
+) -> Fig:
     """Every comparison's benefit (% of untreated yield) against the untreated severity, with its 95%
     sampling interval (vertical line). x on a square-root scale (`sqrt_axis`)."""
     d = d.dropna(subset=["benefit_pct", "severity_check"])
     lo, hi = clip
-    fig, ax = plt.subplots(figsize=(WIDTH, 3.8))
+    fig, ax = start(3.9, head)
     y = d["benefit_pct"].to_numpy(float)
     x = d["severity_check"].to_numpy(float)
     hw = d["half_width_pct"].to_numpy(float)
@@ -249,8 +397,7 @@ def benefit_vs_severity(
     note = "Dots: one treatment compared with its untreated check; lines: its 95% sampling interval."
     if (~inside).any():
         note += f" {int((~inside).sum())} beyond the axis drawn at its edge as open circles."
-    ax.set_title(note, loc="left", fontsize=8, color=MUTED)
-    return save(fig, path)
+    return save(fig, path, note)
 
 
 def control_forest(
@@ -261,16 +408,22 @@ def control_forest(
     mean: float | None,
     xlim: tuple[float, float] = (-100, 100),
     thin_below: int = 5,
-) -> str:
+    head: Head,
+) -> Fig:
     """One disease's percent control by program (`data.control_cells`), best first: the estimate as a
     dot (hollow when thin), its 95% interval on the mean as a thick bar and the 95% prediction interval
     for a new trial as a thin line. Intervals beyond `xlim` stop at its edge with an arrowhead. Lines at
     0 and at the disease's mean control over programs."""
     c = cells[cells["disease"] == disease].sort_values("control", ascending=False)
-    n = len(c)
     lo, hi = xlim
-    fig, ax = plt.subplots(figsize=(WIDTH, 0.9 + 0.27 * max(n, 3)))
-    y = np.arange(n)
+    labels = [
+        wrap(p, f"({plural(int(t), 'trial')}{', thin' if th else ''})")
+        for p, t, th in zip(c["program"], c["trials"], c["thin"].to_numpy(bool), strict=True)
+    ]
+    fixed, top = 0.75, 0.25  # the x axis and margins; room above the rows for the mean's label
+    r = rows(labels, MAX_HEIGHT - band_height(head) - fixed - top)
+    fig, ax = start(fixed + top + row_plot_height(r), head)
+    y = r.centers
     pl, ph = c["pi_lo"].to_numpy(float), c["pi_hi"].to_numpy(float)
     ax.hlines(y, np.clip(pl, lo, hi), np.clip(ph, lo, hi), color=MUTED, linewidth=0.9, zorder=2)
     for edge, beyond, mk in ((lo, pl < lo, "<"), (hi, ph > hi, ">")):
@@ -291,25 +444,20 @@ def control_forest(
     ax.axvline(0, color=INK, linewidth=0.8, zorder=1)
     if mean is not None:
         ax.axvline(mean, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)), zorder=1)
-        ax.text(mean, -0.75, f" disease mean {mean:.0f}%", fontsize=7.5, color=MUTED, va="bottom", ha="left")
-    labels = [
-        f"{p}  ({plural(int(t), 'trial')}{', thin' if th else ''})"
-        for p, t, th in zip(c["program"], c["trials"], thin, strict=True)
-    ]
-    ax.set_yticks(y, labels)
-    ax.set_ylim(n - 0.5, -1.1)
+        right = mean > (lo + hi) / 2 + 0.25 * (hi - lo)  # near the right edge: the label to the line's left
+        label = f"disease mean {mean:.0f}% " if right else f" disease mean {mean:.0f}%"
+        ax.text(mean, -0.08, label, fontsize=8.5, color=MUTED, va="bottom", ha="right" if right else "left")
+    row_axis(ax, r, labels, top=top)
     ax.set_xlim(lo - 0.02 * (hi - lo), hi + 0.02 * (hi - lo))
     ax.set_xticks(np.arange(lo, hi + 1, 25))
-    ax.set_xlabel(f"Percent control of {disease} (disease severity, % less than the untreated check)")
-    ax.tick_params(axis="y", length=0)
+    ax.set_xlabel(f"Percent control of {disease} (% less severity than the untreated check)")
     note = (
         "Dot: estimate; thick bar: 95% interval on the program's mean; thin line: 95% range for a new trial. "
         f"Hollow dot: thin (under {thin_below} trials)."
     )
     if (pl < lo).any() or (ph > hi).any():
         note += " Arrowheads: the range goes past the axis."
-    ax.set_title(note, loc="left", fontsize=8, color=MUTED, wrap=True)
-    return save(fig, path)
+    return save(fig, path, note)
 
 
 def check_scatter(
@@ -321,7 +469,8 @@ def check_scatter(
     clip: tuple[float, float],
     cuts: tuple[float, ...] = (),
     sqrt: bool = False,
-) -> str:
+    head: Head,
+) -> Fig:
     """One dot per untreated check (`data.unit_benefit`): its mean benefit over its comparisons against `x`,
     the dot's area growing with the number of comparisons. With `cuts`, the median of the checks in each
     class drawn as a step across the class (dashed lines at the cuts)."""
@@ -329,7 +478,7 @@ def check_scatter(
     lo, hi = clip
     xs, y = u[x].to_numpy(float), u["benefit_pct"].to_numpy(float)
     n = u["comparisons"].to_numpy(float)
-    fig, ax = plt.subplots(figsize=(WIDTH, 3.6))
+    fig, ax = start(3.9, head)
     inside = (y >= lo) & (y <= hi)
     size = 8 + 4 * n
     ax.scatter(xs[inside], y[inside], s=size[inside], color=BRAND, alpha=0.45, linewidths=0, zorder=3)
@@ -355,7 +504,7 @@ def check_scatter(
                     mid,
                     m,
                     f"{m:.1f}",
-                    fontsize=7.5,
+                    fontsize=8.5,
                     color=INK,
                     va="bottom",
                     ha="center",
@@ -377,14 +526,13 @@ def check_scatter(
         note += " Dark steps: the median check in each class."
     if (~inside).any():
         note += f" {int((~inside).sum())} beyond the axis at its edge."
-    ax.set_title(note, loc="left", fontsize=8, color=MUTED, wrap=True)
-    return save(fig, path)
+    return save(fig, path, note)
 
 
 LOSS = "#9c4239"  # --color-loss: below zero in the program × year grid
 
 
-def site_map(sites: pd.DataFrame, shapes: list[dict], path: Path, *, states: set[str]) -> str:
+def site_map(sites: pd.DataFrame, shapes: list[dict], path: Path, *, states: set[str], head: Head) -> Fig:
     """Trial sites on an Albers map (`geo.albers`): one dot per site, its area growing with the trials there,
     the states and provinces with trials shaded. `sites`: lat, lon, trials."""
     from pipeline.summaries.geo import albers
@@ -395,7 +543,7 @@ def site_map(sites: pd.DataFrame, shapes: list[dict], path: Path, *, states: set
     span = max(x1 - x0, (y1 - y0) * 1.6)  # at least a few states wide, landscape
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     x0, x1, y0, y1 = cx - span / 2, cx + span / 2, cy - span / 3.2, cy + span / 3.2
-    fig, ax = plt.subplots(figsize=(WIDTH, WIDTH / 1.6))
+    fig, ax = start(WIDTH / 1.6, head, layout=False)
     for s in shapes:
         face = withalpha(BRAND, 0.10) if s["code"] in states else "white"
         for ring in s["rings"]:
@@ -416,7 +564,6 @@ def site_map(sites: pd.DataFrame, shapes: list[dict], path: Path, *, states: set
         )
     ax.legend(
         loc="lower left",
-        fontsize=8,
         labelspacing=1.2,
         borderpad=0.8,
         frameon=True,
@@ -426,23 +573,27 @@ def site_map(sites: pd.DataFrame, shapes: list[dict], path: Path, *, states: set
     return save(fig, path)
 
 
-def program_year_grid(t: pd.DataFrame, path: Path, *, thin: int = 3, limit: float = 10.0) -> str:
+def program_year_grid(t: pd.DataFrame, path: Path, *, thin: int = 3, limit: float = 10.0, head: Head) -> Fig:
     """Programs × years: the median benefit (% of untreated) in each cell, its trials beside it, the color
     green above zero and red below, saturating at ±`limit`. Cells under `thin` trials in gray text.
     `t`: group, year, median, trials, in the row order wanted."""
     groups = list(dict.fromkeys(t["group"]))
     years = sorted(t["year"].unique())
-    fig, ax = plt.subplots(figsize=(WIDTH, 0.7 + 0.3 * len(groups)))
+    labels = [wrap(g) for g in groups]
+    fixed = 0.4  # the year labels and margins
+    rw = rows(labels, MAX_HEIGHT - band_height(head) - fixed, single=0.27, extra=0.08, floor_pad=0.08)
+    fig, ax = start(fixed + row_plot_height(rw, least=1), head)
     for _, r in t.iterrows():
         i, j = groups.index(r["group"]), years.index(r["year"])
+        yc, h = rw.centers[i], rw.heights[i]
         v = float(r["median"])
         weak = r["trials"] < thin
         a = min(abs(v) / limit, 1.0) * (0.25 if weak else 0.75)  # pale under thin trials, so gray text reads
         ax.add_patch(
             plt.Rectangle(
-                (j - 0.5, i - 0.5),
+                (j - 0.5, yc - h / 2),
                 1,
-                1,
+                h,
                 facecolor=withalpha(BRAND if v >= 0 else LOSS, a),
                 edgecolor="white",
                 linewidth=1.5,
@@ -451,33 +602,30 @@ def program_year_grid(t: pd.DataFrame, path: Path, *, thin: int = 3, limit: floa
         ink = MUTED if weak else ("white" if a > 0.45 else INK)
         ax.text(
             j,
-            i,
+            yc,
             f"{v:.1f}",
             ha="center",
             va="center",
-            fontsize=8,
+            fontsize=8.5,
             color=ink,
             style="italic" if weak else "normal",
         )
-        ax.text(j + 0.46, i + 0.4, f"{int(r['trials'])}", ha="right", va="bottom", fontsize=5.5, color=ink)
+        ax.text(
+            j + 0.46, yc + h / 2 - 0.02, f"{int(r['trials'])}", ha="right", va="bottom", fontsize=7, color=ink
+        )
     ax.set_xlim(-0.5, len(years) - 0.5)
-    ax.set_ylim(len(groups) - 0.5, -0.5)
     ax.set_xticks(range(len(years)), [str(y) for y in years])
-    ax.set_yticks(range(len(groups)), groups)
+    row_axis(ax, rw, labels, least=1)
     ax.xaxis.tick_top()
     ax.grid(False)
     ax.tick_params(length=0)
     for side in ax.spines.values():
         side.set_visible(False)
-    ax.set_title(
-        f"Median yield benefit (% of untreated); small number: trials. Gray italic: under {thin} trials. "
-        f"Color saturates at ±{limit:g}%.",
-        loc="left",
-        fontsize=8,
-        color=MUTED,
-        pad=18,
+    note = (
+        f"Each cell: the median yield benefit (% of untreated); small number: trials. Gray italic: under {thin} "
+        f"trials. Color saturates at ±{limit:g}%."
     )
-    return save(fig, path)
+    return save(fig, path, note)
 
 
 def _signed_sqrt_axis(ax: plt.Axes, lo: float, hi: float) -> None:
@@ -490,15 +638,21 @@ def _signed_sqrt_axis(ax: plt.Axes, lo: float, hi: float) -> None:
 
 
 def benefit_vs_prevented(
-    d: pd.DataFrame, path: Path, *, xlabel: str, clip: tuple[float, float], edges: tuple[float, ...]
-) -> str:
+    d: pd.DataFrame,
+    path: Path,
+    *,
+    xlabel: str,
+    clip: tuple[float, float],
+    edges: tuple[float, ...],
+    head: Head,
+) -> Fig:
     """Every rated comparison's benefit (% of untreated) against the disease it prevented (untreated −
     treated severity, points; negative: more disease on the treated plots), x on a signed square-root scale.
     Dark steps: the median comparison between successive `edges`."""
     d = d.dropna(subset=["benefit_pct", "prevented"])
     lo, hi = clip
     x, y = d["prevented"].to_numpy(float), d["benefit_pct"].to_numpy(float)
-    fig, ax = plt.subplots(figsize=(WIDTH, 3.6))
+    fig, ax = start(3.9, head)
     inside = (y >= lo) & (y <= hi)
     ax.scatter(x[inside], y[inside], s=10, color=BRAND, alpha=0.4, linewidths=0, zorder=3)
     ax.scatter(
@@ -524,8 +678,9 @@ def benefit_vs_prevented(
             ax.text(
                 np.sign(mid) * mid**2,
                 m,
-                f"{m:.1f} ({int(sel.sum())})",
-                fontsize=7.5,
+                f"{m:.1f}\n({int(sel.sum())})",
+                fontsize=8.5,
+                linespacing=1.0,
                 color=INK,
                 va="bottom",
                 ha="center",
@@ -544,5 +699,4 @@ def benefit_vs_prevented(
     )
     if (~inside).any():
         note += f" {int((~inside).sum())} beyond the axis at its edge."
-    ax.set_title(note, loc="left", fontsize=8, color=MUTED, wrap=True)
-    return save(fig, path)
+    return save(fig, path, note)

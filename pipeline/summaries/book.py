@@ -63,8 +63,11 @@ def table(header: Sequence[str], rows: Iterable[Sequence[Any]], align: str = "")
     return "\n".join(lines) + "\n"
 
 
-def figure(name: str, caption: str, alt: str) -> str:
-    return f'![{caption}](figures/{name}){{fig-alt="{alt}"}}\n'
+def figure(fig: F.Fig, caption: str, alt: str) -> str:
+    """A numbered figure (cross-ref label `fig-<file stem>`, unique across the book) with its caption, the
+    figure's note on its marks after it."""
+    text = f"{caption} {fig.note}" if fig.note else caption
+    return f'![{text}](figures/{fig.name}){{#fig-{Path(fig.name).stem} fig-alt="{alt}"}}\n'
 
 
 def listing(items: Iterable[str]) -> str:
@@ -104,6 +107,17 @@ class Chapter:
 
     def fig(self, stem: str) -> Path:
         return self.figdir / f"{self.slug}-{stem}.png"
+
+    def head(self, title: str, key: str = "", *, scope: bool = True) -> F.Head:
+        """A figure's title, and its subtitle: the crop system, with `scope` the chapter's trials and years,
+        then `key` (what a mark is)."""
+        years = self.trials["year"]
+        parts = [self.sys.title]
+        if scope:
+            parts.append(f"{len(self.trials)} trials, {years.min()}–{years.max()}")
+        if key:
+            parts.append(key)
+        return F.Head(title, " · ".join(parts))
 
     def add(self, *text: str) -> None:
         self.lines.extend(text)
@@ -157,7 +171,9 @@ class Chapter:
         )
         self.add(
             figure(
-                F.trials_by_year(t.reset_index(), self.fig("trials-by-year")),
+                F.trials_by_year(
+                    t.reset_index(), self.fig("trials-by-year"), head=self.head("Trials per year")
+                ),
                 "Trials per year.",
                 f"Bar chart of {self.crop} trials per year",
             )
@@ -189,7 +205,16 @@ class Chapter:
         loose = (found["how"] != "place").sum()
         self.add(
             figure(
-                F.site_map(sites, geo.outlines(), self.fig("map"), states=set(self.trials["state"])),
+                F.site_map(
+                    sites,
+                    geo.outlines(),
+                    self.fig("map"),
+                    head=self.head(
+                        "Where the trials were",
+                        "one dot per town or county; states and provinces with trials shaded",
+                    ),
+                    states=set(self.trials["state"]),
+                ),
                 "Where the trials were. States and provinces with trials shaded.",
                 f"Map of {len(sites)} {self.crop} trial sites",
             ),
@@ -239,6 +264,10 @@ class Chapter:
                     "year_label",
                     "severity_check",
                     self.fig("pressure-by-year"),
+                    head=self.head(
+                        "Untreated disease pressure by year",
+                        "one dot per untreated check; dashed lines: pressure classes",
+                    ),
                     order=[str(y) for y in years],
                     **kw,
                 ),
@@ -251,7 +280,16 @@ class Chapter:
             self.add(
                 figure(
                     F.strip(
-                        rated, "state", "severity_check", self.fig("pressure-by-state"), order=order, **kw
+                        rated,
+                        "state",
+                        "severity_check",
+                        self.fig("pressure-by-state"),
+                        head=self.head(
+                            "Untreated disease pressure by state",
+                            "one dot per untreated check; most trials first",
+                        ),
+                        order=order,
+                        **kw,
                     ),
                     "Untreated disease pressure by state, most trials first.",
                     f"Strip chart of untreated severity per check, by state, {self.crop}",
@@ -289,7 +327,15 @@ class Chapter:
                 "parts of the canopy at times the data don't record, so one axis across them mixes scales.\n",
                 figure(
                     F.strip(
-                        r, "disease", "severity_check", self.fig("pressure-by-disease"), order=order, **kw
+                        r,
+                        "disease",
+                        "severity_check",
+                        self.fig("pressure-by-disease"),
+                        head=self.head(
+                            "Untreated disease pressure by main disease", "one dot per untreated check"
+                        ),
+                        order=order,
+                        **kw,
                     ),
                     "Untreated disease pressure by main disease.",
                     "Strip chart of untreated severity per check, by main disease, soybean foliar",
@@ -320,7 +366,17 @@ class Chapter:
         self.add(
             what + "\n",
             figure(
-                F.strip(r, "disease", "severity_check", self.fig("pressure-by-disease"), order=order, **kw),
+                F.strip(
+                    r,
+                    "disease",
+                    "severity_check",
+                    self.fig("pressure-by-disease"),
+                    head=self.head(
+                        "Untreated disease pressure by main disease", "one dot per untreated check"
+                    ),
+                    order=order,
+                    **kw,
+                ),
                 "Untreated disease pressure by main disease.",
                 f"Strip chart of untreated severity per check, by main disease, {self.crop}",
             ),
@@ -334,6 +390,7 @@ class Chapter:
                         "cut",
                         "severity_check",
                         self.fig("pressure-by-cut"),
+                        head=self.head("Untreated defoliation by cut", "one dot per untreated check"),
                         order=sorted(r["cut"].unique()),
                         **kw,
                     ),
@@ -374,6 +431,10 @@ class Chapter:
                     "group",
                     "benefit_pct",
                     self.fig("benefit-by-program"),
+                    head=self.head(
+                        "Yield benefit by program",
+                        f"one dot per comparison; programs with {D.MIN_TRIALS}+ trials, lowest median first",
+                    ),
                     order=list(big["group"]),
                     xlabel="Yield benefit (% of untreated)",
                     clip=clip,
@@ -439,6 +500,9 @@ class Chapter:
                     "pressure",
                     "benefit_pct",
                     self.fig("benefit-by-pressure"),
+                    head=self.head(
+                        "Yield benefit by untreated disease pressure", "one dot per comparison, all programs"
+                    ),
                     order=order,
                     xlabel="Yield benefit (% of untreated)",
                     clip=clip,
@@ -478,7 +542,15 @@ class Chapter:
             "low-pressure checks spread out.\n",
             figure(
                 F.benefit_vs_severity(
-                    rated, self.fig("benefit-vs-pressure"), xlabel=s.severity_short, cuts=s.cuts, clip=clip
+                    rated,
+                    self.fig("benefit-vs-pressure"),
+                    head=self.head(
+                        "Yield benefit against untreated disease pressure",
+                        "one dot per comparison, with its 95% sampling interval",
+                    ),
+                    xlabel=s.severity_short,
+                    cuts=s.cuts,
+                    clip=clip,
                 ),
                 "Observed yield benefit against untreated disease pressure, with each comparison's 95% "
                 "sampling interval.",
@@ -495,6 +567,10 @@ class Chapter:
                     u,
                     "severity_check",
                     self.fig("check-benefit-vs-pressure"),
+                    head=self.head(
+                        "Mean yield benefit per untreated check against disease pressure",
+                        "dark steps: the median check in each pressure class",
+                    ),
                     xlabel=s.severity_short,
                     clip=clip_range(u["benefit_pct"]),
                     cuts=s.cuts,
@@ -522,7 +598,14 @@ class Chapter:
             "Each program's median benefit in each year it was tested: whether a program's showing rests on "
             "one good season, and where a protocol change ended or started a program's run.\n",
             figure(
-                F.program_year_grid(t, self.fig("program-by-year")),
+                F.program_year_grid(
+                    t,
+                    self.fig("program-by-year"),
+                    head=self.head(
+                        "Median yield benefit by program and year",
+                        "% of untreated; small number: trials; most-tested programs first",
+                    ),
+                ),
                 "Median yield benefit by program and year, most-tested programs first.",
                 f"Grid of median yield benefit by program and year, {self.crop}",
             ),
@@ -553,6 +636,10 @@ class Chapter:
                     "condition",
                     "benefit_pct",
                     self.fig("benefit-by-conditions"),
+                    head=self.head(
+                        "Yield benefit by region and irrigation" if two else "Yield benefit by irrigation",
+                        "one dot per comparison, all programs",
+                    ),
                     order=order,
                     xlabel="Yield benefit (% of untreated)",
                     clip=clip,
@@ -596,6 +683,10 @@ class Chapter:
                 F.benefit_vs_prevented(
                     d,
                     self.fig("benefit-vs-prevented"),
+                    head=self.head(
+                        "Yield benefit against the disease prevented",
+                        "one dot per comparison; dark steps: the median in each band",
+                    ),
                     xlabel=f"Disease prevented: untreated − treated ({s.unit}, points)",
                     clip=clip,
                     edges=edges,
@@ -626,6 +717,10 @@ class Chapter:
                     "group",
                     "relative",
                     self.fig("benefit-within-trials"),
+                    head=self.head(
+                        "Yield benefit within trials, by program",
+                        "benefit minus the mean of its check's treatments; lowest median first",
+                    ),
                     order=order,
                     xlabel="Benefit minus the mean of its check's treatments (% points)",
                     clip=clip_range(r["relative"], 5),
@@ -653,6 +748,7 @@ class Chapter:
                     "year_label",
                     "benefit_pct",
                     self.fig("benefit-by-year"),
+                    head=self.head("Yield benefit by year", "one dot per comparison, all programs"),
                     order=[str(y) for y in years],
                     xlabel="Yield benefit (% of untreated)",
                     clip=clip,
@@ -689,6 +785,7 @@ class Chapter:
                     "disease",
                     "benefit_pct",
                     self.fig("benefit-by-disease"),
+                    head=self.head("Yield benefit by main disease", "one dot per comparison, all programs"),
                     order=order,
                     xlabel="Yield benefit (% of untreated)",
                     clip=clip,
@@ -718,6 +815,10 @@ class Chapter:
                     u,
                     "yield_check",
                     self.fig("check-benefit-vs-yield"),
+                    head=self.head(
+                        "Mean yield benefit per untreated check against untreated yield",
+                        "one dot per untreated check",
+                    ),
                     xlabel=f"Untreated yield ({unit})",
                     clip=clip_range(u["benefit_pct"]),
                 ),
@@ -815,6 +916,11 @@ class Chapter:
                     F.control_forest(
                         cells,
                         self.fig(f"control-{slug}"),
+                        head=self.head(
+                            f"Percent control of {d} by program",
+                            f"efficacy fit, {len(sub)} programs; dot: estimate, bars: 95% intervals",
+                            scope=False,
+                        ),
                         disease=d,
                         mean=means.get(d),
                         thin_below=rules["thin_below"],
@@ -997,6 +1103,7 @@ class Chapter:
                     "year_label",
                     "cv",
                     self.fig("precision-by-year"),
+                    head=self.head("Trial CV for yield by year", "one dot per untreated check"),
                     order=[str(y) for y in years],
                     xlabel="Trial CV for yield (%)",
                     dot="untreated check",
@@ -1174,6 +1281,19 @@ def provenance(chapters: list[Chapter]) -> str:
     )
 
 
+def edition() -> str:
+    """When and from which commit the book was built: it is deployed on its own (bin/publish-summaries), so
+    the page says what it shows. `-dirty` when the pipeline or the book's sources had uncommitted changes."""
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=D.REPO, capture_output=True, text=True).stdout.strip()
+
+    commit = git("rev-parse", "--short", "HEAD") or "unknown"
+    if git("status", "--porcelain", "--", "pipeline", "reports/trial-summaries"):
+        commit += "-dirty"
+    return f"Built on {time.strftime('%Y-%m-%d')} from commit `{commit}`."
+
+
 def build(crops: list[str], out: Path = OUT, render: bool = True) -> Path:
     src = out / "src"
     if src.exists():
@@ -1184,7 +1304,7 @@ def build(crops: list[str], out: Path = OUT, render: bool = True) -> Path:
         ch = Chapter(crop, src)
         (src / f"{ch.slug}.qmd").write_text(ch.write())
         chapters.append(ch)
-    (src / "_provenance.md").write_text(provenance(chapters))
+    (src / "_provenance.md").write_text(f"{provenance(chapters)}\n\n{edition()}\n")
     for crop, slug in CHAPTERS.items():  # chapters not built this time: a placeholder, so the book renders
         if crop not in crops:
             (src / f"{slug}.qmd").write_text(f"# {D.SYSTEMS[crop].title}\n\nNot built this time.\n")
