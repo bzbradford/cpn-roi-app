@@ -11,15 +11,15 @@ scale for all its diseases: one team rates them all; 'total foliar' takes no par
    else kept at the source's linear %.
 2. **Clearly %:** any severity above 12, or with a fraction other than .5 (0.1, 0.05, 2.55), or every value
    on the 5% grid reaching 10 (5, 10): no scale gives those. % as recorded.
-3. **The site's history** (`PERCENT_SITES`): a site whose other years are clearly % rates %, over its state's
-   scale, where the evidence says so (DI51).
-4. **The state's scale** (`STATE_SCALES`, per system). The coordinator, 2026-12-16: Mississippi rates on its
-   0–9 scale (the table on its corn sheets), North Carolina very likely on the same.
-5. **Otherwise %**, as recorded.
+3. **The state's scale** (`STATE_SCALES`, per system). The coordinator, 2026-12-16: Mississippi rates on its
+   0–9 scale (the table on its corn sheets); the maintainer, from North Carolina's soybean sheets: North
+   Carolina on the same in every site-year but 2025 Lewiston-Woodville, which is clearly % (step 2).
+4. **Otherwise %**, as recorded.
 
 Tried and set aside (DI51): Horsfall–Barratt for Louisiana's soybean trials and for a pattern of consecutive
 whole numbers without a 0 (2024 AR Pulaski, 2025 LA Franklin): no strong evidence, and the readings differ
-little at those values.
+little at those values (Louisiana and Arkansas may rate on Horsfall–Barratt or 0–9: open); a site's other
+years in % over its state's scale (2024 NC Lewiston-Woodville: its sheets are on the 0–9 scale).
 
 A score converts to its value in the scale's table; a half score (the mean of two ratings?) takes the mean of
 its two neighbours.
@@ -63,15 +63,6 @@ STATE_SCALES: dict[str, dict[str, Scale]] = {
     "soybean-foliar": {"MS": MS_0_9, "NC": MS_0_9},
     "corn-foliar": {"MS": MS_0_9, "NC": MS_0_9},
 }
-# Sites (state, location or county) whose other years are clearly %, read as % over their state's scale (DI51).
-PERCENT_SITES: dict[str, dict[tuple[str, str], str]] = {
-    "soybean-foliar": {
-        ("NC", "Lewiston-Woodville"): (
-            "its 2025 trial is clearly % (2.55–17.6) with an untreated mean like 2024's as % (12.6, 7.3); on the "
-            "0–9 table 2024 would have 30% or more frogeye on every plot, with a 4% yield gain"
-        ),
-    },
-}
 NOT_A_DISEASE = {"total foliar"}  # a sum or overall rating: no part in the decision
 
 
@@ -90,9 +81,8 @@ def _ninths(values: list[float]) -> bool:
     return bool(values) and all(_whole(v * 9 / 100) for v in values) and not all(_whole(v) for v in values)
 
 
-def decide(system: str, state: str, by_disease: dict[str, list[float]], site: str | None = None) -> Decision:
-    """The scale of one trial's severities (`by_disease`: each disease's recorded values, any rating; `site`
-    its location, else county)."""
+def decide(system: str, state: str, by_disease: dict[str, list[float]]) -> Decision:
+    """The scale of one trial's severities (`by_disease`: each disease's recorded values, any rating)."""
     by_disease = {d: vs for d, vs in by_disease.items() if d not in NOT_A_DISEASE}
     values = [v for vs in by_disease.values() for v in vs]
     states = STATE_SCALES.get(system, {})
@@ -108,8 +98,6 @@ def decide(system: str, state: str, by_disease: dict[str, list[float]], site: st
     positive = [v for v in values if v > 0]
     if positive and max(positive) >= 10 and all(_whole(v / 5) for v in positive):
         return Decision(PERCENT, f"clearly %: every value on the 5% grid ({_show(positive)})")
-    if (why := PERCENT_SITES.get(system, {}).get((state, site or ""))) is not None:
-        return Decision(PERCENT, f"% as the site's other years: {why}")
     if state in states:
         return Decision(states[state], f"{state}'s trials rate on a class scale")
     return Decision(PERCENT, "% by default: no strong evidence of a scale")

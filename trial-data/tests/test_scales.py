@@ -21,9 +21,9 @@ def test_rule() -> None:
     assert decide(SOY, "IN", {"frogeye leaf spot": [0, 0.1, 0.5]}).scale is PERCENT  # fractions
     assert decide(SOY, "MS", {"frogeye leaf spot": [0, 15, 20]}).scale is PERCENT  # above 12, even in MS
     assert decide(SOY, "MS", {"frogeye leaf spot": [0, 1, 2]}).scale is MS_0_9  # the state's scale
-    assert decide(SOY, "NC", {"frogeye leaf spot": [0, 3, 4, 5]}, "Rocky Mount").scale is MS_0_9
-    lw = decide(SOY, "NC", {"frogeye leaf spot": [4, 5, 6, 7]}, "Lewiston-Woodville")
-    assert lw.scale is PERCENT and "site's other years" in lw.rule  # the site's history over the state
+    assert decide(SOY, "NC", {"frogeye leaf spot": [0, 3, 4, 5]}).scale is MS_0_9
+    assert decide(SOY, "NC", {"frogeye leaf spot": [4, 5, 6, 7]}).scale is MS_0_9
+    assert decide(SOY, "NC", {"frogeye leaf spot": [2.55, 10.5]}).scale is PERCENT  # 2025 Lewiston-Woodville
     assert (
         decide(SOY, "LA", {"Cercospora leaf blight": [1, 2, 3, 4, 5]}).scale is PERCENT
     )  # no strong evidence

@@ -388,8 +388,7 @@ def rate_scale(ct: CleanTrial, sheet: str = "Foliar disease") -> scales.Decision
                 by_disease.setdefault(r["disease"], []).append(r[m])
     if not by_disease:
         return None
-    site = ct.trial.get("location") or ct.trial.get("county")
-    decision = scales.decide(ct.system, ct.trial["state"], by_disease, site)
+    decision = scales.decide(ct.system, ct.trial["state"], by_disease)
     n = scales.rescale(rows, decision, measures)
     if n:
         ct.trial["severity_scale"] = decision.scale.name
