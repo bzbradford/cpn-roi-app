@@ -203,6 +203,77 @@ def dominant_disease(crop: str, tables: dict[str, pd.DataFrame]) -> pd.Series:
     return best.set_index(best["trial_id"] + "|" + best["harvest"].astype(str))["disease"]
 
 
+def left_out(universe: Any, used: Any) -> list[str]:
+    """The trials of `universe` (ids) with nothing in `used` (ids), sorted."""
+    return sorted(set(universe) - set(used))
+
+
+def severity_gaps(crop: str, trial_ids: list[str], tables: dict[str, pd.DataFrame]) -> dict[str, str]:
+    """Why each trial has no untreated pressure, by the crop's own pressure rule (`ingest.SEVERITY`): no
+    ratings in the export at all; the pressure rated, but on no untreated plot; or only ratings the rule can't
+    use (e.g. white mold incidence without severity), named with their measures."""
+    r, plots, tr = tables.get("ratings"), tables["plots"], tables["treatments"]
+    if r is None or r.empty:
+        return dict.fromkeys(trial_ids, "no disease ratings in the source data")
+    checks = set(
+        zip(
+            tr.loc[tr["product"] == "Nontreated", "trial_id"],
+            tr.loc[tr["product"] == "Nontreated", "trt"].astype(str),
+            strict=True,
+        )
+    )
+    plots = plots.assign(
+        check=[(a, str(b)) in checks for a, b in zip(plots["trial_id"], plots["trt"], strict=True)]
+    )
+    mine = r[r["trial_id"].isin(trial_ids)]
+    usable = ingest.SEVERITY[crop](mine, plots[plots["trial_id"].isin(trial_ids)])
+    usable = usable.dropna(subset=["value"])
+    check_plots = set(
+        zip(plots.loc[plots["check"], "trial_id"], plots.loc[plots["check"], "plot"], strict=True)
+    )
+    out = {}
+    for tid in trial_ids:
+        rated = mine[mine["trial_id"] == tid]
+        used = usable[usable["trial_id"] == tid]
+        if rated.empty:
+            out[tid] = "no disease ratings in the source data"
+        elif not used.empty:
+            mp = plots[plots["trial_id"] == tid]
+            on = sum((tid, pl) in check_plots for pl in used["plot"])
+            trts = sorted(
+                set(mp.loc[mp["plot"].isin(used["plot"]) & ~mp["check"], "trt"].astype(str)), key=str
+            )
+            out[tid] = (
+                f"pressure rated on {used['plot'].nunique()} of {mp['plot'].nunique()} plots, none of them "
+                "untreated"
+                if on == 0
+                else f"pressure rated on only {used['plot'].nunique()} of {mp['plot'].nunique()} plots (the "
+                f"untreated{' and trt ' + ', '.join(trts) if trts else ''}), so no comparison carries it"
+            )
+        else:
+            what = rated["disease"] if "disease" in rated else pd.Series(np.nan, index=rated.index)
+            what = what.fillna(rated["rating"]).astype(str).str.lower() + " " + rated["measure"].astype(str)
+            out[tid] = f"rated only {', '.join(sorted(set(what)))}: not this chapter's pressure measure"
+    return out
+
+
+def absent_reasons(
+    trial_ids: list[str], tables: dict[str, pd.DataFrame], yield_column: str
+) -> dict[str, str]:
+    """Why a trial in the export has no comparison: no untreated check, no yields, or neither found."""
+    tr, h = tables["treatments"], tables["harvests"]
+    out = {}
+    for tid in trial_ids:
+        y = pd.to_numeric(h.loc[h["trial_id"] == tid, yield_column], errors="coerce")
+        if not (tr.loc[tr["trial_id"] == tid, "product"] == "Nontreated").any():
+            out[tid] = "no untreated check"
+        elif y.notna().sum() == 0:
+            out[tid] = "no yields"
+        else:
+            out[tid] = "no comparison with a yield on both sides (see the ingest report)"
+    return out
+
+
 def excluded_plots(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
     p = tables["plots"]
     if "excluded" not in p:

@@ -74,6 +74,25 @@ def listing(items: Iterable[str]) -> str:
     return "".join(f"- {i}\n" for i in items)
 
 
+def warning(title: str, body: str) -> str:
+    """A Quarto warning callout: for anything left out of a figure or table."""
+    return f"::: {{.callout-warning}}\n## {title}\n\n{body}\n:::\n"
+
+
+def left_out_note(where: str, missing: list[str], of: int, why: str | dict[str, str]) -> str:
+    """A warning naming the trials left out of `where`, grouped by reason; '' when none are."""
+    if not missing:
+        return ""
+    by: dict[str, list[str]] = {}
+    for tid in missing:
+        by.setdefault(why if isinstance(why, str) else why.get(tid, "reason not recorded"), []).append(tid)
+    n = len(missing)
+    return warning(
+        f"{n} of {of} trial{'s' if of != 1 else ''} left out of {where}",
+        listing(f"{reason} ({len(ts)}): {', '.join(ts)}" for reason, ts in by.items()),
+    )
+
+
 def clip_range(values: pd.Series, step: float = 10) -> tuple[float, float]:
     """An axis range holding 98% of the values, in whole steps: the rest are drawn at its edge."""
     v = values.dropna()
@@ -121,6 +140,31 @@ class Chapter:
 
     def add(self, *text: str) -> None:
         self.lines.extend(text)
+
+    def warn_left_out(
+        self, where: str, used: Iterable[str], why: str | dict[str, str], among: Iterable[str] | None = None
+    ) -> None:
+        """Warn, by name, of the trials (of `among`, default every trial with a comparison) that have nothing
+        in `used`, the trial ids behind a figure or table."""
+        universe = list(self.trials.index if among is None else among)
+        note = left_out_note(where, D.left_out(universe, used), len(set(universe)), why)
+        if note:
+            self.add(note)
+
+    def within_reasons(self) -> dict[str, str]:
+        """Why a trial has no point in the within-trials figure."""
+        d = self.d.dropna(subset=["benefit_pct"])
+        most = d.groupby("unit").size().groupby(d.groupby("unit")["trial_id"].first()).max()
+        return {
+            t: "fewer than 3 treatments against any of its checks"
+            if n < 3
+            else f"only programs tested in fewer than {D.MIN_TRIALS} trials"
+            for t, n in most.items()
+        }
+
+    def severity_reasons(self) -> dict[str, str]:
+        no = self.d.loc[self.d["severity_check"].isna(), "trial_id"].unique()
+        return D.severity_gaps(self.crop, sorted(no), self.tables)
 
     def write(self) -> str:
         self.intro()
@@ -185,6 +229,16 @@ class Chapter:
             for s, r in zip(by.index, by.to_numpy().tolist(), strict=True)
         ]
         rows.append(["**All**", *(f"**{n}**" for n in by.sum().tolist()), f"**{len(t)}**"])
+        absent = D.left_out(self.tables["trials"]["trial_id"], t.index)
+        if absent:
+            self.add(
+                left_out_note(
+                    "the whole chapter",
+                    absent,
+                    self.tables["trials"]["trial_id"].nunique(),
+                    D.absent_reasons(absent, self.tables, self.c.yield_column),
+                )
+            )
         self.site_map()
         self.add("Trials by state and year:\n", table(["State", *map(str, years), "All"], rows))
         types = t["trial_type"].fillna("not recorded").value_counts()
@@ -219,9 +273,10 @@ class Chapter:
                 f"Map of {len(sites)} {self.crop} trial sites",
             ),
             "The exports carry no coordinates, so each trial is placed at its town, or where the data name only "
-            f"a county, the county's centre (Census gazetteers; {loose} of {len(found)} trials by county)"
-            + (f"; {', '.join(missing)} name neither and are not shown" if missing else "")
-            + ".\n",
+            f"a county, the county's centre (Census gazetteers; {loose} of {len(found)} trials by county).\n",
+        )
+        self.add(
+            left_out_note("the map", missing, len(loc), "neither town nor county found in the gazetteers")
         )
 
     def pressure(self) -> None:
@@ -230,13 +285,12 @@ class Chapter:
         self.add(
             "## Disease pressure\n",
             f"Disease pressure is {s.severity}. Each dot below is one untreated check: its mean over the "
-            f"check plots. {len(rated)} of the {len(u)} checks have a rating"
-            + (
-                f"; the other {len(u) - len(rated)} are listed under data quality."
-                if len(rated) < len(u)
-                else "."
-            )
-            + "\n",
+            f"check plots. {len(rated)} of the {len(u)} checks have a rating.\n",
+        )
+        self.warn_left_out(
+            "the disease pressure figures and tables (no untreated severity)",
+            rated["trial_id"],
+            self.severity_reasons(),
         )
         q = rated["severity_check"].quantile([0.25, 0.5, 0.75])
         self.add(
@@ -415,6 +469,11 @@ class Chapter:
             "than that can be noise.\n",
         )
         self.add(*self.notes("response"))
+        self.warn_left_out(
+            "every yield response figure (no yield benefit: yields missing on the treated or untreated plots)",
+            d.dropna(subset=["benefit_pct"])["trial_id"],
+            "no comparison with a yield",
+        )
         g = D.by_group(d, "group")
         big = g[g["trials"] >= D.MIN_TRIALS].sort_values("median")
         clip = clip_range(d["benefit_pct"])
@@ -443,6 +502,12 @@ class Chapter:
                 "Observed yield benefit by program, lowest median first.",
                 f"Strip chart of yield benefit per comparison, by program, {self.crop}",
             ),
+        )
+        self.warn_left_out(
+            "the by-program figure and table and the program charts below",
+            shown.dropna(subset=["benefit_pct"])["trial_id"],
+            f"only programs tested in fewer than {D.MIN_TRIALS} trials",
+            d.dropna(subset=["benefit_pct"])["trial_id"],
         )
         rows = [
             [
@@ -492,6 +557,12 @@ class Chapter:
             "The classes are descriptive, chosen for this report (see Disease pressure above).\n",
         )
         rated = d.dropna(subset=["pressure"])
+        self.warn_left_out(
+            "the yield response by disease pressure (this subsection: no untreated severity)",
+            rated.dropna(subset=["benefit_pct"])["trial_id"],
+            self.severity_reasons(),
+            d.dropna(subset=["benefit_pct"])["trial_id"],
+        )
         order = D.class_labels(s.cuts)
         self.add(
             figure(
@@ -581,9 +652,6 @@ class Chapter:
                 f"Scatter of mean yield benefit per untreated check against untreated severity, {self.crop}",
             ),
         )
-        missing = d.loc[d["benefit_pct"].notna(), "pressure"].isna().sum()
-        if missing:
-            self.add(f"{missing} comparisons have no untreated severity and are left out of this section.\n")
         self.prevented(clip)
         self.by_yield()
 
@@ -670,6 +738,12 @@ class Chapter:
         d = self.d.dropna(subset=["benefit_pct", "prevented"])
         if len(d) < 20:
             return
+        why = self.severity_reasons()
+        why |= {
+            t: "no severity on the treated plots"
+            for t in self.d.loc[self.d["severity_treated"].isna(), "trial_id"]
+            if t not in why
+        }
         s = self.sys
         edges = (0.0, *s.cuts)
         self.add(
@@ -695,6 +769,12 @@ class Chapter:
                 "band.",
                 f"Scatter of yield benefit against disease prevented, {self.crop}",
             ),
+        )
+        self.warn_left_out(
+            "the disease-prevented figure",
+            d["trial_id"],
+            why,
+            self.d.dropna(subset=["benefit_pct"])["trial_id"],
         )
 
     def within_trials(self, big: pd.DataFrame) -> None:
@@ -730,6 +810,12 @@ class Chapter:
                 "first.",
                 f"Strip chart of within-trial relative yield benefit by program, {self.crop}",
             ),
+        )
+        self.warn_left_out(
+            "the within-trials figure",
+            r["trial_id"],
+            self.within_reasons(),
+            self.d.dropna(subset=["benefit_pct"])["trial_id"],
         )
 
     def by_year(self, clip: tuple[float, float]) -> None:
@@ -1041,8 +1127,8 @@ class Chapter:
         if len(no_sev):
             self.add(
                 f"**Comparisons without an untreated severity** ({len(no_sev)}, in "
-                f"{no_sev['trial_id'].nunique()} trials): {', '.join(sorted(no_sev['trial_id'].unique()))}"
-                + self.severity_gap_note()
+                f"{no_sev['trial_id'].nunique()} trials): "
+                + "; ".join(f"{k} ({v})" for k, v in self.severity_reasons().items())
                 + ".\n"
             )
         no_err = d[d["half_width"].isna() & d["benefit"].notna()]
@@ -1111,6 +1197,11 @@ class Chapter:
                 "Trial coefficient of variation for yield, by year.",
                 f"Strip chart of trial CV for yield per check, by year, {self.crop}",
             ),
+        )
+        self.warn_left_out(
+            "the trial CV figure",
+            p["trial_id"],
+            "no error estimate (a single plot per treatment, or no error reported)",
         )
 
     def extremes(self, n: int = 6) -> None:
@@ -1218,14 +1309,6 @@ class Chapter:
             "alfalfa": "by the fungicide applied before the cut, rates together",
         }[self.crop]
 
-    def severity_gap_note(self) -> str:
-        return {
-            "corn": " (no foliar disease rating in the data)",
-            "soybean": " (no white mold rating in the data)",
-            "soybean-foliar": " (no foliar disease rated by severity)",
-            "alfalfa": " (cuts without a defoliation rating)",
-        }[self.crop]
-
     def notes(self, where: str) -> list[str]:
         n = {
             ("corn", "intro"): (
@@ -1240,9 +1323,11 @@ class Chapter:
                 "not give.\n"
             ),
             ("soybean-foliar", "intro"): (
-                "The 2022–25 uniform soybean foliar fungicide trials, from the original analyst's compiled "
-                "sheet (DI41): most programs are one spray at R3; 2025 added sprays at R5 and R3 followed by R5. "
-                "Not yet a crop in the ROI tool (Q17).\n"
+                "The 2022–26 uniform soybean foliar fungicide trials: 2022–25 from the original analyst's "
+                "compiled sheet (DI41), 2026 from the cooperators' own sheets (DI48). Most programs are one "
+                "spray at R3; 2025 added sprays at R5 and R3 followed by R5, and 2026 two new products "
+                "(Zorina, Maxentis). One 2026 trial (NY Geneva) "
+                "rated white mold, not summarised here. Not yet a crop in the ROI tool (Q17).\n"
             ),
             ("alfalfa", "intro"): (
                 "All trials are in Wisconsin. A comparison is one cut: the yield of the treated plots at "

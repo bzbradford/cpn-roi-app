@@ -255,3 +255,54 @@ def test_precision_is_the_cv_per_check():
     p = D.precision(d)
     assert list(p["unit"]) == ["a"]  # b has no error, c no positive yield
     assert p["cv"].iloc[0] == pytest.approx(10.0)
+
+
+def _tables():
+    """Four soybean-foliar trials: A rated on every plot; B never rated; C rated white mold only; D rated on
+    its checks alone; E has no check and F no yields."""
+    plots = pd.DataFrame(
+        [(t, f"{t}{i}", trt) for t in "ABCDEF" for i, trt in enumerate(["1", "2", "1", "2"])],
+        columns=["trial_id", "plot", "trt"],
+    )
+    treatments = pd.DataFrame(
+        [(t, "1", "Nontreated") for t in "ABCDF"] + [(t, "2", "Delaro Complete") for t in "ABCDEF"],
+        columns=["trial_id", "trt", "product"],
+    )
+    fol = [("A", f"A{i}", "Foliar disease", "frogeye leaf spot", "severity_pct", "2") for i in range(4)]
+    fol += [("D", f"D{i}", "Foliar disease", "frogeye leaf spot", "severity_pct", "2") for i in (0, 2)]
+    wm = [("C", "C0", "White mold", None, "incidence_pct", "5")]
+    ratings = pd.DataFrame(
+        [(*r[:2], None, None, *r[2:]) for r in fol + wm],
+        columns=["trial_id", "plot", "date", "subsample", "rating", "disease", "measure", "value"],
+    )
+    harvests = pd.DataFrame(
+        [(t, f"{t}{i}", None if t == "F" else 50.0) for t in "ABCDEF" for i in range(4)],
+        columns=["trial_id", "plot", "yield_bu_a"],
+    )
+    return {"plots": plots, "treatments": treatments, "ratings": ratings, "harvests": harvests}
+
+
+def test_left_out_names_the_trials_without_anything_used():
+    assert D.left_out(["A", "B", "C", "B"], ["A"]) == ["B", "C"]
+    assert D.left_out(["A"], ["A", "Z"]) == []
+
+
+def test_severity_gaps_say_why_by_the_crops_rule():
+    why = D.severity_gaps("soybean-foliar", ["B", "C", "D"], _tables())
+    assert why["B"] == "no disease ratings in the source data"
+    assert why["C"].startswith("rated only white mold incidence_pct")
+    assert why["D"].startswith("pressure rated on only 2 of 4 plots (the untreated)")
+
+
+def test_absent_reasons():
+    why = D.absent_reasons(["E", "F"], _tables(), "yield_bu_a")
+    assert why == {"E": "no untreated check", "F": "no yields"}
+
+
+def test_left_out_note_groups_trials_by_reason():
+    from pipeline.summaries.book import left_out_note
+
+    assert left_out_note("the map", [], 5, "x") == ""
+    note = left_out_note("the map", ["B", "C", "D"], 5, {"B": "none", "C": "none", "D": "partial"})
+    assert note.startswith("::: {.callout-warning}\n## 3 of 5 trials left out of the map")
+    assert "- none (2): B, C\n" in note and "- partial (1): D\n" in note
