@@ -86,24 +86,26 @@ CROPS = {
 }
 
 # Trials whose severities still don't read as % leaf area after the export's scale conversion (DI44, F6;
-# trial-data DI51 converts the class scales it infers: `class_scale_trials`). Kept as recorded; the summaries
+# trial-data DI51 converts the rating scales it infers: `class_scale_trials`). Kept as recorded; the summaries
 # mark them and the exploratory fits try leaving them out.
 SCALE_SUSPECT = {
     "soybean-foliar": (
         "2023_MO_Columbia",  # brown spot 25 / 50 / 75 (% of canopy height?)
     ),
 }
-CLASS_SCALE_MEASURES = ("severity_hb", "severity_0_9")  # a score on a class scale, its % in severity_pct
 
 
 def class_scale_trials(crop: str, data: Path = DATA) -> tuple[str, ...]:
-    """The trials whose severities the export converted from a class scale (trial-data DI51): an inference
-    from the values and the state, so the exploratory fits try leaving them out."""
-    path = data / CROPS[crop].system / "ratings.csv"
+    """The trials whose severities the export converted from a rating scale (trials.csv's `severity_scale`,
+    trial-data DI51): an inference from the values, the site and the state, so the exploratory fits try
+    leaving them out."""
+    path = data / CROPS[crop].system / "trials.csv"
     if not path.exists():
         return ()
-    r = pd.read_csv(path, dtype=str, usecols=["trial_id", "measure"])
-    return tuple(sorted(r.loc[r["measure"].isin(CLASS_SCALE_MEASURES), "trial_id"].unique()))
+    t = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if "severity_scale" not in t:
+        return ()
+    return tuple(sorted(t.loc[t["severity_scale"] != "", "trial_id"]))
 
 
 MEASURE_STATS = ("treated", "treated_n", "check", "check_n", "mse", "df")

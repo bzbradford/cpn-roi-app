@@ -377,7 +377,8 @@ def zero_unrated(ct: CleanTrial, sheet: str = "Foliar disease") -> dict[str, int
 
 def rate_scale(ct: CleanTrial, sheet: str = "Foliar disease") -> scales.Decision | None:
     """Decide the scale of a trial's severities and convert class scores to % in place (`curation.scales`,
-    DI51); the raw file keeps the scores. Run before `zero_unrated`: its 0s are not scores."""
+    DI51), naming the scale in the trial's Severity scale; the raw file keeps the scores. Run before
+    `zero_unrated`: its 0s are not scores."""
     rows = ct.ratings.get(sheet, [])
     measures = SEVERITY_MEASURES[ct.system]
     by_disease: dict[str, list[float]] = {}
@@ -391,6 +392,7 @@ def rate_scale(ct: CleanTrial, sheet: str = "Foliar disease") -> scales.Decision
     decision = scales.decide(ct.system, ct.trial["state"], by_disease, site)
     n = scales.rescale(rows, decision, measures)
     if n:
+        ct.trial["severity_scale"] = decision.scale.name
         ct.note(
             f"severities rated on a class scale ({decision.rule}; DI51): {n} converted to % by "
             f"{decision.scale.describe()}; the scores are in the source file",

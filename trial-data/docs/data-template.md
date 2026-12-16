@@ -37,6 +37,7 @@ How to fill it in, the template version, and a contact. Not read by the pipeline
 | `previous_crop`, `tillage`, `residue` | recommended | residue: high / low |
 | `irrigated`, `inoculated`, `inoculum` | yes / yes / if inoculated | |
 | `soil_type`, `notes` | optional | Weather events, lodging, hail, anything that affects interpretation |
+| `severity_scale` | curation | The scale the foliar severities were rated on where not % leaf area (e.g. Mississippi 0–9); the ratings are converted to % (DI51) |
 
 ### `treatments` (one row per treatment × application × product)
 

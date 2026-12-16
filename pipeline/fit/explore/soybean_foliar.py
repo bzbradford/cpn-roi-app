@@ -16,7 +16,7 @@ The negative-control screen (D21) runs as for the other crops; odd trials (DI46)
 with a sensitivity fit without them.
 
 **Severity scales (DI44, F6).** Not stated and not one scale. The export converts the class scales it infers
-(Horsfall–Barratt, Mississippi's 0–9; trial-data DI51) to % (`ingest.class_scale_trials`); trials still in
+(Mississippi's 0–9; trial-data DI51) to % (`ingest.class_scale_trials`); trials still in
 doubt are flagged (`SCALE_SUSPECT`). A sensitivity fit leaves both out.
 
 **Fits** (`meta.fit_meta`, sampling covariance `prepare.benefit_sampling_cov(variance="moderated")`, the
@@ -434,7 +434,7 @@ def markdown(res: dict) -> str:
         "",
         md_table(res["diseases"].round(2)),
         "",
-        f"Severities as exported: {len(CLASS_SCALE)} trials rated on a class scale the export inferred and "
+        f"Severities as exported: {len(CLASS_SCALE)} trials rated on a scale the export inferred and "
         f"converted to % (trial-data DI51: {', '.join(CLASS_SCALE)}); scale-suspect trials "
         f"({', '.join(SCALE_SUSPECT)}) as recorded. Both are left out of the trimmed fits below. Frogeye, brown spot and Cercospora are rated on different parts of the canopy at "
         "unrecorded times, so one severity axis across main diseases mixes scales even where each is a "

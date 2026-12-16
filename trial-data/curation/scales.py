@@ -1,31 +1,28 @@
 """Severity rating scales: which scale a trial's foliar severities are on, and their conversion to % (DI51).
 
 The foliar sheets head a severity "Severity" or "(%)" and seldom state a scale (DI44, F6). Most trials rate
-% leaf area; some rate classes. The export holds % only: a class score is converted where the adapter reads
-it (the raw file keeps the score; the trial's Provenance names the scale and its table). The rule, per trial
-(one scale for all its diseases: one team rates them all; 'total foliar' takes no part), in order:
+% leaf area; some rate on a 0–9 scale. The export holds % only: a score is converted where the adapter reads
+it (the raw file keeps the score; the trial's Provenance names the scale and its table). % is the default:
+a trial is read on a scale only on strong evidence (the maintainer, 2026-12-16). The rule, per trial (one
+scale for all its diseases: one team rates them all; 'total foliar' takes no part), in order:
 
 1. **Ninths:** every value a multiple of 100/9 with some not whole: a 0–9 score the source turned into %
    linearly (× 100/9). The score is recovered (× 9/100) and converted on the state's scale if it has one,
    else kept at the source's linear %.
 2. **Clearly %:** any severity above 12, or with a fraction other than .5 (0.1, 0.05, 2.55), or every value
-   on the 5% grid reaching 10 (5, 10): no class scale gives those. % as recorded.
-3. **The site's history** (`PERCENT_SITES`): a site whose other years are clearly % rates % unless there is
-   strong evidence of a scale (the maintainer, 2026-12-16). The coordinator's word on a state (step 4) is not
-   overruled; the analysis behind the list is in DI51.
+   on the 5% grid reaching 10 (5, 10): no scale gives those. % as recorded.
+3. **The site's history** (`PERCENT_SITES`): a site whose other years are clearly % rates %, over its state's
+   scale, where the evidence says so (DI51).
 4. **The state's scale** (`STATE_SCALES`, per system). The coordinator, 2026-12-16: Mississippi rates on its
-   0–9 scale (the table on its corn sheets), North Carolina very likely on the same; Louisiana's soybean
-   trials are read as Horsfall–Barratt (the maintainer, 2026-12-16). Louisiana's corn trials are not: its
-   2019–21 corn ratings are clearly %.
-5. **A class-scale pattern:** one disease's severities whole numbers of 12 or less, none 0 on any plot rated,
-   at least 4 different values with no gaps (1 2 3 4 5): a rater on a scale, where a rater of % skips to the
-   familiar 5, 10, 15. Read as Horsfall–Barratt.
-6. **Otherwise %**, as recorded: small whole numbers (0 1 2 3) are as likely % as classes, and the two
-   agree to within a few % there.
+   0–9 scale (the table on its corn sheets), North Carolina very likely on the same.
+5. **Otherwise %**, as recorded.
 
-A score converts to its value in the scale's table: Mississippi's % for each score; Horsfall–Barratt's class
-midpoint. A half score (the mean of two ratings?) takes the mean of its two neighbours; a 0 on
-Horsfall–Barratt (which starts at 1 = 0%) is 0%.
+Tried and set aside (DI51): Horsfall–Barratt for Louisiana's soybean trials and for a pattern of consecutive
+whole numbers without a 0 (2024 AR Pulaski, 2025 LA Franklin): no strong evidence, and the readings differ
+little at those values.
+
+A score converts to its value in the scale's table; a half score (the mean of two ratings?) takes the mean of
+its two neighbours.
 """
 
 from __future__ import annotations
@@ -40,16 +37,12 @@ from typing import Any
 class Scale:
     id: str
     name: str
-    table: tuple[float, ...] = ()  # % per score, from `first`; empty for %
-    first: int = 0
+    table: tuple[float, ...] = ()  # % per score from 0; empty for %
 
     def percent(self, score: float) -> float:
         if not self.table:
             return score
-        if score == 0 and self.first == 1:
-            return 0.0  # a 0 written on Horsfall–Barratt: no disease, its class 1
-        i = score - self.first
-        lo, hi = math.floor(i), math.ceil(i)
+        lo, hi = math.floor(score), math.ceil(score)
         if lo < 0 or hi >= len(self.table):
             raise ValueError(f"{score} is not on the {self.name} scale")
         return (self.table[lo] + self.table[hi]) / 2
@@ -57,31 +50,27 @@ class Scale:
     def describe(self) -> str:
         if not self.table:
             return self.name
-        pairs = ", ".join(f"{k + self.first} → {v:g}%" for k, v in enumerate(self.table))
+        pairs = ", ".join(f"{k} → {v:g}%" for k, v in enumerate(self.table))
         return f"{self.name} ({pairs})"
 
 
 PERCENT = Scale("percent", "% leaf area")
-# Horsfall & Barratt (1945), class midpoints: 1 = 0%, 2 = 0–3, 3 = 3–6, 4 = 6–12, 5 = 12–25, 6 = 25–50,
-# 7 = 50–75, 8 = 75–88, 9 = 88–94, 10 = 94–97, 11 = 97–100, 12 = 100%.
-HORSFALL_BARRATT = Scale(
-    "horsfall_barratt",
-    "Horsfall–Barratt 1–12, class midpoints",
-    (0.0, 1.5, 4.5, 9.0, 18.5, 37.5, 62.5, 81.5, 91.0, 95.5, 98.5, 100.0),
-    first=1,
-)
 # Mississippi's 0–9 table, as on the station's corn sheets (corn-foliar raw 2019 and 2020 uniform-trial plot
 # workbooks, sheet 'Mississippi', beside the plots: '0-9 scale' → '% conversion').
 MS_0_9 = Scale("ms_0_9", "Mississippi 0–9", (0.0, 2.5, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0))
 LINEAR_0_9 = Scale("linear_0_9", "0–9 × 100/9", tuple(100 * k / 9 for k in range(10)))
 STATE_SCALES: dict[str, dict[str, Scale]] = {
-    "soybean-foliar": {"MS": MS_0_9, "NC": MS_0_9, "LA": HORSFALL_BARRATT},
+    "soybean-foliar": {"MS": MS_0_9, "NC": MS_0_9},
     "corn-foliar": {"MS": MS_0_9, "NC": MS_0_9},
 }
-# Sites (state, location or county) whose other years are clearly %, where an ambiguous trial would otherwise
-# be read on a class scale by the state or the pattern (DI51's check of site histories, 2026-12-16).
+# Sites (state, location or county) whose other years are clearly %, read as % over their state's scale (DI51).
 PERCENT_SITES: dict[str, dict[tuple[str, str], str]] = {
-    "corn-foliar": {("LA", "Franklin"): "its 2019–22 trials rated in % (decimals, values to 80)"},
+    "soybean-foliar": {
+        ("NC", "Lewiston-Woodville"): (
+            "its 2025 trial is clearly % (2.55–17.6) with an untreated mean like 2024's as % (12.6, 7.3); on the "
+            "0–9 table 2024 would have 30% or more frogeye on every plot, with a 4% yield gain"
+        ),
+    },
 }
 NOT_A_DISEASE = {"total foliar"}  # a sum or overall rating: no part in the decision
 
@@ -123,20 +112,7 @@ def decide(system: str, state: str, by_disease: dict[str, list[float]], site: st
         return Decision(PERCENT, f"% as the site's other years: {why}")
     if state in states:
         return Decision(states[state], f"{state}'s trials rate on a class scale")
-    for disease, vs in by_disease.items():
-        distinct = sorted(set(vs))
-        if (
-            distinct
-            and all(_whole(v) for v in distinct)
-            and distinct[0] >= 1
-            and len(distinct) >= 4
-            and distinct[-1] - distinct[0] == len(distinct) - 1
-        ):
-            return Decision(
-                HORSFALL_BARRATT,
-                f"a class-scale pattern: {disease} rated {_show(distinct)} (whole numbers, no 0, no gaps)",
-            )
-    return Decision(PERCENT, "% by default: nothing in the values says otherwise")
+    return Decision(PERCENT, "% by default: no strong evidence of a scale")
 
 
 def _show(values: list[float]) -> str:

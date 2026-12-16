@@ -156,6 +156,12 @@ TRIAL = Sheet(
         Column("inoculum", "Inoculum", description="Pathogen and method, if inoculated"),
         Column("soil_type", "Soil type"),
         Column(
+            "severity_scale",
+            "Severity scale",
+            description="Filled in by curation: the scale the foliar severities were rated on where not % leaf "
+            "area (they are converted to %)",
+        ),
+        Column(
             "yield_basis",
             "Yield basis",
             required=True,
