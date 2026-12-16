@@ -26,6 +26,9 @@ def test_rule() -> None:
     assert decide(SOY, "LA", {"Cercospora leaf blight": [1, 1.5, 2]}).scale is HORSFALL_BARRATT
     assert decide(CORN, "LA", {"Curvularia leaf spot": [0, 1, 2]}).scale is PERCENT  # not for corn
     assert decide(CORN, "LA", {"Curvularia leaf spot": [0, 5, 10]}).scale is PERCENT  # the 5% grid
+    franklin = {"Curvularia leaf spot": [1, 2, 3, 4, 5, 6, 7]}
+    assert decide(CORN, "LA", franklin).scale is HORSFALL_BARRATT  # the pattern
+    assert decide(CORN, "LA", franklin, "Franklin").scale is PERCENT  # the site's other years
     hb = decide(SOY, "AR", {"frogeye leaf spot": [1, 2, 3, 4, 5]})
     assert hb.scale is HORSFALL_BARRATT and "class-scale pattern" in hb.rule
     assert decide(SOY, "AR", {"frogeye leaf spot": [2, 3, 5, 10]}).scale is PERCENT  # gaps: a % rater

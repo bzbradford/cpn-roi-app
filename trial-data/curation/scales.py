@@ -10,14 +10,17 @@ it (the raw file keeps the score; the trial's Provenance names the scale and its
    else kept at the source's linear %.
 2. **Clearly %:** any severity above 12, or with a fraction other than .5 (0.1, 0.05, 2.55), or every value
    on the 5% grid reaching 10 (5, 10): no class scale gives those. % as recorded.
-3. **The state's scale** (`STATE_SCALES`, per system). The coordinator, 2026-12-16: Mississippi rates on its
+3. **The site's history** (`PERCENT_SITES`): a site whose other years are clearly % rates % unless there is
+   strong evidence of a scale (the maintainer, 2026-12-16). The coordinator's word on a state (step 4) is not
+   overruled; the analysis behind the list is in DI51.
+4. **The state's scale** (`STATE_SCALES`, per system). The coordinator, 2026-12-16: Mississippi rates on its
    0–9 scale (the table on its corn sheets), North Carolina very likely on the same; Louisiana's soybean
    trials are read as Horsfall–Barratt (the maintainer, 2026-12-16). Louisiana's corn trials are not: its
    2019–21 corn ratings are clearly %.
-4. **A class-scale pattern:** one disease's severities whole numbers of 12 or less, none 0 on any plot rated,
+5. **A class-scale pattern:** one disease's severities whole numbers of 12 or less, none 0 on any plot rated,
    at least 4 different values with no gaps (1 2 3 4 5): a rater on a scale, where a rater of % skips to the
    familiar 5, 10, 15. Read as Horsfall–Barratt.
-5. **Otherwise %**, as recorded: small whole numbers (0 1 2 3) are as likely % as classes, and the two
+6. **Otherwise %**, as recorded: small whole numbers (0 1 2 3) are as likely % as classes, and the two
    agree to within a few % there.
 
 A score converts to its value in the scale's table: Mississippi's % for each score; Horsfall–Barratt's class
@@ -75,6 +78,11 @@ STATE_SCALES: dict[str, dict[str, Scale]] = {
     "soybean-foliar": {"MS": MS_0_9, "NC": MS_0_9, "LA": HORSFALL_BARRATT},
     "corn-foliar": {"MS": MS_0_9, "NC": MS_0_9},
 }
+# Sites (state, location or county) whose other years are clearly %, where an ambiguous trial would otherwise
+# be read on a class scale by the state or the pattern (DI51's check of site histories, 2026-12-16).
+PERCENT_SITES: dict[str, dict[tuple[str, str], str]] = {
+    "corn-foliar": {("LA", "Franklin"): "its 2019–22 trials rated in % (decimals, values to 80)"},
+}
 NOT_A_DISEASE = {"total foliar"}  # a sum or overall rating: no part in the decision
 
 
@@ -93,8 +101,9 @@ def _ninths(values: list[float]) -> bool:
     return bool(values) and all(_whole(v * 9 / 100) for v in values) and not all(_whole(v) for v in values)
 
 
-def decide(system: str, state: str, by_disease: dict[str, list[float]]) -> Decision:
-    """The scale of one trial's severities (`by_disease`: each disease's recorded values, any rating)."""
+def decide(system: str, state: str, by_disease: dict[str, list[float]], site: str | None = None) -> Decision:
+    """The scale of one trial's severities (`by_disease`: each disease's recorded values, any rating; `site`
+    its location, else county)."""
     by_disease = {d: vs for d, vs in by_disease.items() if d not in NOT_A_DISEASE}
     values = [v for vs in by_disease.values() for v in vs]
     states = STATE_SCALES.get(system, {})
@@ -110,6 +119,8 @@ def decide(system: str, state: str, by_disease: dict[str, list[float]]) -> Decis
     positive = [v for v in values if v > 0]
     if positive and max(positive) >= 10 and all(_whole(v / 5) for v in positive):
         return Decision(PERCENT, f"clearly %: every value on the 5% grid ({_show(positive)})")
+    if (why := PERCENT_SITES.get(system, {}).get((state, site or ""))) is not None:
+        return Decision(PERCENT, f"% as the site's other years: {why}")
     if state in states:
         return Decision(states[state], f"{state}'s trials rate on a class scale")
     for disease, vs in by_disease.items():
