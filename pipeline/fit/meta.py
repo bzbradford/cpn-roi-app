@@ -155,8 +155,9 @@ class MetaFit(LmmFit):
     def field_sd_x(self, severity, X: np.ndarray) -> np.ndarray:
         """A new field's SD at untreated severity `severity` and design rows `X` (fit.fixed's order): the
         groupings' and residual's part (`field_sd_at`) and each random slope's, σ² · x² (D30)."""
-        v = self.field_sd_at(severity) ** 2
         X = np.atleast_2d(np.asarray(X, float))
+        # one value per design row, with or without random slopes
+        v = np.broadcast_to(np.asarray(self.field_sd_at(severity), float) ** 2, (X.shape[0],))
         for g, (_, col) in self.slope_labels.items():
             v = v + self.slope_var[g] * X[:, self.fixed.index(col)] ** 2
         return np.sqrt(v)

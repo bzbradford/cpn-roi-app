@@ -212,3 +212,18 @@ def test_random_structures_refits_the_nested_groupings():
     assert by_year["trials"].sum() == len(trial_means)
     text = pm.structures_section(out, by_year, summary)
     assert "trial + year" in text and "review C, R5" in text
+
+
+def test_field_sd_x_gives_one_value_per_row_without_random_slopes():
+    """`MetaFit.field_sd_x` returns an array (one per design row) whether or not the fit has random slopes
+    (alfalfa has none: its Bayesian comparison indexed a scalar)."""
+    from pipeline.fit.meta import fit_meta
+    from pipeline.fit.oracle.make_data import make_meta
+
+    d = make_meta().rename(columns={"program": "published", "y": "yield_benefit"})
+    X = pd.DataFrame({"intercept": 1.0, "x": d["x"].to_numpy()})
+    S = prepare.benefit_sampling_cov(d, variance="moderated")
+    f = fit_meta(X, d["yield_benefit"], d["published"], ["intercept"], S, prepare.random_groups(d))
+    one = f.field_sd_x(5.0, X.to_numpy()[:1])
+    assert one.shape == (1,) and np.isclose(one[0], f.field_sd_at(5.0))
+    assert f.field_sd_x(np.array([0.0, 5.0]), X.to_numpy()[:2]).shape == (2,)
