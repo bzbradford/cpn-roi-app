@@ -85,17 +85,26 @@ CROPS = {
     ),
 }
 
-# Trials whose severities don't read as % leaf area (DI44, F6): ordinal scores, canopy heights, one value on
-# every plot. Kept as recorded; the summaries mark them and the exploratory fits try leaving them out.
+# Trials whose severities still don't read as % leaf area after the export's scale conversion (DI44, F6;
+# trial-data DI51 converts the class scales it infers: `class_scale_trials`). Kept as recorded; the summaries
+# mark them and the exploratory fits try leaving them out.
 SCALE_SUSPECT = {
     "soybean-foliar": (
-        "2024_AR_Pulaski",  # frogeye integers 1–5
-        "2024_NC_Lewiston-Woodville",  # 4–9
-        "2025_MS_Stoneville_2",  # multiples of 11.1 (0–9 × 100/9?)
-        "2023_MO_Columbia",  # brown spot 25 / 50 / 75
-        "2024_MS_Stoneville",  # frogeye 1 on every plot
+        "2023_MO_Columbia",  # brown spot 25 / 50 / 75 (% of canopy height?)
     ),
 }
+CLASS_SCALE_MEASURES = ("severity_hb", "severity_0_9")  # a score on a class scale, its % in severity_pct
+
+
+def class_scale_trials(crop: str, data: Path = DATA) -> tuple[str, ...]:
+    """The trials whose severities the export converted from a class scale (trial-data DI51): an inference
+    from the values and the state, so the exploratory fits try leaving them out."""
+    path = data / CROPS[crop].system / "ratings.csv"
+    if not path.exists():
+        return ()
+    r = pd.read_csv(path, dtype=str, usecols=["trial_id", "measure"])
+    return tuple(sorted(r.loc[r["measure"].isin(CLASS_SCALE_MEASURES), "trial_id"].unique()))
+
 
 MEASURE_STATS = ("treated", "treated_n", "check", "check_n", "mse", "df")
 
@@ -281,8 +290,12 @@ def corn_ratings(ratings: pd.DataFrame) -> pd.DataFrame:
     return per[["trial_id", "plot", "disease", "value"]].reset_index(drop=True)
 
 
+NO_DISEASE = "none found"
+
+
 def corn_severity(ratings: pd.DataFrame, plots: pd.DataFrame) -> pd.DataFrame:
-    """Per plot: the severity the analysis uses, and which disease it is."""
+    """Per plot: the severity the analysis uses, and which disease it is (`NO_DISEASE` where every
+    severity of the chosen rating is 0)."""
     per = corn_ratings(ratings)
     if per.empty:
         return pd.DataFrame(columns=["trial_id", "plot", "harvest", "value", "source"])
@@ -296,7 +309,12 @@ def corn_severity(ratings: pd.DataFrame, plots: pd.DataFrame) -> pd.DataFrame:
             means = (on_checks if not on_checks.empty else g).groupby("disease")["value"].mean()
             chosen[tid] = means.idxmax()
     per = per[[chosen[t] == d for t, d in zip(per["trial_id"], per["disease"], strict=True)]]
-    return per.assign(harvest="1", source=per["disease"])[["trial_id", "plot", "harvest", "value", "source"]]
+    out = per.assign(harvest="1", source=per["disease"])[["trial_id", "plot", "harvest", "value", "source"]]
+    # A trial with every severity 0 (the exports read diseases not recorded as 0, trial-data DI50) has no
+    # main disease: its rows' source says so rather than naming whichever disease came first.
+    clean = out.groupby("trial_id")["value"].max().eq(0)
+    out.loc[out["trial_id"].map(clean).fillna(False).astype(bool), "source"] = NO_DISEASE
+    return out
 
 
 def white_mold_index(ratings: pd.DataFrame, plots: pd.DataFrame) -> pd.DataFrame:

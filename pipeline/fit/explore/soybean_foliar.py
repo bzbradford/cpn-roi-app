@@ -9,14 +9,15 @@ names. Not on the pipeline's path: nothing is published.
 `severity_pct` (one value per plot, no dates or subsamples, DI41/DI44) read through `ingest.corn_severity`,
 which takes a trial's 'total foliar' row where it has one (none here) and else its *main disease*, the one
 with the highest mean on the untreated plots (corn's rule). Sudden death syndrome's index is left out: a
-root disease foliar fungicides don't target (DI44). Units, pooled repeated checks (DI42), means, plot counts
+root disease foliar fungicides don't target (DI44). Diseases a trial didn't record are 0 in the export (DI50: the teams record only
+the diseases they find), so every trial is rated; one with every severity 0 has the main disease 'none found'. Units, pooled repeated checks (DI42), means, plot counts
 and the MSE of value ~ treatment + rep are ingest's. A program is its full label (products, rates, timing).
 The negative-control screen (D21) runs as for the other crops; odd trials (DI46) are kept, as the rules say,
 with a sensitivity fit without them.
 
-**Severity scales (DI44, F6).** Not stated and not one scale: most look like % leaf area, but some trials'
-values read as ordinal scores or canopy heights. Those are flagged (`SCALE_SUSPECT`) and a sensitivity fit
-leaves them out. Nothing is rescaled.
+**Severity scales (DI44, F6).** Not stated and not one scale. The export converts the class scales it infers
+(Horsfall–Barratt, Mississippi's 0–9; trial-data DI51) to % (`ingest.class_scale_trials`); trials still in
+doubt are flagged (`SCALE_SUSPECT`). A sensitivity fit leaves both out.
 
 **Fits** (`meta.fit_meta`, sampling covariance `prepare.benefit_sampling_cov(variance="moderated")`, the
 design's groupings `prepare.random_groups`: with four years, year and program × year drop out, so trial and
@@ -59,6 +60,7 @@ OUT = ingest.BUILD / SYSTEM
 CROP = ingest.CROPS[SYSTEM]
 ODD = ("2025_AL_Tallassee", "2024_MS_Stoneville")  # DI46: +134% under rust; +42% at 13–21 bu/A
 SCALE_SUSPECT = ingest.SCALE_SUSPECT[SYSTEM]  # DI44
+CLASS_SCALE = ingest.class_scale_trials(SYSTEM)  # trial-data DI51: converted from an inferred class scale
 PROTOCOL_2224 = (  # the 2022–24 protocol's eleven programs, all at R3
     "Delaro Complete 8 fl oz/A @ R3",
     "Lucento 5 fl oz/A @ R3",
@@ -321,7 +323,7 @@ def run() -> dict:
         return B
 
     res["forms"] = forms(rated)
-    trimmed = rated[~rated["trial_id"].isin((*SCALE_SUSPECT, *ODD))].reset_index(drop=True)
+    trimmed = rated[~rated["trial_id"].isin((*SCALE_SUSPECT, *CLASS_SCALE, *ODD))].reset_index(drop=True)
     res["forms_trimmed"] = forms(trimmed)
     res["programs"] = program_table(
         rows,
@@ -432,8 +434,9 @@ def markdown(res: dict) -> str:
         "",
         md_table(res["diseases"].round(2)),
         "",
-        f"Severities read as recorded; scale-suspect trials ({', '.join(SCALE_SUSPECT)}) are left out of the "
-        "trimmed fits below. Frogeye, brown spot and Cercospora are rated on different parts of the canopy at "
+        f"Severities as exported: {len(CLASS_SCALE)} trials rated on a class scale the export inferred and "
+        f"converted to % (trial-data DI51: {', '.join(CLASS_SCALE)}); scale-suspect trials "
+        f"({', '.join(SCALE_SUSPECT)}) as recorded. Both are left out of the trimmed fits below. Frogeye, brown spot and Cercospora are rated on different parts of the canopy at "
         "unrecorded times, so one severity axis across main diseases mixes scales even where each is a "
         "percentage.",
         "",
@@ -448,7 +451,7 @@ def markdown(res: dict) -> str:
     ]
     for key, title in (
         ("forms", "Forms on the rated rows"),
-        ("forms_trimmed", "Forms on the rated rows, scale-suspect and DI46 trials out"),
+        ("forms_trimmed", "Forms on the rated rows, class-scale, scale-suspect and DI46 trials out"),
     ):
         B = res[key]
         s0 = next(iter(B.values()))
