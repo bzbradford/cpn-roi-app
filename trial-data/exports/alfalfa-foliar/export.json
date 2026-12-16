@@ -3,11 +3,11 @@
   "title": "Alfalfa foliar fungicide trial",
   "yield_basis": "Dry matter yield",
   "template_version": "0.1",
-  "exported": "2026-12-14",
+  "exported": "2026-12-16",
   "tables": {
     "harvests.csv": {
-      "rows": 2098,
-      "sha256": "6f17a8fea3a9e47d347ea6341a313dba50dd34296f70e39dbae670908b79186a"
+      "rows": 2212,
+      "sha256": "7cd1206fb20ba1edda94abe7ecd0ebb03e48ff91ca5c7dda7a70f55821d7fb88"
     },
     "ingredients.csv": {
       "rows": 92,
@@ -18,126 +18,134 @@
       "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
     },
     "plots.csv": {
-      "rows": 784,
-      "sha256": "24e2f269a6c6dca849ce42ca94e4d31613f7d94c22f07ab383d28f1974c22b54"
+      "rows": 796,
+      "sha256": "428760b09df2437509bdd4cf36f5b43a1e48e4d655adaf32de467e500a59a08e"
     },
     "products.csv": {
-      "rows": 83,
-      "sha256": "5a3a5db1172a33e4f328b9bdc03cb8cf1ae6f8bbf5772049c58a487edcd7397a"
+      "rows": 87,
+      "sha256": "7f34849b824a1e5f1542660ceeb15c45a9925ca556e14370b2bf647fc1323c8b"
     },
     "ratings.csv": {
-      "rows": 4020,
-      "sha256": "bc04dd9a56b677a3c1d78709ba0a1cacfcc79959179f0896532b2b2e8b1beeb8"
+      "rows": 4296,
+      "sha256": "f72c3c98254f14b92a7a3f0841d765c08a88fd07b07c8e470278ab259b97d606"
     },
     "treatments.csv": {
-      "rows": 358,
-      "sha256": "b590b8d5f85a0773565c1869392ee26eb1a5e0f4a440e3282c097d1de585d7ba"
+      "rows": 367,
+      "sha256": "678338b28b295248cc162abe3ea7e556663c36093438b083736e8df6357738d0"
     },
     "trial_means.csv": {
       "rows": 0,
       "sha256": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b"
     },
     "trials.csv": {
-      "rows": 24,
-      "sha256": "048c9673680cfa546ccfb5439dc0cea9a924fc24cd24e2f3a26e5ca9c770f79b"
+      "rows": 26,
+      "sha256": "c5b11101f79275c6cb72533a6e0b8c993d034e9ebecca8b180d10df5c274c491"
     }
   },
   "sources": [
     {
       "file": "alfalfa-foliar/clean/2011_WI_Arlington.xlsx",
-      "sha256": "8a274bc5068f06604bb1748b2a374c748f3ed134bf7112a1e7b592982e0fdd40"
+      "sha256": "85ca722ad1c18e5dcc9c83944f8571599d63e1f657d068c6bec562c3cc3456fd"
     },
     {
       "file": "alfalfa-foliar/clean/2011_WI_Monroe.xlsx",
-      "sha256": "c60530ab0e16dd738f07a8dd9eb136dc438f1c4db663d9db0c7a8575ad614fa6"
+      "sha256": "0eb000ec32eeb491640d6b7659af6b2473c7b8dbf8e12059ba40f5f3b31cf536"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Arlington.xlsx",
-      "sha256": "484bff6e5d4d767cbe546dd5fee2426da6ce67248ed02334e47f8e6dc52c1b44"
+      "sha256": "546e80bcf78d6bf4b59d96711926892d63a59d4ad76a79100559055db86e3657"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Arlington_2.xlsx",
-      "sha256": "df6df7754bcd6d4d936808b7f7a220c04c25f85a7f5d3c8dbbd3006ac2c81355"
+      "sha256": "4e5a294c803396217a7740cecf78351ee8c9556561d2290318d37b5fdff0de65"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Tomah.xlsx",
-      "sha256": "0f9deff8c260dc3eceb0b6747efa1578c659fdf8fc5376dd85141aa51e2860fe"
+      "sha256": "f40f207f3b83a0dd18ee1577a2401c984bc0f88b88daeef9121f8c122d79bee0"
     },
     {
       "file": "alfalfa-foliar/clean/2012_WI_Waupaca.xlsx",
-      "sha256": "90216e452168bba64c6e4934b31ec103408f2aed78aa4745ff4383f9819e2bee"
+      "sha256": "27d5f68ed4b6ba1f202bf143249e796cbb72d32f2cf80bc4663445787e299e1e"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Arlington.xlsx",
-      "sha256": "8f27df82dd99ce9c020a90ebb6f7038dd1f4191823f6c96b1fb323865b0d2b32"
+      "sha256": "9462304e57866b6aa92de5a7b0cbc3eac60e12ed1582ff6c8c7d06c1645bc347"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Arlington_2.xlsx",
-      "sha256": "75ccde6cd3312906b4bac99654aaecb57406e675a8466d010b56a2d5e30fcc9d"
+      "sha256": "422195d00903c20dc15772f8d34cdf38672927e365d51e1f60d244744a69e601"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Monroe.xlsx",
-      "sha256": "a9cb199aa8961d2ebf49f372b4b4e9ff8e46aa6f57861be4eec23bd234e0d0f1"
+      "sha256": "3dd315f8407272de2a9d1809a6911b49ee062a1be80b9598931297403a980e01"
     },
     {
       "file": "alfalfa-foliar/clean/2013_WI_Waupaca.xlsx",
-      "sha256": "8ff45f61b62d65fb057cb3e4e5415baa6df13db124d0c05f672831bb56e6c4bb"
+      "sha256": "865858680a72af50882e821f90b6834c23530de837cb32225bcb96fa441162b5"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_Arlington.xlsx",
-      "sha256": "b79c16e7b1c258e67202e98d1b986eabc21e20c223209d7b614b5d264bdef696"
-    },
-    {
-      "file": "alfalfa-foliar/clean/2014_WI_Arlington_2.xlsx",
-      "sha256": "c6b25ac42f2d373e69c325446393646f36f97e122615baea7f9e7f383495dab5"
+      "sha256": "000f5abffb533ad71ecd18a719ee8b797e69fb4202d62f1fe3a312b63534caf5"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_North-Waupaca.xlsx",
-      "sha256": "7a4eefd9110250edb2f9ee92c425f5731848d1bb9e4a1fbc2e8a5621a03e61d7"
+      "sha256": "7b7badae976ac3dd18592595201f380ddb14629509803eedb8a8efe7304ce646"
     },
     {
       "file": "alfalfa-foliar/clean/2014_WI_South-Waupaca.xlsx",
-      "sha256": "bece6191aa8975ffc28e1a27c208134dfc9cb06e97021bdc2ab87ab56ddb327d"
+      "sha256": "a26f375560b8f3acb4f075910933f1a08937c866e92120ba3a96ad8f88edbea8"
     },
     {
       "file": "alfalfa-foliar/clean/2015_WI_Arlington.xlsx",
-      "sha256": "38b4495ccb00a320817d67322f6aa102eb18045cc2a8554760bb19e11addbf4c"
+      "sha256": "afd083928109ffc2fa26303a8a793ff3b80ebed965f2f3fae61b8ae2900d7308"
     },
     {
       "file": "alfalfa-foliar/clean/2015_WI_Arlington_2.xlsx",
-      "sha256": "0d2f27230540167f698e61e6b0491a473b6d17ec40a1f10a7d0e1628ac28f546"
+      "sha256": "ad3fbc0dc289c45feb2d96c7ecc10d10f95686c17c0933c8b1fc4eb9291ca66d"
     },
     {
       "file": "alfalfa-foliar/clean/2016_WI_Arlington.xlsx",
-      "sha256": "7ae362d2edef40ea996d305a1652f4f8e98ec010c5879e563e4fb73bd599a946"
+      "sha256": "1899de9de3b23244afdac2ed1c84f323f4bc7e07dadbec465d09a3fe3e50af9f"
     },
     {
       "file": "alfalfa-foliar/clean/2016_WI_Arlington_2.xlsx",
-      "sha256": "00f1a34558a05ce808341f3654d1dbce2fae4acc4a718cc7ac82aecd1ba52eb1"
+      "sha256": "743c1c36ad2a82a5d62ca4c5558b6ae8e1ae6f20d4207f2fc56bfa6f88415132"
     },
     {
       "file": "alfalfa-foliar/clean/2017_WI_Arlington.xlsx",
-      "sha256": "b5b416d10927a19272f018849acac82b0e3988841e7050abe57194f7f04e808f"
+      "sha256": "04fb5ae3d10150c17701a1bf72d1526119451a934fa3df9e430e92ba5167653c"
     },
     {
       "file": "alfalfa-foliar/clean/2017_WI_Arlington_2.xlsx",
-      "sha256": "f76e8376f2f754fe2d65fa023a38798f7fc32037fd26924885a08ebacde40751"
+      "sha256": "b1ee9b47a46d1f6fc11d580d77e7d6934c18bfc2b11ebfd362b394e032ef876e"
     },
     {
       "file": "alfalfa-foliar/clean/2017_WI_Arlington_3.xlsx",
-      "sha256": "2c28060b8c2e4a82830831a84f48feceab927d7739901405a0d5d9532893e20b"
+      "sha256": "5d7cdc10dee96098fb9984e1a430b70ff052b10935de84c837e0d649972d5573"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2017_WI_Arlington_4.xlsx",
+      "sha256": "653d40923e3413f5f01238d85a315e5d863e2f5cfd6784743b2fda1635e07d0a"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2017_WI_Arlington_5.xlsx",
+      "sha256": "837a0cbae4a7f13d9ec784b8c9f9d689535aba20bbea0c04f6425eacab9d2a03"
     },
     {
       "file": "alfalfa-foliar/clean/2018_WI_Arlington.xlsx",
-      "sha256": "f0c9cee624b0011c616e353dfc3b80d065e406192390421a4bce00e1de8e3d5a"
+      "sha256": "e825d423df25ac035e97a1d3c0b8fe2cb6659f00671375a67a47b123abc0eef4"
+    },
+    {
+      "file": "alfalfa-foliar/clean/2018_WI_Arlington_2.xlsx",
+      "sha256": "4e535a04e01d0d97c8249b4c52eafac85ab05ac70e78b1037220aa6ff61f57a9"
     },
     {
       "file": "alfalfa-foliar/clean/2019_WI_Arlington.xlsx",
-      "sha256": "6ca3e34a0a7f189b19fb764e841cc85ede6735d35e3a2d7b03a7146b6df17b91"
+      "sha256": "a3588f624f4eef3da83d78ff074fa1a431326fa3825644845fad412eebae5250"
     },
     {
       "file": "alfalfa-foliar/clean/2020_WI_Arlington.xlsx",
-      "sha256": "ad85fef820370ac3ac334fb4dac2f76298c13d81edb3d54a366586f71374d871"
+      "sha256": "21e2b01a1016110f6497e78fa3f600e958668559cd7f5f1fa6215875533b4a4f"
     }
   ],
   "dictionary": {
@@ -728,6 +736,7 @@
         "gal/A",
         "L/ha",
         "% v/v",
+        "fl oz/100 gal",
         "fl oz/cwt seed",
         "g/cwt seed"
       ],
@@ -811,6 +820,7 @@
         "spring black stem",
         "summer black stem",
         "Stemphylium leaf spot",
+        "common + Stemphylium leaf spot",
         "anthracnose",
         "downy mildew",
         "stem rot",

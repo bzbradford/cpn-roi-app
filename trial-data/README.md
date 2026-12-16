@@ -82,8 +82,9 @@ uv run python -m curation.adapters.corn_uniform_2021_2022  # corn 2021 uniform a
 uv run python -m curation.checks.corn_uniform_2021_2022_parity  # vs the compiled sheets, the ANOVA workbook (refitting its model) and the legacy fit
 uv run python -m curation.adapters.corn_trial_means  # corn trials without plot data, from the ANOVA means (none since 2026-12-14; run after the plot-level adapters)
 uv run python -m curation.checks.corn_trial_means_parity
-uv run python -m curation.adapters.alfalfa_upload # alfalfa upload-tool workbooks → data/alfalfa-foliar/clean/
+uv run python -m curation.adapters.alfalfa_upload # alfalfa upload-tool workbooks (full precision; the originals where they correct them) → data/alfalfa-foliar/clean/
 uv run python -m curation.checks.alfalfa_upload_parity
+uv run python -m curation.checks.alfalfa_originals_parity  # clean alfalfa yields vs the research station's own workbooks
 uv run python -m curation.adapters.soybean_environments  # soybean environment files → data/soybean-white-mold/clean/
 uv run python -m curation.checks.soybean_environments_parity
 uv run python -m curation.adapters.soybean_foliar_uft    # soybean foliar 2022–25 uniform trials (one sheet) → data/soybean-foliar/clean/

@@ -161,25 +161,49 @@ Trial IDs here are `<year>_<state>_<town>`, with `_2`, `_3` … for further tria
 
 ## Alfalfa: foliar fungicide trials, 2011–2020 (Arlington and other WI sites)
 
-**A1. What a trial is.** *Open · DI18.* The data comes as one file per site × year × cut (and variety). Were the cuts of a site-year one randomization (the same plots harvested repeatedly), and were varieties separate experiments or part of the same layout?
+**A1. What a trial is.** *Partly settled · DI18.* The data comes as one file per site × year × cut (and variety). Were the cuts of a site-year one randomization (the same plots harvested repeatedly), and were varieties separate experiments or part of the same layout?
 
-**A2. Rate units.** *Open · DI18, DI10.* Fontelis is recorded as 1.0, 1.5 and 16 (2013, 2015, 2016): pints and fl oz per acre? "Aproach+Fontelis" is "6+14" and "6+6". Serenade (2016) is 16, 32 and 48: fl oz or oz per acre? Is there a record of units per trial?
+*2026-12-16, from the station's workbooks (DI49): for 2016–2020 the plots are the same in every cut (their plot numbers run through the harvest sheets). Varieties are part of one layout: 16212 and 17220 split plots (variety × fungicide), 19208 and 20260 a 3 × 2 factorial in 3 reps, and the 2017–18 Priaxor strip studies one variety per rep. Open for 2011–2015, which have no plot records (A14).*
 
-**A3. Product versions.** *Open · DI22.* Warrior (2012–2014, 2017) and Warrior II (2014, 2018) are both in the data, at 1.2–1.92: is each name right for its trial? (Warrior II is twice as concentrated, so the rate means something different.) Same for Serenade (2016) vs Serenade ASO (2017), and Kocide (2013: Kocide 3000 or 2000?).
+**A2. Rate units.** *Partly settled · DI18, DI10.* Fontelis is recorded as 1.0, 1.5 and 16 (2013, 2015, 2016): pints and fl oz per acre? "Aproach+Fontelis" is "6+14" and "6+6". Serenade (2016) is 16, 32 and 48: fl oz or oz per acre? Is there a record of units per trial?
+
+*2026-12-16, from the protocols (DI49): Fontelis 1.5 is pt/a (15218's protocol, in the 16212 workbook), 16 is fl oz/a (16213); "6+14" and "6+6" are Aproach + Fontelis in fl oz/a (15218, 18224); Serenade ASO 16, 32 and 48 are fl oz/a (16213). Open: Fontelis 1.0 (2013 DuPont), and the 2011–2015 trials without a protocol.*
+
+**A3. Product versions.** *Partly settled · DI22.* Warrior (2012–2014, 2017) and Warrior II (2014, 2018) are both in the data, at 1.2–1.92: is each name right for its trial? (Warrior II is twice as concentrated, so the rate means something different.) Same for Serenade (2016) vs Serenade ASO (2017), and Kocide (2013: Kocide 3000 or 2000?).
+
+*2026-12-16, from the protocols (DI49): 2016's Serenade is Serenade ASO (16213); 2017's Warrior is Warrior II at 1.6 fl oz/a (17221). Open: Warrior in 2012–2014, Kocide.*
 
 **A4. Products we can't identify:** *Open · DI22.* BAS 70004F (2014), QRD001.109 (2016), "QST713 HICFU 150FS" (2017; a Bacillus subtilis QST 713 formulation?). And "Respect" (2011 Arlington and Monroe, insecticide at 4): Respect EC (zeta-cypermethrin)?
 
-**A5. Treatments that look identical.** *Open · DI18.* Within one rep, these trials have two treatments with the same product and rate: 2014 Arlington (trial 14219: Aproach at 6 and at 12), 2016 Arlington (16213: Aproach at 6), 2017 Arlington (17218: Serenade ASO at 32; this trial also has 2 treatments in cut 2 and 4 in cut 3, and four untreated plots per rep). How did they differ (number of applications, timing, adjuvant)?
+**A5. Treatments that look identical.** *Partly settled · DI18.* Within one rep, these trials have two treatments with the same product and rate: 2014 Arlington (trial 14219: Aproach at 6 and at 12), 2016 Arlington (16213: Aproach at 6), 2017 Arlington (17218: Serenade ASO at 32; this trial also has 2 treatments in cut 2 and 4 in cut 3, and four untreated plots per rep). How did they differ (number of applications, timing, adjuvant)?
 
-**A6. 2019–2020 Priaxor yields.** *Open · DI18.* In trials 19208 and 20260 a few Priaxor plots have yields of exactly 1.3, 1.0, 0.9 and 1.0 T/A (Hybriforce-3430 and DKA40-51RR, cuts 2–4), which the earlier analysis treated as missing. Are these real or placeholders?
+*2026-12-16, from the protocols (DI49): 16213's two Aproach 6 treatments are Aproach before every cut and Aproach, then Fontelis 16 before cut 2, then Aproach; 17218's two Serenade ASO 32 are one sprayed on the stubble after the 1st and 2nd harvests and one at 6–8 in. before the 3rd cut only, and its 'four untreated plots per rep' in cut 2 are the check and the three third-cut-only treatments. Open: 14219 (2014 Arlington), whose workbook is not in the share (A14).*
+
+**A6. 2019–2020 Priaxor yields.** *Settled (2026-12-16) · DI18.* In trials 19208 and 20260 a few Priaxor plots have yields of exactly 1.3, 1.0, 0.9 and 1.0 T/A (Hybriforce-3430 and DKA40-51RR, cuts 2–4), which the earlier analysis treated as missing. Are these real or placeholders?
+
+*Settled 2026-12-16 (DI49): real yields. The station's plot sheets record them (e.g. 2020 cut 2, plot 104: 0.882 T/A); our copies had rounded them to one decimal.*
 
 **A7. 2016 Arlington, cut 3: a 4.50 T/A plot.** *Open · DI32.* The untreated plot in rep 2 (30-day cutting, DKA40-51RR) yields 4.50 T/A where the others yield 0.5–0.9. An entry error (0.45?), or a real value?
 
+*2026-12-16 (DI49): the station's workbook (16212, plot 208) records a wet weight of 80 lb, where the neighbouring plots weigh 9–15 lb. So the value is the field record's; was it 8.0?*
+
 **A8. 30- and 40-day cutting intervals.** *Open · DI33.* In 2015–2017 the two regimes had about the same days since the previous harvest; the 40-day plots were cut 8–11 days later. What did 30 and 40 days mean (days of regrowth, of disease development after the spray)? And the trials that don't say: which regime were they cut on?
 
-**A9. Aproach + Fontelis.** *Open · L29 (ROI audit).* 2015–2016 Arlington record `Aproach+Fontelis` at `6+14` before each cut, with one spray date. Were both products tank-mixed in one pass, or applied in sequence (Aproach, then Fontelis)? The earlier ROI app called it "Aproach fb Fontelis" at 6 + 16 fl oz/a.
+**A9. Aproach + Fontelis.** *Settled (2026-12-16) · L29 (ROI audit).* 2015–2016 Arlington record `Aproach+Fontelis` at `6+14` before each cut, with one spray date. Were both products tank-mixed in one pass, or applied in sequence (Aproach, then Fontelis)? The earlier ROI app called it "Aproach fb Fontelis" at 6 + 16 fl oz/a.
 
-**A10. Alfalfa trials without data: 2017 and 2018 Arlington Priaxor, 2017 Arlington MBI106-12, 2019 cut 2.** *Open · DI36.* The analyst's trial list names 17_Arl_Priaxor and 18_Arl_Priaxor (cuts 1–4, Priaxor on 55V50, HF3400 and their blend), 17219_ArlKoch (MBI106-12, cuts 1–4) and cut 2 of 19208_Arl, but we have no data for any of them. Do the workbooks exist? Was 19208's cut 2 harvested? And was there no trial in 2021, as the list says?
+*Settled 2026-12-16, from the protocols (DI49): one pass. 15218's protocol (carried in the 16212 workbook) gives Aproach 6 + Fontelis 14 fl oz/a with one application code, and 18224's Aproach 6 + Fontelis 6 fl oz/a the same way.*
+
+**A10. Alfalfa trials without data: 2017 and 2018 Arlington Priaxor, 2017 Arlington MBI106-12, 2019 cut 2.** *Settled (2026-12-16) · DI36.* The analyst's trial list names 17_Arl_Priaxor and 18_Arl_Priaxor (cuts 1–4, Priaxor on 55V50, HF3400 and their blend), 17219_ArlKoch (MBI106-12, cuts 1–4) and cut 2 of 19208_Arl, but we have no data for any of them. Do the workbooks exist? Was 19208's cut 2 harvested? And was there no trial in 2021, as the list says?
+
+*Settled 2026-12-16 (DI49): all in the 2026-12-15 share. 17219 had three cuts; 19208's cut 2 was harvested but not sprayed ('Crop 2 Spray: Not Sprayed'). Nothing for 2021.*
+
+**A11. 2017 and 2018 Arlington Priaxor studies: when Priaxor went on, and which yields.** *Open · DI49.* The 2018 study's map says "Treat with Priaxor 4 fl oz/acre plus 0.25% v/v NIS after 1st, 2nd, and 3rd cut", so the first cut was not sprayed; the upload sheets list Priaxor before all four cuts. We follow the map. Was the first cut unsprayed in 2017 too (no workbook for 2017)? And the map's first-cut yields (2.02–2.24 T/A per strip) differ from the sheets' (1.63–1.90) and not by a constant factor: which are the dry matter yields, and what is the other?
+
+**A12. A rating sheet dated 5-25-18 in the long-term trial's workbooks.** *Open · DI49.* The 18252 workbook (the long-term strip trial's seeding year, May 2018) and 19208's carry a 'Disease Rating 5-25-18' sheet for six plots, 101–102, 201–202 and 301–302: the 2018 Priaxor study's layout, not 18252's 18 plots. Its values (lower and upper canopy, defoliation, six stops per plot) differ from the Priaxor study's own ratings that day. Which plots and which study is it?
+
+**A13. 2020 Arlington (20260), cut 4: sprayed?** *Open · DI49.* The workbook's spray record has dates for crops 1–3 and none for crop 4; the upload sheets list Priaxor before cut 4. We curate it as sprayed. (In 2019 the record says "Not Sprayed" for crop 2, and we follow it.)
+
+**A14. Workbooks still missing.** *Open · DI49.* The share has the station's own workbooks for 2016–2020 and a compiled sheet for 2011–2014 (no plot numbers). Do the workbooks exist for 14219 (2014 Arlington: its protocol would settle A5's Aproach 6 and 12), 15216 and 15218 (2015 Arlington), the 2017 Priaxor study, and the 2011–2014 trials' plots?
 
 ## Costs
 

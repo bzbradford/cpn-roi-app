@@ -817,9 +817,7 @@ def convert(sheet: Sheet, protocol: dict[int, Program]) -> CleanTrial:
                     "rate_unit": a.unit,
                     "growth_stage": a.stage,
                     "application_date": dates.get(a.stage) or (app_dates.get(a.stage) if not dev else None),
-                    "notes": "products not recorded in the sheet (F9)"
-                    if a.product == NOT_RECORDED
-                    else None,
+                    "notes": "products not recorded in the sheet (F9)" if a.product == NOT_RECORDED else None,
                 }
             )
 

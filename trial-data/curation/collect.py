@@ -50,6 +50,31 @@ TOOLS = "cpn-roi-tools/documents"
 # Soybean foliar disease uniform trials 2022–2025 (2026-12-14): the original analyst's pipeline input, one
 # sheet of plots in the white mold environment files' layout, all 91 environments together.
 SOYF = "soybean-foliar"
+# Alfalfa share (2026-12-15), three layers of the same trials (docs/data-inventory.md, DI49):
+# - 'Updated Final Meta Standardized Nov1-24': the upload-tool workbooks at full precision (the 105 collected
+#   from ALF are copies of these rounded to 1–2 decimals) and 30 more (2017 Arlington MBI106-12, 2017 and
+#   2018 Arlington Priaxor, 2019 Arlington cut 2). The adapter's source since 2026-12-16.
+# - 'Raw Data - Alfalfa 10-23-24/Final Alfalfa Meta Disease Raw 10-23-24': the same rows a week earlier, before
+#   the disease columns were merged (lower and upper canopy apart, measures as recorded). Kept, not converted.
+# - 'Raw Data': the research station's own workbooks (protocols, randomizations, plot numbers) for 2016–2020
+#   and its 2011–2014 compiled sheet. Kept for checking and for what the protocols settle.
+# Not collected: the per-year workbooks in 'Raw Data - Alfalfa 10-23-24' (the 10-23-24 per-cut rows stacked
+# by year: same rows, same yields) and the two copies of 'Draft Template.xlsx' (a blank upload sheet).
+ALF2 = "alfalfa-data-20261215"
+ALF_ORIGINALS = {  # names without the people in them (README.md, "names")
+    "16212 Reduced Lignin alfalfa Maps.xlsx": "16212_reduced-lignin.xlsx",
+    "16213 Foliar Alfalfa Trial.xlsx": "16213_foliar.xlsx",
+    "17218 Bayer Alfalfa Fungicide Trial.xlsx": "17218_bayer.xlsx",
+    "17219 Koch Alfalfa Fungicide Trial.xlsx": "17219_koch.xlsx",
+    "17220 Reduced Lignin Alfalfa Fungicide Trial.xlsx": "17220_reduced-lignin.xlsx",
+    "17221 Dupont Alfalfa Fungicide Trial.xlsx": "17221_dupont.xlsx",
+    "18224 Dupont Foliar Alfalfa.xlsx": "18224_dupont.xlsx",
+    "18252 - Smith Long Term Alfalfa Fungicide Strip Trial.xlsx": "18252_long-term-strips.xlsx",
+    "19208 - Smith Long Term Alfalfa Fungicide Strip Trial.xlsx": "19208_long-term-strips.xlsx",
+    "20260-Smith Long Term Alfalfa Fungicide Strip Trial.xlsx": "20260_long-term-strips.xlsx",
+    "2011-2014 Alfalfa Fungicide Full Data Set.xlsx": "2011-2014_compiled.xlsx",
+    "2018 Arlington Priaxor Alfalfa.xlsx": "2018_arlington-priaxor.xlsx",
+}
 
 STATES = {"Iowa": "IA", "Indiana": "IN", "Michigan": "MI", "Wisconsin": "WI", "North Dakota": "ND"}
 
@@ -468,8 +493,28 @@ RULES: list[Rule] = [
         "2026_uniform-trials.xlsx",
         expect=1,
     ),
+    # Superseded by alf-upload-2024-11 (the same rows at full precision); kept, as raw files never change.
     Rule("alf-upload", f"{ALF}/1_data/raw_data/*.xlsx", "alfalfa-foliar/raw/upload-tool", expect=105),
-    # The analyst's 2024 list of trials and moderators: names 4 trial-cuts with no workbook anywhere (DI36).
+    Rule(
+        "alf-upload-2024-11",
+        f"{ALF2}/Updated Final Meta Standardized Nov1-24/*/*.xlsx",  # the year folders, not the blank template
+        "alfalfa-foliar/raw/upload-tool-2024-11",
+        expect=135,
+    ),
+    Rule(
+        "alf-upload-2024-10",
+        f"{ALF2}/Raw Data - Alfalfa 10-23-24/Final Alfalfa Meta Disease Raw 10-23-24/*/*.xlsx",
+        "alfalfa-foliar/raw/upload-tool-2024-10",
+        expect=79,
+    ),
+    Rule(
+        "alf-originals",
+        f"{ALF2}/Raw Data/*.xlsx",
+        "alfalfa-foliar/raw/originals",
+        lambda name: ALF_ORIGINALS[name],
+        expect=12,
+    ),
+    # The analyst's 2024 list of trials and moderators: named 4 trial-cuts without workbooks until ALF2 (DI36, DI49).
     Rule(
         "alf-trial-list",
         f"{ALF}/4_materials/AlfalfaResources/Moderators Alfalfa Meta-analysis.xlsx",

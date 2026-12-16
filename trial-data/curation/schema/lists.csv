@@ -97,6 +97,7 @@ alfalfa_disease,Lepto leaf spot,
 alfalfa_disease,spring black stem,
 alfalfa_disease,summer black stem,
 alfalfa_disease,Stemphylium leaf spot,
+alfalfa_disease,common + Stemphylium leaf spot,"the two rated together, one severity (2017 Arlington Priaxor, cut 4)"
 alfalfa_disease,anthracnose,
 alfalfa_disease,downy mildew,
 alfalfa_disease,stem rot,as recorded in 2015–16 trials; which stem rot is not recorded

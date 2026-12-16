@@ -2,9 +2,10 @@
 
     uv run python -m curation.adapters.alfalfa_upload [--force]
 
-Sources: data/alfalfa-foliar/raw/upload-tool/*.xlsx, one workbook per trial × cut (× cutting interval ×
-variety), sheet `user_input`, one row per plot, no plot numbers. Files are grouped into site-year trials
-by the name before `_cut` (e.g. `15218_Arl`).
+Sources: data/alfalfa-foliar/raw/upload-tool-2024-11/*.xlsx (since 2026-12-16; before, the copies in
+`upload-tool/`, the same rows rounded to 1–2 decimals and 30 files fewer, DI49), one workbook per trial × cut
+(× cutting interval × variety), sheet `user_input`, one row per plot, no plot numbers. Files are grouped into
+site-year trials by the name before `_cut` (e.g. `15218_Arl`).
 
 What the conversion does, recorded in each file's Provenance sheet:
 - a plot is rep × treatment × cutting interval × variety, the same plot in every cut (question A1;
@@ -20,6 +21,15 @@ What the conversion does, recorded in each file's Provenance sheet:
   at harvest ('Duration Since Last Harvest') on the harvest;
 - disease severities and defoliation go to Foliar disease per cut; defoliation, not tied to a disease,
   on a 'total foliar' row; rating dates are not in the source.
+
+What the research station's own workbooks (`raw/originals/`, their protocols) settle, DI49:
+- `PROGRAMS`: three trials whose upload sheets misstate the programs (a product listed in cuts it was not
+  sprayed before, or 'None' for a plot sprayed in other cuts, read as extra untreated plots). Their rows are
+  matched to the original's plots by cut, rep and yield (exact, at full precision), and take the plot number
+  and the protocol's treatment; the treatments are the protocol's, applied before the cuts it says.
+- `RENAMES`, `UNITS`: product names and rate units the protocols give where the upload sheets don't.
+- `APPLIED_CUTS`: the cuts a trial's treatments were applied before, where an original says fewer than the
+  upload sheets list.
 """
 
 from __future__ import annotations
@@ -49,8 +59,94 @@ from curation.validate import validate
 
 TOOL = "adapters/alfalfa_upload.py"
 SYSTEM = "alfalfa-foliar"
-SOURCES = sorted((DATA / "alfalfa-foliar/raw/upload-tool").glob("*.xlsx"))
+SOURCES = sorted((DATA / "alfalfa-foliar/raw/upload-tool-2024-11").glob("*.xlsx"))
+ORIGINALS = DATA / "alfalfa-foliar/raw/originals"
 OUT = DATA / "alfalfa-foliar/clean"
+# Trials received after the first curation (2026-12-15) are numbered after the others at their site and year,
+# so the trial IDs curated before stay as they were.
+LATER = {"17219_ArlKoch", "17_Arl_Priaxor", "18_Arl_Priaxor"}
+# Files that copy another trial's plots, not converted (DI49): every plot record of 14_Arl (check, Quadris 6,
+# Headline 6; 4 reps, 3 cuts) is one of 14219's, the same cut, rep, product, yield and defoliation; the
+# station's 2011–2014 compiled sheet numbers them 1, 3 and 4, as 14219's protocol does.
+DUPLICATES = {"14_Arl": "14219_Arl"}
+# The blend's rows have no variety; the file name says which (the 2018 original's map: '55V50/HF3400').
+BLENDS = {"55V50 or HF3400": "55V50/HF3400"}
+
+# ── What the originals' protocols settle (DI49) ──
+# Protocol treatments: trt → (products, the cuts each is applied before, notes). A product is
+# (name, rate, unit); the cuts are those of the trial's harvests the application precedes.
+Product = tuple[str, float, str]
+PROGRAMS: dict[str, dict[str, Any]] = {
+    "16213_Arl": {
+        "original": "16213_foliar.xlsx",
+        "treatments": {
+            1: ([], (), ""),
+            2: ([("Aproach", 6, "fl oz/A")], (1, 2, 3), "at 6–8 in., with surfactant 0.25% v/v"),
+            3: (
+                [("Aproach", 6, "fl oz/A"), ("Fontelis", 16, "fl oz/A"), ("Aproach", 6, "fl oz/A")],
+                (1, 2, 3),
+                "Aproach before cut 1, Fontelis before cut 2, Aproach before cut 3; at 6–8 in., with surfactant 0.25% v/v",
+            ),
+            4: ([("Aproach", 9, "fl oz/A")], (1, 2, 3), "at 6–8 in., with surfactant 0.25% v/v"),
+            5: ([("Quadris", 6, "fl oz/A")], (1, 2, 3), "at 6–8 in., with surfactant 0.25% v/v"),
+            6: ([("Headline", 6, "fl oz/A")], (1, 2, 3), "at 6–8 in., with surfactant 0.25% v/v"),
+            7: ([("Serenade ASO", 48, "fl oz/A")], (1,), "at 6–8 in., first cut only"),
+            8: ([("QRD001.109", 10.7, "fl oz/A")], (1,), "at 6–8 in., first cut only"),
+            9: ([("Serenade ASO", 16, "fl oz/A")], (1,), "at 6–8 in., first cut only"),
+            10: ([("Serenade ASO", 32, "fl oz/A")], (1, 2, 3), "at 6–8 in."),
+        },
+    },
+    "17218_ArlBayer": {
+        "original": "17218_bayer.xlsx",
+        "treatments": {
+            1: ([], (), ""),
+            2: ([("Serenade ASO", 32, "fl oz/A")], (2, 3), "to the stubble after the previous harvest"),
+            3: ([("QST 713 HICFU 150FS", 6.4, "fl oz/A")], (3,), "at 6–8 in., third cut only"),
+            4: ([("Serenade ASO", 32, "fl oz/A")], (3,), "at 6–8 in., third cut only"),
+            5: ([("Headline", 6, "fl oz/A")], (3,), "at 6–8 in., third cut only"),
+        },
+    },
+    "19208_Arl": {  # the protocol's six treatments are variety × fungicide: here the fungicide, variety on the plot
+        "original": "19208_long-term-strips.xlsx",
+        "trt_map": {1: 1, 3: 1, 5: 1, 2: 2, 4: 2, 6: 2},
+        "treatments": {
+            1: ([], (), ""),
+            2: (
+                [("Priaxor", 4, "fl oz/A")],
+                (1, 3, 4),
+                "at 6–8 in.; not sprayed before cut 2 (the original's spray record: 'Crop 2 Spray: Not Sprayed')",
+            ),
+        },
+    },
+    "17219_ArlKoch": {
+        "original": "17219_koch.xlsx",
+        "treatments": {
+            1: ([], (), ""),
+            2: ([("MBI106-12", 8, "fl oz/A")], (1,), "first cut only"),
+            3: ([("MBI106-12", 8, "fl oz/A")], (1, 2), "first and second cuts"),
+            4: ([("MBI106-12", 8, "fl oz/A")], (1, 2, 3), "first, second and third cuts"),
+            5: ([("MBI106-12", 12, "fl oz/A")], (1,), "first cut only"),
+            6: ([("MBI106-12", 12, "fl oz/A")], (1, 2), "first and second cuts"),
+            7: ([("MBI106-12", 12, "fl oz/A")], (1, 2, 3), "first, second and third cuts"),
+        },
+    },
+}
+# (legacy trial, name in the upload sheets) → the protocol's product
+RENAMES = {
+    ("17221_ArlDup", "Warrior"): "Warrior II",  # protocol 17221: Warrior II 1.6 fl oz/a
+    ("16213_Arl", "Serenade"): "Serenade ASO",  # protocol 16213: Serenade ASO 16, 32, 48 fl oz/a
+}
+# (legacy trial, product, rate) → the protocol's unit, where the label rule leaves it blank
+UNITS = {
+    # 15218's protocol, which the 16212 workbook carries (reused in 2016): Fontelis 1.5 pt/a
+    ("15218_Arl", "Fontelis", 1.5): "pt/A",
+    ("16212_Arl", "Fontelis", 1.5): "pt/A",
+    ("18224_Arl", "Fontelis", 6.0): "fl oz/A",  # protocol 18224: Aproach 6 + Fontelis 6 fl oz/a, one pass
+}
+# legacy trial → (the cuts its treatments were applied before, the original that says so), where an original
+# says fewer than the sheets list. The 2018 original's map: 'Treat with Priaxor- 4 fl oz/acre plus 0.25% v/v NIS
+# after 1st, 2nd, and 3rd cut'.
+APPLIED_CUTS: dict[str, tuple[set[int], str]] = {"18_Arl_Priaxor": ({2, 3, 4}, "2018_arlington-priaxor.xlsx")}
 
 COLUMNS = {
     "Year": "year",
@@ -88,6 +184,7 @@ DISEASES = {
     "foliar disease severity": "total foliar",
     "downy mildew": "downy mildew",
     "stem rot": "stem rot",
+    "combo common leaf spot & stemphylium": "common + Stemphylium leaf spot",
 }
 NO_PRODUCT = {"none", "nontreated", "untreated", "control"}
 
@@ -128,7 +225,7 @@ def unit_from_label(product: str, rate: float) -> str | None:
 def read_rows(path: Path) -> tuple[list[Row], list[tuple[int, str, Any]]]:
     wb = load_workbook(path, data_only=True, read_only=True)
     it = wb["user_input"].iter_rows(values_only=True)
-    header = [str(h).strip() if h is not None else "" for h in next(it)]
+    header = [re.sub(r"\s+", " ", str(h)).strip() if h is not None else "" for h in next(it)]
     rows, extras = [], []
     for i, values in enumerate(it, start=2):
         if all(clean_value(v) is None for v in values):
@@ -146,6 +243,8 @@ def read_rows(path: Path) -> tuple[list[Row], list[tuple[int, str, Any]]]:
                 if clean_value(v) is not None
             )
             continue
+        if row.get("variety") is None:
+            row["variety"] = next((v for k, v in BLENDS.items() if path.stem.endswith(k)), None)
         rows.append(row)
     wb.close()
     return rows, extras
@@ -175,10 +274,25 @@ def convert(legacy_id: str, paths: list[Path]) -> CleanTrial:
     for path in paths:
         collected(ct, path, TOOL)
 
-    # Treatments: fungicide, rate, insecticide, rate; a repeat within one rep and cut is a further treatment.
+    cuts = sorted({path_cut(r) for r in rows})
+    if legacy_id in PROGRAMS:
+        trt_of = program_treatments(ct, legacy_id, rows)
+    else:
+        trt_of = upload_treatments(ct, legacy_id, rows, cuts)
+    plot_rows(ct, trial, rows, trt_of)
+    harvest_rows(ct, rows)
+    for path, i, col, v in extras:
+        ct.extras.append({"source_row": i, "column": f"{path.name}: {col}", "value": str(v)})
+    return ct
+
+
+def upload_treatments(ct: CleanTrial, legacy_id: str, rows: list[Row], cuts: list[int]) -> dict[Any, int]:
+    """Treatments as the upload sheets give them: fungicide, rate, insecticide, rate; a repeat within one rep
+    and cut is a further treatment. Returns each row key's treatment number."""
     seen: Counter[tuple[Any, ...]] = Counter()
     for r in rows:
         f, i = product_of(r.get("fungicide")), product_of(r.get("insecticide"))
+        f, i = (RENAMES.get((legacy_id, x), x) if x else x for x in (f, i))
         fr = num(r.get("f_rate")) if f else None
         ir = num(r.get("i_rate")) if i else None
         base = (f, r.get("f_rate") if f else None, i, r.get("i_rate") if i else None)
@@ -199,9 +313,11 @@ def convert(legacy_id: str, paths: list[Path]) -> CleanTrial:
             f"{len(repeats)} treatments repeat the products and rates of another within one rep and cut: kept apart "
             "in order of appearance, as the source distinguishes them by nothing else (question A5)"
         )
-    cuts = sorted({path_cut(r) for r in rows})
     renamed: set[str] = set()
     unitless: set[str] = set()
+    only, original = APPLIED_CUTS.get(legacy_id, (None, None))
+    if original:
+        collected(ct, ORIGINALS / original, TOOL)
     for k in keys:
         trt = trt_of[k]
         sample = next(r for r in rows if r["_key"] == k)
@@ -212,7 +328,9 @@ def convert(legacy_id: str, paths: list[Path]) -> CleanTrial:
         if not f and not i:
             ct.treatments.append({"trt": trt, "trt_label": label, "product": "Nontreated"})
             continue
-        applied = sorted({path_cut(r) for r in rows if r["_key"] == k})
+        applied = sorted(
+            {path_cut(r) for r in rows if r["_key"] == k and (only is None or path_cut(r) in only)}
+        )
         for n, cut in enumerate(applied, start=1):
             at = next(r for r in rows if r["_key"] == k and path_cut(r) == cut)
             for name, rate, raw in ((f, fr, fr_raw), (i, ir, ir_raw)):
@@ -226,7 +344,11 @@ def convert(legacy_id: str, paths: list[Path]) -> CleanTrial:
                 if len(rates) != len(parts):
                     rates = [rate] + [None] * (len(parts) - 1) if len(parts) == 1 else [None] * len(parts)
                 for product, value in zip(parts, rates, strict=True):
-                    unit = unit_from_label(product, value) if value is not None else None
+                    unit = (
+                        UNITS.get((legacy_id, product, value)) or unit_from_label(product, value)
+                        if value is not None
+                        else None
+                    )
                     if value is not None and unit is None:
                         unitless.add(f"{product} {value:g}")
                     ct.treatments.append(
@@ -245,7 +367,8 @@ def convert(legacy_id: str, paths: list[Path]) -> CleanTrial:
     for c in sorted(renamed):
         ct.note(f"product name {c} (schema/aliases.csv)")
     ct.note(
-        f"treatment numbers assigned by the adapter (the source has none); each cut's spraying ({', '.join(map(str, cuts))}) "
+        "treatment numbers assigned by the adapter (the source has none); each cut's spraying "
+        f"({', '.join(map(str, sorted(only) if only else cuts))}) "
         "is an application, dated from the source"
     )
     ct.note(
@@ -253,8 +376,179 @@ def convert(legacy_id: str, paths: list[Path]) -> CleanTrial:
     )
     if unitless:
         ct.note(f"rates outside every label range, unit left blank: {sorted(unitless)}")
+    fixed = sorted({f"{p} {v:g} {u}" for (t, p, v), u in UNITS.items() if t == legacy_id})
+    if fixed:
+        ct.note(f"rate units from the trial's protocol (raw/originals/): {fixed}")
+    for (t, old), new in RENAMES.items():
+        if t == legacy_id:
+            ct.note(f"'{old}' is '{new}' by the trial's protocol (raw/originals/)")
+    if only is not None:
+        ct.note(
+            f"applications only before cuts {sorted(only)}, as the trial's original says ({original}: Priaxor "
+            "with NIS 0.25% v/v after the 1st, 2nd and 3rd cut); the upload sheets list the product in every cut"
+        )
+    return trt_of
 
-    # Plots: rep × treatment × cutting interval × variety, the same plot in every cut.
+
+Plot = tuple[float, float | None, float | None]  # yield (T/A), defoliation, mean canopy severity
+
+
+def original_plots(path: Path) -> tuple[dict[int, dict[int, Plot]], dict[int, int]]:
+    """An original's plots: {cut: {plot: (yield T/A, defoliation, the canopy severities' mean)}} from its
+    harvest sheets ('Harvest #N …', 'Crop #N …', not the quality sheets), and {plot: treatment} from its
+    'Randomization' sheet."""
+    wb = load_workbook(path, read_only=True, data_only=True)
+    harvests: dict[int, dict[int, Plot]] = defaultdict(dict)
+    trt_of: dict[int, int] = {}
+    for ws in wb.worksheets:
+        rows = list(ws.iter_rows(values_only=True))
+        if not rows:
+            continue
+        header = [str(x).strip().lower() if x is not None else "" for x in rows[0]]
+        if ws.title.strip() == "Randomization":
+            pc, tc = header.index("plot"), header.index("trt")
+            trt_of |= {int(r[pc]): int(r[tc]) for r in rows[1:] if isinstance(r[pc], int | float)}
+            continue
+        m = re.match(r"(?:Harvest|Crop) #?(\d)", ws.title)
+        if not m or "quality" in ws.title.lower():
+            continue
+        first = next((r for r in rows[1:] if any(v is not None for v in r)), ())
+        pc = next(
+            (j for j, x in enumerate(header) if x.startswith("plot") and isinstance(first[j], int | float)),
+            None,
+        )
+        yc = next((j for j, x in enumerate(header) if x == "dmyield" or ("yield" in x and "ton" in x)), None)
+        if pc is None or yc is None:  # a disease-rating sheet
+            continue
+        dc = next((j for j, x in enumerate(header) if x.startswith("def")), None)
+        sc = [
+            j for j, x in enumerate(header) if re.search(r"canopy|sev|low|upp|high", x) and j not in (dc, yc)
+        ]
+        for r in rows[1:]:
+            if isinstance(r[pc], int | float) and isinstance(r[yc], int | float):
+                d = r[dc] if dc is not None and isinstance(r[dc], int | float) else None
+                sev = [r[j] for j in sc if isinstance(r[j], int | float)]
+                mean = round(sum(sev) / len(sev), 6) if sev and len(sev) == len(sc) else None
+                harvests[int(m[1])][int(r[pc])] = (round(float(r[yc]), 9), d, mean)
+    wb.close()
+    return harvests, trt_of
+
+
+def match_plots(rows: list[Row], harvests: dict[int, dict[int, Plot]]) -> None:
+    """Each row's plot in the original (`_plotno`): same cut, the rep (the plot's hundreds) and the yield,
+    exactly; ties settled by elimination within the cut and rep, then by defoliation, then by severity (the
+    sheets give the canopies' mean)."""
+    groups: dict[tuple[int, int], list[Row]] = defaultdict(list)
+    for r in rows:
+        groups[(path_cut(r), int(r["rep"]))].append(r)
+    for (cut, rep), rs in groups.items():
+        plots = {pl: v for pl, v in harvests[cut].items() if pl // 100 == rep}
+        free, done = set(plots), {}
+        progress = True
+        while progress:
+            progress = False
+            for n, r in enumerate(rs):
+                if n in done:
+                    continue
+                y = round(float(r["yield"]), 9) if isinstance(r.get("yield"), int | float) else None
+                c = [pl for pl in sorted(free) if plots[pl][0] == y]
+                if len(c) > 1:
+                    c = [pl for pl in c if plots[pl][1] == num(r.get("defoliation"))] or c
+                if len(c) > 1 and (sev := num(r.get("severity1"))) is not None:
+                    c = [pl for pl in c if plots[pl][2] is not None and abs(plots[pl][2] - sev) < 1e-6] or c
+                if len(c) == 1:
+                    done[n] = c[0]
+                    free.discard(c[0])
+                    progress = True
+        if len(done) < len(rs):
+            raise ValueError(
+                f"cut {cut}, rep {rep}: {len(rs) - len(done)} rows match no single plot of the original"
+            )
+        for n, r in enumerate(rs):
+            r["_plotno"] = done[n]
+
+
+def canonical(legacy_id: str, name: str | None) -> str | None:
+    """A sheet's product name as the product list and the trial's protocol call it."""
+    if name is None:
+        return None
+    name = RENAMES.get((legacy_id, name), name)
+    apps, _ = treatment(name)
+    return apps[0][0] if len(apps) == 1 and len(apps[0]) == 1 else name
+
+
+def program_treatments(ct: CleanTrial, legacy_id: str, rows: list[Row]) -> dict[Any, int]:
+    """`PROGRAMS`: rows matched to the original's plots, treatments from its protocol. Checks that every row's
+    listed product agrees with the protocol (the product applied before that cut, 'None' where nothing was,
+    or, as some sheets do, the treatment's product in a cut it was not sprayed before)."""
+    spec = PROGRAMS[legacy_id]
+    original = ORIGINALS / spec["original"]
+    harvests, plot_trt = original_plots(original)
+    match_plots(rows, harvests)
+    collected(ct, original, TOOL)
+    listed_not_applied: Counter[int] = Counter()
+    trt_map = spec.get("trt_map", {})
+    for r in rows:
+        trt = trt_map.get(plot_trt[r["_plotno"]], plot_trt[r["_plotno"]])
+        products, cuts, _ = spec["treatments"][trt]
+        listed = canonical(legacy_id, product_of(r.get("fungicide")))
+        cut = path_cut(r)
+        if cut in cuts:
+            want = (products[cuts.index(cut)] if len(products) == len(cuts) else products[0])[0]
+            if listed != want:
+                raise ValueError(
+                    f"plot {r['_plotno']} cut {cut}: the sheet lists {listed!r}, the protocol {want}"
+                )
+        elif listed is not None:
+            if listed not in {p[0] for p in products}:
+                raise ValueError(
+                    f"plot {r['_plotno']} cut {cut}: the sheet lists {listed!r}, the protocol nothing"
+                )
+            listed_not_applied[trt] += 1
+        r["_key"] = ("protocol", trt)
+        r["_dup"] = 1
+        r["_plotid"] = str(r["_plotno"])
+    for trt, (products, cuts, note) in sorted(spec["treatments"].items()):
+        if not products:
+            ct.treatments.append({"trt": trt, "trt_label": "Nontreated", "product": "Nontreated"})
+            continue
+        names = [f"{p} {v:g}" for p, v, _ in products]
+        label = " fb ".join(names) if len(products) > 1 else names[0]
+        if len(products) == 1 and len(cuts) < len({path_cut(r) for r in rows}):
+            label += f" (before cut{'s' if len(cuts) > 1 else ''} {', '.join(map(str, cuts))})"
+        for n, cut in enumerate(cuts, start=1):
+            product, rate, unit = products[n - 1] if len(products) == len(cuts) else products[0]
+            at = [r for r in rows if r["_key"] == ("protocol", trt) and path_cut(r) == cut]
+            dates = {as_date(r.get("app_date")) for r in at} - {None}
+            ct.treatments.append(
+                {
+                    "trt": trt,
+                    "trt_label": label,
+                    "application": n,
+                    "product": product,
+                    "rate": rate,
+                    "rate_unit": unit,
+                    "application_date": dates.pop() if len(dates) == 1 else None,
+                    "notes": f"before cut {cut}; {note}"
+                    + (f"; legacy timing: {at[0]['season']}" if at and at[0].get("season") else ""),
+                }
+            )
+    ct.note(
+        f"plots and treatments from the trial's original ({spec['original']}): each row matched to its plot by cut, "
+        "rep and yield (exact); treatments, products, rates, units and the cuts they were applied before from its "
+        "protocol and spray record (DI49)"
+    )
+    if listed_not_applied:
+        ct.note(
+            f"the upload sheets list a product in cuts the protocol applied none before ({sum(listed_not_applied.values())} "
+            f"rows of treatments {sorted(listed_not_applied)}): not applications"
+        )
+    return {("protocol", t): t for t in spec["treatments"]}
+
+
+def plot_rows(ct: CleanTrial, trial: Row, rows: list[Row], trt_of: dict[Any, int]) -> None:
+    """Plots: the original's plot numbers where matched (`PROGRAMS`), else rep × treatment × cutting interval ×
+    variety, the same plot in every cut."""
     varieties = sorted({r.get("variety") for r in rows if r.get("variety")}, key=str)
     intervals = sorted({int(num(r["interval"])) for r in rows if num(r.get("interval")) is not None})
     one_variety = len(varieties) <= 1
@@ -263,13 +557,14 @@ def convert(legacy_id: str, paths: list[Path]) -> CleanTrial:
     plots: dict[tuple[Any, ...], str] = {}
     for r in rows:
         interval = num(r.get("interval"))
-        pkey = (int(r["rep"]), trt_of[r["_key"]], interval, r.get("variety"), r["_dup"])
+        pkey = (int(r["rep"]), trt_of[r["_key"]], interval, r.get("variety"), r["_dup"], r.get("_plotid"))
         if pkey not in plots:
             pid = f"R{pkey[0]}-T{pkey[1]}" + ("" if pkey[4] == 1 else chr(ord("a") + pkey[4] - 1))
             if len(intervals) > 1:
                 pid += f"-D{int(interval)}" if interval is not None else "-D?"
             if not one_variety:
                 pid += f"-V{varieties.index(r['variety']) + 1}" if r.get("variety") else "-V?"
+            pid = r.get("_plotid") or pid
             plots[pkey] = pid
             plot: Row = {"plot": pid, "rep": pkey[0], "trt": pkey[1]}
             if not one_variety:
@@ -280,14 +575,17 @@ def convert(legacy_id: str, paths: list[Path]) -> CleanTrial:
                 plot["alfalfa_class"] = r["class"]
             ct.plots.append(plot)
         r["_plot"] = plots[pkey]
-    ct.note(
-        "plots are rep × treatment"
-        + (" × cutting interval" if len(intervals) > 1 else "")
-        + (" × variety" if not one_variety else "")
-        + ", the same plot in every cut (the source has no plot numbers; question A1)"
-    )
+    if not any(r.get("_plotid") for r in rows):
+        ct.note(
+            "plots are rep × treatment"
+            + (" × cutting interval" if len(intervals) > 1 else "")
+            + (" × variety" if not one_variety else "")
+            + ", the same plot in every cut (the source has no plot numbers; question A1)"
+        )
 
-    # Harvests and ratings, per cut.
+
+def harvest_rows(ct: CleanTrial, rows: list[Row]) -> None:
+    """Harvests and ratings, per cut."""
     ratings: list[Row] = []
     unknown_diseases: set[str] = set()
     for r in rows:
@@ -340,9 +638,6 @@ def convert(legacy_id: str, paths: list[Path]) -> CleanTrial:
         )
     if unknown_diseases:
         ct.note(f"disease names not in the list, kept as written: {sorted(unknown_diseases)}")
-    for path, i, col, v in extras:
-        ct.extras.append({"source_row": i, "column": f"{path.name}: {col}", "value": str(v)})
-    return ct
 
 
 def path_cut(r: Row) -> int:
@@ -357,7 +652,13 @@ def main(argv: list[str]) -> int:
     groups: dict[str, list[Path]] = defaultdict(list)
     for path in SOURCES:
         groups[re.match(r"(.+?)_cut", path.stem)[1]].append(path)
-    trials = [convert(legacy, paths) for legacy, paths in sorted(groups.items())]
+    for legacy, of in DUPLICATES.items():
+        if groups.pop(legacy, None):
+            print(f"alfalfa_upload: {legacy} not converted: a copy of {of}'s plots (DI49)")
+    trials = [
+        convert(legacy, paths)
+        for legacy, paths in sorted(groups.items(), key=lambda g: (g[0] in LATER, g[0]))
+    ]
     base = {
         t.trial[
             "legacy_id"

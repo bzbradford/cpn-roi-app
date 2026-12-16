@@ -28,7 +28,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI15 | soybean | legacy programs ignore rate and method | analysis | for the analysis | |
 | DI16 | corn | legacy upload tool pooled rates and placements | analysis | for the analysis | C4 |
 | DI17 | corn | data-entry errors in upload-tool workbooks | data | worked around | C12 |
-| DI18 | alfalfa | structure left implicit; units missing; odd yields | data, analysis | worked around | A1, A2, A5, A6 |
+| DI18 | alfalfa | structure left implicit; units missing; odd yields (partly settled by the originals, DI49) | data, analysis | worked around | A1, A2, A5 |
 | DI19 | soybean | environment-file errors; legacy timing relabels | data, analysis | worked around | S8, S9 |
 | DI20 | corn | 2022 uniform trials: source problems | data | worked around | C13–C17 |
 | DI21 | corn | 2022 uniform trials: legacy analysis errors | analysis | for the analysis | |
@@ -46,7 +46,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI33 | alfalfa | what the 30- and 40-day cutting intervals are | data | open | A8 |
 | DI34 | corn | gaps found by the ROI fit (no severity, unknown timings, off-label and missing rates) | data | open | C2, C15, C17 |
 | DI35 | corn | 21_MI_1-Xy is the upload-tool trial 2021_MI_Foliar728: in the legacy fit twice | data, analysis | worked around | C25 |
-| DI36 | alfalfa | 3 trials and one cut named in the analyst's trial list, with no data anywhere | data | open | A10 |
+| DI36 | alfalfa | 3 trials and one cut named in the analyst's trial list, with no data anywhere (found 2026-12-15, DI49) | data | resolved | A10 |
 | DI37 | corn | found by the D16 fits: a low check (2025 AL Escambia) and a weaker response in the South | data, analysis | open | C26, C27 |
 | DI38 | corn | the negative-control screen (D21): 2025 AL Escambia's additive treatments gain +71% over its check | data | open (left out of the fit) | C26 |
 | DI39 | corn | 2021 uniform and 2021–22 Xyway trials: source problems, and how the ANOVA workbook was computed | data, analysis | worked around | C25, C28, C30 |
@@ -59,6 +59,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI46 | soybean foliar | responses that look odd (2025 AL Tallassee, 2024 MS Stoneville, four single plots) | data | open | F8 |
 | DI47 | all | county and town names that don't match the Census gazetteer: typos, numbers added, county and town swapped (fixed, trial IDs with them); station names as the town (open) | data | open | |
 | DI48 | soybean foliar | 2026 uniform trials: every cooperator edited the sheet differently: headings, shifted and missing columns, fill-downs, unnumbered or unrecorded treatments, substitutions | data | worked around | F9–F14 |
+| DI49 | alfalfa | 2026-12-15 share: the upload sheets at full precision (our copies were rounded) and the station's originals; programs the sheets misstate, a trial that copies another, merged disease measures, applications the sheets list but the originals don't | data, analysis | worked around (open: A11–A14) | A11–A14 |
 
 ## Corn
 
@@ -427,12 +428,14 @@ The 2022–2025 uniform fungicide trials for soybean foliar diseases (`soybean-f
   - 'Application Timing' (Early / Mid / Late) is the cut's place in the season, not a growth stage: kept in notes.
   - Rates have no units: taken from the label where the value lies in the label's range, else blank (18 rates; A2).
 - **Found (analysis):** 305 of 312 legacy rows reproduced; 3 have one plot fewer in the legacy count with the same mean, and 4 (2019–20 Priaxor) have no yield where the source has 1.3, 1.0, 0.9 and 1.0 T/A (A6).
+- **Settled by the originals (2026-12-16, DI49):** the plot is the same in every cut (A1: the station's plot numbers carry through its harvest sheets); the repeated treatments of 16213 and 17218 are different programs (A5: by cut and timing; 14219's stay open, its workbook is not in the share); Fontelis 1.5 is pt/a and Serenade fl oz/a (A2, in part); the 2019–20 "1.3, 1.0, 0.9, 1.0" are real yields rounded in our copies (A6: the originals record them, e.g. 0.882 T/A). Since the adapter reads the full-precision files, the parity check allows for the copies' rounding (295 of 312 rows match; the rest are explained here and in DI49).
 
 ### DI32. Alfalfa: a check plot ten times its neighbours
 
 - **Kind:** data · **Status:** worked around · **Questions:** A7
 - **Found** (ROI fit): 2016 Arlington, cut 3, 30-day, DKA40-51RR, rep 2: an untreated plot at 4.50 T/A among 0.5–0.9 T/A. Not in the legacy fit's rows.
 - **Done:** the ROI fit leaves its unit (7 rows) out until the trial team answers (maintainer, 2026-12-11); kept in, every program's intercept drops by about 0.035 and the residual SD rises from 0.081 to 0.115.
+- **The original (2026-12-16, DI49):** the station's workbook (16212, 'Harvest #3 30-day data', plot 208) records a wet weight of 80 lb where the plot's neighbours weigh 9–15 lb: the 4.50 T/A is the field record's, not a copying error. An 8.0 typed as 80 would give 0.45 T/A. Still to the trial team (A7).
 
 ### DI33. Alfalfa: what the 30- and 40-day cutting intervals are
 
@@ -442,7 +445,7 @@ The 2022–2025 uniform fungicide trials for soybean foliar diseases (`soybean-f
 
 ### DI36. Alfalfa: trials named in the analyst's trial list, with no data
 
-- **Kind:** data · **Status:** open · **Questions:** A10
+- **Kind:** data · **Status:** resolved (2026-12-16, DI49) · **Questions:** A10
 - **Found** (2026-12-12, checking every file in the legacy folders against what was collected): the analyst's 2024 list of trials and moderators (`reference/alfalfa_2011-2020_trial-list.xlsx`, sheets 'Trial ID' and 'Raw list') names trial-cuts that have no workbook anywhere in the legacy material, and that the legacy pipeline never had:
   - 17_Arl_Priaxor, cuts 1–4: Priaxor; varieties 55V50, HF3400 and the 55V50/HF3400 blend; one disease named per cut (spring black stem and leaf spot, common leaf spot, Leptosphaerulina leaf spot, common leaf spot with Stemphylium).
   - 18_Arl_Priaxor, cuts 1–4: Priaxor; the same varieties; common leaf spot.
@@ -451,6 +454,23 @@ The 2022–2025 uniform fungicide trials for soybean foliar diseases (`soybean-f
   The list also says "No Data from 2021". The two Priaxor trials look like the start of the variety series that continues as 19208 and 20260. Everything else in the list (fungicides, insecticides, varieties, diseases per trial-cut) agrees with the workbooks.
 - **Done:** nothing to curate; the list is collected as a reference.
 - **Settles it:** the workbooks, from the alfalfa team (A10).
+- **Resolved (2026-12-16):** the 2026-12-15 share has them all (DI49): 17_Arl_Priaxor and 18_Arl_Priaxor (cuts 1–4, curated as 2017_WI_Arlington_5 and 2018_WI_Arlington_2), 17219_ArlKoch (2017_WI_Arlington_4; the trial had three cuts, as the 'Raw list' sheet says), and 19208's cut 2 (in 2019_WI_Arlington; harvested, not sprayed). Nothing for 2021.
+
+### DI49. Alfalfa: the 2026-12-15 share (upload sheets at full precision, the station's originals)
+
+- **Kind:** data, analysis · **Status:** worked around (open: A11–A14) · **Questions:** A11–A14
+- **What arrived** (`tmp/alfalfa-data-20261215/`, collected 2026-12-16; `docs/data-inventory.md`): three layers of the same trials. (1) 135 upload-tool sheets ('Updated Final Meta Standardized Nov1-24', `raw/upload-tool-2024-11/`); (2) 79 of the same a week earlier ('… 10-23-24', `raw/upload-tool-2024-10/`), with per-year workbooks stacking them (not collected: the same rows); (3) the research station's own workbooks (`raw/originals/`): ARM protocols, randomizations, plot sheets and its own analyses for 16212, 16213, 17218–17221, 18224, 18252, 19208 and 20260, the 2018 Priaxor study's map and ratings, and its 2011–2014 compiled sheet. No byte-identical copy of anything we held.
+- **Found and done:**
+  - **Our 105 upload sheets were rounded copies.** The Nov 1 sheets hold the same rows (every yield sum agrees) at full precision; ours had yields rounded to 2 decimals (1 decimal in 2018–2020, up to 0.05 T/A), RFQ to whole numbers (2012) and defoliation to 1 decimal. The adapter now reads the Nov 1 sheets (`upload-tool/` stays, as raw files never change). Every yield of the 21 trials with an original is in it, to 7 decimals (`checks/alfalfa_originals_parity.py`: 1651 of 1651).
+  - **New:** 30 sheets for the trials DI36 missed: 2017 Arlington MBI106-12 (17219; an experimental product, added to the product list as draft), 2017 and 2018 Arlington Priaxor (strip trials: one 1500 × 45 ft strip per program in each of three reps, the rep being the variety: 55V50, the 55V50/HF3400 blend, HF3400), and 2019 Arlington's cut 2.
+  - **Programs the sheets misstate** (`PROGRAMS` in the adapter). The sheets have one row per plot and cut naming "the fungicide", and two conventions for a plot not sprayed before that cut: 16213 names the treatment's product anyway (Serenade ASO 48 and 16 and QRD001.109, sprayed before cut 1 only, appear in every cut), while 17218 and 17219 write 'None', which the adapter read as extra untreated plots (A5's "four untreated plots per rep"). 16213's treatment 3 (Aproach, then Fontelis 16 before cut 2, then Aproach) was split into two treatments and its plots into two. For these trials and 19208, each row is matched to the original's plot by cut, rep and yield (exact; ties by defoliation, then severity), and the plots and treatments are the protocol's: 2016 Arlington 2 has 10 treatments and 40 plots (was 11 and 44), 2017 Arlington 20 plots (was 32), every application where the protocol puts it.
+  - **19208's cut 2 was not sprayed** (the original's spray record: 'Crop 2 Spray: Not Sprayed'; its analysis: "no application made for this cut"): the sheets say 'None' for every plot. Curated on the Priaxor plots without an application before cut 2, so the ROI fit leaves it out ("no application before this cut").
+  - **2018 Arlington Priaxor's first cut was not sprayed either**, by the study's map: "Treat with Priaxor 4 fl oz/acre plus 0.25% v/v NIS after 1st, 2nd, and 3rd cut"; the sheets list Priaxor before every cut (`APPLIED_CUTS`). 2017's has no original (A11).
+  - **A trial that copies another** (`DUPLICATES`): every plot record of 14_Arl (2014 Arlington 2: check, Quadris 6 and Headline 6, 4 reps, 3 cuts) is one of 14219's (2014 Arlington), the same cut, rep, product, yield and defoliation; the compiled sheet numbers them 1, 3 and 4, as 14219's protocol would. No longer curated (the trial ID 2014_WI_Arlington_2 is gone). It was Q16's "may share their check plots". Out of the ROI fit before too (no RFQ), but in the trial summaries twice.
+  - **What the protocols settle** (`RENAMES`, `UNITS`): 2016 Arlington 2's Serenade is Serenade ASO (fl oz/a); 2017 Arlington 3's Warrior is Warrior II (1.6 fl oz/a); Fontelis 1.5 is pt/a (15218's protocol, which the 16212 workbook carries); 2018's "Aproach+Fontelis 6+6" is Aproach 6 + Fontelis 6 fl oz/a in one pass (below Fontelis' 14–24 fl oz/a label, so the ROI fit now leaves its 3 rows out), and 2015–16's "6+14" is one pass too (A9). Every foliar spray had a nonionic surfactant at 0.25% v/v (in the treatments' notes, not as product rows, which the ROI fit would read as part of the program).
+  - **Disease measures merged in the Nov 1 sheets.** The 10-23-24 sheets and the originals keep lower and upper canopy apart; the Nov 1 sheets average them into one severity. In 12_ArlSyn they average two different measures, % stems with black stem (70) and % stems with leaf spot (0.7), into a "spring black stem and leaf spot" severity of 35.35; in 14219 Phoma and Stemphylium ratings. The clean ratings are the Nov 1 sheets' (open: curate the canopies and the stem counts from the 10-23-24 sheets and the originals; the ROI fit uses defoliation, not severity).
+  - **Other things the originals show:** 2016 Arlington's 4.50 T/A plot is the field record's (DI32); the 2019–20 "1.3, 1.0, 0.9, 1.0" yields are real (DI18, A6); the 18252 workbook (the long-term trial's seeding year, no yields) and 19208's have a rating sheet dated 5-25-18 for six plots (101–102, 201–202, 301–302: the Priaxor study's layout, not 18252's 18 plots) whose values differ from the Priaxor study's own ratings that day (A12); the 2018 Priaxor map's first-cut yields (2.02–2.24 T/A) are not the sheets' (1.63–1.90) and not proportional to them (A11); 20260's spray record has no date for cut 4, which the sheets list as sprayed (A13); there are no originals for 14219, 15216, 15218 or 2017's Priaxor study (A14).
+- **What it changes downstream:** alfalfa now has 26 clean trials (24 before, one copy out, three in). The ROI fit's rows go from 255 (13 trials) to 273 (15): Priaxor gains 21 rows from the strip trials; the 2018 Aproach + Fontelis rows leave (off-label rate). See `docs/history/pipeline-log.md` (2026-12-16) in the ROI repo.
 
 ## All systems
 

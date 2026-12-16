@@ -1,4 +1,230 @@
 path,bytes,sha256,rule
+alfalfa-foliar/raw/originals/16212_reduced-lignin.xlsx,461731,3b074fb6cc78b8ae638016e49ac67f92e249b2935ce4c71f1f4f75209e028ee6,alf-originals
+alfalfa-foliar/raw/originals/16213_foliar.xlsx,208876,30f0183283b401c24a29749f981a5d0a17542c6d6c5f9d0af1aa6dc0b8390594,alf-originals
+alfalfa-foliar/raw/originals/17218_bayer.xlsx,84300,4a537252fe5b35f412ca63ca45be6a44872999ed1727d2a840751f2c10e3d29c,alf-originals
+alfalfa-foliar/raw/originals/17219_koch.xlsx,134461,a280225a74079e034e643e5e5403a237b505734db21f79f1854452ca0cd196c2,alf-originals
+alfalfa-foliar/raw/originals/17220_reduced-lignin.xlsx,280257,d7bbcb4f3acf3ef9232fe16a470549b1b9bdaef010721f36198f98e0203d1d80,alf-originals
+alfalfa-foliar/raw/originals/17221_dupont.xlsx,135152,b6833f8f6f3293b71983b0f26123247ca429ef66417120db644de6fa4039a91e,alf-originals
+alfalfa-foliar/raw/originals/18224_dupont.xlsx,186459,c5c52da7a299dfad9558e78fedbc53c3e88c463ad32a7548df233127ace78f4d,alf-originals
+alfalfa-foliar/raw/originals/18252_long-term-strips.xlsx,1701124,e6378a0ac8d1bed2c8d4c5d15e855827e7419e65aa78173e4a2145dff7b02811,alf-originals
+alfalfa-foliar/raw/originals/19208_long-term-strips.xlsx,3405116,933a1d0ce648ba841b52196f4e9b7044720ec24d5ef83408cbc85cd77ff1f602,alf-originals
+alfalfa-foliar/raw/originals/2011-2014_compiled.xlsx,87370,42e90170608e9e9cda8936e01dbddc9d0db4529e3a65dc5ce456c3ce0a7320bb,alf-originals
+alfalfa-foliar/raw/originals/2018_arlington-priaxor.xlsx,17114,016b1286fc3f5469696e05503aa11fc1b16fe03bf80e9b795e6256ae59168351,alf-originals
+alfalfa-foliar/raw/originals/20260_long-term-strips.xlsx,3471306,46a38a36fc4149ab2b3d41665554c7f8c04a5c0ceb0ae0115aae9c90f9fd2991,alf-originals
+alfalfa-foliar/raw/upload-tool-2024-10/11_Arl_cut2.xlsx,15555,34e837815bffbd622696d7468cbc3efdd9dd91feef0614d891fbbdf06913f9d1,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/11_Arl_cut3.xlsx,15591,f618cc34da41922a9f35cf68f4ce2c62d01464f693dcd3cd2f7ac552132090c1,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/11_Mon_cut2.xlsx,15724,2c3dc247ae672509818dd2461aa94de227287fd4cc5ec71d4c7b7a8a592ba532,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/11_Mon_cut3.xlsx,15725,5cd9b482f78dedae70484b253cb4c3e69069a6e46bc331f14c4c9af47effdabb,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/12_ArlSyn_cut1.xlsx,30399,82b26b2d650c8aa5d0ee9789b987b921da25a971f9ef1b85ebf7ba04c09e6ad0,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/12_ArlSyn_cut2.xlsx,26567,0ca09ba6a2640ad274e17868d66b26b96822eceb9c1b09875c5af0dcf1d0dc41,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/12_Arl_cut1.xlsx,24273,5f05ecb5885a7badf003ed1516867b3fed0557064ac41170f412cc1faee32c18,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/12_Arl_cut2.xlsx,27477,a2351890f5d28605ae6f72af8de9274db916da8e011d957f0339e39dd9ed3d8b,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/12_Arl_cut4.xlsx,30318,29d9e0648ed7ed0e92589e2bdf09be36b1a7439101535238191685f55dfe1bb5,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/12_Tom_cut1.xlsx,23334,9587ec8e57ce45f20034a62f254e8c592755eefe46a75a43b9246081d2696099,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/12_Tom_cut2.xlsx,24077,1920eacdbb833a760cf1610f9cdced4bd36bf61de423516af02e7efefa6eb53a,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/12_Wau_cut1.xlsx,23028,c5de014dd3f0e2b9fb0dbae5f9a7cb574a2b0559d06fd11fc8479d1442535a67,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/12_Wau_cut2.xlsx,22522,65ceb902546c9c1d5bc8859e56f80f75c5009f17593b2f25e96add50b63f0860,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/12_Wau_cut4.xlsx,22292,fd2444418516b1865e6fac60a84bf0cefa0b87000d92e54a7b9ed9317072c56e,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_ArlDuP_cut1.xlsx,24208,ecddccd1124966a495523eb1ea73ff864b31d219357912c58f855622d3bf3699,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_ArlDuP_cut2.xlsx,27207,c8999fd9016be7d64deebd1c6bd3661d12e93281999124ae4d71af32e2c96afe,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_ArlDuP_cut3.xlsx,27552,acdfae1504bc00eeb6f40b2f4f0cc7f81827c7a203788d61d38422e569ba0753,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_Arl_cut1.xlsx,28738,1f4aa5c2be9297d35952240d76f4c7cf06d690b5d70c2235996462855423650f,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_Arl_cut2.xlsx,27278,7b17233fcd890161b010fb1f2583d45179cb26538cfa90a969370446eaa89c9d,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_Arl_cut3.xlsx,27499,3461bb27a25b47eacd025de9f66e6f8dc92ffd1978bf47b12872fb631f0de427,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_Mon_cut1.xlsx,21482,1d585c530e4509585eae1206272e04bc6285a1ef99dec781b77ddb1811a27f6f,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_Mon_cut2.xlsx,22784,ffed169bc14ba9b436492e98f47272523ca5f2769cbffdc3d0b99817585a6b54,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_Mon_cut3.xlsx,22821,4f48180aad8653d8bfcd346587ce351bb244af658bf1421fee0ba9d36a6576b3,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_Wau_cut1.xlsx,24017,de463b24f0cc2f6e062a94ba07587674fac1b9fbb2aa020d5ccc5045ddc05b91,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_Wau_cut2.xlsx,23444,dc6ca6ae16207c216cd0f2872f49cd8782c740e77598ff55cc97db1e3a1778d2,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/13_Wau_cut4.xlsx,23831,ecbe9f574707d74fd6f1e76e9b7d8b88e0b88f3491819ecf1a6d38e39cafd61c,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14219_Arl_cut1.xlsx,31052,89d07b0e07950a3b5157c2fde128df120fbbc64dd2d44689d6894afb960bfc26,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14219_Arl_cut2.xlsx,26975,9eaeb0e34627af9168615f5420230b8d0f753810e970729b07eab9638381686b,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14219_Arl_cut3.xlsx,28595,1a49c4d1a70bed7133438364103a82e1719bfb4a2b621296d0367ce00096190f,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14_Arl_cut1.xlsx,24808,7c58b6c353fe3f776db6ea769c011f244393522cd2826a13cf1e84777bf50a8b,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14_Arl_cut2.xlsx,25488,7df332d29b25d733f225a7ec03f13fc1ed0cc15a8a7a00de24f0570f73e0189d,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14_Arl_cut3.xlsx,25613,55ccd5a8b198964b60061fd06d9e1e5e6d904ad0f076fbf1843583a684fbeea3,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14_Nwaup_cut1.xlsx,22800,b284c42909e77a76065924eb9dfa3dd51b3ca0993fa969a919e0170c5c705923,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14_Nwaup_cut2.xlsx,22134,95d8c8adc63af6b3a4b9586a04505c36217a598306abd7a0d36ead5dccf6ace6,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14_Nwaup_cut4.xlsx,22359,acbf891554cc684f43395d82deb68073267e1dfc101bc63faa74302fe30d97e4,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14_Swaup_cut1.xlsx,23666,30c015941173aab4387a09cd71fd84507f002262055595d6f48e46692825e517,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14_Swaup_cut2.xlsx,23714,c722500207cdffa0290252835574004001d2cfbca221cf574163e3f9ba4b8964,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/14_Swaup_cut4.xlsx,25705,b0a9d047e3bfbd7591e54b4263aa5b99be66ec58bba630e4fb54e3d7d4a85a1c,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/15216_Arl_cut1.xlsx,22127,5c7f8e21c56878c47a97b802bc56a68e3a633fe94eb072877f357f799e17b868,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/15216_Arl_cut2.xlsx,22063,a60633c0a124081fe07e752179df0a07607f8551eb6932ef8d37a9f4fa4aa48b,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/15216_Arl_cut3.xlsx,22527,ab57df063ba028d181cc347eacd8c7920e12c7b13e7f4703063319f147745d90,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/15218_Arl_cut1.xlsx,33830,42f48bbe5dcb2a6f6e815f63e6c50db35b8685be3b9fc3887bb72148b44221b4,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/15218_Arl_cut2.xlsx,35720,6de1b2b33cabb4333c7b53476c64e3016f45fbb168bab0677bd6bc71d73be68e,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/16212_Arl_cut1.xlsx,36667,420b060831564887258d2ff5e2cd506fdf9243765a31f383bfa599939fb3a6a0,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/16212_Arl_cut2.xlsx,36291,ba204197514b3d1e6cd76f15e41cf90d34760cae0c78ab59b0aa71657c67ddb3,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/16212_Arl_cut3.xlsx,36253,ed0b66b85b6139defcadfe8358153bb89b25efa468a3b607a4d7b4dac7553202,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/16213_Arl_cut1.xlsx,21016,22dac8366a24181b8fda44f75137d63e35a1b7e3aa11801136093060df18830f,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/16213_Arl_cut2.xlsx,21106,33ba57f5a4312288acccde3f6eab8ad13c5ad95bac22892b2e3c95b7d5635430,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/16213_Arl_cut3.xlsx,21145,a7189ed234462d893a636846b6b300149925daf5b3dcbfe1133f35cd659d834a,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17218_ArlBayer_cut2.xlsx,17481,3a8a04b666bf8eb5d7f0a9c9411fef6530906824621946d03427a1f4c395cb1a,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17218_ArlBayer_cut3.xlsx,17554,e97208248f19ae3bb0be416894dc3d5bfec08be19014b3b8a5c015a83ae89d57,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17219_ArlKoch_cut1.xlsx,18702,c1c6246b0feb067defde5ea0fd2635abfb32a78d7f81eedfb8b796308619059e,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17219_ArlKoch_cut2.xlsx,18955,f29ed8a9da57aa77aa200c197416d0b0f8ad6c10b9540234316d46cc9b666d6e,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17219_ArlKoch_cut3.xlsx,18686,8954c1703356f23514199d837f169759ec8847581858923190505e39ba8b8410,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17220_Arl_cut1.xlsx,25300,bb84167fc9fcc1e815265a01673738e9ffebcb83624abef4c1e8ce4f2819680a,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17220_Arl_cut2.xlsx,25394,979f04a0d9390d4d708b05fe1c532461a5c7c72c53aa5707224e4440cd559ead,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17220_Arl_cut3.xlsx,24987,d01c3acec5aa61d65d32efe02e710a0cd8468d4a36cbb80f9f70c2df4ebe92f5,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17221_ArlDup_cut1.xlsx,18813,94304899c3ba98228c0ef2050a6c0b89acc889c650e24311bc3f07a57b022f05,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17221_ArlDup_cut2.xlsx,18837,860a86384b6113695f022b0d474335bf74df780de2955a5a4be5bd43590aaced,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17221_ArlDup_cut3.xlsx,18716,0e23be759ef15ded86e097b8021993ea062135ce60fb710ddf7ebd65d96a6e7e,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17_Arl_Priaxor_cut1.xlsx,15217,1d1c8203a75e3bf9edbb3c956dfa320c06d25ea2221a5da2431898c68ac4480b,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17_Arl_Priaxor_cut2.xlsx,15254,2d6fa8f4a71b497add823e2526e58b2f1ae2b500a2281a39276efbfaa8bf5bdd,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17_Arl_Priaxor_cut3.xlsx,15249,aea0476bc9afccd5346545c4b5bb23e8cd4451fe20ad2e0f51777159e9c56d2b,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/17_Arl_Priaxor_cut4.xlsx,15193,fba7adffeb43e38d94847bddcda4ce399ab4879aa284c51d546e0c290edf51b3,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/18224_Arl_cut1.xlsx,19551,5dbdcae9937ccc41859acdfaf1d7a41a48c6803cf277d46caf94aec2b334b714,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/18224_Arl_cut2.xlsx,19651,a29c8d8fd3d9be97d7b53a110f34745edef3011d0df768ca50c397ab40d0dd85,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/18224_Arl_cut3.xlsx,19754,28b89f75463a3656c33ac960759885a4321948feb30a9300dec5625fd41d0887,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/18_Arl_Priaxor_cut1.xlsx,14599,5286b9810bf17a6d3effcfe4a9f720a8ab5ed27436a7558ceb5ecd489b86cb47,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/18_Arl_Priaxor_cut2.xlsx,14588,b5833658b463dbe51c3699641509bdb61c92111025fe50227f1db3c18f1fe72b,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/18_Arl_Priaxor_cut3.xlsx,14619,50fe32c69bd5ba934cc8920ffe8977c26601583c607eed0d5ebf929f0be7614c,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/18_Arl_Priaxor_cut4.xlsx,14609,91b5caa0bcbda9dde35caa2a766e603c86451dd40b1df6bf161a70af9a6aa2f7,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/19208_Arl_cut1.xlsx,17577,3c90119e1882116753d21288b84ae3b103216c25cb942d4ec5ca734629a993d4,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/19208_Arl_cut2.xlsx,17445,2a4fd24f4a227e718cc20dbaa476674d629cdb15ef70bdf77fcc3c7c3f2f4a26,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/19208_Arl_cut3.xlsx,17481,b5e67a093c3034847c31dcc2f85a7494c4fd8fb1abf07b9e33dbe240ed7e0de0,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/19208_Arl_cut4.xlsx,17513,7ca5daecec55ca850071ad4b6f1472e000a80db926f8d99929a7b8139e88c5ad,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/20260_Arl_cut1.xlsx,18185,87c30912b7dd9bd06599c04efedf4fb742fd2bbf5ff0aa00897c7bdb81aac165,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/20260_Arl_cut2.xlsx,17516,f9b9d566982ab3cb001821767350876ecb95913dc775f8fa3621e6bae69855d0,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/20260_Arl_cut3.xlsx,17500,a65a622dbdc63a08d93baf3aaed3cf7930f46c81edb28ed4675db77054bd534c,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-10/20260_Arl_cut4.xlsx,17194,968d7d89c4c8dcc775894450a583b303ea6fa0f8447c891e6aa142f2b6ee5140,alf-upload-2024-10
+alfalfa-foliar/raw/upload-tool-2024-11/11_Arl_cut2.xlsx,15559,b9cb7a748b626606fbc5d11eafb2450e3ce2a0cf846d810e4249369a36ee388d,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/11_Arl_cut3.xlsx,15612,0fd945a821a5f6a40e29124d1ce30efc6dedca8281de4ffeaf43f4185279f48f,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/11_Mon_cut2.xlsx,15724,2c3dc247ae672509818dd2461aa94de227287fd4cc5ec71d4c7b7a8a592ba532,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/11_Mon_cut3.xlsx,15725,5cd9b482f78dedae70484b253cb4c3e69069a6e46bc331f14c4c9af47effdabb,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/12_ArlSyn_cut1.xlsx,26775,a3896c2b79ac6c6dd543de2f1aa3f141f1213ad06f0709e397cd73789ab7cde2,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/12_ArlSyn_cut2.xlsx,24939,c1a49a18ccfad7a723198401a8be5d85a4a71359013fb160b89debfafb02aaff,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/12_Arl_cut1.xlsx,25278,8fa1dc0660791142d777a3061cebea90e4885ebd660a1c17ed345699e2f23689,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/12_Arl_cut2.xlsx,28474,6efb32e58c9dd8ecf461e435f884c2f1944b5d20b0fd0232ebf316099224f572,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/12_Arl_cut4.xlsx,31167,ee74f2e29d6a9a5ab40e1bbdcc5362cb5e6035e82343f32b8ee7846d036d75ae,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/12_Tom_cut1.xlsx,24330,b5d5451bd844739d81d3ac08597bbcc7aff3773f1e705be2d6811cf7f92f0c21,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/12_Tom_cut2.xlsx,25064,e47ac66cc815e706c1cd877d69a44e45370271be49cb73e5a2c8f60f01f8f9fa,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/12_Wau_cut1.xlsx,23033,ac94388c249f275dbef8f2f803e2a0f6627d9f8c8666e728b40f26d7fcbda3d1,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/12_Wau_cut2.xlsx,23517,49fc846d11152ebfd83dd4783354452f98920b6f0364b212c278ad0b6898769e,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/12_Wau_cut4.xlsx,22263,1e9dd511d133847f741b424c3b0946fdfe88a8ec8a1db82e7b635ee7a1ba5620,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_ArlDuP_cut1.xlsx,25252,e2cae167e2dc09472d7f17b933c14203cc3481d4dda333dcfde2159f4a8a8519,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_ArlDuP_cut2.xlsx,28229,689afa20cf4522b58b6ea944d93bc8387b375db5a579b982b4fe5475286c0d66,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_ArlDuP_cut3.xlsx,28530,df652e4efb3f6a39be2e798e58c87acb75e7f86c52d77c7e69b0408f02b785b5,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_Arl_cut1.xlsx,28757,803d984f9613766b7161a59ef17b85a404eaca447f987cf32726be4cfc82e261,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_Arl_cut2.xlsx,28234,2f664257f6a7d6ec51d78bef03f6a255b920b22efc5e4bfb79ade7e4951d119d,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_Arl_cut3.xlsx,28482,0d0ef6d0a19ded7532fed65d26b165bbbd708617b9ec072d3cab0d5fe86a3988,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_Mon_cut1.xlsx,22481,5eb37a35ea33ab2a7e6982e0e773da128cfbb8908a140447bf4063deba37a785,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_Mon_cut2.xlsx,23742,3a49deac8e075da3c426e749b50e8e850ac1804788e5bccb6f3999fc83b02b7f,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_Mon_cut3.xlsx,23715,f8ac6309e14173dedfa802c78e85ba0544020bd01c2b08beb7f4aadb99530bbc,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_Wau_cut1.xlsx,24877,da0bce787112c1cc331510b48b101335e3ffed55b23dcb9dea6b7f5e285bec40,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_Wau_cut2.xlsx,24424,9f6224aac4fb3d80105db16587d924b3642fbc349f26a7cb93e7439a78675738,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/13_Wau_cut4.xlsx,24788,2a55f3b29d8e790e2a426ccb2dbff90da6d072d45d42a6f5c03324d38732b000,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14219_Arl_cut1.xlsx,27925,13e54d7504649bc4b2a42428f98d99b23d19b162ab41f76a535d20b9c99f4c57,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14219_Arl_cut2.xlsx,24326,2c937163f1e5e368d6ead2bf2113a662f2bf8516238d32267549679aa6a04470,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14219_Arl_cut3.xlsx,28535,456d5ccf69f6f89ea8645afc8d081b82c0888e8bb11aca8f5dddb62b8975bf84,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14_Arl_cut1.xlsx,25812,ed84e63455c94236470c6cffb0198291444f55a3728a8da61a50ac084a1699ee,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14_Arl_cut2.xlsx,26486,ec420e4364eebbd2b2e966bbacdf0705e3be42fe58271491a124eb106f96b655,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14_Arl_cut3.xlsx,26610,ebd72ff3219c7beb6b1f312206e3b3ddc0a77a532242365a0cb61f0a3b352b74,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14_Nwaup_cut1.xlsx,23801,19f125bbbe3e3d97b5dcaca69480c18127ef6c155c8aaa1eacd41d39cb1de2db,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14_Nwaup_cut2.xlsx,23123,e79db913cd2a6d19dc9442c097a74d3304d712a1a12411c8db70bff6974d811e,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14_Nwaup_cut4.xlsx,23359,ca9f51188ad9656bf92bc73ede1a1c158a9f3590edfbe560d8de4c2e9ad90bd4,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14_Swaup_cut1.xlsx,24660,d037b07eb066206adf5db2dedf80af73c0130d15145823ae144adb95a3098ed6,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14_Swaup_cut2.xlsx,24705,7394450330f4947feb0cd6d82fbda1ab91484a8ae0c4cbfa74b45f3a742f09ea,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/14_Swaup_cut4.xlsx,26697,280562c69c5ac20eff5616be6a41b205173d4f54d8781538b615a46f504a84f8,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15216_Arl_cut1.xlsx,21461,42e65c53dcfcff14cd97dc509805a11b0cd3c60dce3e9e80cda1f810b5c02664,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15216_Arl_cut2.xlsx,21428,b87d4a0e949ec01f33eca3ffbba2ffb76f97ce5a6ce16acf1477b749ec0fb62d,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15216_Arl_cut3.xlsx,21899,ae2619bb4b92207a2d9bdd81175e62c7d6f057f51222dc5b994c5eba3afa07b9,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15218_Arl_cut1 Duration 30 DKA4.xlsx,21200,f87c8a9ba69db94331ae3aab8f2c6855c4b12a4174c64e0be9703cbedc5e8112,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15218_Arl_cut1 Duration 30 Harv.xlsx,21166,352f96c328f2d2e031444b351499f90a6c002ca4eab85f63930f2fe5b19acf15,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15218_Arl_cut1 Duration 40 DKA4.xlsx,21245,bd3d1d873207ef33d2be28172aac0f9dc495621a4d36220b043a7519fdb06b16,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15218_Arl_cut1 Duration 40 Harv.xlsx,21189,9070d4159419705bdcbecb46888f60b36f4da81e639ed1bd7ffb217470c407e7,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15218_Arl_cut2 Duration 30 DKA4.xlsx,22415,333dc08e41e41c619033d476c3095feb67f51b040043a41fbca6490d4435d858,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15218_Arl_cut2 Duration 30 Harv.xlsx,22406,54f2b84f8b846b3d62857907b9563c161e69e918cc2d336899f41db8f5bc9ade,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15218_Arl_cut2 Duration 40 DKA4.xlsx,22443,1c39c5719e828d0a32f6b479ece8bb746e0070c88e8203327875061142f862ea,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/15218_Arl_cut2 Duration 40 Harv.xlsx,22444,abc9f57353ce547bb9e17fb811200f0fdecb1fa7cf7b7ad4df816424041b6274,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut1 Duration 30 DKA40-51RR.xlsx,19523,228f38c1945926ea54b642c3db09edfa287f8c98ff6ed6ce8ca5ca784d1a1f4e,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut1 Duration 30 HarvXtra-008 (RRL).xlsx,19561,0bdc76966ba2363375a2284b5c1dd393678a04a14ea0e793ac588975a86b133c,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut1 Duration 40 DKA40-51RR.xlsx,19429,d1c4f18ba8f9ada8545ad2c8420add34caefd39ad80fb1fe3a774a112c0ce131,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut1 Duration 40 HarvXtra-008 (RRL).xlsx,19447,80e9daaea9a11e787bfa30f846d79876ede7b3487b521e7116fdc7924d8d906b,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut2 Duration 30 DKA40-51RR.xlsx,19456,2838fc4d95e0c1c8b9e337a85f1cc0704f2829583744d1e8620f19e2eada6acc,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut2 Duration 30 HarvXtra-008 (RRL).xlsx,19450,e38f616620689dd260069ed2d5ecfe677e301a38d3f65f019c3292f4913e388d,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut2 Duration 40 DKA40-51RR.xlsx,19371,bf63e2f2a3dd9361d19a8db3c18549f5f270830f7c99b1c342e6147e247217bb,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut2 Duration 40 HarvXtra-008 (RRL).xlsx,19355,c80c17ad05117e641eb49569be66a159a29720f684e89e157925f8f28da79ccf,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut3 Duration 30 DKA40-51RR.xlsx,19542,f81c6f67de95921efeb2cc2b9480f6945bef7af9c636e653dc9c694e9166c1fd,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut3 Duration 30 HarvXtra-008 (RRL).xlsx,19640,6fd72a332e907aa539d7c4bef7dc3b312b4ed1d3d479d7cf964b096274d56fdb,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut3 Duration 40 DKA40-51RR.xlsx,19474,5466f97721b8801e971f87b79e470c6142271d36aa000f4dc1c1b1b51432023c,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16212_Arl_cut3 Duration 40 HarvXtra-008 (RRL).xlsx,19392,b066db240c52ff1c5a9efa0a96e701aafe84c2b0603008f0f42b3328dfe4b884,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16213_Arl_cut1.xlsx,20425,c84e9951d3cfa08f2caa21c27f310d78d3d9dd3dc39345988faf65cb9d79c385,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16213_Arl_cut2.xlsx,20496,bd591a2f5f244e8f3060dceff2626d954764ffd01c3bb6e58f43d7ae99b42cb4,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/16213_Arl_cut3.xlsx,20546,77381fbca74a854b53b617a8462e80e643762c583c81587b58d58b6d7eea10a5,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17218_ArlBayer_cut2.xlsx,17414,8bd3a3a5d9f0b5f618b034a775ee285c92e72019b133338807f6388262eedb94,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17218_ArlBayer_cut3.xlsx,17502,bfd6ee3cbc7ab693adcfbcc7542ccd2b65f29c6ef73c15935bb4a8dc4ff2e86e,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17219_ArlKoch_cut1.xlsx,17361,e13f3a1a5302c042dc4fe29c467855ca07265c9a54797c422d767604a4e1412b,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17219_ArlKoch_cut2.xlsx,17464,7d52403f23bfc4ca3e01639ee32018c74a25f93d6f5224949b2a93646f66b872,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17219_ArlKoch_cut3.xlsx,17391,930eca9f7f8e22b3de6b3680541052dba0a45c032a9a3c27636dd608c322a25e,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut1 Duration 30 Conventional.xlsx,16820,11ed4a85bd2768f3775b238b3b2cee72137c8f6705c7b037c2b88e9ff5493630,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut1 Duration 30 Low Lignin.xlsx,16787,c5b8ce92a45621e447c22dd19e2bd95d4579b8d1c7ea7ce1a8489ff3807df8c5,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut1 Duration 40 Conventional.xlsx,16781,a2d3a59c5402a52e4cec9f6af0f9b3cda7897647693a0145342db48083ae9208,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut1 Duration 40 Low Lignin.xlsx,16788,8cba1f35961de695babd73ad5e315b5350d80ac9e59e335cb9585f42075fd8dc,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut2 Duration 30 Conventional.xlsx,16949,77ae2950e85e76925e2aad57192205f2b08b659e3d5f2a592cb241beacb278d4,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut2 Duration 30 Low Lignin.xlsx,16948,007a5b67c46cf21dd686fe9aecbc3c8e453bd9c6b40f25c83ccacff378b1b99f,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut2 Duration 40 Conventional.xlsx,16882,7964d7875adfc8012ff3c9d878ae7f6ece1c8f1119a7b0fcc478896f71aff50c,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut2 Duration 40 Low Lignin.xlsx,16896,06ebaed139d624a2ee7ae6a9ce7bde59039a037e4e61a05bdec6d2175f4403ab,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut3 Duration 30 Conventional.xlsx,16772,f8dcc27a857a05a541ee793e3da0bfc134fd0f186a755a441d454e5e7567f744,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut3 Duration 30 Low Lignin.xlsx,16723,232df975563ec548e9b3e436f4f6963a93b45dac4b792b716a3842a655b74b3e,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut3 Duration 40 Conventional.xlsx,16818,32e8182a9d17b0b8c9294a39820f56c9030eadcfe555d9fc2a05977b739808b3,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17220_Arl_cut3 Duration 40 Low Lignin.xlsx,16747,f8e6b406b706667d7c8159fc59947ef1f4cad50df1cdcd62ec5f074e507656f5,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17221_ArlDup_cut1.xlsx,18395,cd54e9d65fcd287fded3be6fb45462d5298c0a6abcf3af32d82874d5a17645ea,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17221_ArlDup_cut2.xlsx,18432,83ee486cc4f39fc8cae649945dc30e796a7b8e3dfe271c949c1fa7a57ead1419,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17221_ArlDup_cut3.xlsx,18403,70512dc5c797508f8b27fdeafc0b09014dbcd3430ff67c3077d55dae6235475d,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut1 55V50 or HF3400.xlsx,15545,6498c41eae958dad95ffcfc67ae92cf00f120328d2b994d4994e048b4111e21b,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut1 55V50.xlsx,15587,468089aff4ef6f1fd58cb5479236f3bfd84e4e4eb279284c06498a94af892c6b,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut1 HF3400.xlsx,15532,1c1b4688535a10284f891e53618da4205b1322730daec86cad36eae6db1d8177,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut2 55V50 or HF3400.xlsx,15623,d2236aca8be79df9e12dbae47cabce800d28943e274c5b5896bb3c2fcbc39120,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut2 55V50.xlsx,15648,379fc78462e5306764fe36ab14d0e7045fbac04ac6a221d0f93d201006a744f2,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut2 HF3400.xlsx,15619,294cfce8534b1101a90e76dd03566b83d413bdae288bad609f651e232e94b252,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut3 55V50 or HF3400.xlsx,15591,435ce2b2a51cd8aa45c18725cc4684e5e0bacbb60aee359a28cf1480ee432dad,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut3 55V50.xlsx,15635,98a3c5f5ad95fd43d90366a7ae47e68b289449fe37f88ee9480ef8aa25011ebe,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut3 HF3400.xlsx,15613,d99bec9457d647d08a8f4890fe3bd3dc0d08058efca3ac27c367ab1e6a48f8dc,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut4 55V50 or HF3400.xlsx,15531,ee9c018c98a8b2b8c863e7fbf4de7afe0f00aa403e814d6a6a1f7c6cbc3d8851,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut4 55V50.xlsx,15573,fa60d2ca49f1eb9a592d9d72db444ffc9953dda747cb33bde2292faeccedbc8d,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/17_Arl_Priaxor_cut4 HF3400.xlsx,15547,2b961f663f04703f5b4e77ea3bf145ebda0053be1573c9518c37c0e9b586272e,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18224_Arl_cut1.xlsx,19149,a1d916bab284e1cff540d2dca2d0a8c186faeaf93c8be4eefc8ed4419e3d6dc5,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18224_Arl_cut2.xlsx,19276,e1fb8f24f55a41b9f95aed4390e74fa8f43a66ea3fccec46dc191366afd96dfa,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18224_Arl_cut3.xlsx,19230,5fe1b3f77b4c04d26a9256c355352631ef392b4fadac78b93357a03eff7e3ebb,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut1 55V50 or HF3400.xlsx,14968,51878e7a8d6842eabef40afee5724f8d7764c4eaf1949cded9136531fc7f8ac0,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut1 55V50.xlsx,15013,1fec85169ce43fcfde7915781a32f6a455c85c621903944ecb341a30a8af462a,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut1 HF3400.xlsx,14998,52ae55a38a66d8cdb197d5102d730b83852c3572c31d7be34f673826f94b4857,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut2 55V50 or HF3400.xlsx,14981,f0b8823f392d899ec3c4c8227f2c9eb262e70fe79e6e95dff151d533959a870e,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut2 55V50.xlsx,15011,7b11188eda95695790a02090f3e03f9ef6e1d6f2b016ea06b735e5325680565d,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut2 HF3400.xlsx,15001,ab245f60ea32188cc87b929be940e876120a1b3874a8bd9cc6cf87dd2f9f135c,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut3 55V50 or HF3400.xlsx,14952,8688f100f1e6c770b11288395f3eecc5c38f16df046ea02b626e8c7ac65e453a,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut3 55V50.xlsx,15009,41fa7a893daabda9b65bd520f69804c0e3a647b1eeaf205a75c7ee77e2359616,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut3 HF3400.xlsx,14999,0d29ae1248ae6d81147f6a22a02d4831dc0b713c28a632db3f0c5b6a0f0ef52b,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut4 55V50 or HF3400.xlsx,14956,5e648c479769061f2a17d3615734042179543dd646214765d8c89256a527484d,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut4 55V50.xlsx,15021,203ec2d896b51d5bfdd475dd7c28ab2c40a7728df208b5b96cf47b85604bc25d,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/18_Arl_Priaxor_cut4 HF3400.xlsx,14995,b2a93557d8ecd4efca9ee98946addbea01f7ff09a3e8d40cabe5e5717d0aaa76,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut1 DKA40-21HVXRR (HarvXtra RR).xlsx,15678,973ebfbc93c4365b655a0f261aca4594d11c4e533c60a9be8736cd4cf7d2ed36,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut1 DKA40-51RR.xlsx,15636,d1a2f2691798dc059a8bfaf5d785b80edf62a67e6383ddc900d9856ae106ca2a,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut1 Hybriforce-3430 (Hi-Gest).xlsx,15580,09ec2087953c1b12bb0dd097da058356eb2107cc14f65f177fc812469df158e8,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut2 DKA40-21HVXRR (HarvXtra RR).xlsx,15533,b736ca46365334df57deb24812f993bc381f5220df2562bce01be98c6f2f8a59,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut2 DKA40-51RR.xlsx,15510,c65949a65aece55260befa83edd2253ee982cb498f6288e5749f9dea343ca858,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut2 Hybriforce-3430 (Hi-Gest).xlsx,15546,353cc7e41e24bb028ac32c7560f3c318028c70402ade962ea37100e76f5d445b,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut3 DKA40-21HVXRR (HarvXtra RR).xlsx,15558,569dcff980aa0a44fa2b0ba26138e59b3689e2800ee7cf2bd8643e468a142102,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut3 DKA40-51RR.xlsx,15525,f6cb16c8d7d3277767172a558d2213816b4d284f342f256fcbb44300c07161ce,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut3 Hybriforce-3430 (Hi-Gest).xlsx,15547,d9cd995cfead1d14024bfdfee580f756b0787d9d0dd65b26235529d9fbe6f930,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut4 DKA40-21HVXRR (HarvXtra RR).xlsx,15643,6a0a338c9112ff357b3c24a05e27507fb7b4c81ee9c45f1385bdf39cf42042e0,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut4 DKA40-51RR.xlsx,15632,95fc30114adf260ad2710cce58f7d4222bae3ec5d22ad45aa5ba94dbdaf8b5e0,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/19208_Arl_cut4 Hybriforce-3430 (Hi-Gest).xlsx,15631,6ee5e23c950ec482d6851c1a01f3845508ab53749bdc55fe8632fbd9315fc7d7,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut1 DKA40-21HVXRR (HarvXtra RR).xlsx,15659,56718cb1ce00de8b2c1d0b140961038ffc0a7c7663b719297f715a99e5fadff9,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut1 DKA40-51RR.xlsx,15769,18c5c3492157adc55ed811705df5cdcfc567337f7edd62347be4370ab461c2a6,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut1 Hybriforce-3430 (Hi-Gest).xlsx,15660,8c77c6a63c063a834a1e287ccd37824ae24769305d03a67fc346d3d86f33def0,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut2 DKA40-21HVXRR (HarvXtra RR).xlsx,15612,101262ff993b0d52d5a7d9531b4a347294484b69b5a9458e817a3b54ca0a43d2,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut2 DKA40-51RR.xlsx,15620,7e0f27ce3c5f2eb08bb5dec203953b6b2c6014b66b0dc35c4dfe30d2526c3091,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut2 Hybriforce-3430 (Hi-Gest).xlsx,15603,72054ee152a564ae2d18120c540b8e1ae2db164444d09b27baeb611b28307a1b,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut3 DKA40-21HVXRR (HarvXtra RR).xlsx,15597,e813a96c060b3f74396cb626a274411a271ba9522f77269a762f6250f2615785,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut3 DKA40-51RR.xlsx,15763,82651871a6573d132b6c1b019dbfd27c7d9ab6fcd3e1b6f9361443b1ee7f3b78,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut3 Hybriforce-3430 (Hi-Gest).xlsx,15607,7cdf8c0c30f4d7faf3284e7ecfc7b162fe2628ca9eedd60a9034f29a4c705832,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut4 DKA40-21HVXRR (HarvXtra RR).xlsx,15549,d6810c57f2e09e9d34503b8c25bfa3502c23b7ffbb049850fe39d2a1539f86b4,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut4 DKA40-51RR.xlsx,15538,e4ab9841c4551a5294443bceaccb23bf93ae8d1b610e53bd56a23de8505b0acd,alf-upload-2024-11
+alfalfa-foliar/raw/upload-tool-2024-11/20260_Arl_cut4 Hybriforce-3430 (Hi-Gest).xlsx,15546,06a8f1798c807006c5fe4e9f2c59d9022fa48103dbbf709a24bc19a44cd7f86b,alf-upload-2024-11
 alfalfa-foliar/raw/upload-tool/11_Arl_cut2.xlsx,13902,3f2989fda6fb57bc76bd824ed31dc877850229e73fc301e14643feae5b419aeb,alf-upload
 alfalfa-foliar/raw/upload-tool/11_Arl_cut3.xlsx,16221,b88f76b50dd67b31a396e188d01d0121ebfbde02463d83b7e14af9aec9ad9150,alf-upload
 alfalfa-foliar/raw/upload-tool/11_Mon_cut2.xlsx,16392,1406a68f881b9cc21deceb81bee25cb4b4c278603310411335d260e30b2858bc,alf-upload

@@ -81,7 +81,7 @@ Raw data: `1_data/raw_data/` (105 workbooks, one per trial × cut × variety, 20
 
 | Step | Now |
 | --- | --- |
-| Raw plot data | Collected per crop system into `trial-data/` (`trial-data/docs/data-inventory.md`): corn from the upload-tool workbooks and the coordinator's plot workbooks (every corn trial from its plots since 2026-12-14, DI1), soybean white mold from the standardised environment files, alfalfa from the 105 upload-tool workbooks, soybean foliar from the original analyst's pipeline input. |
+| Raw plot data | Collected per crop system into `trial-data/` (`trial-data/docs/data-inventory.md`): corn from the upload-tool workbooks and the coordinator's plot workbooks (every corn trial from its plots since 2026-12-14, DI1), soybean white mold from the standardised environment files, alfalfa from the 135 upload-tool workbooks at full precision, checked against the research station's own workbooks (trial-data DI49), soybean foliar from the original analyst's pipeline input. |
 | Merge, name standardisation, cleaning | `trial-data/curation/` adapters into one workbook per trial, with the product list and every problem found recorded (`trial-data/problems.md`, DI#). |
 | Plot → per-trial means and MSE | `pipeline/ingest.py` (arithmetic means, MSE from `value ~ treatment + rep`). Checked against the coordinator's 2019–2022 corn ANOVAs (`trial-data/curation/checks/`: the parity checks for each source; the exceptions are explained in `trial-data/problems.md`, e.g. DI39) and against the legacy per-trial datasets (`pipeline/legacy/compare_ingest.py`). |
 | Fits | Refitted from those tables (`pipeline/fit/`, `docs/methods.md`); the legacy fits are reproduced only for the parity tests (`pipeline/import_legacy.py`). |

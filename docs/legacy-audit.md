@@ -40,7 +40,7 @@ Status (2026-12-14): **fixed** (corrected in the current code, parameters or app
 | L26 | Alfalfa: no program pays at the defaults | kept | confirmed by every refit and said in the app; price default, Q11 |
 | L27 | The per-trial step: pooled treatments, one check | fixed | `pipeline/ingest.py` |
 | L28 | Soybean: within-trial slope steeper than between-trial | decided | D15: DIX capped at 40, until the original analyst answers |
-| L29 | Alfalfa: "Aproach fb Fontelis" looks like a tank mix | waiting | A9 (trial team); not published |
+| L29 | Alfalfa: "Aproach fb Fontelis" is a tank mix | replaced | confirmed by the protocols (trial-data DI49, A9, 2026-12-16); not published |
 | L30 | Corn: plot noise read as field variation; a step shape | fixed | D16, D19, D21; per-program over-prediction noted in the finding |
 | L31 | Alfalfa: the RFQ term has nothing to act on | replaced | D24; rows without RFQ, Q16 |
 | L32 | Yield input described as disease-free | fixed | Q8f |
@@ -246,6 +246,8 @@ Decided (maintainer, 2026-12-11, until the original analyst says otherwise): pub
 ### L29. Alfalfa: "Aproach fb Fontelis" looks like a tank mix (open, A9)
 
 The legacy app names the program "Aproach fb Fontelis" (6 + 16 fl oz/a) and charges it two applications. Nothing in the data says "fb". Every raw cut file (2015–2016 Arlington, the upload tool's one-row-per-plot-per-cut format) records it as fungicide `Aproach+Fontelis` at rate `6+14`, in the same field as the single products, with one application date per cut, the same date as every other treatment's spray for that cut. The upload tool's own product list has `Aproach+Fontelis` as one entry, and the original analyst's dataset (`alfalfa_250109.csv`) keeps the name `Aproach+Fontelis`. So the trials most likely sprayed both products in one pass before each cut, and "fb" was introduced by the legacy app. If so, it is one application per cut, and the rate is 6 + 14, not 6 + 16. A9 asks the trial team to confirm. Not published by the refit (3 trials), so it matters only if it returns.
+
+*Confirmed (2026-12-16, trial-data DI49):* the research station's protocols say so. 15218's (2015, reused for 2016 and carried in the 16212 workbook) lists Aproach 6 fl oz/a and Fontelis 14 fl oz/a under one application code, one pass at 6–8 in. of regrowth; 18224's (2018) lists Aproach 6 + Fontelis 6 fl oz/a the same way. So: one application per cut, at 6 + 14 (2015–16) or 6 + 6 (2018), never 6 + 16 in sequence. If the program returns, it is "Aproach + Fontelis" with one application's cost per cut.
 
 ### L30. Corn: plot noise read as field variation, and a step-shaped response (resolved, D16, D19)
 
