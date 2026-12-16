@@ -61,7 +61,7 @@ A system is a crop and the pest problem its trials target; each has its own rati
 | `products.csv`, `ingredients.csv`, `label-rates.csv` | the product list the treatments name (copies of `curation/schema/`) | `product` |
 | `export.json` | the export | system, yield basis, template version, export date, a data dictionary (every column's label, type, range and vocabulary; every rating measure), each table's rows and SHA-256, and the SHA-256 of every clean workbook it was built from |
 
-Excluded plots stay in the tables with their flag: consumers decide. Whole trials known to be invalid are withheld from the export instead (`export.WITHHELD`, with the reason; `export.json` lists them; their clean workbooks stay): corn NC 2024–26 (DI52). The export is reproducible: unchanged workbooks give byte-identical tables, and the date in `export.json` moves only when a table changes. Only `export.json` is committed, so a diff shows when an export changed.
+Excluded plots stay in the tables with their flag: consumers decide. Whole trials known to be invalid are withheld from the export instead (`export.WITHHELD`, with the reason; `export.json` lists them; their clean workbooks stay): corn NC 2024–26 (DI52); and trials whose severity scale curation couldn't establish (Severity scale 'unknown', `export.WITHHOLD_UNKNOWN_SCALE`, DI51). The export is reproducible: unchanged workbooks give byte-identical tables, and the date in `export.json` moves only when a table changes. Only `export.json` is committed, so a diff shows when an export changed.
 
 Consumers record the export's date and checksums with whatever they derive from it (the ROI repo, in each parameter version's provenance).
 

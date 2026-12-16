@@ -58,8 +58,16 @@ WITHHELD: dict[str, dict[tuple[str, int, int], str]] = {
 }
 
 
+# Trials whose severity scale curation couldn't establish (Severity scale 'unknown', curation.scales, DI51) are
+# withheld: the maintainer's advice, 2026-12-16, is to drop a trial whose rating scheme isn't known. False
+# brings them back (as %).
+WITHHOLD_UNKNOWN_SCALE = True
+
+
 def withheld(system: str, trial: dict[str, Any]) -> str | None:
     """Why a trial is kept out of the export, or None."""
+    if WITHHOLD_UNKNOWN_SCALE and trial.get("severity_scale") == "unknown":
+        return "severity scale unknown (DI51)"
     for (state, first, last), why in WITHHELD.get(system, {}).items():
         year = trial.get("year")
         if trial.get("state") == state and year is not None and first <= int(year) <= last:

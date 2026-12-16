@@ -86,13 +86,10 @@ CROPS = {
 }
 
 # Trials whose severities still don't read as % leaf area after the export's scale conversion (DI44, F6;
-# trial-data DI51 converts the rating scales it infers: `class_scale_trials`). Kept as recorded; the summaries
-# mark them and the exploratory fits try leaving them out.
-SCALE_SUSPECT = {
-    "soybean-foliar": (
-        "2023_MO_Columbia",  # brown spot 25 / 50 / 75 (% of canopy height?)
-    ),
-}
+# trial-data DI51 converts the rating scales it infers, `class_scale_trials`, and withholds the trials whose
+# scale it can't establish, 2023 MO Columbia's brown spot 25 / 50 / 75 among them). Kept as recorded; the
+# summaries mark them and the exploratory fits try leaving them out. None at present.
+SCALE_SUSPECT: dict[str, tuple[str, ...]] = {"soybean-foliar": ()}
 
 
 def class_scale_trials(crop: str, data: Path = DATA) -> tuple[str, ...]:

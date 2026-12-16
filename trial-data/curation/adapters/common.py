@@ -377,8 +377,8 @@ def zero_unrated(ct: CleanTrial, sheet: str = "Foliar disease") -> dict[str, int
 
 def rate_scale(ct: CleanTrial, sheet: str = "Foliar disease") -> scales.Decision | None:
     """Decide the scale of a trial's severities and convert class scores to % in place (`curation.scales`,
-    DI51), naming the scale in the trial's Severity scale; the raw file keeps the scores. Run before
-    `zero_unrated`: its 0s are not scores."""
+    DI51), naming the scale in the trial's Severity scale ('unknown' where it is: the export withholds the
+    trial); the raw file keeps the scores. Run before `zero_unrated`: its 0s are not scores."""
     rows = ct.ratings.get(sheet, [])
     measures = SEVERITY_MEASURES[ct.system]
     by_disease: dict[str, list[float]] = {}
@@ -389,6 +389,14 @@ def rate_scale(ct: CleanTrial, sheet: str = "Foliar disease") -> scales.Decision
     if not by_disease:
         return None
     decision = scales.decide(ct.system, ct.trial["state"], by_disease)
+    key = (
+        ct.system,
+        ct.trial.get("year"),
+        ct.trial["state"],
+        ct.trial.get("location") or ct.trial.get("county"),
+    )
+    if (doubt := scales.UNKNOWN_TRIALS.get(key)) is not None:
+        decision = scales.Decision(scales.PERCENT, f"unknown: {doubt}", known=False)
     n = scales.rescale(rows, decision, measures)
     if n:
         ct.trial["severity_scale"] = decision.scale.name
@@ -396,5 +404,11 @@ def rate_scale(ct: CleanTrial, sheet: str = "Foliar disease") -> scales.Decision
             f"severities rated on a class scale ({decision.rule}; DI51): {n} converted to % by "
             f"{decision.scale.describe()}; the scores are in the source file",
             "corrected",
+        )
+    if not decision.known:
+        ct.trial["severity_scale"] = scales.UNKNOWN
+        ct.note(
+            f"severity scale unknown ({decision.rule}; DI51): Severity scale '{scales.UNKNOWN}', the trial "
+            "withheld from the export (curation.export)"
         )
     return decision

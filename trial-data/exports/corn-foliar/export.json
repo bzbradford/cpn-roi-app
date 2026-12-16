@@ -45,943 +45,943 @@
   "sources": [
     {
       "file": "corn-foliar/clean/2019_AL_Baldwin.xlsx",
-      "sha256": "5359d52e5c6c70466145c22f7b0df0c7f925b48940e9dd70c79c68495621a317"
+      "sha256": "a68d41eb95df1cf216ed6e91e2742a5c84901417ec1dffce9ebe239ab479109a"
     },
     {
       "file": "corn-foliar/clean/2019_AL_Baldwin_2.xlsx",
-      "sha256": "a8361090c13bad3d352db0ba90de06e2b524251fbde3304e32a4bf3445675dd1"
+      "sha256": "e464bcec95e44c1cc43a129b687c1fe105556e0418461676ad6f21d51378deb2"
     },
     {
       "file": "corn-foliar/clean/2019_AR_Jefferson.xlsx",
-      "sha256": "a687038366ed6cc6aeaf2c9dbac1523f4c78440252e29427e017ca7db06948a6"
+      "sha256": "ef46ea25680bc063c9e60fe0547e388ec716cbb24582fa15b1273fe36a48ed1a"
     },
     {
       "file": "corn-foliar/clean/2019_DE_Sussex.xlsx",
-      "sha256": "70bf1f4d8f45b3a7f19b1805064920f88e3545e5f8da0857b92b0d994467dc46"
+      "sha256": "cdbf4a37afae5e52c7894e7384cf6ec65556d3033714addd41e152bac29803e4"
     },
     {
       "file": "corn-foliar/clean/2019_IA_Boone.xlsx",
-      "sha256": "36029d981dba2a9298c1ac16804750bc9c1f18108599cb74359d927e7babd15f"
+      "sha256": "f1f4020b3911d78d1bd0c731a83f2f7438a1e72db87ef7c37b495c783e8bf7f5"
     },
     {
       "file": "corn-foliar/clean/2019_IA_Floyd.xlsx",
-      "sha256": "8e793a332a9037bafce88dd268bb401acd107b54ebad417574fef6d5dbb2a6be"
+      "sha256": "427bf36be825dd265835046036fea02f6f4c3287b85964eaa89a030e0bb71a1c"
     },
     {
       "file": "corn-foliar/clean/2019_IA_Hancock.xlsx",
-      "sha256": "59f95b1e7ab27e28760354e9cfc11881f71b429daabbb4a00e2f602f75b9756f"
+      "sha256": "4e78c6527d70056380579441a02e902835fa9cb080fb4770c4ebedf23db4fd59"
     },
     {
       "file": "corn-foliar/clean/2019_IA_OBrien.xlsx",
-      "sha256": "71b062b59c6fd573bd102e014b31dc499b076221d856f283079ea08df912c86b"
+      "sha256": "9396925acd597579ad56ba5e4a4a7fb80fef4c7b8d3b2f566390c4d8d6e3dd97"
     },
     {
       "file": "corn-foliar/clean/2019_IA_Washington.xlsx",
-      "sha256": "6a578d49a4c4f91b5de81f57b931340c0228bedfd4be6f128d357cea9662c6f0"
+      "sha256": "b32066c711ad12c9210c1bfb8df6ed148e4b39d66a3942584f2d9b21d0cc3101"
     },
     {
       "file": "corn-foliar/clean/2019_IL_Champaign.xlsx",
-      "sha256": "2ef9c4dd1282944ca41975fb2b4754a9671b90260f45d74748bb4be714df8599"
+      "sha256": "922443956a2364d68a57227637ff486c4f5233b567ee4e81b35e614446b61110"
     },
     {
       "file": "corn-foliar/clean/2019_IL_Stephenson.xlsx",
-      "sha256": "fd120bd809b8290b29fe1cf2a6d587a42867df380448e82430866794f27f5e19"
+      "sha256": "873460aef63812aa15c549349caec5ca65fc9c8879b3b9bd4c5cfe5762f97dae"
     },
     {
       "file": "corn-foliar/clean/2019_IL_Warren.xlsx",
-      "sha256": "53794a7511f9852ab09740387035dfac3e6d5afeb0fd44635a8cd79c646885bb"
+      "sha256": "17adaeed2beac2452e68967f087b0bf2e4ea54741bab676fa9376f84984b0cbd"
     },
     {
       "file": "corn-foliar/clean/2019_IL_White.xlsx",
-      "sha256": "91ce686dc3de23feb7ea16340ac0972e1bcc080aabfcef1c9f91e2ae66f5971f"
+      "sha256": "32bbbf859f75608865fa4fed77bf1278e0e1345ccb2431d047184136a8069d7d"
     },
     {
       "file": "corn-foliar/clean/2019_IN_Knox.xlsx",
-      "sha256": "c541c5a6a18d768d55f15ccfde1e2a9bc5aad20cb143f3c48131248fb158e268"
+      "sha256": "064f478621fdbc07c23a4d5d3c0654dadf95ea04ba07a3c7fa4fa430ff346443"
     },
     {
       "file": "corn-foliar/clean/2019_IN_Tippecanoe.xlsx",
-      "sha256": "68e3474ce04c7f6def63702c1ad17e0a2d1dcec4757b46f955aa2f5c6083c7e4"
+      "sha256": "a2b296ac333a103b84fe0ee3b50789cd230f3ef96e5161c9c02385084e652c30"
     },
     {
       "file": "corn-foliar/clean/2019_KY_Caldwell.xlsx",
-      "sha256": "f37045d441dd68073cb5e9cd2238c11cd7cf082808a74e75b4d6dc8d44a32830"
+      "sha256": "6c50618a241bc4a4960c8a788215e9d5d61d26dc61a71adca2ee15bc353135e0"
     },
     {
       "file": "corn-foliar/clean/2019_KY_Caldwell_2.xlsx",
-      "sha256": "5f0c84c3b885c528c33cd7ff385aaab68ea32c7ccfbd43e2f98a3a490e69d6c3"
+      "sha256": "cc4c7b4cec83261d4284592b92421938e059772f2ff556603b7231ef55372fd0"
     },
     {
       "file": "corn-foliar/clean/2019_KY_Fayette.xlsx",
-      "sha256": "056d13c52873d496175cacc39081c6bbe451d97a7e3a5d2d459cd6f76c8ee326"
+      "sha256": "266283a59a967f52d06a0296425690439c5e9559bcc27cdbd7648edb1a71b4f8"
     },
     {
       "file": "corn-foliar/clean/2019_LA_Franklin.xlsx",
-      "sha256": "4948e4b50ecd5d35757e76223dff5f36b4c435090b3612a68cdaf2b1ecaf4c96"
+      "sha256": "5a5ac962ba3a5050cf1f5130d3685a478e5282b2fc18fd6903612f04ad088378"
     },
     {
       "file": "corn-foliar/clean/2019_MI_Ingham.xlsx",
-      "sha256": "b0e9e307bdebdb9c34af8a91e61861f1a12a7ba28479896fb411075f8fe07750"
+      "sha256": "b63500db9c209df050fa7fc13bc72b25ff2f49d3deca10c84a93a938a77be34c"
     },
     {
       "file": "corn-foliar/clean/2019_MO_Boone.xlsx",
-      "sha256": "ba6870910e5bae6be41b95401ad2b39e4ff357c1e51480d27a603c5863ce0d69"
+      "sha256": "3dd1f761539bca9fdc3c8729758dc0934e3e1e55e32af75636d82f4ee4cebab2"
     },
     {
       "file": "corn-foliar/clean/2019_MS_Washington.xlsx",
-      "sha256": "010defae450288d1109b11dfdecfa4d23cd565cb575ae2a478427cd8654a4b79"
+      "sha256": "297c3f5cf7ddfec6000e1f474a65a08d229ebbcf23b02f261e1dcee879343802"
     },
     {
       "file": "corn-foliar/clean/2019_ND_Cass.xlsx",
-      "sha256": "7c045f1fde43f7615194e475d2a75ca254fa9a838a43d9977f9b4b6d927cdab5"
+      "sha256": "f97282e27f02d18bdee6100e105605c2e39292cb1b1789891966386a7281ce81"
     },
     {
       "file": "corn-foliar/clean/2019_ON_Chatham-Kent.xlsx",
-      "sha256": "137335914d23145675fede55a3bf8faa7709d5110770400b984cb6708c22b357"
+      "sha256": "02522bd25a41ba355a9a37369e6a5507b24723f12e00424213ae953c60917b81"
     },
     {
       "file": "corn-foliar/clean/2019_SD_Brookings.xlsx",
-      "sha256": "0befc84072298df3b3dcde24368d788c7221ae62c6f9d8ecf5ab67be504de9d8"
+      "sha256": "66cdce7f332368bb6284774e163bd6849e6b145a0df33538349c7a431d1eb735"
     },
     {
       "file": "corn-foliar/clean/2019_TN_Gibson.xlsx",
-      "sha256": "b6900a81ca44e1c45258621cc8a621be5d47107cc2fa1ebddf8b0891828cad9b"
+      "sha256": "abf5fc9f644202aeca53fa812cecf9f865cfe8925783dcfa5072777abdb242de"
     },
     {
       "file": "corn-foliar/clean/2019_VA_Suffolk.xlsx",
-      "sha256": "41ef9bde87758dd1034732d7eb541000731133b40bd3dc80a48b84180b9bc868"
+      "sha256": "a26e90882b6f23697ff7d481b3dd624694d9f2455fff9317ebca8c12900bc835"
     },
     {
       "file": "corn-foliar/clean/2019_WI_Columbia.xlsx",
-      "sha256": "00a2f883ef176fc6b04157d629f0c0c4c368ce0796ae9d552098f29bbd3ec070"
+      "sha256": "003468b34d69a72878e0c16d9f69ddbeb467b34026b797212c9a8e667a9a553f"
     },
     {
       "file": "corn-foliar/clean/2019_WI_Columbia_2.xlsx",
-      "sha256": "16203edb0e38302d38191cbc89867e976d3510f091f7858f75ec668865295b09"
+      "sha256": "a8a48a2d5e62ed4dcd6b625639098b2d559991ae7a496b0ae540ff09b9bbb4bf"
     },
     {
       "file": "corn-foliar/clean/2020_AR_Jefferson.xlsx",
-      "sha256": "578152487951e4e84fb88a7d7fdb363f786ed99e1ee5a91fede821198bbd53bf"
+      "sha256": "6f6934785bae328ad4b8d8d47e93482b9c2b9593295f8bc5f016dccc3a189afc"
     },
     {
       "file": "corn-foliar/clean/2020_DE_Sussex.xlsx",
-      "sha256": "264974416f8441986d3bd55f907a825cda6d3c556bedda72655799a27ea2193e"
+      "sha256": "4f11c22d92e37dbbdabd8cb472825061ea51e62b684e9b7d2c7f17592517cacd"
     },
     {
       "file": "corn-foliar/clean/2020_DE_Sussex_2.xlsx",
-      "sha256": "6c5473ae16c1b3c45371f8d9ae9563f4093de24ae31a17e3e0f8b5c2ba4447ac"
+      "sha256": "599c55a0f4a4853304b9e8462b33e1652f2205a634fe4f7de390588994b8e7b9"
     },
     {
       "file": "corn-foliar/clean/2020_IA_Boone.xlsx",
-      "sha256": "51a1cf0c6e0a50f9ffd4f5b19d22dbc3904e647104984077172ec22ce29503b5"
+      "sha256": "f1ef479c00eb7ad82a9c01850f63c5710c85e176507a65aa31e26abc492ddbcc"
     },
     {
       "file": "corn-foliar/clean/2020_IA_OBrien.xlsx",
-      "sha256": "777d928a112f24c9fed8c8dda4c33b6336574f1edb91d1e9a45b802b24b8598a"
+      "sha256": "31ef42c39cb7c78838c8d0794ebb3cce26afff1a1297c66d2156f25715d7aa92"
     },
     {
       "file": "corn-foliar/clean/2020_IA_Washington.xlsx",
-      "sha256": "f638f5907631c65d14dd8fd42afde81da794278428b20632c57e3b7e7e8b0f7f"
+      "sha256": "03e9141beea4add7f68c83b7201c4ba7f81f5ab92f9ea27156ce37eeee1e0c09"
     },
     {
       "file": "corn-foliar/clean/2020_IL_StClair.xlsx",
-      "sha256": "93c0a28b26e29dc4ec26fb6c4ef33cf3b360fad4dcb75d72bbae508ec4940117"
+      "sha256": "47aff6536cd0d904ad5df88b2d2d0088f66a28f91b9737cf8fac9a4f6b675d0f"
     },
     {
       "file": "corn-foliar/clean/2020_IN_Knox.xlsx",
-      "sha256": "2bf979ee71635c7367d58210e2884ff2885d79a1d14cc1a3780e41523effc331"
+      "sha256": "1f646b6098176f413b88c1ed808043bda20d6126ab245c2df835e37c509ffe20"
     },
     {
       "file": "corn-foliar/clean/2020_IN_Porter.xlsx",
-      "sha256": "871b586857574e4cd7e94e625f065163e75452c53cd6d5ae8acd285c056b5b78"
+      "sha256": "7f162638bdc99d1d694eac925260bfadea87b31872ccf0f7386e87860e3e5187"
     },
     {
       "file": "corn-foliar/clean/2020_IN_Tippecanoe.xlsx",
-      "sha256": "84514b414fa07aa8da6fff5199dbbfa640d8476af2b959920b64b697931e2d5c"
+      "sha256": "976b21488daadc7abb4696faf3f357597413025066676cb2a810370cb2502669"
     },
     {
       "file": "corn-foliar/clean/2020_IN_Tippecanoe_2.xlsx",
-      "sha256": "e3725132f610c16ea2e8cbb7d1f22eb69b679a846b42f121a49ace74b0ae8bec"
+      "sha256": "e5f4d440f7bbbde115b4cdf20e1829a7917a8cc82be295f458bb7b5268cee84f"
     },
     {
       "file": "corn-foliar/clean/2020_KY_Caldwell.xlsx",
-      "sha256": "f6a7739bc446a199afb5eb2cd51a8b646660f0851f9e6088208b5ae80e5adb8e"
+      "sha256": "953e5c0e07c0d73d59c22a12b9a6e268a7b98f4610294d1b7f399fabcc7bfbb1"
     },
     {
       "file": "corn-foliar/clean/2020_KY_Caldwell_2.xlsx",
-      "sha256": "41d6c245c26c895ad81bfb3d25d02fdfd47223222b8d2a4dc7eaecc3768d44f6"
+      "sha256": "8e6cbd87ca0d4d53548075d6810418f2af992299de00dafcfd9e8de6ecf0a97e"
     },
     {
       "file": "corn-foliar/clean/2020_LA_Franklin.xlsx",
-      "sha256": "1bccfdfb60c578d6a860464a901d3b416f1a6fdb78b58bba224d8eab5c42aeba"
+      "sha256": "02c19f23cf9f38558405f19dc3e04e52066042131925f632181be47901a8269f"
     },
     {
       "file": "corn-foliar/clean/2020_LA_Franklin_2.xlsx",
-      "sha256": "5413577ec82b8fef1037d142d7ca654de1e2b1d70492c87de9f8adf367453651"
+      "sha256": "9bf07259a1e31da2bf084a60a37162562c995d889bc950358d04782864f99d1b"
     },
     {
       "file": "corn-foliar/clean/2020_MI_Ingham.xlsx",
-      "sha256": "1eab8e9815e93e081d6cda9d2e6714b0dab21eea07ca41e2e1bb3b3aa69f5a2c"
+      "sha256": "a9eaf5bec078920aa903a28e639a58af61bed110662ef2b1c2b9f154ad7c5486"
     },
     {
       "file": "corn-foliar/clean/2020_MI_Ingham_2.xlsx",
-      "sha256": "e2105dfb4b8086cb73109fee8ad064723da574cb83a8a436a46e71681ebc14a2"
+      "sha256": "9182f98375ca16297d69ad9f1f746ecb9747cbfb777a92f0f2176baf7ce006e6"
     },
     {
       "file": "corn-foliar/clean/2020_MI_Ingham_3.xlsx",
-      "sha256": "fe87751a958fdb7bc6b0ef1e329f9b0268fc81e2e8a8960b34cccba996bdb9d1"
+      "sha256": "af946cc810b4592935abde478a66800a82687effcb71a6f7604d4140ffa9c376"
     },
     {
       "file": "corn-foliar/clean/2020_MI_Ingham_4.xlsx",
-      "sha256": "34104d21e88065523ee96a7588bc1f9777402c5f989c23d46bbfb7a64d1a62c5"
+      "sha256": "ffb4e7b40da3147389122d8f3b1bd2d694f6ac07084d1820bccdc245f3990211"
     },
     {
       "file": "corn-foliar/clean/2020_MI_Tarspot1.xlsx",
-      "sha256": "c3a0cfcd92444790f8103b66236e0d1b2c8538cdaebf71382780c7271a754606"
+      "sha256": "a076addb0eb4a5ddda2879794670e18c4e16d3e88987b01d9dcbc792f7befd63"
     },
     {
       "file": "corn-foliar/clean/2020_MI_Van-Buren.xlsx",
-      "sha256": "574f2d2738c49f5d9ea14b8c94ff9833a9a8179c85066a210c64451601cf2d61"
+      "sha256": "f2c6b1f0dc76adf7fc7b695d9c8cb93197cb630ff687baae8032a3797c020256"
     },
     {
       "file": "corn-foliar/clean/2020_MO_Boone.xlsx",
-      "sha256": "6b07efd3ac0d328576ae0503563504b16afb9b84a84a2e108cb6e57d0f79865f"
+      "sha256": "071567355016319772fa7f0b7df37466b46686c0beb91aaf453c2fa793e29b26"
     },
     {
       "file": "corn-foliar/clean/2020_MO_Knox.xlsx",
-      "sha256": "e22f26973fe3089675c7ec9b03d845425d74b4c594931eaffbe87a400054aebd"
+      "sha256": "45734735776a6b51adc6a3f679e8261b4faaff464c9c30b11b6a8c1dda8fc48a"
     },
     {
       "file": "corn-foliar/clean/2020_MS_Washington.xlsx",
-      "sha256": "8769fddc93e0066b128602fe9c5d79d950b4a3e4db925ecd578e909d8a1b464b"
+      "sha256": "9d92f7389c17100ee043df8f1aee117fc163278fd0b3ff0ee71623d1bd242c13"
     },
     {
       "file": "corn-foliar/clean/2020_ND_Cass.xlsx",
-      "sha256": "77fc818bfff8aae10fafeed51155eb3e24a1855d87f9d5dbe1f574af7691603d"
+      "sha256": "6cf6b9283346d9ef38740b2dcc427aa37d1fa4c81167962cbc055ca79b822b79"
     },
     {
       "file": "corn-foliar/clean/2020_NE_Clay.xlsx",
-      "sha256": "b6973bb2d1fbf382b89a5b138349b025e91b35ada2386d834c6ad07e9e5888df"
+      "sha256": "7e0532a948f0d00bdaadb72cd912d9e30dd11df114144c3df1ee36e3a80d5730"
     },
     {
       "file": "corn-foliar/clean/2020_OH_Columbus.xlsx",
-      "sha256": "65b2dfdb6c6f90c68c6457e0e4ee93d8aadb076f2e67097a25839fbc085a0888"
+      "sha256": "fd95a98ae26607617233d4e344458d826d0ebeff8d52a0a0d5d1b1c11e9b86b1"
     },
     {
       "file": "corn-foliar/clean/2020_ON_Chatham-Kent.xlsx",
-      "sha256": "c5838451eeb515f809f30f68f06e4b0fbfc7db6dc8481af299e479bb43f0c5b0"
+      "sha256": "469b7cf500a5172ed27beb4421aff043f5de6db945cd11e51cbe8fd7e98e0970"
     },
     {
       "file": "corn-foliar/clean/2020_SD_Brookings.xlsx",
-      "sha256": "14db5fb0b39fd7a496d2d5dd1514f4f7e366e7b75cfc12e638e7d5c825db289e"
+      "sha256": "66224047f15d952bcb1ee0aa2054ce0780638dd559de1cf0cfe46be0e97cd1f3"
     },
     {
       "file": "corn-foliar/clean/2020_TN_Gibson.xlsx",
-      "sha256": "ab34debbb43cbf3f20b35ef84207ef5d59429772359b0c752c802318748d120a"
+      "sha256": "3002bc9692f21b85e4e77d8b02d49ddad66a877a0ec58a856d43b9c5fa40f21b"
     },
     {
       "file": "corn-foliar/clean/2020_WI_Columbia.xlsx",
-      "sha256": "a75ed762a173ec5225c5b2ef826f04a27e827a347a3b3b7f586a32a9873d75fb"
+      "sha256": "f9ec8e22cc067bfabe6154df1b57e946d427e954526060f6acda763cca45ffcf"
     },
     {
       "file": "corn-foliar/clean/2020_WI_Columbia_2.xlsx",
-      "sha256": "dcb2491d40a03c9518bbc2707fd701f8e1615d2aac544ce218d92adc69ce08ef"
+      "sha256": "8eab62de2f0ebf49bcf39b64aa2dfa74269b28d511b441d2cac9d21bb3ccbd38"
     },
     {
       "file": "corn-foliar/clean/2021_AL_Baldwin.xlsx",
-      "sha256": "cfc8c49c1aba097f3cea7af1395e45217743a568116505c4d77276a8f06d9395"
+      "sha256": "128df78b3056e6d2954dfc677dc3342dcb14a8f75e163f179b85eb99b3f69911"
     },
     {
       "file": "corn-foliar/clean/2021_AR_Jefferson.xlsx",
-      "sha256": "f2d02f76fac1c8192fb98f8e4f39ef0a7171e5d8692fd1a5cfb480fb3684c1cd"
+      "sha256": "5d93929764ff2922ee599caebb36de997ee12102770fe344f8e9009d0242e3f1"
     },
     {
       "file": "corn-foliar/clean/2021_AR_Jefferson_2.xlsx",
-      "sha256": "9edf2f8c184955d7ebb1c27c723491a219ded770b1958b253e35e8d50196801a"
+      "sha256": "b18cb4727b54b0bf9910d4a1f3923e719b7c10468199954c3a1a5b40ce8efe35"
     },
     {
       "file": "corn-foliar/clean/2021_AR_Jefferson_3.xlsx",
-      "sha256": "ca389660d70bb849d35a9d1154926a7fa5fe671995e6e2fd3c138d9228181f13"
+      "sha256": "7326da6c302f65bb6dc42b1f73d7c01a429b57b3101a0b7ab9decb7cd80d36d4"
     },
     {
       "file": "corn-foliar/clean/2021_DE_Sussex.xlsx",
-      "sha256": "e7b14b48fce387c4709119fe198b6ee511422f1c4e14364cac2f312172442a1f"
+      "sha256": "8d80026ba37bd5b8463fb0719b0d3ce9b0095efb59e5609783145fc1123cae73"
     },
     {
       "file": "corn-foliar/clean/2021_DE_Sussex_2.xlsx",
-      "sha256": "0c4f5baa694801376b07218f77cc71f0d5cba34ce5742d450084ad367bee6a5c"
+      "sha256": "084e000660835423b59816283c23c83d6338f00b47850c6f4664d22f4225503c"
     },
     {
       "file": "corn-foliar/clean/2021_IA_Boone.xlsx",
-      "sha256": "4f6bd0befeb2fbd46faebbed7810e540563f5bb14c230c67853b02b8a9dd1cd4"
+      "sha256": "79f9098c6c5fe6bdd62ef9d48d448079662e84198b7c9b7f2576f9328032b25c"
     },
     {
       "file": "corn-foliar/clean/2021_IA_Boone_2.xlsx",
-      "sha256": "bc867e3c04bb3c9ba48be785aa2bc16a079ff3b0be980aafd85e29d38f38d27c"
+      "sha256": "7b6285aca0914bff33655cbcbf7662ba778640f7d8700af68d7f6261a1361d4f"
     },
     {
       "file": "corn-foliar/clean/2021_IA_Boone_3.xlsx",
-      "sha256": "daa183d0cafd1a7e72d99f001d2fd9314f23504a48b20328f38e2663c34529b1"
+      "sha256": "7ea88a9619c8db4cc91ff2218da3c3d2b0db4d7a0d3cd3413a03913383ee50b6"
     },
     {
       "file": "corn-foliar/clean/2021_IA_Boone_4.xlsx",
-      "sha256": "33eebf2a63a7e56ca0f6e1d5709752aab4fa8e0bf8e148a4269bd019f6a81c71"
+      "sha256": "e7f746e8fd5d0a40a893e053a6e72ce543f195223ed55922d6c8bac773a7de79"
     },
     {
       "file": "corn-foliar/clean/2021_IN_Knox.xlsx",
-      "sha256": "b809ab824063febaf9bb089f9d68547a0458e982cc3172706a2dbfdb086bd28a"
+      "sha256": "c12562c83f127938db20b95b72aa7c79870ca436368eb450cddb173623255f0f"
     },
     {
       "file": "corn-foliar/clean/2021_IN_Porter.xlsx",
-      "sha256": "94ae1df6801065aeddbc5b4a16096f8a05baad65fdea06d41329f9afcb6eafd6"
+      "sha256": "be405c3ea5194aa44d053d4d51475c1320f3728e74abf62323ca8af5446b9a3f"
     },
     {
       "file": "corn-foliar/clean/2021_IN_Porter_2.xlsx",
-      "sha256": "eedcfee8dd614917e3e111aaa04840a15c33160d4c58b53d21b020cd919b920b"
+      "sha256": "5d24cbff6fd68de1c80810e08c37f4800c7b045894e5bfd3f86987d762a96cdb"
     },
     {
       "file": "corn-foliar/clean/2021_IN_Porter_3.xlsx",
-      "sha256": "9ee655b3d8cc61c3f1e6ca143ebe4a9c712ab9aa2b638b3b32a8e5be2318362a"
+      "sha256": "8aa62b3ee5fe22a6da33efa03af52a1f0c175b2f3993f34cdd826242873de814"
     },
     {
       "file": "corn-foliar/clean/2021_IN_Tippecanoe.xlsx",
-      "sha256": "e2c1a17fd84febb7cf3edc6298d3e23bdbf748551ae4aa5e58b8f46936b5ae7b"
+      "sha256": "1864364e108144f5c85f34b94fa85824870b1e0abf87b269e7a5ab24256df1c9"
     },
     {
       "file": "corn-foliar/clean/2021_IN_Tippecanoe_2.xlsx",
-      "sha256": "51b8ef348df62ffef1691d196224f0529109ae3495c0561ba6f35faf19ac7ca5"
+      "sha256": "e1702c305f785e273d77aaddcbf17f7ac70626e9709ea6e3b397479d6605ec65"
     },
     {
       "file": "corn-foliar/clean/2021_IN_Tippecanoe_3.xlsx",
-      "sha256": "520b8a26f2d80c85cca3521dc1258d789e3b3b649c5d7f4a63f3d673854d999c"
+      "sha256": "69d8b363c9c924a7de16b33a9dbf1125e9139ae0f5491583e740e732d96e552a"
     },
     {
       "file": "corn-foliar/clean/2021_IN_Tippecanoe_4.xlsx",
-      "sha256": "a67e15b0c12a129d709d21e616d38050a2fcf5a0ae344e5f35d6364b08ac1fb4"
+      "sha256": "92eeaa7448d17e525e742f182f4e2af3f61cf5297e8c8c485bda8163eea13643"
     },
     {
       "file": "corn-foliar/clean/2021_IN_Tippecanoe_5.xlsx",
-      "sha256": "2b74d744d262632358b11dbd7ced4370dbe46c45a439f26014de98b830aa0a97"
+      "sha256": "c7769d848ec04cd94c2f78b7c8a8adb1fcf2c9213b3bae1a2f3d818d0f210076"
     },
     {
       "file": "corn-foliar/clean/2021_IN_Whitley.xlsx",
-      "sha256": "4d1d208013717a5bde8cba1a9696d3ba494c35d1f05a18964326bfe0be7abbb2"
+      "sha256": "990d27ce28025a66b1f68340112158862386342cef480e8752390cb43c14c247"
     },
     {
       "file": "corn-foliar/clean/2021_KS_Shawnee.xlsx",
-      "sha256": "0ff287f272ba1184171c5c086e933a04452f6803b7b92b1f845b9f611ad52f47"
+      "sha256": "2bfd9df2bc1968fbd4da03458627757e78c1a006dfe6ae73f73ad923114c900e"
     },
     {
       "file": "corn-foliar/clean/2021_KS_Shawnee_2.xlsx",
-      "sha256": "63d0f8c99e83354459a0be978ac5893ca63fd6749bc863f9afb6bd4aaa122f77"
+      "sha256": "e9cddc0da4c47abcc026f79cd2ed6cf96cb41d9726d53fc819b83271b3c6d1f7"
     },
     {
       "file": "corn-foliar/clean/2021_KY_Caldwell.xlsx",
-      "sha256": "13c4c50b62b881d1c22ea96f2ce16917acdf0b1c7d05bc30b325fead90b7ef78"
+      "sha256": "d886339e75f1968d11ca686ac1724a9d3835fc04963c911748749782202c7fb9"
     },
     {
       "file": "corn-foliar/clean/2021_KY_Caldwell_2.xlsx",
-      "sha256": "5eb0109906b612367c39fe62a85a5fee629c995fcb9aa7be15709f51689eac1a"
+      "sha256": "5ccb1f04f298ef910ac50395db4646ea16385f8871fc4e8e71fa10f2d8bb80b5"
     },
     {
       "file": "corn-foliar/clean/2021_KY_Caldwell_3.xlsx",
-      "sha256": "3537d3d5bcf30bfac62f793dc6809db69e8ce8d016968b561acfdc65a88c2e9a"
+      "sha256": "73364ea1129522a565fa2988feb5343f2e6edd9110f8358851d0e1b9081afb46"
     },
     {
       "file": "corn-foliar/clean/2021_KY_Caldwell_4.xlsx",
-      "sha256": "131ddf89a05a6b603836d7aeda46b31916742e7c225637ca1f33b8e9c8d3d815"
+      "sha256": "1d778c953579794cae3387426f66e95d383698d068671f9198741d7a66c24da9"
     },
     {
       "file": "corn-foliar/clean/2021_LA_Franklin.xlsx",
-      "sha256": "163a4f135a5456a6b04ee0fc1ca6211f95be6a52097ef30d08080181b7a2be9c"
+      "sha256": "5fbe98e63e85151508466e3b69702cae98ed42d913e84f7dcf7c0ece2eefb403"
     },
     {
       "file": "corn-foliar/clean/2021_LA_Franklin_2.xlsx",
-      "sha256": "9e67f9c43ae0b47c325b58fffb2f674f9e10799890c09b8fbf1d1e948cdaef44"
+      "sha256": "3d1291b1edd57e52437def3404a581efe380f9e492bc5ca52ac3343962a6845c"
     },
     {
       "file": "corn-foliar/clean/2021_LA_Franklin_3.xlsx",
-      "sha256": "42e185efa106e2cf2366e07a2e7fbf840d52f194a6a0f27d652a21b33c6372c4"
+      "sha256": "ba691e50560f663afab787b1f9bb323fedd7b9036a1177dc8cfd383d3f0e513d"
     },
     {
       "file": "corn-foliar/clean/2021_LA_Franklin_4.xlsx",
-      "sha256": "20b686f9c1745f2ad3ee93534ead7f8b070e1c1430d58eedc41d9ec785b0ec29"
+      "sha256": "0fce178c1d75b5d8f32a935a65ef9c648c6a425189801180fc60dc49544c4d70"
     },
     {
       "file": "corn-foliar/clean/2021_LA_Franklin_5.xlsx",
-      "sha256": "c9ecf1d1f74e35a394a551bae2dca6c86aa31461d84446a3037eb7f390d4a24d"
+      "sha256": "d32fa42c18c6c47867bc69ddfe906b96702229d2d77f1ae6910205cf5504490f"
     },
     {
       "file": "corn-foliar/clean/2021_MI_Ingham.xlsx",
-      "sha256": "bfa9f815e918c2bf55b3b825a61f055282027575d9e3c0a8d8e39348cd6200ed"
+      "sha256": "fa06d2ed558844be9ba4346ccbd55777973c8a25a79c34d268bdb54cd1333fd0"
     },
     {
       "file": "corn-foliar/clean/2021_MI_Ingham_2.xlsx",
-      "sha256": "d48044d640ae97e0df944dc81f36f2340f13dbd626e3520ccc2e7f5d29ca4f03"
+      "sha256": "81e2ed181c287bd763e1af3d4d0367c75c07903b5c3a20ccbefae5f04faf2d82"
     },
     {
       "file": "corn-foliar/clean/2021_MI_Ingham_3.xlsx",
-      "sha256": "d8be47c770dfa58fa9746d94e6fa9471c4aaf274e16b9c6c6f141183db60e858"
+      "sha256": "6929fcb89e0d255242755a37be5376775a3ae7906c5d09bba6b4ab9b3fb8db3e"
     },
     {
       "file": "corn-foliar/clean/2021_MI_Ingham_4.xlsx",
-      "sha256": "83fc63ba7e1c03e8ce081c1929eab7415616097c618471c0d5d67e57db782b9f"
+      "sha256": "ec249e892add95c19f219b9ea6c87bb13e4aeeca8e74a5a8301806dfe88fabf4"
     },
     {
       "file": "corn-foliar/clean/2021_MI_Van-Buren.xlsx",
-      "sha256": "e19fbea9f170897ce29e76c7fbbfcb813c976975e549645450971b599dc489af"
+      "sha256": "d4d1d2a271454a8a4d5b079d3eb4862c16cb1a49ca1f656cbdabd3ecd8dfb53d"
     },
     {
       "file": "corn-foliar/clean/2021_MI_Van-Buren_2.xlsx",
-      "sha256": "e71984554a15d1f3eba5741e08586c268c6332a93f9d64a11fe57fd6ae97e212"
+      "sha256": "0912f0f4e4e3d22a09065aedfd97fccac8432658ec9fe0a040c21cc1a97afa32"
     },
     {
       "file": "corn-foliar/clean/2021_MO_Boone.xlsx",
-      "sha256": "a87745398d8b961d45651f010332d43b877552648ede84732e621537b90ef0ae"
+      "sha256": "a155e232b113d267a28a039f62890b41994cf3b01ab304166952d353619399c7"
     },
     {
       "file": "corn-foliar/clean/2021_MO_Knox.xlsx",
-      "sha256": "4e33eae7de8622cf64b23f32eb0d370e6d673a251c9d91504d318d0408116ff4"
+      "sha256": "808ebd5d73383ddfda374a81e460ae1da34c67182fb67c10f5ee5940c5fb0470"
     },
     {
       "file": "corn-foliar/clean/2021_MS_Washington.xlsx",
-      "sha256": "611f71336fa7334f7b2c304acf2e75a538b48e5d5e42a438ef508793bfe6ed8a"
+      "sha256": "32e40cf63a17b9bd4bc1ae79be6d04f95e8a1b95240e688a79ba92433676c26e"
     },
     {
       "file": "corn-foliar/clean/2021_MS_Washington_2.xlsx",
-      "sha256": "d8d1d4eca2d8d5abc5dab30d1b6612a810990d32e5b19782f8e2b24b0311db33"
+      "sha256": "8c410781bef89b6fcc6084b461546432bcd60e02a8e7b4bc28e78506f5f8ca68"
     },
     {
       "file": "corn-foliar/clean/2021_ND_Cass.xlsx",
-      "sha256": "118f225823fc030f91c3a3889c7ffcf2d74258911cb889f53bc78cab765db550"
+      "sha256": "c8c3a1d0427c86be4a3fb984cf794956095b3f32a8af11974ca140e4c679773c"
     },
     {
       "file": "corn-foliar/clean/2021_NE_Clay.xlsx",
-      "sha256": "b1039cf6fa9d5209a27f5d448d1e549c786db5922bd4ac4f98fef74281cafd1d"
+      "sha256": "0cad8c7cd1445231f2fd8edb2edc114a6ca431292184092cc7c866a375bc0dae"
     },
     {
       "file": "corn-foliar/clean/2021_NE_Clay_2.xlsx",
-      "sha256": "7a1b7de8ba1230a662da199371dc60df61feb9bd0ee56d911a00cd39d065353f"
+      "sha256": "85c7f37f1d997740a012a0cf64e8e02349fb020cb18c4cb1d2c0cdd01654797f"
     },
     {
       "file": "corn-foliar/clean/2021_ON_Chatham-Kent.xlsx",
-      "sha256": "8a230a59ec82d35066921f01727620617ad8b720a5b516d47d661f9e7b78f3d0"
+      "sha256": "3d05e3fad94b2c859afae0259a906cea0de37bff130f804c2bc840b1d25ee85e"
     },
     {
       "file": "corn-foliar/clean/2021_ON_Chatham-Kent_2.xlsx",
-      "sha256": "11e27935b38b5cbb17b2afce56ed555f136313f08ab01cb585177ec5526d6f9f"
+      "sha256": "88b17f7a3a01427b04e1111eb4bb3f9427fd0e5a1a8706be81937b16e7d588d8"
     },
     {
       "file": "corn-foliar/clean/2021_SD_Brookings.xlsx",
-      "sha256": "62d18ee74ea489a3ab214fef37e97935f9decf5d4920687981272d6e7b0ae59d"
+      "sha256": "0c98f006043fbe07265173fe6d233e939c643761915415be268e478f22f89f56"
     },
     {
       "file": "corn-foliar/clean/2021_SD_Brookings_2.xlsx",
-      "sha256": "d0acff931a0ecae676b8b602952217ab0053988ca4802dd0711d7220e3b5dbd7"
+      "sha256": "094b2b736a6a500b32d496f8f6a08af492dcbfc40ef2f3502ea969aa55fd8237"
     },
     {
       "file": "corn-foliar/clean/2021_TN_Gibson.xlsx",
-      "sha256": "969c781390602c7cb41b020be25ad04a0238b5f8bafcc7d52287e48f3f9e09df"
+      "sha256": "45246925244a4308879295d35169fec38276f7e7d063a62ac0226bd282d76ae6"
     },
     {
       "file": "corn-foliar/clean/2021_TN_Gibson_2.xlsx",
-      "sha256": "ffca137ad87e1d925a8da03be7b375bc56b8f30e5d1c9be867621008378e2c1c"
+      "sha256": "248c653e8c7c25c49945c1d1ba3ff6c669b79cdf2df2ccbef8eb14be9494236d"
     },
     {
       "file": "corn-foliar/clean/2021_WI_Columbia.xlsx",
-      "sha256": "ab8e825f90a247d0d33408ac8bd4edddaf6f9d1fcd9903b3a5749bf1b0cc3a40"
+      "sha256": "4c3bb2e71de5144796e9402a71870477f7d4b73ec8b74a219251ba57b5ac4490"
     },
     {
       "file": "corn-foliar/clean/2021_WI_Columbia_2.xlsx",
-      "sha256": "c49e04e351641f9823eb1a0b478ec934b7af284532b402a881f076db17751a53"
+      "sha256": "94d479bc99c1b51b88c0355b316a4dc1965c28342a8ca757bb125602b1cab53e"
     },
     {
       "file": "corn-foliar/clean/2021_WI_Columbia_3.xlsx",
-      "sha256": "1894e74cebfc78ca62d7dc6b449fd9910df3767041fc4654c04f634995167d1d"
+      "sha256": "05ac29da18a380dd718d61a9ef7518c4bc6b18cc7f46eb4f4e6af9c8f1ce7920"
     },
     {
       "file": "corn-foliar/clean/2022_AL_Baldwin.xlsx",
-      "sha256": "0b0e2da015af6125007615c812c4c0c3908a1847bd18f9ba80a7cbae1c1a3402"
+      "sha256": "bb9b629d112a02c3e5be7814bf7de9044e049d03ef0b857c081fa88a2aaeb5e8"
     },
     {
       "file": "corn-foliar/clean/2022_AL_Baldwin_2.xlsx",
-      "sha256": "2e1961d2782d73a180aa9110f066bbc3cd568e1168648b4364b9b5d25632d587"
+      "sha256": "923463cae0c60c8b6dc799211c508c2d622f8641bfa8abad5bd002952f30d7a7"
     },
     {
       "file": "corn-foliar/clean/2022_AR_Jefferson.xlsx",
-      "sha256": "6dc4c89a2aabf026d1b4afe7009b9633ea24b604f5106681562db33dbcdc873d"
+      "sha256": "6d7d370d4c658209762a5713688689cb4e70a69cb7e6c03c14ffc795cf2aed1c"
     },
     {
       "file": "corn-foliar/clean/2022_AR_Pulaski.xlsx",
-      "sha256": "642b5c2e82e719d633aedc5cd20bef089740e1a5f88c452745b55aa43b2b430d"
+      "sha256": "5e328e8d06dcd171ece0bc016dfa677ffb391e64ba890729dbc3c2c69c0b736c"
     },
     {
       "file": "corn-foliar/clean/2022_IA_Boone.xlsx",
-      "sha256": "8adab74c29115fdede8d3b97acd114ca15a39a9a415a8e65031c6dd876be2a4e"
+      "sha256": "2d1268cc95013bce92fdda611af6507665e05d739b34c3a9f4a69603850ae713"
     },
     {
       "file": "corn-foliar/clean/2022_IA_Boone_2.xlsx",
-      "sha256": "96e82fba4d5819f6060535f7972d094244564ee3dc7a60921cc64385fd549b1e"
+      "sha256": "6f8fc37be6724e841f34d853f359a2bc70ec2897a390684d9837dcb03ad8373a"
     },
     {
       "file": "corn-foliar/clean/2022_IA_Boone_3.xlsx",
-      "sha256": "75624809a62faa1a0c4376dbf832549ba7be4a905d5d1e591594142719280a75"
+      "sha256": "ca6299bbfb488bde33ee3662fa870cfe58b6b130593c9e5a1a5106f23c8ff6bd"
     },
     {
       "file": "corn-foliar/clean/2022_IA_Floyd.xlsx",
-      "sha256": "a112ced27e18cb01833efd3567305400d925cb68c92100c5e10938379b296a5e"
+      "sha256": "82200db0bd6ed9082c3764f318eb2148593134622da15133c93e9a446ea3741d"
     },
     {
       "file": "corn-foliar/clean/2022_IA_Hancock.xlsx",
-      "sha256": "9ac8a0b6ac78a4d2843fedaf8f47258842f4daa9b8469788fe5e6ca2ffe7aeae"
+      "sha256": "9de3fbad28990f18e1f9bc15ad3804ba032a7a5391edca0b0c886e24457c903a"
     },
     {
       "file": "corn-foliar/clean/2022_IA_Muscatine.xlsx",
-      "sha256": "b5881576a9315a26d1a26506783d37c1e86c534ecbd7ad382704a92f967bf623"
+      "sha256": "ac9f09c97951416f5452e3a83c328ecb7b9ba0c595b13a588778aff9bc9645a7"
     },
     {
       "file": "corn-foliar/clean/2022_IA_OBrien.xlsx",
-      "sha256": "0b1c08d8288cc0270547c10dfd744e398442a5df0d3cab3e3eed545da914a93c"
+      "sha256": "e87ac51963e9e01b385ec4e1a1245b753fe41cd817c7c22213518772a0caf14c"
     },
     {
       "file": "corn-foliar/clean/2022_IA_Washington.xlsx",
-      "sha256": "8a49b15cc8845ddf2323e17d082cdfe2aa68b6f542cd71cfd37e9b5637779797"
+      "sha256": "99a28a837bffc5314c3039a9fabf69d7a89dd9479f0c642b646abb8c48a010bb"
     },
     {
       "file": "corn-foliar/clean/2022_IA_Washington_2.xlsx",
-      "sha256": "2b16c3d1cd7a954f2db9604769528e1fa144d6132c2baf7ba2e066bc23c08100"
+      "sha256": "a8f4ae68ab7bc67f12c852cd6fca76822dd99b985ee68b4e7fcfb0ffb6c49ace"
     },
     {
       "file": "corn-foliar/clean/2022_IN_Porter.xlsx",
-      "sha256": "37a4f4241da6ee2627935880b2e577a291e4069893d72ebde7bbb1cc1381f44e"
+      "sha256": "e259f0b2249ca77fe324997589a2799772cf9cddc5c4c9842bd0eea71a68de0b"
     },
     {
       "file": "corn-foliar/clean/2022_IN_Tippecanoe.xlsx",
-      "sha256": "6ed07d8aeb724369b058d3c5f334a173364360b6b38931a63a5c01822738ade6"
+      "sha256": "bbb2a049ccadb91a8a436715d64520e0d4fc9e50e458e7388a7167351315b431"
     },
     {
       "file": "corn-foliar/clean/2022_IN_Tippecanoe_2.xlsx",
-      "sha256": "b4ce206f24989a47e922ba0aaf9c27269fa2c3c0097537cb79b4ef17183d9a74"
+      "sha256": "1bb91c9d2b9b84c8713a9860b9d11bd683a86b47a542f8662f75f45592d33424"
     },
     {
       "file": "corn-foliar/clean/2022_KS_Shawnee.xlsx",
-      "sha256": "2fbad0cbd0229ae52a7761abf2f4accd0918ab8421052e9ae54a8d37b4a77313"
+      "sha256": "4e452fefd942b66a98121800d8da9eeda271e634a18af3e7a5246b813262768c"
     },
     {
       "file": "corn-foliar/clean/2022_KY_Caldwell.xlsx",
-      "sha256": "f25ab789c8a6bd7c09d207aed6a3d6c4ce49c2036aa477e5f28a8bbe3bce669d"
+      "sha256": "d41b03401c5fb450dec9cb18a121db22c4318b942c75a2be2ea5a03a8f7fe50d"
     },
     {
       "file": "corn-foliar/clean/2022_KY_Caldwell_2.xlsx",
-      "sha256": "97ed82b41da9e3aed407daee647278c0b4aecf2124a36f194c03227d1d1cf622"
+      "sha256": "1da5a2b7539b8528fbaeeaedbe5caf511fb25a31f689f4c80366d443e4ff9dfc"
     },
     {
       "file": "corn-foliar/clean/2022_LA_Franklin.xlsx",
-      "sha256": "82a45cdea277f688579de4fe1caea8d20717457ca2f259159e6a9ee38bd123ad"
+      "sha256": "35bffb1a1c2319071d555cc78e559919f2765315cc6ea82739560aa655d8ba5d"
     },
     {
       "file": "corn-foliar/clean/2022_LA_Franklin_2.xlsx",
-      "sha256": "8466c74308040ca1b4da00524d65b4ccb1812656891cc65cd776070fd20f3047"
+      "sha256": "0601d821ac43847426e8d680b281bf25352c456ffc4ef6b441d9e5d612c06a2f"
     },
     {
       "file": "corn-foliar/clean/2022_LA_Franklin_3.xlsx",
-      "sha256": "7e151e13f927b24ad0b34af261389cec64aa8112a12bb8a2a14e7c7e63dc2dd1"
+      "sha256": "ab403ceeb67ffe175100c5137dbb12c840c793efe026aa5069f402bea1698751"
     },
     {
       "file": "corn-foliar/clean/2022_MI_Ingham.xlsx",
-      "sha256": "d94afa7ca8c91943b4e03d02c691e3cdf178240d43205dc356ae308389f10c22"
+      "sha256": "c277392ef4c1ca47b6d9a4e496997f4a64595e2b49cbc6fdcd2a971be311a855"
     },
     {
       "file": "corn-foliar/clean/2022_MI_Ingham_2.xlsx",
-      "sha256": "775e35b25fd6b9459e648689a25765355deccfc85df014209bbf8be1cebc17f1"
+      "sha256": "b43510fc772432dbda90bf1abf680a2957d9cc5237f3a575fd4fb55f2a98f720"
     },
     {
       "file": "corn-foliar/clean/2022_MI_Ingham_3.xlsx",
-      "sha256": "1d851a8290e561d478059fcb1b07bb5ce84810152038d82f6fab84204ba94565"
+      "sha256": "c114cee3cbdc1303102b47fcbb81345e971430048aebbd20ac2ab9a97b6958bf"
     },
     {
       "file": "corn-foliar/clean/2022_MI_Van-Buren.xlsx",
-      "sha256": "ecd34a47e325118f54d4c48724249838b907dc1f0839ea5de1a539b72775c0de"
+      "sha256": "9a9fc447c73ef1ae1b19d7a79ef9f48482e00d3913f832b5f2709596c6b1ead5"
     },
     {
       "file": "corn-foliar/clean/2022_MS_Washington.xlsx",
-      "sha256": "4c5f1b9c602bb6dba59e886d58ba8aab6805637da8dae2217332b88a1dedf27c"
+      "sha256": "e6eeba4f3b2b41f0ebc32996ef9317db40d8de85091ef64ed0526c6ff9f54171"
     },
     {
       "file": "corn-foliar/clean/2022_MS_Washington_2.xlsx",
-      "sha256": "6eef983d5df8468e81bc26d26b00955dc0abc9334ad4a59d83fac060ce34da64"
+      "sha256": "3d5d6862ca466d1c2fbca0ab2e83f83abf8e241b0d99d4988bbbc498229c7fad"
     },
     {
       "file": "corn-foliar/clean/2022_ND_Cass.xlsx",
-      "sha256": "f1b124a4dc10bdb53b8a090f083b1a0fb4a995a9ea9440eca8a9564164af303b"
+      "sha256": "697b23fd7af8d6471ceb28ef587de8a2b88fe7be469b955fd632395e0b3cd43c"
     },
     {
       "file": "corn-foliar/clean/2022_NE_Clay.xlsx",
-      "sha256": "6d0e568231351d8b21298f4a4d089e7731ac68af5d9366fb4df10aaeb405ee5d"
+      "sha256": "6b5c0638493eb6bf4e9569749092e8e864521b4d3180d01e0184b819afb2ad42"
     },
     {
       "file": "corn-foliar/clean/2022_NE_Clay_2.xlsx",
-      "sha256": "8bc0d77a2f91d62ff978e84f87bdf1b6bee434ad10f2cb42f9e7e5b51215de92"
+      "sha256": "5f4b3b6a515f76a6180874ff25fb74da97f6b73565f2760073eb9a7917701b3f"
     },
     {
       "file": "corn-foliar/clean/2022_ON_Chatham-Kent.xlsx",
-      "sha256": "75374fc6d69de24be99e548e5498d54740afae80f2d455a82b196448acee5dfd"
+      "sha256": "60316688384823776e89285d9c9ba4571343ad448147ae2f8d7206c5cf5bf0ba"
     },
     {
       "file": "corn-foliar/clean/2022_ON_Chatham-Kent_2.xlsx",
-      "sha256": "3bef196690966697d6e111c8a3a0bdbd6a008ffa2436a67fa839e8d0afbc2279"
+      "sha256": "ece83efe804d21369ba16c420abe05eeb2d0bd0310305253a108333715114328"
     },
     {
       "file": "corn-foliar/clean/2022_TN_Gibson.xlsx",
-      "sha256": "0d14a4b13c572a2dcd90353f10b2bdbf1d5136a59b93902cae5efdfe83bf4def"
+      "sha256": "53980855726fc0d9df6d0138e86e6554e4aff57d3c5396ee2b4df1b03551b5a5"
     },
     {
       "file": "corn-foliar/clean/2022_VA_Nottoway.xlsx",
-      "sha256": "7bb7c54d5626606ee491661cb840213da22fe8c30bfcb47f948a3a09552e49f1"
+      "sha256": "e84a106b790f547396acc4ee9547c05ae75713c6f7b209e4e6ec21ad24b9dea9"
     },
     {
       "file": "corn-foliar/clean/2022_VA_Suffolk.xlsx",
-      "sha256": "da8a472e44acd4898581ba14a69c76a2fb347742c9827a408ddd31495a777102"
+      "sha256": "bc359a9615545e6d5bf070800ebd981ad2514f7ea7f3e8e3d154aeb29b5d92aa"
     },
     {
       "file": "corn-foliar/clean/2022_VA_Suffolk_2.xlsx",
-      "sha256": "3732338e77d0fa8f464365fab4fc109ed4a39fc73aac4056b248ec4575a0b314"
+      "sha256": "25ed64afcbe0e1c57f8a97e4e45d1e6dc3611c94b122fed7486b204d0ee64965"
     },
     {
       "file": "corn-foliar/clean/2022_WI_Columbia.xlsx",
-      "sha256": "0fea93bedbf6e3e32c6ecd38f6281d8a32446920e085580b982a77623fe113ee"
+      "sha256": "0f8e660c1d4a115b6c761dcc22953fb2daf37b54f91259e0519a0e322effe87a"
     },
     {
       "file": "corn-foliar/clean/2022_WI_Columbia_2.xlsx",
-      "sha256": "fe0c5fb4fe37fcdfd3c405031fcd297d9ea90185d4a982d7d28ef82e8c0d43c7"
+      "sha256": "957ad1b5461954e689a0732b54a6785a6ae398e5895cb80082a03c4539492d5f"
     },
     {
       "file": "corn-foliar/clean/2022_WI_Columbia_3.xlsx",
-      "sha256": "2e0cedff6fee17afa92de2b7658e6fd889815b26c0ce94b5afecef19a6154672"
+      "sha256": "4a3a1a7f0076482545e682bcd29f331d89d3a2b2039af3147b0dea1371121c7d"
     },
     {
       "file": "corn-foliar/clean/2023_AR_Jefferson.xlsx",
-      "sha256": "836127105effa10608bf4356694971762a397b90da5e6336b5334d2c4ef35a1f"
+      "sha256": "cb067757ab8fafe7f5b3809abadf976ea68ef647692f68845f18e549b7bfbf53"
     },
     {
       "file": "corn-foliar/clean/2023_DE_Sussex.xlsx",
-      "sha256": "4d3a430cb38dcc48e028a25e9a67e833e0b75902a5d8e0bcb45c86450a7095a8"
+      "sha256": "daca941ca6a0340ebfe2ba47857ee016c8486b53ad681e8122faeb04320a7a0d"
     },
     {
       "file": "corn-foliar/clean/2023_IA_Boone.xlsx",
-      "sha256": "66c37187750f85547fb0ba46f84f4fb4d967f8e68aa8e6736854b7933f66aaef"
+      "sha256": "88fd079e5a2ee31507dbe72de0721135bea022e20b8f02d074a42b5fb36154c9"
     },
     {
       "file": "corn-foliar/clean/2023_IN_Knox.xlsx",
-      "sha256": "dfd49e75d9a72949eb51f07f0083bdad2ec691895418605cd31f09cc6eb608b5"
+      "sha256": "0b454f2f525831c32da757b66a9a345bd873050778fd8abd2f42b84e3c181731"
     },
     {
       "file": "corn-foliar/clean/2023_IN_Tippecanoe.xlsx",
-      "sha256": "ad71900a341ad0fb0b335452d23f44aced0806eef258009daeae9eea70a33b03"
+      "sha256": "9e57e35e8ef9c9ebba5c624a0c7cd0258ae1245c83446a3b1752bac598445b57"
     },
     {
       "file": "corn-foliar/clean/2023_KS_Labette.xlsx",
-      "sha256": "c94ab0568881f216dbc13424808cc059379de95653dd361b25b1be0292bb6847"
+      "sha256": "5736ed5fc99ab5f36438df216747b52db072b38f9708077816746691894a56ad"
     },
     {
       "file": "corn-foliar/clean/2023_KS_Republic.xlsx",
-      "sha256": "b9f7b790bb56f424b8a099d9ee0f82cddac39f75451d66931847703099447733"
+      "sha256": "4a26d6356f60cfcc391595a74322af3b135dfe5d8e18a8293f7956125f308abe"
     },
     {
       "file": "corn-foliar/clean/2023_KS_Shawnee.xlsx",
-      "sha256": "c44ca851482ce014220681ee44ac9e1b35892fba96397c4d00ee4c1d9ec97d21"
+      "sha256": "c191a35e05a9482a81d30a5858da01d8139a84fd288a0490972300a6842f6079"
     },
     {
       "file": "corn-foliar/clean/2023_KY_Caldwell.xlsx",
-      "sha256": "f9e09c57e4dc511e64fa4bcb0a4f3d0c3d47355143e286637866caab80eae43b"
+      "sha256": "d93501a08997e87385c261f5335557a894a541458f51881111a0bf75466e99f7"
     },
     {
       "file": "corn-foliar/clean/2023_MI_Ingham.xlsx",
-      "sha256": "96fd57d4f8a19276bdda80475723fc5918befae2e6cbb563d87a39281df0d539"
+      "sha256": "157649e54f242213bfa1258ba6d2936560db8586e7425a5bf607b7f9013c2a0e"
     },
     {
       "file": "corn-foliar/clean/2023_MO_Boone.xlsx",
-      "sha256": "43098f9a4d58b5e704903693a7efbcdd7ea5cd68c08712a0bab9ac33157b66fe"
+      "sha256": "1b9622ec9a07c776a733b345f44b898f5f5d069c122085c20862329c53df8907"
     },
     {
       "file": "corn-foliar/clean/2023_MS_Washington.xlsx",
-      "sha256": "dea36c98c970c83c0a31f654998ba550949d7ce59eedeb85490111b4869820a7"
+      "sha256": "3188b1860b53a6af5d37c974a973a33cba419d65fb57d133d624903ee03a6a69"
     },
     {
       "file": "corn-foliar/clean/2023_ND_Cass.xlsx",
-      "sha256": "5ef50bac30681b7aa024f7b12ea59bd95199ef4f0689bb2a6049dbf7c347bca3"
+      "sha256": "cf87205c2bb58dce82cb202b97553afae3a4146e1000e44e0c5b241643cfcd9a"
     },
     {
       "file": "corn-foliar/clean/2023_ON_Chatham-Kent.xlsx",
-      "sha256": "e900a28ddbfd8eb725ba989b3ca4b4315c6fa205aeae6bc20a07aa327236fac0"
+      "sha256": "565819d568e34472e8fe577dd847e21d14d3df47e1f0c9f548994bfd526f6624"
     },
     {
       "file": "corn-foliar/clean/2023_ON_Chatham-Kent_2.xlsx",
-      "sha256": "36018846b349846fd16b19e9699dfa1dd472b7575091112be271e426b038230e"
+      "sha256": "76014b7f4748a57f6c80c206d13c7625bd810967fb0f8705a67297a6356af45c"
     },
     {
       "file": "corn-foliar/clean/2023_PA_Centre.xlsx",
-      "sha256": "60a68d8953c0300a3d0afef27a2188147705d1f790c51b7ae1a6cc0550214a14"
+      "sha256": "40894d60cc35fccfbac4004290961c3a2791b6df8d5a392d1b58820c80f5f22a"
     },
     {
       "file": "corn-foliar/clean/2023_TN_Gibson.xlsx",
-      "sha256": "1979aebda7d65fdb6a6ad6d9a3b6180998eeea51a38cf607dbdcf68f08ce234d"
+      "sha256": "c50a3f0c9b7960423e7222d419e7af67851bfd6b2838999b48475e6dc90c04c9"
     },
     {
       "file": "corn-foliar/clean/2023_WI_Columbia.xlsx",
-      "sha256": "96c9729ef18423cc314197455c0c4df65f6f1414e84f3875aed424bb9a9ecf57"
+      "sha256": "f9c54d36b4cd98af1e950c58374141673f2155045b3b6876ad384d1b1aee3ff7"
     },
     {
       "file": "corn-foliar/clean/2024_AL_Baldwin.xlsx",
-      "sha256": "757ddf0372817500265e9196d997317a19111d577e79c659204872285ee70a29"
+      "sha256": "079ae7c85fe606ce2b8ed6085748e4ba324e03350d80819283f5c47895ad2c6c"
     },
     {
       "file": "corn-foliar/clean/2024_AR_Jefferson.xlsx",
-      "sha256": "6549c94c5f9822c4572a889dc3066e6f5c3ed1f30bc6294d3a04e04ff199f8c9"
+      "sha256": "eb8ae832b31765c26aaef055029f5c42e152532d9522dcb65f0834f9f05b21b4"
     },
     {
       "file": "corn-foliar/clean/2024_DE_Sussex.xlsx",
-      "sha256": "08ba5016aec224b4354d4b6cbd636f18856175eb4bdf62bd108566499151bbcb"
+      "sha256": "b775b30273073cbd6829f539e9334ce64031593bf9da3534ff8f565da83a2ca4"
     },
     {
       "file": "corn-foliar/clean/2024_IA_Story.xlsx",
-      "sha256": "c0b1ece6294ca49f7e23f9aff8dbd15e20785ee0139631817a3fe75603aa1742"
+      "sha256": "debcd5f5b15fd62568799e572c7d72be8179e7c05fa991ef95fc1bcc81a86657"
     },
     {
       "file": "corn-foliar/clean/2024_IN_Knox.xlsx",
-      "sha256": "da79315bbe40496b38c9b7f31125d737976cb44e00e934a134db47e3934677d8"
+      "sha256": "05931818e298124ce5eaf3c6b5025619ecc8ed70ef3e5661e7381bb76ce5c403"
     },
     {
       "file": "corn-foliar/clean/2024_IN_LaPorte.xlsx",
-      "sha256": "ed2c67d5335e9ef309ca474bb17725346659a78f8520023e652ad67b4819b0ac"
+      "sha256": "e0b33dc9140c0d0ba8ec94c8233eae298bdbd5c9cbf51385f09d2e6f3c9bf696"
     },
     {
       "file": "corn-foliar/clean/2024_IN_Tippecanoe.xlsx",
-      "sha256": "5df84cd8193b9279db662e1eb459bcc29fd4fd50696591e9f328d6716f9b70da"
+      "sha256": "d654a6ec62782098845557da153a365e4bb41c2612b824d11bb985f90b124e0d"
     },
     {
       "file": "corn-foliar/clean/2024_KY_Caldwell.xlsx",
-      "sha256": "df8b8f6f4c0fca6e10c87be709e11003fa72af2a9f280d595b8e4ab425bc4176"
+      "sha256": "132c586e3a0b4983c7180cff83c5ab2092da18e9cab39f797f7311ab53e303ba"
     },
     {
       "file": "corn-foliar/clean/2024_MI_Van-Buren.xlsx",
-      "sha256": "6cad141620cc66abf2c8e0d761cb1aac3ac08753faeba40523e9925b4537f783"
+      "sha256": "d214c9844c0dd191772cc327d6f788879308567437fc1976175e94785abda75a"
     },
     {
       "file": "corn-foliar/clean/2024_MO_Atchison.xlsx",
-      "sha256": "46f6035c7e84ac47818d6dc69eaf4a85898bbc28be4c72d233e153b11c61946f"
+      "sha256": "929c85dbb31192f9a049b3f6278599bae95016749eae44ad6f6f32430f1c3964"
     },
     {
       "file": "corn-foliar/clean/2024_MS_Washington.xlsx",
-      "sha256": "ae89391ba68d1b309e455744b39d99a35251a78d33fa4ee1d6d2e1934c5682a6"
+      "sha256": "00fd0c48794f4b8d6df8ad5b5594956f0822097ad53c8729bb3a8c94d5fecc9f"
     },
     {
       "file": "corn-foliar/clean/2024_NE_Clay.xlsx",
-      "sha256": "bacd3cd4098f09a15256b2c745d3f5ce287411b5a8a91245a890bd7010717b96"
+      "sha256": "ce4277b1d9681ea5cd28d683c0129331de5cb05295386b4cafd519140b855742"
     },
     {
       "file": "corn-foliar/clean/2024_OK_Payne.xlsx",
-      "sha256": "de9d5063483762b20b61ba9fcf38094631a4fd41de675bbab653f4f35212d880"
+      "sha256": "c6eaf05f98be8af77ee9966c13e37418c8a7b71ba98214ef36f5a97f0e71239d"
     },
     {
       "file": "corn-foliar/clean/2024_ON_Chatham-Kent.xlsx",
-      "sha256": "fe82d556c26920be6f795c3512006eb35a162f045fc04ddcfa96b0e3547f441f"
+      "sha256": "a10934b3c48a9a8a934b2943bc96ed4a9f4adcc9cfc1e51c70bd41c9c25abb68"
     },
     {
       "file": "corn-foliar/clean/2024_SD_Brookings.xlsx",
-      "sha256": "ff396ff60041f739327d014cf1b9d5138da4aefe56e60468986cd3b8460e283f"
+      "sha256": "229a8fda0c9e95148d143bf520197f69e39a33f4edda449da4f01823b6c42792"
     },
     {
       "file": "corn-foliar/clean/2024_TN_Gibson.xlsx",
-      "sha256": "444c92869f697aaf15f6ffb448e65d6e584c8d8fb50be62b3303299084649eaa"
+      "sha256": "1f99eec11d96722f818e111b44f295b7bcf2405b669eecc008f45cfbe4f8b25f"
     },
     {
       "file": "corn-foliar/clean/2024_TX_Randall.xlsx",
-      "sha256": "fc9c35d7ebabd2ff990c0bfd79af7ae640a016d10b4fe244ab692a1406b8dcb5"
+      "sha256": "c06c3ec158b9e12987f7d8d332d44fa741f3dba4122eac54efc8883060fc321c"
     },
     {
       "file": "corn-foliar/clean/2025_AL_Baldwin.xlsx",
-      "sha256": "d513f0ea8bd28849f46609030e2a019fe83c5b81154475933d1af3c29d6d79bc"
+      "sha256": "842fda6bc2c907ff76d3c3c7f35d4120a9cabc63b401c09a68ca94835340e30d"
     },
     {
       "file": "corn-foliar/clean/2025_AL_Escambia.xlsx",
-      "sha256": "cbc8c870a65af9167fcf01f1ae4e44b339ec0e3c18b4e9c2112df92177683590"
+      "sha256": "f793a8f181995d6fa2e524aa54f6f67f6c0e7357ad0e371ceaf4c18a8486a0d2"
     },
     {
       "file": "corn-foliar/clean/2025_AR_Jefferson.xlsx",
-      "sha256": "da3b029a465c4b2b47217f069c57f0c0e80790d60343805fad495d2b9290b901"
+      "sha256": "8e75a0a4ca960590bdcdbda27e1fd8fca09c51020b6b23f034c3e0850a888678"
     },
     {
       "file": "corn-foliar/clean/2025_AR_Jefferson_2.xlsx",
-      "sha256": "745219826661a481e9a273f8faefe95beb2813b44566e0f2c9115432017c6f27"
+      "sha256": "f345baa54140c28fe4f8b4549a37172c69a5d92c6cad1dd6b3c0556a34918e6d"
     },
     {
       "file": "corn-foliar/clean/2025_AR_Jefferson_3.xlsx",
-      "sha256": "c5682b9e0aaf9317d77320c07725c08924a0915530959e6890246d34eb6582fc"
+      "sha256": "2f462e5cb125448d30903940c82223c29ef2346238278eed9ee3caf0bd55a071"
     },
     {
       "file": "corn-foliar/clean/2025_DE_Sussex.xlsx",
-      "sha256": "7f4d61804494d63b18a22187f3932c1ea8fe3c7481bddab3a8ed32a31557b4ee"
+      "sha256": "414ab78d72505911022cf45a83dd8c60fe83b7fc8735c3e8cff0fb722d9d0e03"
     },
     {
       "file": "corn-foliar/clean/2025_DE_Sussex_2.xlsx",
-      "sha256": "caac2c97f870d27a182f7f977c47e46d5e130bedf1516fbba81933b52f70a75d"
+      "sha256": "63bdb7c27ed45c72e9a751d7f51e3ce604ae9f3856c99c55e60b061512179789"
     },
     {
       "file": "corn-foliar/clean/2025_DE_Sussex_3.xlsx",
-      "sha256": "82800a9515e5dc281b297b95c70cd6f3d30dc61aded665ecf87d0a6b8deec3ce"
+      "sha256": "733bef16ada096f6ff09c9e8d385a267d113622780d49282fd041d073edb0766"
     },
     {
       "file": "corn-foliar/clean/2025_IA_Boone.xlsx",
-      "sha256": "44aa5222cc828a602dc63923ddbc35e935e15f02743bbe66202aa60a337d1338"
+      "sha256": "9ccf965c37169442d38e65dfda76d18f60a9b4da8f316f10605841802f2e2edd"
     },
     {
       "file": "corn-foliar/clean/2025_IA_Boone_2.xlsx",
-      "sha256": "66133a3410c6d299f549c438968f528fb1d4ac78505a81d645d018b0fda35e3c"
+      "sha256": "6ed01452e95160be9b6cabae2d33b6b1db6020da1b482de9d50d88ed2d1296ba"
     },
     {
       "file": "corn-foliar/clean/2025_IA_Boone_3.xlsx",
-      "sha256": "0e575f6293349093b2e8a41a468c00abdf5ef2e3947c6f0b1fc1abcef340a09f"
+      "sha256": "feefc50de0af8f2a9ecaae1fcbda899c48f19e07b676f43fc9881944a4ce36aa"
     },
     {
       "file": "corn-foliar/clean/2025_IA_Boone_4.xlsx",
-      "sha256": "71a4ba8b6cfaa9d3672ac27448261d9ad218dc4d0a4282300a0cc95e22c040f1"
+      "sha256": "ed7eaf53729e4164a468791971158bdf39ee870fe5b5d8b66e2f7051eecf0399"
     },
     {
       "file": "corn-foliar/clean/2025_IL_Warren.xlsx",
-      "sha256": "30323f4411f1166afa94307ddda30d0ef0c65324a4304f4fdd1f8bb2b9f8ffce"
+      "sha256": "8f5d2289ab0be3c841319d3a3e503ccc2f8939de64a74ddef1c0e45128e41363"
     },
     {
       "file": "corn-foliar/clean/2025_IL_Warren_2.xlsx",
-      "sha256": "b8bbdc5f048ace457f546b882455940f7661e5c78f7c82796512c10b0ba9f23e"
+      "sha256": "d9dda201bc8838fb8bfd96bb495559a5aa4c702924836d83fc1591c80f5345e5"
     },
     {
       "file": "corn-foliar/clean/2025_IN_Knox.xlsx",
-      "sha256": "03f810c603265bd1423c7858dbf1815aba438d5e5fff3cfc156950b004473dfd"
+      "sha256": "8211b35199752f8bca3a240a0ecb8e0e5058dcbc8e8c69020d656870ebac4653"
     },
     {
       "file": "corn-foliar/clean/2025_IN_Porter.xlsx",
-      "sha256": "f212d6d0c465ac322776ad93bd703de8204ce19cb07bdfe33f3f9e75ea393c47"
+      "sha256": "d2c2862049b3044bc9690ed7b7b82a4f236f9c9f59768038bdce3d82ecd0c6f3"
     },
     {
       "file": "corn-foliar/clean/2025_IN_Tippecanoe.xlsx",
-      "sha256": "3683bd6a5e243a0f5f7d4e452e7809470ae240eb9d7466d63513b00da818e90d"
+      "sha256": "ba88ba0f8c20aa6d0197dbf2dd8442540d2bebb0bf7edeb19684dc635943b769"
     },
     {
       "file": "corn-foliar/clean/2025_IN_Tippecanoe_2.xlsx",
-      "sha256": "94417c2eb3c1ca582d71428752a88e1843c24e2afc882446c959251ea62ad3fe"
+      "sha256": "23060795154ad8cece50f441b3d2d0feb9338f1d592b213bd9f010a20bd9d387"
     },
     {
       "file": "corn-foliar/clean/2025_IN_Tippecanoe_3.xlsx",
-      "sha256": "a92867e367767ea2b86af98fa39982480e59cd69d3f6532e3bb7e595f13fb15f"
+      "sha256": "d4f5031820f1f6a31d2fe39c947724be52c5d56cae7bafd2d279ef2ee6cec30d"
     },
     {
       "file": "corn-foliar/clean/2025_KS_Shawnee.xlsx",
-      "sha256": "dd67e7d1a2c764a8563064aef7b23c93c54183c956982dc9dba2a1c6287291c6"
+      "sha256": "27e05c1a8706dbaa0743418d0730cb9f91b7981232a725a33a7c738eb8666530"
     },
     {
       "file": "corn-foliar/clean/2025_KS_Shawnee_2.xlsx",
-      "sha256": "4d4b70fea43e430099c0739c3862a4b6c05e7a8fa0e2025903064221f351b452"
+      "sha256": "80d3c07ef5aa2d30609b7b2c5ab12ef14836ad16a2c1d7f3814d90b1748a48c7"
     },
     {
       "file": "corn-foliar/clean/2025_KY_Caldwell.xlsx",
-      "sha256": "43a0ca14c565cd2b24f721831d282755cae66704f114865998f462528f17bff6"
+      "sha256": "ba095daff5d542b9a5d8cfe9066c039e23f871ca96512911d44bbcd4dcd83239"
     },
     {
       "file": "corn-foliar/clean/2025_KY_Caldwell_2.xlsx",
-      "sha256": "98dd8160c2d114e39093b652b1860cf3d0e17ffffb9d40a5aa9924f92826033e"
+      "sha256": "dc7205042513c24c222b605ee8a3aaa8aff64bbb2fcca26546c22cea4627e11d"
     },
     {
       "file": "corn-foliar/clean/2025_KY_Caldwell_3.xlsx",
-      "sha256": "af87352fa793b1d94dd1b23f054185dcebb5642f78d2ffd4958c5db739def5a1"
+      "sha256": "a1e24d297ac4054143322bea4e5f4ebfcff9d4a77a2206338bd7dea9daee3db4"
     },
     {
       "file": "corn-foliar/clean/2025_LA_Franklin.xlsx",
-      "sha256": "636dbd1f56df6c95c7a6e6b27d008db452400904b6a09d4ba5c9bb7cfe45d1b5"
+      "sha256": "8063c18431da02b3c0015e0b4570819d01e9fef65b67ea82d9fde474b6e711b1"
     },
     {
       "file": "corn-foliar/clean/2025_MI_Ingham.xlsx",
-      "sha256": "5dc12e3752587b05c83dd32df1561ad4e81b5dd37aae11091bf5ea458603a2f4"
+      "sha256": "8e4279592eba49dc9fe476ff68603919e2019ff95605a7ec7c66971158501279"
     },
     {
       "file": "corn-foliar/clean/2025_MI_Ingham_2.xlsx",
-      "sha256": "1f5af1402beb943a4dafbcc117a2ad3bbba4d6a4bbbad0a93af35faf3c08be10"
+      "sha256": "359f7529bfd1cac7664fc516e28a7475d80e3059789ae2507e67af95bee0785e"
     },
     {
       "file": "corn-foliar/clean/2025_MN_Dakota.xlsx",
-      "sha256": "c3fc0cfd88791f34f370a034a07f0f1be54555bf6c2e5b19efcfea3dec96de9f"
+      "sha256": "354e2745d67c2ecf6242a9b1a24c3307e01e678c14a8c69168a543281f34c0de"
     },
     {
       "file": "corn-foliar/clean/2025_MO_Boone.xlsx",
-      "sha256": "1a6237fb4aa278d3dfc365042073d6f8bf8214eb25330ede1e2700211a4a512b"
+      "sha256": "d7d39b75508a07bf4d4d40f1000a2e1efb6659e255206eccd784098219c450b3"
     },
     {
       "file": "corn-foliar/clean/2025_MO_Boone_2.xlsx",
-      "sha256": "7149fa5473f3ed0e55f63164668bd1ae19d8f8751053db485484aa2a052d9358"
+      "sha256": "b70ddaf1f527c89ff276ece81eb47239f9386e84041b8ed9471d9edfb30c45f9"
     },
     {
       "file": "corn-foliar/clean/2025_MO_Boone_3.xlsx",
-      "sha256": "95024e674b91f16ab38a7d23117ef764c5e8efaf428f3f29f0802ca971aee219"
+      "sha256": "79f6f7d58b28d0c7a88600a4d0a5e33580f0d31d40f404c7b4b596eda371720d"
     },
     {
       "file": "corn-foliar/clean/2025_MO_Gentry.xlsx",
-      "sha256": "d1946304b48ad9ddb31e64272f963a9ff593298d07820e947ce2b0a9789bf242"
+      "sha256": "dc325bac90d0cbaf218f26de15f6be5f0dce8e569cf0997d0c7c02a59413f34d"
     },
     {
       "file": "corn-foliar/clean/2025_MS_Washington.xlsx",
-      "sha256": "8ccb9032b7a25ccee2898e65800a5a92fa7775eab15d29d17f0cd8b6fe29147e"
+      "sha256": "389c28ad2c24c4694d128ee89965c3a733981f8e224c30a0f7e932573d921a5c"
     },
     {
       "file": "corn-foliar/clean/2025_MS_Washington_2.xlsx",
-      "sha256": "5ae1cc344f38ead2a92a6e80d0bb66fc04220cd3d3ee06e12c3549bd02b5142a"
+      "sha256": "54953d9d3371f99438df3ac62f744d4c14882c8738722337875d3d1f5a6b80fd"
     },
     {
       "file": "corn-foliar/clean/2025_ND_Cass.xlsx",
-      "sha256": "8da1e444f9c163512afaf34674c706022b9c872b4573f473d2c17cbc983ad232"
+      "sha256": "b59eb4287dd2f8bd7ad9ddc8a43ea16762e80b32a95ee75b34509e28e19f1d80"
     },
     {
       "file": "corn-foliar/clean/2025_ND_Cass_2.xlsx",
-      "sha256": "7367efdb2323d901c219577f0611bd37b76d20b528134d4b2e3e7fbde47c7aff"
+      "sha256": "56bf8cb79260730b1f6c3ffbd7cfd16d2a2f2cae1a93b0b0db22be01ce94372e"
     },
     {
       "file": "corn-foliar/clean/2025_NE_Clay.xlsx",
-      "sha256": "89ed3aa45982245d9f1421663d3052a13bd8ef9247229ae8b5bc0ce5ca773f2e"
+      "sha256": "cb70ca4424340fb9122b68f61e0dc47f006f4e63dde4b61bd64009b3473f4c19"
     },
     {
       "file": "corn-foliar/clean/2025_NE_Clay_2.xlsx",
-      "sha256": "fd70e715ae086e25c283b22c0c351175c770a2ca4c6933b7db4710d2dcc6120d"
+      "sha256": "9e9731e5761d576a6c9ba59ee1ecad33c6ac85920536a4c1919896d636b14717"
     },
     {
       "file": "corn-foliar/clean/2025_NE_Clay_3.xlsx",
-      "sha256": "a38177414dec39c27c74e32357d8eb0f15281e53c1466e8c58a9b4bc4ac074ba"
+      "sha256": "beb34a678403946bd1186e7974f94f1cce416a6308635fe004ed8485db7f55f7"
     },
     {
       "file": "corn-foliar/clean/2025_TN_Gibson.xlsx",
-      "sha256": "288f72f1b73ddfcede6e6787d1b4c841d96bbca5e951c415b9c4544a5ddb78cb"
+      "sha256": "6089b6c5fbb7e6b43646132d48ca835810e2612579b79b58199e3070768b4d1f"
     },
     {
       "file": "corn-foliar/clean/2025_TN_Gibson_2.xlsx",
-      "sha256": "81eb4c3a488659f230f2fa18655c7edaac5f7c70da966344895b09a8510c00a9"
+      "sha256": "9a8ea398bae487c1397bd1cd5c80ae10f95123b2180aad29590a9b6720cf3e7b"
     },
     {
       "file": "corn-foliar/clean/2025_TX_Randall.xlsx",
-      "sha256": "a981d990ce54754aff3f802f47ab1ba145c92bea33f32c420f2dbd52a02e00dc"
+      "sha256": "0d7c0b80d528f97948c8623813e2599ede08da71d73da9fd1ea9dda929a18821"
     },
     {
       "file": "corn-foliar/clean/2025_TX_Randall_2.xlsx",
-      "sha256": "4d5d607dc5c8342118f4cfcf29da21e3e42eb18e1dc7b6bf3a8442075d66178c"
+      "sha256": "b9dcb45e2b4096e771a0fa7985150c0f922157a0c93bfaad91bbdd25f987ca70"
     },
     {
       "file": "corn-foliar/clean/2025_VA_Suffolk.xlsx",
-      "sha256": "53358fb6c3b0e91f1182bb96d39c11d01f233a09053087c010eb567b2d0f5961"
+      "sha256": "007abb2d58e132dcd84dc86f7831e7debf1e73579d1d342127cbefe68b5e5929"
     },
     {
       "file": "corn-foliar/clean/2025_WI_Columbia.xlsx",
-      "sha256": "b842f50f0cb420c5e6cd5034deae86b6a8bbdec484b6e5fbf5f97946d77ba6da"
+      "sha256": "b290f6d2afb43964f68ee7c4c99ccd6f2b1cb611df2e835174d0cad449fabcd0"
     },
     {
       "file": "corn-foliar/clean/2025_WI_Columbia_2.xlsx",
-      "sha256": "30dd14fc797203d15218ba9279be5e80feb4fa54cbdafb00ed5a9ec4a9f27fdf"
+      "sha256": "a367eb0ba23eeaa6ac56ffe69228574430a7af8050d0f124a66d0aedf09f3bd3"
     }
   ],
   "withheld": [

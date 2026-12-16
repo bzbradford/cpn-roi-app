@@ -131,3 +131,19 @@ def test_rate_scale_converts_in_place() -> None:
     assert [r["severity_pct"] for r in ct.ratings["Foliar disease"]] == [20.0, 0.0]
     assert set(ct.ratings["Foliar disease"][0]) == {"plot", "disease", "severity_pct"}  # % only
     assert "Mississippi 0–9 (0 → 0%, 1 → 2.5%" in ct.provenance[-1]["description"]
+
+
+def test_unknown_scale_is_named() -> None:
+    ct = trial("soybean-foliar", state="KS")
+    ct.ratings["Foliar disease"] = [{"plot": "101", "disease": "frogeye leaf spot", "severity_pct": 2.0}]
+    rate_scale(ct)
+    assert ct.trial["severity_scale"] == "unknown"
+    assert ct.ratings["Foliar disease"][0]["severity_pct"] == 2.0  # kept as %
+
+
+def test_export_withholds() -> None:
+    from curation.export import withheld
+
+    assert withheld("soybean-foliar", {"severity_scale": "unknown"}) is not None
+    assert withheld("soybean-foliar", {"severity_scale": "Mississippi 0–9"}) is None
+    assert withheld("corn-foliar", {"state": "NC", "year": "2025"}) is not None

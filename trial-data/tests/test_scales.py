@@ -21,18 +21,22 @@ def test_rule() -> None:
     assert decide(SOY, "IN", {"frogeye leaf spot": [0, 0.1, 0.5]}).scale is PERCENT  # fractions
     assert decide(SOY, "MS", {"frogeye leaf spot": [0, 15, 20]}).scale is PERCENT  # above 12, even in MS
     assert decide(SOY, "MS", {"frogeye leaf spot": [0, 1, 2]}).scale is MS_0_9  # the state's scale
-    assert decide(SOY, "NC", {"frogeye leaf spot": [0, 3, 4, 5]}).scale is MS_0_9
     assert decide(SOY, "NC", {"frogeye leaf spot": [4, 5, 6, 7]}).scale is MS_0_9
     assert decide(SOY, "NC", {"frogeye leaf spot": [2.55, 10.5]}).scale is PERCENT  # 2025 Lewiston-Woodville
-    assert (
-        decide(SOY, "LA", {"Cercospora leaf blight": [1, 2, 3, 4, 5]}).scale is PERCENT
-    )  # no strong evidence
+    assert decide(SOY, "LA", {"frogeye leaf spot": [1, 1.5, 2]}).scale is MS_0_9  # half scores
+    above = decide(SOY, "AR", {"frogeye leaf spot": [2, 5, 10]})  # 10: on no 0–9 scale
+    assert above.scale is PERCENT and not above.known
+    assert decide(CORN, "LA", {"Curvularia leaf spot": [0, 1, 2]}).known  # corn's sheets say %
     assert decide(CORN, "LA", {"Curvularia leaf spot": [0, 5, 10]}).scale is PERCENT  # the 5% grid
+    unknown = decide(SOY, "KS", {"frogeye leaf spot": [0, 1, 2, 3]})
+    assert unknown.scale is PERCENT and not unknown.known
+    assert decide(SOY, "WI", {"frogeye leaf spot": [0, 0]}).known  # all 0: no scale changes it
     # one team rates every disease; 'total foliar' takes no part
     assert decide(CORN, "MS", {"total foliar": [5, 30], "southern rust": [1, 2]}).scale is MS_0_9
     ninths = decide(SOY, "MS", {"target spot": [100 / 9 * k for k in (2, 3, 4)]})
-    assert ninths.scale is MS_0_9 and ninths.scores_from_ninths
-    assert decide(SOY, "TN", {"target spot": [100 / 9, 200 / 9]}).scale is LINEAR_0_9
+    assert ninths.scale is MS_0_9 and ninths.scores_from_ninths and ninths.known
+    linear = decide(SOY, "TN", {"target spot": [100 / 9, 200 / 9]})
+    assert linear.scale is LINEAR_0_9 and not linear.known
 
 
 def test_rescale() -> None:
