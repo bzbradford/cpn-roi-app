@@ -23,7 +23,7 @@ soybean-white-mold,White mold,severity_0_3,Severity (0-3),number,,0,3,,mean clas
 soybean-white-mold,White mold,index_0_100,Disease index (0-100),number,,0,100,,severity / 3 × incidence; only when the counts were not recorded
 soybean-foliar,Foliar disease,disease,Disease,list,yes,,,soybean_foliar_disease,
 soybean-foliar,Foliar disease,incidence_pct,Incidence (%),number,,0,100,,"% of plants or leaves with symptoms, where the protocol rates incidence"
-soybean-foliar,Foliar disease,severity_pct,Severity (%),number,,0,100,,% of leaf area diseased
+soybean-foliar,Foliar disease,severity_pct,Severity (%),number,,0,100,,"% of leaf area diseased; a score on a class scale converted to % (the Provenance sheet names the scale)"
 soybean-foliar,Foliar disease,index_0_100,Disease index (0-100),number,,0,100,,where the protocol defines an index (sudden death syndrome: incidence × severity on the 1–9 scale / 9)
 soybean-foliar,White mold,plants_rated,Plants rated,integer,,0,1000,,plants assessed in the plot or row section
 soybean-foliar,White mold,class_0,Class 0 (plants),integer,,0,1000,,no white mold

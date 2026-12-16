@@ -17,6 +17,9 @@ What the conversion does, recorded in each file's Provenance sheet:
   rating date (not recorded); disease names are normalised;
 - plots without a plot number get one built from rep and treatment ('R1-T3', 'R1-T3b');
 - counties misspelt or written with the trial's number, or as the town, corrected (`COUNTIES`, DI47).
+
+After the conversion, every adapter of a foliar system: class-scale severities to % (`common.rate_scale`,
+DI51), then diseases not recorded at a rating as 0 (`common.zero_unrated`, DI50).
 """
 
 from __future__ import annotations
@@ -37,9 +40,11 @@ from curation.adapters.common import (
     clean_value,
     collected,
     parse_rates,
+    rate_scale,
     slug,
     treatment,
     write,
+    zero_unrated,
 )
 from curation.schema import products, system_spec
 from curation.validate import validate
@@ -362,6 +367,8 @@ def convert(path: Path) -> CleanTrial:
         ct.note(
             "severities as plot-level values (Whole plot): the source gives no leaf position or rating date"
         )
+    rate_scale(ct)  # class scores to % (DI51), before the 0s for diseases not recorded (DI50)
+    zero_unrated(ct)
     if ear:
         ct.ratings["Ear rot"] = ear
         ct.note("ear rot recorded as a 'foliar disease' in the source: moved to Ear rot")

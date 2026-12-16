@@ -13,7 +13,8 @@ writes exports/<system>/:
 - ratings.csv      long: one row per plot × rating sheet × date × subsample × disease × measure
 - products.csv, ingredients.csv, label-rates.csv   the product list the treatments refer to
 - export.json      what the export is: system, date, template version, a data dictionary, row counts and
-                   the SHA-256 of every table and of every clean workbook it was built from
+                   the SHA-256 of every table and of every clean workbook it was built from; the trials
+                   kept out (`WITHHELD`) and why
 
 CSV: UTF-8, ISO dates, blank for missing, columns by id (the dictionary gives labels and units). Rows
 keep the workbooks' order, trials sorted by ID, so an unchanged input gives byte-identical tables; the
@@ -46,6 +47,26 @@ from curation.validate import load
 
 EXPORTS = ROOT / "exports"
 REFERENCE_TABLES = ("products.csv", "ingredients.csv", "label-rates.csv")
+# Trials kept out of a system's export, with the reason: (state, first year, last year) → why. Their clean
+# workbooks stay in data/ (fixed or reinstated there if the doubt is resolved); export.json lists them.
+WITHHELD: dict[str, dict[tuple[str, int, int], str]] = {
+    "corn-foliar": {
+        ("NC", 2024, 2026): (
+            "ratings and yields thought invalid (the trial coordinator and the maintainer, 2026-12-16; DI52)"
+        ),
+    },
+}
+
+
+def withheld(system: str, trial: dict[str, Any]) -> str | None:
+    """Why a trial is kept out of the export, or None."""
+    for (state, first, last), why in WITHHELD.get(system, {}).items():
+        year = trial.get("year")
+        if trial.get("state") == state and year is not None and first <= int(year) <= last:
+            return why
+    return None
+
+
 FACTOR_TYPES = ("text", "list")  # rating columns that identify a rating (disease) rather than measure it
 
 
@@ -202,12 +223,15 @@ def export(system: str, data_dir: Path = DATA, exports_dir: Path = EXPORTS) -> d
     spec = system_spec(system)
     files = sorted((data_dir / system / "clean").glob("*.xlsx"))
     ex = Export(spec)
-    sources, errors = [], []
+    sources, errors, kept_out = [], [], []
     for path in files:
         issues, trial, data = load(path, system)
         bad = [i for i in issues if i.level == "error"]
         if bad:
             errors.append(f"{path.name}: {len(bad)} errors, e.g. {bad[0]}")
+            continue
+        if why := withheld(system, trial):
+            kept_out.append({"trial_id": trial.get("trial_id"), "reason": why})
             continue
         data = {k: [{c: v for c, v in r.items() if c != "_row"} for r in rows] for k, rows in data.items()}
         ex.add(trial, data)
@@ -239,6 +263,7 @@ def export(system: str, data_dir: Path = DATA, exports_dir: Path = EXPORTS) -> d
             for name, data in sorted(tables.items())
         },
         "sources": sources,
+        **({"withheld": kept_out} if kept_out else {}),
         "dictionary": ex.dictionary(),
     }
     if meta_path.exists():

@@ -9,6 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+from curation import scales
 from curation.schema import CURATION_SHEETS, SCHEMA_DIR, TRIAL_MEANS, Sheet, aliases, products, system_spec
 from curation.template import build
 
@@ -234,3 +235,164 @@ def is_liquid(product: str) -> bool | None:
     if re.match(r"(WG|WDG|DF|WP|SP|G\b|WSB)", form):
         return False
     return None
+
+
+# ── Blank ratings read as zero (DI50); severity scales (DI51) ──
+
+BLANK_IS_ZERO_NOTE = (
+    "the trial teams scout for every foliar disease at each rating and record only those they find, leaving "
+    "the rest blank or without a column (DI50)"
+)
+_SOY = ("severity_pct", "incidence_pct")
+CORN_LEAVES = ("whole_plot", "ear", "ear_minus_2", "ear_minus_1", "ear_plus_1", "ear_plus_2")
+# Per system: every disease scouted at each foliar rating (white mold is not: its own protocol), with the
+# measures a 0 may go in (the first where the rating records none of them). The diseases are those any
+# trial of the system records; 'total foliar' is a sum or overall rating, never filled.
+SCOUTED: dict[str, dict[str, tuple[str, ...]]] = {
+    "soybean-foliar": {
+        "frogeye leaf spot": _SOY,
+        "Septoria brown spot": _SOY,
+        "Cercospora leaf blight": _SOY,
+        "target spot": _SOY,
+        "soybean rust": _SOY,
+        "downy mildew": _SOY,  # first recorded in 2026
+        "sudden death syndrome": ("index_0_100",),
+    },
+    "corn-foliar": dict.fromkeys(
+        (
+            "gray leaf spot",
+            "northern corn leaf blight",
+            "southern rust",
+            "common rust",
+            "tar spot",
+            "Curvularia leaf spot",
+            "southern corn leaf blight",
+            "Bizarro spot",
+            "bacterial leaf streak",
+            "Goss's wilt",
+            "Holcus leaf spot",
+            "Physoderma brown spot",
+            "Diplodia leaf streak",
+            "eyespot",
+            "Langston leaf spot",
+        ),
+        CORN_LEAVES,
+    ),
+}
+SEVERITY_MEASURES = {"soybean-foliar": ("severity_pct",), "corn-foliar": CORN_LEAVES}
+
+
+def zero_unrated(ct: CleanTrial, sheet: str = "Foliar disease") -> dict[str, int]:
+    """Read a disease not recorded at a rating as 0 on the plots rated then (DI50). Returns counts.
+
+    A rating is one (date, growth stage) of `sheet`; the 2022–25 soybean sheet and most corn trials have one,
+    undated. At each, a scouted disease (`SCOUTED`) with no value on any plot gets 0 on every plot (and
+    subsample) rated then, in the measures the rating uses (corn: the leaf positions; soybean: severity, and
+    incidence where recorded), or else its first measure. A trial without a rating in `sheet` gets one undated
+    rating of 0s on its plots with a yield.
+
+    A disease the trial records at another of its ratings is filled only at ratings dated before its first
+    value (not there yet); elsewhere its absence says the team rated other diseases that day (a disease
+    doesn't vanish), and an undated rating can't be placed. A rating of 'total foliar' alone separated no
+    diseases: nothing is filled there. Blanks in a disease's column at a rating where it has values stay
+    blank: cells not filled in (lost plots, a rep not rated); they are counted here.
+    """
+    scouted = SCOUTED[ct.system]
+    allowed = {m for ms in scouted.values() for m in ms}
+    rows = ct.ratings.get(sheet, [])
+    recorded = [r for r in rows if any(r.get(m) is not None for m in allowed)]
+    events: dict[tuple[Any, Any], list[Row]] = {}
+    for r in recorded:
+        events.setdefault((r.get("date"), r.get("growth_stage")), []).append(r)
+    first: dict[str, Any] = {}  # disease → its first rating's date (None when undated)
+    for (when, _), at in sorted(events.items(), key=lambda kv: (kv[0][0] is not None, kv[0][0] or date.min)):
+        for r in at:
+            first.setdefault(r["disease"], when)
+    unrated_trial = not events
+    if unrated_trial:
+        events[(None, None)] = []
+    with_yield = [
+        h["plot"] for h in ct.harvests if any(v is not None for k, v in h.items() if k.endswith("_a"))
+    ]
+    order = {p["plot"]: i for i, p in enumerate(ct.plots)}
+    added: list[Row] = []
+    by_disease: dict[str, int] = {}
+    counts = {"filled": 0, "ratings": 0 if unrated_trial else len(events), "blank_cells": 0, "not_filled": 0}
+    for (when, stage), at in events.items():
+        present = {r["disease"] for r in at}
+        if at and present <= scales.NOT_A_DISEASE:
+            continue
+        units = (
+            [(p, None) for p in with_yield]
+            if unrated_trial
+            else sorted(
+                {(r["plot"], r.get("subsample")) for r in at}, key=lambda u: (order.get(u[0], 0), str(u[1]))
+            )
+        )
+        used = {m for r in at for m in allowed if r.get(m) is not None}
+        for disease, measures in scouted.items():
+            if disease in present:
+                have = {(r["plot"], r.get("subsample")) for r in at if r["disease"] == disease}
+                counts["blank_cells"] += len(set(units) - have)
+                continue
+            if disease in first and not (
+                when is not None and first[disease] is not None and when < first[disease]
+            ):
+                counts["not_filled"] += 1
+                continue
+            fill = [m for m in measures if m in used] or [measures[0]]
+            for plot, sub in units:
+                row: Row = {"plot": plot, "date": when, "growth_stage": stage, "disease": disease}
+                if sub is not None:
+                    row["subsample"] = sub
+                row.update(dict.fromkeys(fill, 0.0))
+                added.append(row)
+            by_disease[disease] = by_disease.get(disease, 0) + 1
+    if added:
+        ct.ratings[sheet] = rows + added
+        counts["filled"] = len(added)
+        where = (
+            "the trial has no foliar rating: read as one undated rating with every disease 0 on its plots "
+            "with a yield"
+            if unrated_trial
+            else f"at {len(events)} rating(s), diseases without a value then set to 0 on the plots rated"
+        )
+        filled = ", ".join(f"{d} ({n})" if len(events) > 1 else d for d, n in by_disease.items())
+        ct.note(
+            f"blank ratings read as 0: {BLANK_IS_ZERO_NOTE}; {where}: {filled}; {len(added)} rows added",
+            "corrected",
+        )
+    if counts["not_filled"]:
+        ct.note(
+            "diseases rated at some ratings and not at others: no 0 at a rating after their first value or "
+            "an undated one (the team rated other diseases then; DI50)"
+        )
+    if counts["blank_cells"]:
+        ct.note(
+            f"{counts['blank_cells']} blank cells in rated disease columns left blank (a disease rated on other "
+            "plots at the same rating: a cell not filled in, not a 0; DI50)"
+        )
+    return counts
+
+
+def rate_scale(ct: CleanTrial, sheet: str = "Foliar disease") -> scales.Decision | None:
+    """Decide the scale of a trial's severities and convert class scores to % in place (`curation.scales`,
+    DI51); the raw file keeps the scores. Run before `zero_unrated`: its 0s are not scores."""
+    rows = ct.ratings.get(sheet, [])
+    measures = SEVERITY_MEASURES[ct.system]
+    by_disease: dict[str, list[float]] = {}
+    for r in rows:
+        for m in measures:
+            if r.get(m) is not None:
+                by_disease.setdefault(r["disease"], []).append(r[m])
+    if not by_disease:
+        return None
+    decision = scales.decide(ct.system, ct.trial["state"], by_disease)
+    n = scales.rescale(rows, decision, measures)
+    if n:
+        ct.note(
+            f"severities rated on a class scale ({decision.rule}; DI51): {n} converted to % by "
+            f"{decision.scale.describe()}; the scores are in the source file",
+            "corrected",
+        )
+    return decision

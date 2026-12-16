@@ -17,6 +17,9 @@ What the conversion does, recorded in each file's Provenance sheet:
   where the sheet dates them; 'Total foliar disease severity' as disease 'total foliar';
 - the 'Fungicide class' column is not kept (the product list carries FRAC groups);
 - per-sheet fixes in FIXES, each noted where it applies.
+
+After the conversion, every adapter of a foliar system: class-scale severities to % (`common.rate_scale`,
+DI51), then diseases not recorded at a rating as 0 (`common.zero_unrated`, DI50).
 """
 
 from __future__ import annotations
@@ -36,7 +39,9 @@ from curation.adapters.common import (
     as_date,
     clean_value,
     collected,
+    rate_scale,
     write,
+    zero_unrated,
 )
 from curation.adapters.corn_upload import disease_name, num, plot_id, treatment_rows
 from curation.schema import system_spec
@@ -418,6 +423,8 @@ def convert(
             if dated
             else "severities as plot-level values (Whole plot): the sheet gives no leaf position or rating date"
         )
+    rate_scale(ct)  # class scores to % (DI51), before the 0s for diseases not recorded (DI50)
+    zero_unrated(ct)
     for i, col, v in extras:
         ct.extras.append({"source_row": i, "column": col, "value": str(v)})
     stray = [x for x in extras if x[0] > max(r["_row"] for r in rows)]

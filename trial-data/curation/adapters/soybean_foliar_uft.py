@@ -24,7 +24,9 @@ What the conversion does, recorded in each file's Provenance sheet (problems: DI
   the recorded number kept in Source extras (DI42);
 - ratings: each disease column → Foliar disease rows (FLS, SBS, CLB, rust, target spot as Severity (%),
   SDS as Disease index), without rating dates (not in the source); the scales are as the file gives them,
-  not checked against the protocols (DI44);
+  inferred per trial and class scores converted to % (`common.rate_scale`, DI51); a disease without a value on any plot is 0 on every plot
+  (`common.zero_unrated`, DI50: the teams scout for every disease and leave the ones not found blank), a trial
+  with no rating 0 for every disease; blanks in a disease's column stay blank;
 - the analyst's program label and ID per plot to Source extras.
 """
 
@@ -44,9 +46,11 @@ from curation.adapters.common import (
     collected,
     is_liquid,
     parse_rates,
+    rate_scale,
     slug,
     treatment,
     write,
+    zero_unrated,
 )
 from curation.adapters.soybean_environments import num, read
 from curation.schema import products, system_spec
@@ -372,6 +376,8 @@ def convert(env: int, rows: list[Row]) -> CleanTrial:
             f"ratings as plot values, {', '.join(rated)}; no rating dates or stages in the file; scales as the "
             "file gives them (DI44)"
         )
+    rate_scale(ct)  # before the 0s for unrated diseases: those are not scores
+    zero_unrated(ct)
     bad = [
         r["_row"]
         for r in rows

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from curation.adapters.common import SCOUTED
 from curation.adapters.soybean_foliar_uft import (
     application,
     convert,
@@ -106,5 +107,15 @@ def test_convert() -> None:
     assert [p["plot"] for p in ct.plots] == ["101", "102", "103", "R2-T1", "R2-T17", "203"]
     assert {e["value"] for e in ct.extras if e["column"] == "Plot"} == {"201"}
     assert ct.harvests[5]["yield_bu_a"] is None
-    assert {r["disease"] for r in ct.ratings["Foliar disease"]} == {"frogeye leaf spot"}
+    foliar = ct.ratings["Foliar disease"]
+    assert {r["disease"] for r in foliar} == set(
+        SCOUTED["soybean-foliar"]
+    )  # the unrecorded diseases as 0 (DI50)
+    assert all(
+        r.get(m) == 0
+        for r in foliar
+        if r["disease"] != "frogeye leaf spot"
+        for m in ("severity_pct", "index_0_100")
+        if m in r
+    )
     assert any("trt 17 is two programs" in p["description"] for p in ct.provenance)

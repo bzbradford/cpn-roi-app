@@ -25,6 +25,9 @@ What the conversion does, recorded in each file's Provenance sheet:
   (values that disagree with the yield are kept in Source extras), nor 'Fungicide class' (the product list
   carries FRAC groups);
 - entry fixes in FIXES, each noted where it applies (DI28–DI30); every plot is kept.
+
+After the conversion, every adapter of a foliar system: class-scale severities to % (`common.rate_scale`,
+DI51), then diseases not recorded at a rating as 0 (`common.zero_unrated`, DI50).
 """
 
 from __future__ import annotations
@@ -47,8 +50,10 @@ from curation.adapters.common import (
     clean_value,
     collected,
     parse_rates,
+    rate_scale,
     treatment,
     write,
+    zero_unrated,
 )
 from curation.adapters.corn_trial_means import legacy_id as anova_trial
 from curation.adapters.corn_trial_means import read as read_anova
@@ -968,6 +973,8 @@ def rate_rows(ct: CleanTrial, rows: list[Row]) -> None:
         ct.ratings["Foliar disease"] = [{k: v for k, v in f.items() if v is not None} for f in foliar]
         if not any(f.get("date") for f in foliar):
             ct.note("severities as plot-level values: the sheet gives no rating date")
+    rate_scale(ct)  # class scores to % (DI51), before the 0s for diseases not recorded (DI50)
+    zero_unrated(ct)
 
 
 def replaceable(path: Any, legacy: str | None) -> bool:

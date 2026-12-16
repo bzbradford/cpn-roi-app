@@ -8,7 +8,7 @@ The format every trial reaches before analysis: what collaborators fill in, what
 - **Say each thing once.** Trial details on the trial sheet, a treatment's products on the treatment sheet, each plot's design on the plot sheet; measurements refer to them by plot and treatment number.
 - **As recorded, not as analysed.** Products, rates and growth stages as applied; disease as rated (incidence, severity, index, per plant or leaf where it was rated that way). Program names, aggregation and derived indices belong to the analysis (the consumers of the exports).
 - **Wide for people, long for code.** Sheets are laid out the way data is entered (Excel, by collaborators). Clean files keep that layout; tidy long tables are generated from them by code: the export (`../README.md`).
-- **Missing is blank.** Never 0, never `NA` text, never `.`. A 0 is a measurement of zero.
+- **Missing is blank.** Never 0, never `NA` text, never `.`. A 0 is a measurement of zero. (Legacy foliar disease sheets recorded only the diseases found; their adapters write the 0s, DI50.)
 - **Units in the column, not in the cell.** Each measured column has a fixed unit; the validator rejects text in numeric columns.
 - **Nothing lost.** Curated files carry a `provenance` sheet and keep any unmapped source columns in `source_extras`.
 

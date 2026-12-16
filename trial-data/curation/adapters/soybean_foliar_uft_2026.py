@@ -39,7 +39,10 @@ What the conversion does, recorded in each file's Provenance sheet (problems: DI
 - plots, harvests: plot numbers as recorded; yields '.' and 'NA' blank; plot notes to the plot;
 - ratings: Foliar disease (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight, target spot,
   downy mildew: Severity (%), Incidence (%); sudden death syndrome: Disease index) and White mold (NY:
-  incidence and index at R5, R6 and R6.5), as recorded, scales not checked (DI44).
+  incidence and index at R5, R6 and R6.5), as recorded; severity scales inferred and class scores converted to
+  % (`common.rate_scale`, DI51); at each foliar rating
+  (date or stage), a foliar disease without a value on any plot is 0 on the plots rated then, a trial without a
+  foliar rating 0 for every foliar disease (`common.zero_unrated`, DI50); white mold is never filled.
 """
 
 from __future__ import annotations
@@ -62,9 +65,11 @@ from curation.adapters.common import (
     clean_value,
     collected,
     parse_rates,
+    rate_scale,
     slug,
     treatment,
     write,
+    zero_unrated,
 )
 from curation.schema import products
 from curation.validate import validate
@@ -872,6 +877,8 @@ def convert(sheet: Sheet, protocol: dict[int, Program]) -> CleanTrial:
         ct.ratings["Foliar disease"] = foliar
     if white:
         ct.ratings["White mold"] = white
+    rate_scale(ct)  # before the 0s for unrated diseases: those are not scores
+    zero_unrated(ct)  # foliar diseases only: white mold is not read as 0 where unrated (DI50)
     for heading in [f.heading for f in fields if isinstance(f, Rating) and f.disease == "white mold"][-1:]:
         if "index" not in heading.lower():
             ct.note(
