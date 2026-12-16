@@ -24,6 +24,9 @@
   ],
   "durable_objects": { "bindings": [{ "name": "ROI_API", "class_name": "RoiApi" }] },
   "exports": { "RoiApi": { "type": "durable-object", "storage": "sqlite", "container": "roi-api" } },
+  // Replaced by `pnpm run deploy` with the deploy's time and commit, so each deploy changes the script and
+  // restarts the Durable Object (src/index.ts); 'dev' for `pnpm dev`.
+  "define": { "DEPLOY_ID": "'dev'" },
   "vars": {
     // The workers.dev address (the account's subdomain is cpn-tools); add a custom domain when there is one.
     "ALLOWED_HOSTS": "roi.cpn-tools.workers.dev",

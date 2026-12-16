@@ -16,7 +16,16 @@
 // container started from the previous deploy's image (2026-12-15: the new web build met the old API). So
 // each container carries the image it was started from in a label, and the first request after the Durable
 // Object starts checks it: a container on another image (or without the label) is stopped and restarted.
+//
+// That check missed a deploy that changed only the image (2026-12-16): the Worker's script was byte-identical,
+// the Durable Object apparently kept running, and its once-per-start check had already passed. Two changes:
+// the check now runs on every request (a string compare until the image changes), and `pnpm run deploy`
+// stamps DEPLOY_ID into the script (`wrangler deploy --define`), so every deploy is a code change that
+// restarts the Durable Object.
 import { DurableObject } from 'cloudflare:workers'
+
+/** When and from which commit this Worker was deployed: set by `pnpm run deploy`, 'dev' otherwise (wrangler.jsonc). */
+declare const DEPLOY_ID: string
 
 interface Env {
   ASSETS: Fetcher
@@ -50,11 +59,12 @@ export class RoiApi extends DurableObject<Env> {
   private lastActive = 0
   private inFlight = 0
   private alarmSet = false
-  /** Whether the running container was checked to be on this deploy's image since this object started. */
-  private imageChecked = false
+  /** The image reference the running container was last checked against (a new one is checked again). */
+  private imageCheck: { image: string; done: Promise<void> } | null = null
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
+    console.log(`durable object started (deploy ${DEPLOY_ID})`)
     // A restarted Durable Object has no inactivity timeout on a container that is still running.
     if (ctx.container?.running) void ctx.container.setInactivityTimeout(BACKSTOP_MS)
   }
@@ -109,14 +119,31 @@ export class RoiApi extends DurableObject<Env> {
 
   /** Stop a running container started from another deploy's image, so `started` starts this one's. */
   private async currentImage(container: Container): Promise<void> {
-    if (this.imageChecked) return
-    this.imageChecked = true
     const image = container.images.base
-    if (!container.running || !image) return
+    if (!image) return
+    // One check per image reference, shared by the requests that arrive while it runs (a restart included).
+    if (this.imageCheck?.image !== image) {
+      const check = {
+        image,
+        done: this.restartIfStale(container, image).catch((error: unknown) => {
+          if (this.imageCheck === check) this.imageCheck = null // a failed check runs again next request
+          throw error
+        }),
+      }
+      this.imageCheck = check
+    }
+    return this.imageCheck.done
+  }
+
+  private async restartIfStale(container: Container, image: string): Promise<void> {
+    // No container running is fine: `started` labels what it starts with this image.
+    if (!container.running) return
     const want = await imageTag(image)
     const running = (await container.inspect().catch(() => null))?.labels[IMAGE_LABEL]
     if (running === want) return
-    console.log(`container restarting: it runs ${running ?? 'an unlabelled image'}, this deploy ${want}`)
+    console.log(
+      `container restarting: it runs ${running ?? 'an unlabelled image'}, this deploy (${DEPLOY_ID}) ${want}`,
+    )
     this.ready = null
     await container.destroy()
   }
