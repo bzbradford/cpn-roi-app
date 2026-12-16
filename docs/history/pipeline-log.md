@@ -336,6 +336,15 @@ The alfalfa team's share brought the upload sheets at full precision (the 105 th
 
 These are the "more alfalfa trial data" PLAN item 10 was waiting for: the random structure and Q9's form can now be refitted together.
 
+## Alfalfa republished with a harvest-event grouping (2026-12-16, D32)
+
+Forms × random structures compared on the 2026-12-16 data (`explore/alfalfa_structure.py`, `docs/plans/20261216-alfalfa-refit.md`); the maintainer chose the linear form with a harvest-event grouping (trial × cut × cutting interval) added to D22's. Published as `params/alfalfa.json` `2026-12-16-52195fb` (`--allow-miscalibration`), then `bin/types`.
+
+- **Rows:** 273 from 15 trials (255 from 13 in the file it replaces, `2026-12-13-3350647`, which was fitted on the rounded upload sheets and partly misstated programs, DI49).
+- **Model:** REML 8.5 better than D22's structure on the same rows; the harvest event's SD is 3.5 points, the largest component; the trial intercept goes to its boundary. β₀ −0.009, β₄₀ 0.014, β_def 0.011 per point of defoliation averted. θ 0.699 for every program (0.690).
+- **Checks:** calibration fails (p 0.022: moderate class under-predicted by 4.7 ± 2.2 points), published by override as before; the leave-one-year-out validation fails C3 (the 0.6–0.7 bin) and C5 (p 0.043, 2014), as before; sampler max R-hat 1.0015, min ESS 2063, no divergences; posterior within 0.12 REML SE of REML; the field variance's closed form now within 0.8% of the posterior (4.6% before, a loose end closed). Without the two Priaxor strip studies the class predictions move by at most 1.7 points.
+- **What a grower would see** (the API at the defaults, 1 t/A, $150/t, $10/application, against the old file): no program is expected to pay in any class, before or after. Low class: expected nets $0.44–0.82 lower. Moderate (the default): within $0.25 (Headline −$15.73 → −$15.84, 95% interval −$23.68 to −$8.01); chances to break even 0.01–0.06, up by about 0.01–0.02. High (4 environments, thin): $1.73–1.89 higher (Headline −$7.06 → −$5.33, chance 0.31 → 0.36). At 2 t/A × $300: moderate within $1 (Priaxor +$10.28 → +$9.30, chance 0.61 → 0.59), high about $7 higher (Priaxor +$41.58 → +$48.61), low $1.75–3.28 lower.
+
 ## Next: the statistical strategy (D16)
 
 1. ~~Meta-analytic model in the core, for all crops~~ (done, above).

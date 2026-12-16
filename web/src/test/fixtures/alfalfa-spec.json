@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "parameters_version": "2026-12-13-3350647",
+  "parameters_version": "2026-12-16-52195fb",
   "yield_units": "dry ton/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -10,18 +10,18 @@
     "input": "defoliation",
     "k": 1.0,
     "log_variance": [
-      -6.692548996023557,
-      0.16627676278648584,
-      0.10926331925316977
+      -6.471926788244263,
+      0.30502445588152616,
+      0.06805819763973381
     ],
-    "at_zero": 0.03521530470871894,
+    "at_zero": 0.03932230380981546,
     "by_class": {
-      "low": 0.03981022479328064,
-      "moderate": 0.053946833801489916,
-      "high": 0.08261043696249207
+      "low": 0.04625350440824868,
+      "moderate": 0.063155952081543,
+      "high": 0.09266552030640615
     }
   },
-  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.268), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 38.75 (largest relative error 0.046), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0352 at 0, 0.0383 at 1, 0.0487 at 5, 0.0753 at 20, 0.1019 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.259), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 38.75 (largest relative error 0.0077), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0393 at 0, 0.0444 at 1, 0.0576 at 5, 0.0858 at 20, 0.1108 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
   "model": "benefit = b0 + b_40 \u00b7 [interval = 40] + b_def \u00b7 (1 \u2212 \u03b8) \u00b7 defoliation (untreated defoliation in %; interval_unlabelled evaluated at 0)",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
@@ -37,25 +37,25 @@
       "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
       "The evidence is nearly all one Wisconsin research station (provenance.caution; review C, R6). With so few trials the field SD is not pinned down: it still moves by several percent with the priors' scale (the prior-sensitivity check, provenance.fit.checks).",
       "No relative forage quality (RFQ) term or input since 2026-12-13 (D24): in the trials fungicide changes RFQ by under 1%, so the legacy term (\u03b8_rfq \u2212 1) \u00b7 RFQ was a coefficient times almost nothing; it moved no result and more than doubled the uncertainty of the benefit without disease. Rows without an RFQ measurement are still left out of the fit (Q16).",
-      "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 severity with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
+      "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 defoliation with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
       "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
       "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
-      "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing checks it against the REML estimate at every pressure class and records how far it moves when the priors' scales are halved and doubled (provenance.fit.checks).",
+      "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing reports it beside the REML estimate at every pressure class and how far it moves when the priors' scales are halved and doubled (diagnostics, D28; provenance.fit.checks).",
       "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
-    "caution": "Nearly all of these trials are from one research station: 11 of the 13 trials (251 of the 255 comparisons) were at Arlington, WI. Results elsewhere may differ.",
-    "trials": 13,
-    "rows": 255,
-    "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 2)",
-    "data_export": "alfalfa-foliar, exported 2026-12-12",
-    "pipeline_commit": "4ab7dc9cdb9421a68115d74779f645d63214471a",
+    "caution": "Nearly all of these trials are from one research station: 13 of the 15 trials (269 of the 273 comparisons) were at Arlington, WI. Results elsewhere may differ.",
+    "trials": 15,
+    "rows": 273,
+    "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
+    "data_export": "alfalfa-foliar, exported 2026-12-16",
+    "pipeline_commit": "48753ab2db7dc4119d207039e05476edaae88de0",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
         "result": "flagged",
-        "detail": "Low (under 5% defoliation): observed 0.018, predicted 0.036, gap -0.019 (SE 0.008, 25 environments); Moderate (5\u201315%): observed 0.083, predicted 0.046, gap +0.038 (SE 0.024, 14 environments); High (15% or more): observed 0.028, predicted 0.090, gap -0.061 (SE 0.025, 4 environments, not gated); joint \u03c7\u00b2 p = 0.020; FAILED (Low (under 5% defoliation): gap -0.0187 (SE 0.0081); joint \u03c7\u00b2 7.84 on 2 df, p = 0.020), published by override"
+        "detail": "Low (under 5% defoliation): observed 0.014, predicted 0.032, gap -0.017 (SE 0.010, 31 environments); Moderate (5\u201315%): observed 0.090, predicted 0.043, gap +0.047 (SE 0.022, 15 environments); High (15% or more): observed 0.028, predicted 0.090, gap -0.062 (SE 0.023, 4 environments, not gated); joint \u03c7\u00b2 p = 0.022; FAILED (Moderate (5\u201315%): gap +0.0468 (SE 0.0217); joint \u03c7\u00b2 7.64 on 2 df, p = 0.022), published by override"
       },
       {
         "name": "the Bayesian model is the published REML model",
@@ -63,29 +63,29 @@
         "detail": "its REML fit reproduces fit.json's coefficients to 0 SE"
       },
       {
-        "name": "posterior means within 0.5 REML SE of REML",
-        "result": "passed",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.46 over 12 program terms"
+        "name": "posterior means beside REML (a diagnostic, D28)",
+        "result": "info",
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.12 over 12 program terms; 0 over 0.5"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0038 (\u2264 1.01), min ESS 1076 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0015 (\u2264 1.01), min ESS 2063 (\u2265 400), divergences 0"
       },
       {
         "name": "the field variance's closed form against the posterior (D21)",
-        "result": "flagged",
-        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.046 over S 0\u201338.75 (limit 0.02)"
+        "result": "passed",
+        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.0077 over S 0\u201338.75 (limit 0.02)"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",
         "result": "flagged",
-        "detail": "3 flagged: Aproach, Aproach + Fontelis, Endura"
+        "detail": "1 flagged: Priaxor"
       },
       {
         "name": "losses (L19): a loss predicted within the observed input ranges",
         "result": "flagged",
-        "detail": "1 flagged: Aproach"
+        "detail": "4 flagged: Aproach, Headline, Quadris"
       },
       {
         "name": "rank changes across each input",
@@ -93,24 +93,29 @@
         "detail": "0 programs change rank"
       },
       {
-        "name": "the published field SD within 30% (or 0.005) of REML's at each pressure class (limit set after seeing the results, review C R2)",
-        "result": "passed",
-        "detail": "low (1): published 0.0383, REML 0.0378; moderate (7): published 0.0530, REML 0.0548; high (25): published 0.0825, REML 0.0751"
+        "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
+        "result": "info",
+        "detail": "low (1): published 0.0444, REML 0.0413; moderate (7): published 0.0626, REML 0.0591; high (25): published 0.0928, REML 0.0802"
       },
       {
-        "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",
+        "name": "realism of shape (checks.REALISM_RULE (1), (2), (5)): smooth, monotone in severity, intervals that never collapse, over every input's published range",
         "result": "passed",
         "detail": "8 sweeps, largest kink index 0.00 (limit 2)"
       },
       {
+        "name": "zero at zero and bounded by the data (checks.REALISM_RULE (3), (4); diagnostics, D28)",
+        "result": "info",
+        "detail": "no program off zero at no disease or above its data"
+      },
+      {
         "name": "pays nowhere or everywhere (L26) over defoliation 0\u201350 % at the defaults",
         "result": "info",
-        "detail": "nowhere: Aproach, Quadris; everywhere: none"
+        "detail": "nowhere: Aproach; everywhere: none"
       },
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
         "result": "info",
-        "detail": "field SD at the default severity (7): 0.0487 / 0.0530 / 0.0547 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 0 of 4 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.014, expected net by at most $0.41, 0 of 4 programs change rank, 0 expected to pay; \u00d7 2: chance to break even by at most 0.004, expected net by at most $0.12, 0 of 4 programs change rank, 0 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.004, expected net by at most $0.57, 0 of 4 programs change rank, 0 expected to pay; \u00d7 2: chance to break even by at most 0.002, expected net by at most $0.12, 0 of 4 programs change rank, 0 expected to pay."
+        "detail": "field SD at the default severity (7): 0.0588 / 0.0626 / 0.0636 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 0 of 4 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.011, expected net by at most $0.15, 0 of 4 programs change rank, 0 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.04, 0 of 4 programs change rank, 0 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.003, expected net by at most $0.51, 0 of 4 programs change rank, 0 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.21, 0 of 4 programs change rank, 0 expected to pay."
       }
     ]
   },
@@ -125,35 +130,41 @@
       "lower": 0.0,
       "upper": 5.0,
       "representative_severity": 1.0,
-      "trials": 25,
+      "trials": 31,
       "thin": false,
-      "description": "Untreated severity under 5%: 25 trials. Results average over those trials' severities (median 1%, mean 1.516%).",
+      "description": "Untreated severity under 5%: 31 trials. Results average over those trials' severities (median 1%, mean 1.511%).",
       "severities": [
         0.0,
         0.0,
         0.0,
-        0.2889,
+        0.2778,
+        0.2963,
         0.3125,
         0.3333,
         0.5,
         0.5,
+        0.5556,
         0.625,
         0.625,
         0.625,
         1.0,
+        1.1111,
         1.25,
         1.25,
         1.25,
         1.5,
         1.5,
         1.6667,
-        2.1444,
-        3.5125,
-        3.5775,
+        1.6944,
+        2.1481,
+        2.5,
+        2.7778,
+        3.5123,
+        3.5771,
         3.6458,
-        3.6889,
-        3.8111,
-        4.3
+        3.6852,
+        3.8148,
+        4.2963
       ]
     },
     {
@@ -164,24 +175,25 @@
       "lower": 5.0,
       "upper": 15.0,
       "representative_severity": 7.0,
-      "trials": 14,
+      "trials": 15,
       "thin": false,
-      "description": "Untreated severity 5\u201315%: 14 trials. Results average over those trials' severities (median 7%, mean 7.462%).",
+      "description": "Untreated severity 5\u201315%: 15 trials. Results average over those trials' severities (median 7%, mean 7.317%).",
       "severities": [
         5.0,
         5.0,
         5.0,
         5.0,
+        5.2778,
         6.25,
         6.25,
-        6.675,
+        6.6754,
         6.875,
         7.5,
         8.125,
-        8.8925,
-        9.8,
+        8.8907,
+        9.7985,
         11.875,
-        12.23
+        12.2303
       ]
     },
     {
@@ -290,8 +302,8 @@
           "max": 38.75
         },
         "yield": {
-          "min": 0.405,
-          "max": 2.07
+          "min": 0.403742,
+          "max": 2.06906
         },
         "cutting_interval": {
           "min": 30.0,
@@ -319,8 +331,8 @@
           "max": 38.75
         },
         "yield": {
-          "min": 0.405,
-          "max": 2.145
+          "min": 0.403742,
+          "max": 2.14582
         },
         "cutting_interval": {
           "min": 30.0,
@@ -338,7 +350,7 @@
       "default_cost": 17.81,
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Priaxor, 4 fl oz/a)",
-      "trials": 7,
+      "trials": 9,
       "years": 6,
       "thin": true,
       "disease_trials": {},
@@ -348,8 +360,8 @@
           "max": 38.75
         },
         "yield": {
-          "min": 0.405,
-          "max": 2.145
+          "min": 0.403742,
+          "max": 2.23996
         },
         "cutting_interval": {
           "min": 30.0,
@@ -377,8 +389,8 @@
           "max": 38.75
         },
         "yield": {
-          "min": 0.405,
-          "max": 2.145
+          "min": 0.403742,
+          "max": 2.14582
         },
         "cutting_interval": {
           "min": 30.0,

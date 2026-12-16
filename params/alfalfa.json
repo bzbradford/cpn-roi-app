@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "version": "2026-12-13-3350647",
+  "version": "2026-12-16-52195fb",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2013–2020",
@@ -16,51 +16,51 @@
       "Yield is dry tons per acre for the next cutting; whether the price is per dry or as-fed ton is unconfirmed (L13).",
       "The evidence is nearly all one Wisconsin research station (provenance.caution; review C, R6). With so few trials the field SD is not pinned down: it still moves by several percent with the priors' scale (the prior-sensitivity check, provenance.fit.checks).",
       "No relative forage quality (RFQ) term or input since 2026-12-13 (D24): in the trials fungicide changes RFQ by under 1%, so the legacy term (θ_rfq − 1) · RFQ was a coefficient times almost nothing; it moved no result and more than doubled the uncertainty of the benefit without disease. Rows without an RFQ measurement are still left out of the fit (Q16).",
-      "Fitted on the covariate the API evaluates, (1 − θ) · severity with each program's pooled θ, not each trial's observed check − treated difference (D21).",
+      "Fitted on the covariate the API evaluates, (1 − θ) · defoliation with each program's pooled θ, not each trial's observed check − treated difference (D21).",
       "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
       "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
-      "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing checks it against the REML estimate at every pressure class and records how far it moves when the priors' scales are halved and doubled (provenance.fit.checks).",
+      "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing reports it beside the REML estimate at every pressure class and how far it moves when the priors' scales are halved and doubled (diagnostics, D28; provenance.fit.checks).",
       "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by the delta method (θ independent of the yield data given it; D21).",
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
-    "caution": "Nearly all of these trials are from one research station: 11 of the 13 trials (251 of the 255 comparisons) were at Arlington, WI. Results elsewhere may differ.",
+    "caution": "Nearly all of these trials are from one research station: 13 of the 15 trials (269 of the 273 comparisons) were at Arlington, WI. Results elsewhere may differ.",
     "data": {
       "system": "alfalfa-foliar",
-      "exported": "2026-12-12",
+      "exported": "2026-12-16",
       "tables": {
-        "harvests.csv": "6f17a8fea3a9e47d347ea6341a313dba50dd34296f70e39dbae670908b79186a",
-        "ingredients.csv": "dd05cb9988b8f983aaa218a2fe355b832f701701068b5329aac8e46881599072",
+        "harvests.csv": "7cd1206fb20ba1edda94abe7ecd0ebb03e48ff91ca5c7dda7a70f55821d7fb88",
+        "ingredients.csv": "da2dcf4aa22f37659371d4b09e5b12cdd5e9f48734215577ea942f7a565b1efe",
         "label-rates.csv": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8",
-        "plots.csv": "24e2f269a6c6dca849ce42ca94e4d31613f7d94c22f07ab383d28f1974c22b54",
-        "products.csv": "3baeb648ba8d4b884e106658082f73d9674d958ea4227465f0a9502a31b380da",
-        "ratings.csv": "bc04dd9a56b677a3c1d78709ba0a1cacfcc79959179f0896532b2b2e8b1beeb8",
-        "treatments.csv": "b590b8d5f85a0773565c1869392ee26eb1a5e0f4a440e3282c097d1de585d7ba",
+        "plots.csv": "428760b09df2437509bdd4cf36f5b43a1e48e4d655adaf32de467e500a59a08e",
+        "products.csv": "7f34849b824a1e5f1542660ceeb15c45a9925ca556e14370b2bf647fc1323c8b",
+        "ratings.csv": "f72c3c98254f14b92a7a3f0841d765c08a88fd07b07c8e470278ab259b97d606",
+        "treatments.csv": "678338b28b295248cc162abe3ea7e556663c36093438b083736e8df6357738d0",
         "trial_means.csv": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b",
-        "trials.csv": "048c9673680cfa546ccfb5439dc0cea9a924fc24cd24e2f3a26e5ca9c770f79b"
+        "trials.csv": "c5b11101f79275c6cb72533a6e0b8c993d034e9ebecca8b180d10df5c274c491"
       },
-      "ingest_sha256": "6de66c0137189b0dfa65238be2376e264bd8e722c3a9f98c1c73fe6895ca8c88",
-      "rows": 367,
-      "trials": 24
+      "ingest_sha256": "b71272543497b9f3ca4fb2a11741250a0c2e03bd9e62c2bfd815a085fecc7774",
+      "rows": 409,
+      "trials": 26
     },
-    "trials": 13,
-    "rows": 255,
+    "trials": 15,
+    "rows": 273,
     "fit": {
       "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
-      "model_version": "pipeline.fit.bayes 2",
+      "model_version": "pipeline.fit.bayes 3",
       "reml_model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity) (pipeline.fit.meta 1)",
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
-      "fitted": "2026-12-13",
-      "published": "2026-12-13",
-      "pipeline_commit": "4ab7dc9cdb9421a68115d74779f645d63214471a",
+      "fitted": "2026-12-16",
+      "published": "2026-12-16",
+      "pipeline_commit": "48753ab2db7dc4119d207039e05476edaae88de0",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
-        "warmup": 1000,
-        "draws": 1000,
+        "warmup": 2000,
+        "draws": 2000,
         "target_accept": 0.99,
-        "max_rhat": 1.0038,
-        "min_ess": 1076,
+        "max_rhat": 1.0015,
+        "min_ess": 2063,
         "divergences": 0
       },
       "priors": {
@@ -68,18 +68,19 @@
         "beta_normal_sd": {
           "intercept": 0.1,
           "duration_40": 0.1,
-          "defoliation": 0.0460711843057884,
+          "defoliation": 0.05449243076317557,
           "interval_unlabelled": 0.1
         },
         "program_sd_halfnormal": {
           "intercept": 0.05,
-          "defoliation": 0.00460711843057884
+          "defoliation": 0.005449243076317558
         },
         "groups": [
           "trial",
           "site_year",
           "year",
-          "program_year"
+          "program_year",
+          "harvest"
         ],
         "groups_total_sd_halfnormal": 0.1,
         "groups_share_dirichlet": 0.5,
@@ -90,7 +91,7 @@
         {
           "name": "calibration by pressure class (response.CALIBRATION_RULE)",
           "result": "flagged",
-          "detail": "Low (under 5% defoliation): observed 0.018, predicted 0.036, gap -0.019 (SE 0.008, 25 environments); Moderate (5–15%): observed 0.083, predicted 0.046, gap +0.038 (SE 0.024, 14 environments); High (15% or more): observed 0.028, predicted 0.090, gap -0.061 (SE 0.025, 4 environments, not gated); joint χ² p = 0.020; FAILED (Low (under 5% defoliation): gap -0.0187 (SE 0.0081); joint χ² 7.84 on 2 df, p = 0.020), published by override"
+          "detail": "Low (under 5% defoliation): observed 0.014, predicted 0.032, gap -0.017 (SE 0.010, 31 environments); Moderate (5–15%): observed 0.090, predicted 0.043, gap +0.047 (SE 0.022, 15 environments); High (15% or more): observed 0.028, predicted 0.090, gap -0.062 (SE 0.023, 4 environments, not gated); joint χ² p = 0.022; FAILED (Moderate (5–15%): gap +0.0468 (SE 0.0217); joint χ² 7.64 on 2 df, p = 0.022), published by override"
         },
         {
           "name": "the Bayesian model is the published REML model",
@@ -98,29 +99,29 @@
           "detail": "its REML fit reproduces fit.json's coefficients to 0 SE"
         },
         {
-          "name": "posterior means within 0.5 REML SE of REML",
-          "result": "passed",
-          "detail": "max |posterior mean − REML| / REML SE = 0.46 over 12 program terms"
+          "name": "posterior means beside REML (a diagnostic, D28)",
+          "result": "info",
+          "detail": "max |posterior mean − REML| / REML SE = 0.12 over 12 program terms; 0 over 0.5"
         },
         {
           "name": "sampler convergence",
           "result": "passed",
-          "detail": "max split R-hat 1.0038 (≤ 1.01), min ESS 1076 (≥ 400), divergences 0"
+          "detail": "max split R-hat 1.0015 (≤ 1.01), min ESS 2063 (≥ 400), divergences 0"
         },
         {
           "name": "the field variance's closed form against the posterior (D21)",
-          "result": "flagged",
-          "detail": "log E[σ²(S)] quadratic in log(1 + S/k): largest relative error 0.046 over S 0–38.75 (limit 0.02)"
+          "result": "passed",
+          "detail": "log E[σ²(S)] quadratic in log(1 + S/k): largest relative error 0.0077 over S 0–38.75 (limit 0.02)"
         },
         {
           "name": "signs (L9, L25): terms against the common fit or the expected sign",
           "result": "flagged",
-          "detail": "3 flagged: Aproach, Aproach + Fontelis, Endura"
+          "detail": "1 flagged: Priaxor"
         },
         {
           "name": "losses (L19): a loss predicted within the observed input ranges",
           "result": "flagged",
-          "detail": "1 flagged: Aproach"
+          "detail": "4 flagged: Aproach, Headline, Quadris"
         },
         {
           "name": "rank changes across each input",
@@ -128,24 +129,29 @@
           "detail": "0 programs change rank"
         },
         {
-          "name": "the published field SD within 30% (or 0.005) of REML's at each pressure class (limit set after seeing the results, review C R2)",
-          "result": "passed",
-          "detail": "low (1): published 0.0383, REML 0.0378; moderate (7): published 0.0530, REML 0.0548; high (25): published 0.0825, REML 0.0751"
+          "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
+          "result": "info",
+          "detail": "low (1): published 0.0444, REML 0.0413; moderate (7): published 0.0626, REML 0.0591; high (25): published 0.0928, REML 0.0802"
         },
         {
-          "name": "realism (checks.REALISM_RULE): smooth, monotone in severity, 0 at 0, bounded by the data, intervals that never collapse, over every input's published range",
+          "name": "realism of shape (checks.REALISM_RULE (1), (2), (5)): smooth, monotone in severity, intervals that never collapse, over every input's published range",
           "result": "passed",
           "detail": "8 sweeps, largest kink index 0.00 (limit 2)"
         },
         {
+          "name": "zero at zero and bounded by the data (checks.REALISM_RULE (3), (4); diagnostics, D28)",
+          "result": "info",
+          "detail": "no program off zero at no disease or above its data"
+        },
+        {
           "name": "pays nowhere or everywhere (L26) over defoliation 0–50 % at the defaults",
           "result": "info",
-          "detail": "nowhere: Aproach, Quadris; everywhere: none"
+          "detail": "nowhere: Aproach; everywhere: none"
         },
         {
           "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
           "result": "info",
-          "detail": "field SD at the default severity (7): 0.0487 / 0.0530 / 0.0547 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 0 of 4 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.014, expected net by at most $0.41, 0 of 4 programs change rank, 0 expected to pay; × 2: chance to break even by at most 0.004, expected net by at most $0.12, 0 of 4 programs change rank, 0 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.004, expected net by at most $0.57, 0 of 4 programs change rank, 0 expected to pay; × 2: chance to break even by at most 0.002, expected net by at most $0.12, 0 of 4 programs change rank, 0 expected to pay."
+          "detail": "field SD at the default severity (7): 0.0588 / 0.0626 / 0.0636 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 0 of 4 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.011, expected net by at most $0.15, 0 of 4 programs change rank, 0 expected to pay; × 2: chance to break even by at most 0.003, expected net by at most $0.04, 0 of 4 programs change rank, 0 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.003, expected net by at most $0.51, 0 of 4 programs change rank, 0 expected to pay; × 2: chance to break even by at most 0.003, expected net by at most $0.21, 0 of 4 programs change rank, 0 expected to pay."
         }
       ]
     }
@@ -175,18 +181,18 @@
       }
     ],
     "fixed_at_zero": [],
-    "chosen_by": "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE`: smooth, monotone in severity, 0 at 0 within its interval, no benefit above the largest observed, no collapsed interval) is out; 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart."
+    "chosen_by": "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE` (1)–(3), (5): smooth, monotone in severity, 0 at 0 within its interval, no collapsed interval; (4), no benefit above the largest observed, is about a program's data and is reported, not counted against a form) is out; 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart."
   },
   "field_sd": {
     "input": "defoliation",
     "k": 1.0,
     "log_variance": [
-      -6.692548996023557,
-      0.16627676278648584,
-      0.10926331925316977
+      -6.471926788244263,
+      0.30502445588152616,
+      0.06805819763973381
     ]
   },
-  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program × year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b · log(1 + S/k)), b estimated (REML 0.268), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S/1), fitted to the posterior over S from 0 to 38.75 (largest relative error 0.046), so that xᵀCx + σ(S)² is the posterior predictive variance. Field SD 0.0352 at 0, 0.0383 at 1, 0.0487 at 5, 0.0753 at 20, 0.1019 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program × year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b · log(1 + S/k)), b estimated (REML 0.259), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S/1), fitted to the posterior over S from 0 to 38.75 (largest relative error 0.0077), so that xᵀCx + σ(S)² is the posterior predictive variance. Field SD 0.0393 at 0, 0.0444 at 1, 0.0576 at 5, 0.0858 at 20, 0.1108 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
   "severity_input": "defoliation",
   "severity_scale": "% defoliation",
   "pressure_classes": [
@@ -198,35 +204,41 @@
       "lower": 0.0,
       "upper": 5.0,
       "representative_severity": 1,
-      "trials": 25,
+      "trials": 31,
       "thin": false,
-      "description": "Untreated severity under 5%: 25 trials. Results average over those trials' severities (median 1%, mean 1.516%).",
+      "description": "Untreated severity under 5%: 31 trials. Results average over those trials' severities (median 1%, mean 1.511%).",
       "severities": [
         0.0,
         0.0,
         0.0,
-        0.2889,
+        0.2778,
+        0.2963,
         0.3125,
         0.3333,
         0.5,
         0.5,
+        0.5556,
         0.625,
         0.625,
         0.625,
         1.0,
+        1.1111,
         1.25,
         1.25,
         1.25,
         1.5,
         1.5,
         1.6667,
-        2.1444,
-        3.5125,
-        3.5775,
+        1.6944,
+        2.1481,
+        2.5,
+        2.7778,
+        3.5123,
+        3.5771,
         3.6458,
-        3.6889,
-        3.8111,
-        4.3
+        3.6852,
+        3.8148,
+        4.2963
       ]
     },
     {
@@ -237,24 +249,25 @@
       "lower": 5.0,
       "upper": 15.0,
       "representative_severity": 7,
-      "trials": 14,
+      "trials": 15,
       "thin": false,
-      "description": "Untreated severity 5–15%: 14 trials. Results average over those trials' severities (median 7%, mean 7.462%).",
+      "description": "Untreated severity 5–15%: 15 trials. Results average over those trials' severities (median 7%, mean 7.317%).",
       "severities": [
         5.0,
         5.0,
         5.0,
         5.0,
+        5.2778,
         6.25,
         6.25,
-        6.675,
+        6.6754,
         6.875,
         7.5,
         8.125,
-        8.8925,
-        9.8,
+        8.8907,
+        9.7985,
         11.875,
-        12.23
+        12.2303
       ]
     },
     {
@@ -341,38 +354,38 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Aproach, 6 fl oz/a)",
       "theta": {
-        "defoliation": 0.6899208366145816
+        "defoliation": 0.6991611056185599
       },
       "theta_se": {
-        "defoliation": 0.02582580490437539
+        "defoliation": 0.018602398510244426
       },
       "theta_gradient": {
         "defoliation": [
-          0.010866588479050213,
-          0.0007244929863328697,
-          0.02113137578529066
+          0.012009779879543214,
+          0.002085500208845459,
+          0.028801470071115887
         ]
       },
       "coefficients": {
-        "intercept": -0.016338052044457173,
-        "duration_40": 0.017143701206246652,
-        "defoliation": 0.008612979198530154
+        "intercept": -0.020185062311799895,
+        "duration_40": 0.012896131971857391,
+        "defoliation": 0.010955981929512394
       },
       "covariance": [
         [
-          0.0005151231710670595,
-          -7.985560850369554e-05,
-          2.418056084301497e-05
+          0.0005553658521929645,
+          -0.00015850671329453077,
+          9.805154749321828e-06
         ],
         [
-          -7.985560850369554e-05,
-          0.0003114963802223538,
-          -1.3970617539224221e-05
+          -0.00015850671329453077,
+          0.0005718019839737689,
+          -3.439407686391162e-05
         ],
         [
-          2.418056084301497e-05,
-          -1.3970617539224221e-05,
-          2.656044563748893e-05
+          9.805154749321828e-06,
+          -3.439407686391162e-05,
+          3.4303100256230686e-05
         ]
       ],
       "observed_ranges": {
@@ -384,11 +397,11 @@
           "max": 38.75
         },
         "yield": {
-          "min": 0.405,
-          "p05": 0.42,
-          "median": 1.03117,
+          "min": 0.403742,
+          "p05": 0.422521,
+          "median": 1.029525,
           "p95": 1.91206,
-          "max": 2.07
+          "max": 2.06906
         },
         "cutting_interval": {
           "min": 30.0,
@@ -414,7 +427,7 @@
         "Aproach 12 fl oz/A @ before cut 1 fb Aproach 12 fl oz/A @ before cut 2 fb Aproach 12 fl oz/A @ before cut 3",
         "Aproach 6 fl oz/A @ before cut 1 fb Aproach 6 fl oz/A @ before cut 2",
         "Aproach 6 fl oz/A @ before cut 1 fb Aproach 6 fl oz/A @ before cut 2 fb Aproach 6 fl oz/A @ before cut 3",
-        "Aproach 6 fl oz/A @ before cut 1 fb Aproach 6 fl oz/A @ before cut 3",
+        "Aproach 6 fl oz/A @ before cut 1 fb Fontelis 16 fl oz/A @ before cut 2 fb Aproach 6 fl oz/A @ before cut 3",
         "Aproach 9 fl oz/A @ before cut 1 fb Aproach 9 fl oz/A @ before cut 2 fb Aproach 9 fl oz/A @ before cut 3"
       ],
       "notes": []
@@ -429,38 +442,38 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Headline, 6 fl oz/a)",
       "theta": {
-        "defoliation": 0.6899208366145816
+        "defoliation": 0.6991611056185599
       },
       "theta_se": {
-        "defoliation": 0.02582580490437539
+        "defoliation": 0.018602398510244426
       },
       "theta_gradient": {
         "defoliation": [
-          0.008889532656470786,
-          0.014956051069894838,
-          0.011982911940549776
+          0.023050910342966094,
+          0.033607408162633634,
+          0.012591898117747871
         ]
       },
       "coefficients": {
-        "intercept": 0.0012816544881875994,
-        "duration_40": 0.017143701206246652,
-        "defoliation": 0.010624336082502486
+        "intercept": -0.003893900394537915,
+        "duration_40": 0.012896131971857391,
+        "defoliation": 0.013176798244310027
       },
       "covariance": [
         [
-          0.00046668569931818566,
-          -7.160546870111557e-05,
-          1.4562665845905714e-05
+          0.0005234929536133246,
+          -0.00015768157108316338,
+          3.33510509510121e-06
         ],
         [
-          -7.160546870111557e-05,
-          0.0003113475396578579,
-          -1.6769446987960546e-05
+          -0.00015768157108316338,
+          0.0005714126410182863,
+          -3.5607042420764675e-05
         ],
         [
-          1.4562665845905714e-05,
-          -1.6769446987960546e-05,
-          2.7855577130204172e-05
+          3.33510509510121e-06,
+          -3.5607042420764675e-05,
+          3.541742765735271e-05
         ]
       ],
       "observed_ranges": {
@@ -472,11 +485,11 @@
           "max": 38.75
         },
         "yield": {
-          "min": 0.405,
+          "min": 0.403742,
           "p05": 0.5832066,
-          "median": 1.1575,
-          "p95": 2.042375,
-          "max": 2.145
+          "median": 1.15916,
+          "p95": 2.0418834999999995,
+          "max": 2.14582
         },
         "cutting_interval": {
           "min": 30.0,
@@ -516,54 +529,54 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Priaxor, 4 fl oz/a)",
       "theta": {
-        "defoliation": 0.6899208366145816
+        "defoliation": 0.6991611056185599
       },
       "theta_se": {
-        "defoliation": 0.02582580490437539
+        "defoliation": 0.018602398510244426
       },
       "theta_gradient": {
         "defoliation": [
-          0.009040394524512108,
-          0.007394271266635,
-          0.014892212083800899
+          0.017280547976242233,
+          0.020279276723165,
+          0.01776281370252826
         ]
       },
       "coefficients": {
-        "intercept": 0.04128811952878354,
-        "duration_40": 0.017143701206246652,
-        "defoliation": 0.009593444547611287
+        "intercept": 0.03473261314244134,
+        "duration_40": 0.012896131971857391,
+        "defoliation": 0.012316293267122769
       },
       "covariance": [
         [
-          0.0005603538275774675,
-          -7.178223296893383e-05,
-          2.4364776614484163e-05
+          0.0005781987346063587,
+          -0.00015433523712210292,
+          9.494448998416247e-06
         ],
         [
-          -7.178223296893383e-05,
-          0.0003114602634393527,
-          -1.6423810382299153e-05
+          -0.00015433523712210292,
+          0.0005716611766273187,
+          -3.46036653837514e-05
         ],
         [
-          2.4364776614484163e-05,
-          -1.6423810382299153e-05,
-          2.655670382916962e-05
+          9.494448998416247e-06,
+          -3.46036653837514e-05,
+          3.435189669338231e-05
         ]
       ],
       "observed_ranges": {
         "defoliation": {
           "min": 0.0,
           "p05": 0.0,
-          "median": 2.0,
-          "p95": 25.374999999999996,
+          "median": 1.875,
+          "p95": 23.874999999999993,
           "max": 38.75
         },
         "yield": {
-          "min": 0.405,
-          "p05": 0.5864074,
-          "median": 1.1625,
-          "p95": 2.0388305,
-          "max": 2.145
+          "min": 0.403742,
+          "p05": 0.6509602,
+          "median": 1.19196,
+          "p95": 2.069479,
+          "max": 2.23996
         },
         "cutting_interval": {
           "min": 30.0,
@@ -571,16 +584,16 @@
         }
       },
       "data": {
-        "trials": 7,
-        "rows": 58,
+        "trials": 9,
+        "rows": 79,
         "years": 6,
         "first_year": 2015,
         "last_year": 2020,
         "states": 1,
         "thin": true,
         "class_trials": {
-          "low": 19,
-          "moderate": 6,
+          "low": 25,
+          "moderate": 7,
           "high": 4
         }
       },
@@ -588,7 +601,8 @@
         "Priaxor 4 fl oz/A @ before cut 1 fb Priaxor 4 fl oz/A @ before cut 2",
         "Priaxor 4 fl oz/A @ before cut 1 fb Priaxor 4 fl oz/A @ before cut 2 fb Priaxor 4 fl oz/A @ before cut 3",
         "Priaxor 4 fl oz/A @ before cut 1 fb Priaxor 4 fl oz/A @ before cut 2 fb Priaxor 4 fl oz/A @ before cut 3 fb Priaxor 4 fl oz/A @ before cut 4",
-        "Priaxor 4 fl oz/A @ before cut 1 fb Priaxor 4 fl oz/A @ before cut 3 fb Priaxor 4 fl oz/A @ before cut 4"
+        "Priaxor 4 fl oz/A @ before cut 1 fb Priaxor 4 fl oz/A @ before cut 3 fb Priaxor 4 fl oz/A @ before cut 4",
+        "Priaxor 4 fl oz/A @ before cut 2 fb Priaxor 4 fl oz/A @ before cut 3 fb Priaxor 4 fl oz/A @ before cut 4"
       ],
       "notes": []
     },
@@ -602,38 +616,38 @@
       "default_cost_basis": "legacy",
       "default_cost_source": "legacy default (Quadris, 9 fl oz/a)",
       "theta": {
-        "defoliation": 0.6899208366145816
+        "defoliation": 0.6991611056185599
       },
       "theta_se": {
-        "defoliation": 0.02582580490437539
+        "defoliation": 0.018602398510244426
       },
       "theta_gradient": {
         "defoliation": [
-          0.008002023130599875,
-          0.012317845234279673,
-          0.012898094340890037
+          0.020046778775525964,
+          0.02835509214405528,
+          0.014469033190866315
         ]
       },
       "coefficients": {
-        "intercept": 0.001552721938714144,
-        "duration_40": 0.017143701206246652,
-        "defoliation": 0.010177103435754798
+        "intercept": -0.0026134228588504493,
+        "duration_40": 0.012896131971857391,
+        "defoliation": 0.012717993562853027
       },
       "covariance": [
         [
-          0.0005061495487494978,
-          -7.349976253606753e-05,
-          2.1780024916911075e-05
+          0.0005433908055186063,
+          -0.00015381852110568192,
+          7.12346747215343e-06
         ],
         [
-          -7.349976253606753e-05,
-          0.00031139553107710147,
-          -1.6803490509256393e-05
+          -0.00015381852110568192,
+          0.0005715252615751203,
+          -3.442007264621854e-05
         ],
         [
-          2.1780024916911075e-05,
-          -1.6803490509256393e-05,
-          2.8131588939382416e-05
+          7.12346747215343e-06,
+          -3.442007264621854e-05,
+          3.5149030028988836e-05
         ]
       ],
       "observed_ranges": {
@@ -645,11 +659,11 @@
           "max": 38.75
         },
         "yield": {
-          "min": 0.405,
-          "p05": 0.5651638,
-          "median": 1.1412499999999999,
-          "p95": 2.070125,
-          "max": 2.145
+          "min": 0.403742,
+          "p05": 0.56528985,
+          "median": 1.14166,
+          "p95": 2.0692695,
+          "max": 2.14582
         },
         "cutting_interval": {
           "min": 30.0,

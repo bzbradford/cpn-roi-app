@@ -259,7 +259,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 25 trials, median 1; `moderate`: Moderate (5–15%), 14 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5–15%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("low" | "moderate" | "high") | null;
             /**
@@ -286,7 +286,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 25 trials, median 1; `moderate`: Moderate (5–15%), 14 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5–15%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("low" | "moderate" | "high") | null;
             /**
