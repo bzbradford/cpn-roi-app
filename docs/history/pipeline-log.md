@@ -324,6 +324,18 @@ The trial-data place check (`trial-data/curation/places.py`) found trial IDs tha
 - **What a grower sees:** at the defaults, expected net benefits move by at most $0.45 / $0.98 / $2.14 / $3.79 per acre by class (none / low / moderate / high) and chances by at most 0.011 / 0.014 / 0.022 / 0.020; still 0 / 2 / 13 / 19 of 19 programs expected to pay. The high class's field SD is ±6.5% (was 6.6%).
 - **Validation** (leave one year out): **fails C4 only**, as before. C4: published chance 0.14 and 0.35 against 0.00 and 0.17 implied in the none-or-trace and low classes. C3 passes (Brier skill 0.015; rows given 0.7–0.8 paid 0.58), C2 (95% coverage 0.950, 80% 0.809), C1 and C5 (p 0.36) pass.
 
+## Alfalfa refitted on the 2026-12-15 share (2026-12-16, trial-data DI49; not published)
+
+The alfalfa team's share brought the upload sheets at full precision (the 105 the analysis used were copies rounded to 1–2 decimals), the 30 sheets DI36 had missed, and the research station's own workbooks. The curation now reads the full-precision sheets and takes plots and treatments from the originals where the sheets misstate the programs (2016 Arlington 2, 2017 Arlington, the new 2017 Arlington 4, 2019 Arlington); "2014 Arlington 2" turned out to be a copy of three of 2014 Arlington's treatments and is no longer curated. The export has 26 trials (24 before). Fit with the current model (`pipeline.fit.alfalfa`, unchanged but for the IVW sensitivity fit's weights, below); nothing published.
+
+- **Rows:** ingest 409 rows from 26 trials (367 from 24); the fit 273 rows from 15 trials (255 from 13). New in the fit: the 2017 and 2018 Arlington Priaxor strip studies (Priaxor 58 → 79 rows, 7 → 9 trials). Left out anew: 2018 Arlington's Aproach + Fontelis rows (3; its protocol gives Fontelis 6 fl oz/A, below the label), 2019's cut 2 and 2018 Priaxor's cut 1 (not sprayed, by the originals), and the 16213 / 17218 rows whose plots had no spray before that cut (21 rows "no application before this cut" in all).
+- **Model:** intercept 0.0028 → 0.0025, defoliation slope 0.0194 → 0.0184 (per point of (1 − θ) · defoliation), heterogeneity's severity slope b 0.268 → 0.256; field SD 0.0480 → 0.0470. Priaxor's intercept deviation 0.0554 → 0.0518.
+- **What a grower would see** (if published): at the report's inputs, expected net benefits move by at most $0.53 per acre (Priaxor, low class: −$19.51 → −$20.04); no program pays in any class, before or after. At 2 t/A × $300, Priaxor's moderate class +$16.26 → +$14.20 (chance to break even 0.67 → 0.65).
+- **Calibration** still fails, now more clearly: joint χ² 10.31 on 2 df, p = 0.006 (was 7.84, p = 0.020); the low class is over-predicted by 2.5 points (SE 1.0; was 1.9). **Validation** (leave one year out) fails C3 and C5, as before (C5 p 0.022, was 0.049).
+- **The IVW sensitivity fit** (`yield_model.fit(model="lmm_ivw")`) failed on the strip studies' rows, which have one plot per program in each variety and so no MSE: those rows now take the crop's pooled CV, as V₀'s `own` variance already did.
+
+These are the "more alfalfa trial data" PLAN item 10 was waiting for: the random structure and Q9's form can now be refitted together.
+
 ## Next: the statistical strategy (D16)
 
 1. ~~Meta-analytic model in the core, for all crops~~ (done, above).

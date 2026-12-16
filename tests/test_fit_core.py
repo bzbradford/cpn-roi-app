@@ -147,8 +147,26 @@ def test_random_groups_cross_year_and_site_and_drop_what_cannot_be_told_apart():
     one = d[d["trial_id"] != "2019_IA_S0_2"]  # one trial per site-year: the site-years are the trials
     assert "site_year" not in prepare.random_groups(one)
     every = prepare.random_groups(d[d["year"] == 2020], drop=False)  # to label held-out rows
-    assert list(every) == ["trial", "site_year", "year", "site", "program_year"]
+    assert list(every) == ["trial", "site_year", "year", "site", "program_year"]  # no harvest columns
     assert every["program_year"][:2].tolist() == ["p|2020", "q|2020"]
+
+
+def test_random_groups_harvest_event_splits_cuts_and_intervals_only():
+    """D32: the harvest event (trial × harvest × cutting interval) is a grouping where a trial has several
+    cuts or intervals; with one harvest per trial (corn, soybean) it is the trial again and is left out."""
+    rows = []
+    for k in range(6):
+        for cut in (1, 2):
+            for interval in (30.0, 40.0) if k == 0 else (float("nan"),):
+                rows += [(f"{2015 + k}_WI_S{k}", 2015 + k, prog, cut, interval) for prog in "pq"]
+    d = pd.DataFrame(rows, columns=["trial_id", "year", "published", "harvest", "cutting_interval_days"])
+    g = prepare.random_groups(d)
+    assert "harvest" in g
+    # a trial's 30- and 40-day cuttings with the same cut number are different harvests
+    assert len(set(g["harvest"][:8])) == 4
+    one = d[d["harvest"] == 1].assign(cutting_interval_days=float("nan"))
+    one = one.drop_duplicates(["trial_id", "published"])
+    assert "trial" in prepare.random_groups(one) and "harvest" not in prepare.random_groups(one)
 
 
 def test_random_structures_refits_the_nested_groupings():

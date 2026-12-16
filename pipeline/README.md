@@ -57,7 +57,7 @@ The rules are in the module docstring. In brief:
 | `published.py` | The published model on the fit's rows (`Spec`, `published_model` in each crop module): the API's covariate (1 − θ_p) · S with each program's θ (D21), the form, the groupings and slopes, θ's gradients (`fit`), the classes as mixtures (`class_predictions`) and the random-structure comparison (`random_structures`). The Bayesian model, the publish step and the validation all start from it. |
 | `efficacy.py` | Percent control by program × disease (corn, D26): below, *Efficacy by disease*. |
 | `bayes.py` | The Bayesian hierarchical model: below, *The Bayesian model*. |
-| `explore/` | Exploratory scripts, not on the pipeline's path: among them `corn_meta.py` (the first meta-analytic model), `corn_disease_mix.py` (D27's tests), `robust.py` (CR2 robust SEs) and `corn_slopes.py` (D30's random slopes), `profiles.py`, `soybean_slopes.py`, `alfalfa_structure.py`; `docs/plans/20261214-statistics-ideas.md` has the ideas they test. |
+| `explore/` | Exploratory scripts, not on the pipeline's path: among them `corn_meta.py` (the first meta-analytic model), `corn_disease_mix.py` (D27's tests), `robust.py` (CR2 robust SEs) and `corn_slopes.py` (D30's random slopes), `profiles.py`, `soybean_slopes.py`, `alfalfa_structure.py` (alfalfa's random structure and form); `docs/plans/20261214-statistics-ideas.md` and `docs/plans/20261216-alfalfa-refit.md` have the ideas they test. |
 
 ### Per crop
 

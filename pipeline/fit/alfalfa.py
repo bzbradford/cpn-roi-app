@@ -32,15 +32,17 @@ pipeline/build/alfalfa/fit.json and report.md.
   check's error), and by REML the four columns as fixed effects (intercept, `duration_40`, `defoliation`,
   `interval_unlabelled`), program random coefficients on the intercept and the defoliation slope (diagonal
   G; the alternatives tried are in the report), the design's random intercepts (`prepare.random_groups`,
-  D22: trial, site-year, year and program × year; the 3 sites are too few for a site term) and residual
-  heterogeneity, all scaled by a function of the untreated defoliation (D21). The cuts of one trial are the
-  same plots, harvested again; their sampling errors are taken as independent across cuts (the trial,
-  site-year and year intercepts, and a trial × cut intercept in the sensitivity fits, carry what the cuts
-  share). D14's mixed model on unweighted rows is kept as an alternative. Every registered-fungicide
+  D22, D32: trial, site-year, year, program × year and the harvest event, trial × cut × cutting interval;
+  the 3 sites are too few for a site term) and residual heterogeneity, all scaled by a function of the
+  untreated defoliation (D21). The cuts of one trial are the same plots, harvested again; their sampling
+  errors are taken as independent across cuts (the harvest event's intercept carries what one cutting's
+  rows share, the trial, site-year and year intercepts what a trial's cuts share). The sensitivity fits
+  have trial × cut in its place (D32's alternative: it merges a trial's 30- and 40-day cuttings with one
+  cut number, different plots on different days) and the fit without the strip studies (`STRIP_STUDIES`). D14's mixed model on unweighted rows is kept as an alternative. Every registered-fungicide
   program enters the fit; only those meeting D14 publish. V₀'s MSEs are moderated (`prepare.moderation`).
   D16 step 2 (`study`): the linear defoliation term against a form through the origin, smooth saturating
-  and levelling forms, a hinge and monotone steps in untreated defoliation (the linear form stays; its
-  calibration fails and it is published by override, Q9), cut and year as moderators (none adopted),
+  and levelling forms, a hinge and monotone steps in untreated defoliation (the linear form stays; no
+  admissible form calibrates, and it is published by override, Q9, D32), cut and year as moderators (none adopted),
   pressure classes per trial × cut × interval (`CLASS_CUTS`).
 - **θ.** Defoliation: `fit_theta` (Σ treated / Σ check, trial-clustered SE, log-scale pooling), from every
   row of the program with the measure, not only the yield-fit rows. The same estimator on RFQ is reported
@@ -92,6 +94,9 @@ SUSPECT_UNITS = {
         "suspect check plot (2016 Arlington cut 3, 30-day, DKA40-51RR, rep 2: 4.50 T/A among 0.5–0.9)"
     ),
 }
+# The 2017 and 2018 Arlington Priaxor strip studies: one plot per program per variety, so no MSE (V₀ gives
+# them the crop's pooled CV); a sensitivity fit leaves them out (D32)
+STRIP_STUDIES = ("2017_WI_Arlington_5", "2018_WI_Arlington_2")
 Z95 = checks.Z95
 LEGACY_NAMES = {"Aproach fb Fontelis": "Aproach + Fontelis"}  # legacy label → the data's (a tank mix)
 # D16 step 2: pressure classes on untreated defoliation (%), per cut (Q6, provisional). An environment is a
@@ -555,9 +560,15 @@ def run() -> dict:
         ),
         "no trial intercept": fit(m, groups=False),
         "unlabelled interval as 30-day": fit(m, nuisance=False),
-        "trial and trial × cut intercepts": fit(
-            m, extra={"cut": m["trial_id"] + "/" + m["harvest"].astype(str)}
+        "trial × cut in place of the harvest event": yield_model.fit(
+            m,
+            design_matrix(m),
+            RANDOM,
+            {k: v for k, v in prepare.random_groups(m).items() if k != "harvest"}
+            | {"trial_cut": (m["trial_id"] + "/" + m["harvest"].astype(str)).to_numpy()},
+            COV,
         ),
+        "strip studies left out": fit(m[~m["trial_id"].isin(STRIP_STUDIES)].reset_index(drop=True)),
         WITH_RFQ: fit(m_rfq, rfq=True),
         WITH_ROWS: fit(every),
         "published programs only": fit(m[m["published"].isin(published)]),
@@ -632,13 +643,15 @@ def run() -> dict:
             "D14: rows unweighted": d14,
             "D14 with inverse-variance weights": sens["D14 with inverse-variance weights"],
             "meta, sampling variance from the pooled CV": sens["sampling variance from the pooled CV"],
-            "meta, trial and trial × cut intercepts": sens["trial and trial × cut intercepts"],
+            "meta, trial × cut in place of the harvest event": sens[
+                "trial × cut in place of the harvest event"
+            ],
         },
         notes=[
             "Program: the fungicide applied before each cut; insecticides ignored (ingest, D14).",
             "interval_unlabelled is a nuisance fixed effect for trials that do not label their cutting"
             " interval; the published terms are the other three (evaluate it at 0).",
-            "field_sd = sqrt(trial variance + residual heterogeneity): a new field's deviation from its"
+            "field_sd = sqrt(the groupings' variances + residual heterogeneity): a new field's deviation from its"
             " program's line, the trials' sampling error left out (D16).",
             "theta is defoliation θ. theta_rfq (treated / untreated RFQ) is reported only: the model has no RFQ"
             " term (D24); `rfq_term` is that term's coefficient in the sensitivity fit with it.",
@@ -1173,13 +1186,13 @@ def build_report(
 
 
 OPEN_QUESTIONS = """\
-- **The rows without RFQ** (Q16). {rfq_n} rows of three trials (2014 Arlington, 2014 Arlington 2, 2015
-  Arlington) have yield and defoliation but no RFQ. They were left out because the model had an RFQ term; it no longer
+- **The rows without RFQ** (Q16). {rfq_n} rows of two trials (2014 Arlington, 2015 Arlington) have
+  yield and defoliation but no RFQ. They were left out because the model had an RFQ term; it no longer
   has (D24), and they are still out (`REQUIRE_RFQ`) because they would change the evidence: their mean
   benefit is {rfq_rows:+.1%} against {fit_rows:+.1%} for the fit's rows, at little defoliation, and none
-  labels its cutting interval. Let in, the common intercept moves by {rfq_shift:+.3f} (sensitivity). Also to
-  check with the trial team: 2014 Arlington and 2014 Arlington 2 have the same check defoliation and nearly
-  the same check yields at both cuts, so they may share their check plots.
+  labels its cutting interval. Let in, the common intercept moves by {rfq_shift:+.3f} (sensitivity). The
+  third trial these rows came from, "2014 Arlington 2", turned out to be a copy of three of 2014
+  Arlington's treatments, plot for plot, and is no longer curated (trial-data DI49).
 - **The 30/40-day labels.** Only three trials (2015–2017) label a cutting interval, and their harvest dates
   do not show 30 vs 40 days between cuts: both regimes have the same days since the last harvest (≈ 41 in
   2015–16, 36 in 2017); the 40-day plots are cut 8–11 days later at every cut. What does the label measure
@@ -1190,12 +1203,15 @@ OPEN_QUESTIONS = """\
   legacy fit, which had no defoliation for that unit; ours has, so it would enter. Kept, it moves the
   intercept by {shift:+.3f} and the field SD from {field:.3f} to {field_kept:.3f} (sensitivity): the plot
   inflates its unit's MSE, so the meta-analytic model gives the unit little weight (under D14's unweighted
-  rows it lowered every intercept by about 0.035 and raised σ from 0.081 to 0.115). To the trial
-  team; the curation should mark it excluded or correct it.
-- **"Aproach fb Fontelis"** in the app is a tank mix in the data (Aproach 6 + Fontelis 14 fl oz/A at each
-  application, trt label "Aproach+Fontelis"), not a sequence: one application per cut, not two.
-- **Rates.** Aproach 6, 9 and 12 fl oz/A pooled (label 6–12); Fontelis recorded as 1 or 1.5 without a unit
-  (A2); the app labels Fontelis 16 fl oz/A.
+  rows it lowered every intercept by about 0.035 and raised σ from 0.081 to 0.115). The station's own
+  workbook records the plot's wet weight as 80 lb among 9–15 lb (an 8.0?), so the value is the field
+  record's, not a copying error (trial-data DI49); still to the trial team.
+- **"Aproach fb Fontelis"** in the app is a tank mix (Aproach 6 + Fontelis 14 fl oz/A in one pass before
+  each cut, by the 2015–16 protocol; 2018's is Aproach 6 + Fontelis 6), not a sequence: one application per
+  cut, not two.
+- **Rates.** Aproach 6, 9 and 12 fl oz/A pooled (label 6–12); Fontelis 1.5 is pt/A by the protocol (24 fl
+  oz/A), 1.0 (2013) still without a unit (A2); the app labels Fontelis 16 fl oz/A. 2018's Fontelis 6 fl oz/A
+  is below the label, so that trial's Aproach + Fontelis rows leave the fit.
 - **Trials.** All but four trials are at Arlington; "Arlington" and "Arlington 2" in one year are separate
   experiments at one site-year, so the trial counts overstate the independent environments.
 """

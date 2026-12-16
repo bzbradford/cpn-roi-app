@@ -206,6 +206,8 @@ The recommendation for Q17:
 
 ### Alfalfa's random structure (`explore/alfalfa_structure.py`)
 
+*Superseded on the 2026-12-16 data by `docs/plans/20261216-alfalfa-refit.md` (forms × structures, and the harvest-event grouping). What follows is the 2026-12-14 result on the earlier data.*
+
 **Why the split moves.** Trial, site-year and year differ in only a few cases: three Arlington site-years hold more than one trial, and 2014 holds two Waupaca trials. The class predictions rest on the 3 trials with a labelled cutting interval, two of which share a site-year with unlabelled trials. So whether the variance sits on trial or on site-year moves the labelled level by 1.3–3.2 points.
 
 **The candidate: add a trial × cut grouping** (35 levels: a trial's cuts are the same plots, harvested under different weather and disease). It is the only change that improves every check that matters for the app:

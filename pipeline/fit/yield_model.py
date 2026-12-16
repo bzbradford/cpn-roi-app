@@ -55,7 +55,15 @@ def fit(
         return fit_meta(design, y, progs, random, v0, groups, cov=cov)
     w = None
     if model == "lmm_ivw":
-        inv = 1 / prepare.benefit_sampling_var(rows).to_numpy()
+        v = prepare.benefit_sampling_var(rows).to_numpy(float, copy=True)
+        bad = ~(np.isfinite(v) & (v > 0))
+        if bad.any():  # rows without an MSE (one plot per arm): the crop's pooled CV, as V₀'s `own` does
+            r = rows[bad]
+            ratio = (r["yield_treated"] / r["yield_check"]).to_numpy(float)
+            v[bad] = prepare.pooled_cv2(rows) * (
+                1 / r["yield_treated_n"].to_numpy(float) + ratio**2 / r["yield_check_n"].to_numpy(float)
+            )
+        inv = 1 / v
         w = inv / inv.mean()
     return fit_lmm(design, y, progs, random, groups, w, cov)
 

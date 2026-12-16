@@ -42,11 +42,15 @@ HETEROGENEITY = True
 # corn fit about 40 times slower (the dense penalised system); left out by the maintainer, 2026-12-12. The
 # program deviations on the form's terms (G) come on top. Year was never a fixed moderator (a grower can't
 # say what year is coming, README); as a random effect it is the year-to-year spread a grower faces.
-RANDOM_GROUPS = ("trial", "site_year", "year", "site", "program_year")
+# The harvest event (D32, 2026-12-16), trial × harvest × cutting interval: one cutting of one interval's
+# plots on one day, under that day's weather and disease (alfalfa's cuts; the pressure classes' environment).
+# Corn and soybean have one harvest per trial, so it splits their rows as the trial does and is left out.
+RANDOM_GROUPS = ("trial", "site_year", "year", "site", "program_year", "harvest")
 RANDOM_MIN_LEVELS = 5
 RANDOM_WORDS = (
-    "the design's random intercepts (trial, site-year, year, site, program × year; those that split the rows "
-    "as an earlier one, have under 5 levels (program × year: its years) or one per row, left out; D22)"
+    "the design's random intercepts (trial, site-year, year, site, program × year, harvest event; those that "
+    "split the rows as an earlier one, have under 5 levels (program × year: its years) or one per row, left "
+    "out; D22, D32)"
 )
 _TRIAL_ID = (
     r"^(?P<year>\d{4})_(?P<site>[A-Z]{2}_.+?)(?:_\d+)?$"  # `<year>_<state>_<site>[_<n>]` (data template)
@@ -62,8 +66,9 @@ def site(df: pd.DataFrame) -> pd.Series:
 
 
 def random_groups(df: pd.DataFrame, program: str = "published", drop: bool = True) -> dict[str, np.ndarray]:
-    """The random-intercept groupings of the yield model (`RANDOM_GROUPS`, D22) for the rows of `df`, in
-    order: trial, site-year, year, site, program × year (`program`: the program column),
+    """The random-intercept groupings of the yield model (`RANDOM_GROUPS`, D22, D32) for the rows of `df`, in
+    order: trial, site-year, year, site, program × year (`program`: the program column), harvest event
+    (trial × harvest × cutting interval, where the rows have those columns),
     less any that partition the rows exactly as an earlier one, have under `RANDOM_MIN_LEVELS` levels or a
     level per row, and program × year when year has too few levels (`drop`
     False: every one, to label new rows)."""
@@ -74,6 +79,10 @@ def random_groups(df: pd.DataFrame, program: str = "published", drop: bool = Tru
     if "year" in d.columns:  # (synthetic test data may have none)
         y = d["year"].astype(int).astype(str)
         cand |= {"site_year": y + "_" + s, "year": y, "program_year": p + "|" + y}
+    if {"harvest", "cutting_interval_days"} <= set(d.columns):
+        # (a missing interval is a label of its own: NaN.astype(str) is missing under pandas 3)
+        interval = d["cutting_interval_days"].map(lambda x: "unlabelled" if pd.isna(x) else f"{float(x):g}")
+        cand["harvest"] = d["trial_id"].astype(str) + "|" + d["harvest"].astype(str) + "|" + interval
     out: dict[str, np.ndarray] = {}
     seen: list[np.ndarray] = []
     for name in (n for n in RANDOM_GROUPS if n in cand):

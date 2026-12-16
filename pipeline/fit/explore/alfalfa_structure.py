@@ -1,5 +1,6 @@
-"""Alfalfa's random structure, exploratory: which groupings should its yield model have, judged by what the
-app shows (the class predictions, their intervals, the field SD) and not by REML alone?
+"""Alfalfa's random structure and response form, exploratory: which groupings and which form should its
+yield model have, judged by what the app shows (the class predictions, their intervals, the field SD) and
+not by REML alone?
 
     uv run python -m pipeline.fit.explore.alfalfa_structure [--no-loyo] [--bayes]
 
@@ -10,7 +11,10 @@ program intercept SD has a profile that excludes 0 (`build/alfalfa/profiles.md`)
 
 The published model (`alfalfa.published_model`: θ, the API's covariate, the four fixed columns, program
 deviations on the intercept and defoliation) is refitted by REML under each structure in `STRUCTURES`, with
-and without the heterogeneity's severity slope (`het`). The groupings are swapped in-process by patching
+and without the heterogeneity's severity slope (`het`). **Forms (2026-12-16, Q9):** the linear form under
+every structure; the smooth severity level beside it (`CURVE`: b_s · (1 − exp(−S/k)) added, S the untreated
+defoliation, k fixed, common to every program) under `CURVE_STRUCTURES`, by patching `alfalfa.spec` (its
+`design` gains the column; `alfalfa.published_model` and `validate.setup` read the patched spec). The groupings are swapped in-process by patching
 `prepare.random_groups` (with `drop=False` it still labels every candidate, as `published._fit` and
 `validate.predict_heldout` need) and `published.fit_meta` (for `het=False`); no module is edited. For each:
 
@@ -25,9 +29,11 @@ and without the heterogeneity's severity slope (`het`). The groupings are swappe
   each trial left out in turn (its θ rows too). Both are evaluated at the full fit's class severities, so
   only the model moves. Reported as the change in the class predictions (points of benefit, and in SE) and
   in the field SD by class;
+- (c) the strip studies (`STRIP_STUDIES`: one plot per program per variety, so no MSE; V₀ gives them the
+  pooled CV) left out together, the change reported as in (a), with the calibration without them;
 - the leave-one-year-out validation (`validate.run_crop`, every rule frozen as published), unless `--no-loyo`;
 - with `--bayes` (needs `uv run --group bayes`): the Bayesian model (`bayes.sample`, the published priors)
-  on the published structure and on `BAYES_ALT`, each on the arithmetic and the adjusted rows: does the
+  on the published structure and on each of `BAYES_ALT`, each on the arithmetic and the adjusted rows: does the
   posterior inherit REML's fragility?
 
 Writes pipeline/build/alfalfa/structure.md and .json. Not on the pipeline's path: nothing is published.
@@ -36,6 +42,7 @@ Writes pipeline/build/alfalfa/structure.md and .json. Not on the pipeline's path
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import functools
 import json
 import sys
@@ -52,7 +59,7 @@ from pipeline.fit import published as pm
 from pipeline.fit.report import md_table
 
 OUT = ingest.BUILD / "alfalfa"
-PUBLISHED = ("trial", "site_year", "year", "program_year")
+PUBLISHED = ("trial", "site_year", "year", "program_year")  # D22's: "published" here means until D32
 STRUCTURES: dict[str, tuple[str, ...]] = {
     "published": PUBLISHED,
     "trial + year + program_year": ("trial", "year", "program_year"),
@@ -63,10 +70,29 @@ STRUCTURES: dict[str, tuple[str, ...]] = {
     "year + trial + trial_cut": ("year", "trial", "trial_cut"),
     "published + trial_cut": (*PUBLISHED, "trial_cut"),
     "trial + trial_cut_interval": ("trial", "trial_cut_interval"),
+    # the harvest event (a trial's 30- and 40-day cuttings are different harvests; the classes' environment):
+    # added 2026-12-16 after the results above
+    "published + trial_cut_interval": (*PUBLISHED, "trial_cut_interval"),
 }
-BAYES_ALT = (
-    "published + trial_cut"  # the alternative the Bayesian check samples (chosen after the REML results)
+D32 = "published + trial_cut_interval"  # the structure published since D32 (its `harvest` grouping)
+# the alternatives the Bayesian check samples beside the published structure, chosen after the REML results
+# (trial × cut on 2026-12-14, the harvest event on 2026-12-16)
+BAYES_ALT = ("published + trial_cut", "published + trial_cut_interval")
+# Q9's admissible curve: a severity level 1 − exp(−S/k) beside the defoliation term. k = 10: the ML profile's
+# best realistic constant on `alfalfa.LEVEL_KS` under the trial × cut structures on the 2026-12-16 data (it
+# was 20, the grid's edge, on the earlier data; under the published structure no k on the grid is realistic
+# now). Chosen after seeing the form study's results.
+CURVE = ("exp", 10.0)
+FORMS = ("linear", f"curve 1 − exp(−S/{CURVE[1]:g})")
+CURVE_STRUCTURES = (
+    "published",
+    "published + trial_cut",
+    "year + trial + trial_cut",
+    "trial + trial_cut",
+    "published + trial_cut_interval",
 )
+# one plot per program per variety: no MSE (V₀ gives them the pooled CV)
+STRIP_STUDIES = alfalfa.STRIP_STUDIES
 _ORIG_GROUPS = prepare.random_groups
 
 
@@ -75,7 +101,10 @@ def _labels_all(df: pd.DataFrame, program: str = "published") -> dict[str, np.nd
     d = df.reset_index(drop=True)
     out["trial_cut"] = (d["trial_id"].astype(str) + "|" + d["harvest"].astype(str)).to_numpy()
     # the pressure classes' environment (`alfalfa.ENVIRONMENT`): a 30- and a 40-day cutting are separate harvests
-    out["trial_cut_interval"] = (out["trial_cut"] + "|" + d["cutting_interval_days"].astype(str)).to_numpy()
+    # (a missing interval is a label of its own: NaN.astype(str) is missing under pandas 3, and each missing
+    # label became a level of its own in the fits before 2026-12-16's correction)
+    interval = d["cutting_interval_days"].map(lambda x: "unlabelled" if pd.isna(x) else f"{float(x):g}")
+    out["trial_cut_interval"] = (out["trial_cut"] + "|" + interval).to_numpy()
     return out
 
 
@@ -96,6 +125,32 @@ def structure(groupings: tuple[str, ...], het: bool = True):
     finally:
         prepare.random_groups = _ORIG_GROUPS
         pm.fit_meta = orig_fm
+
+
+@contextlib.contextmanager
+def form(name: str):
+    """`alfalfa.spec` with the form `name` (`FORMS`): the curve adds `severity_level` to the design and the
+    published terms (common to every program: programs deviate on the intercept and defoliation)."""
+    if name == FORMS[0]:
+        yield
+        return
+    shape, k = CURVE
+    orig = alfalfa.spec
+
+    def design(r: pd.DataFrame) -> pd.DataFrame:
+        X = alfalfa.design_matrix(r)
+        X.insert(3, "severity_level", response.transform(r["severity_check"].to_numpy(float), shape, k))
+        return X
+
+    def spec() -> pm.Spec:
+        s = orig()
+        return dataclasses.replace(s, design=design, terms=[*s.terms, "severity_level"])
+
+    alfalfa.spec = spec
+    try:
+        yield
+    finally:
+        alfalfa.spec = orig
 
 
 def app_economics() -> tuple[dict[str, float], float, list[str]]:
@@ -158,12 +213,12 @@ def _moves(base: pd.DataFrame, other: pd.DataFrame) -> pd.DataFrame:
 
 
 def run_structure(args: tuple) -> dict:
-    name, het, rows, th, rows_adj, th_adj, loyo = args
+    fname, name, het, rows, th, rows_adj, th_adj, loyo = args
     t0 = time.time()
     costs, revenue, programs = app_economics()
-    with structure(STRUCTURES[name], het):
+    with structure(STRUCTURES[name], het), form(fname):
         pub = alfalfa.published_model(rows, th, gradients=True)
-        out = {"structure": name, "groupings": list(STRUCTURES[name]), "het": het}
+        out = {"form": fname, "structure": name, "groupings": list(STRUCTURES[name]), "het": het}
         out |= _summary(pub, costs, revenue, programs)
         lo = response.loto(pub.fit, trial=pub.rows["trial_id"].to_numpy())
         out["loto"] = {"log_score": lo.log_score, "z2_mean": lo.z2_mean}
@@ -184,6 +239,28 @@ def run_structure(args: tuple) -> dict:
             "mean_change": float(mv["change"].mean()),
             "max_abs_change_se": float(mv["change_se"].abs().max()),
             "field_sd_change": {c: sa["field_sd"][c] - out["field_sd"][c] for c in out["field_sd"]},
+            "moves": mv[["program", "class", "change", "change_se"]].to_dict("records"),
+        }
+
+        # (c) the strip studies left out
+        keep = ~rows["trial_id"].isin(STRIP_STUDIES)
+        ss = alfalfa.published_model(
+            rows[keep].reset_index(drop=True),
+            th[~th["trial_id"].isin(STRIP_STUDIES)].reset_index(drop=True),
+            gradients=True,
+        )
+        cal_ss = _summary(ss, costs, revenue, programs)["calibration"]
+        ss.classes = pub.classes
+        sss = _summary(ss, costs, revenue, programs)
+        mv = _moves(base, pd.DataFrame(sss["classes"])[["program", "class", "benefit", "se"]])
+        out["strip"] = {
+            "rows": int(keep.sum()),
+            "beta": sss["beta"],
+            "calibration": cal_ss,
+            "max_abs_change": float(mv["change"].abs().max()),
+            "mean_change": float(mv["change"].mean()),
+            "max_abs_change_se": float(mv["change_se"].abs().max()),
+            "field_sd_change": {c: sss["field_sd"][c] - out["field_sd"][c] for c in out["field_sd"]},
             "moves": mv[["program", "class", "change", "change_se"]].to_dict("records"),
         }
 
@@ -323,12 +400,12 @@ def _f(x, n=4):
 
 
 def markdown(facts: dict, results: list[dict], bayes_res: list[dict], checks: dict) -> str:
-    base = next(r for r in results if r["structure"] == "published" and r["het"])
+    base = next(r for r in results if r["structure"] == "published" and r["het"] and r["form"] == FORMS[0])
     bt = pd.DataFrame(base["_loto_trials"]).set_index("trial")["log_score"]
     pub_programs = sorted({c["program"] for c in base["classes"]})
     labels = list(base["field_sd"])
     L = [
-        "# Alfalfa: which random structure? (exploratory)",
+        "# Alfalfa: which random structure and form? (exploratory)",
         "",
         "Generated by `python -m pipeline.fit.explore.alfalfa_structure` (module docstring: the method). REML",
         "fits of the published model under each structure; benefits in points (% of the untreated yield) unless",
@@ -366,6 +443,7 @@ def markdown(facts: dict, results: list[dict], bayes_res: list[dict], checks: di
         )
         rows.append(
             {
+                "form": r["form"],
                 "structure": r["structure"],
                 "het": "yes" if r["het"] else "no",
                 "−2 log RL": f"{r['reml']:.2f}",
@@ -388,7 +466,7 @@ def markdown(facts: dict, results: list[dict], bayes_res: list[dict], checks: di
     rows = []
     for r in results:
         rows.append(
-            {"structure": r["structure"], "het": "yes" if r["het"] else "no"}
+            {"form": r["form"], "structure": r["structure"], "het": "yes" if r["het"] else "no"}
             | {t: f"{100 * r['beta'][t]:.2f} ± {100 * r['se'][t]:.2f}" for t in r["beta"]}
         )
     L += [md_table(pd.DataFrame(rows)), ""]
@@ -397,6 +475,7 @@ def markdown(facts: dict, results: list[dict], bayes_res: list[dict], checks: di
     for r in results:
         rows.append(
             {
+                "form": r["form"],
                 "structure": r["structure"],
                 "het": "yes" if r["het"] else "no",
                 "S = 0": f"{100 * r['field_sd_zero']:.2f}",
@@ -408,7 +487,7 @@ def markdown(facts: dict, results: list[dict], bayes_res: list[dict], checks: di
     rows = []
     for r in results:
         c = pd.DataFrame(r["classes"])
-        row = {"structure": r["structure"], "het": "yes" if r["het"] else "no"}
+        row = {"form": r["form"], "structure": r["structure"], "het": "yes" if r["het"] else "no"}
         for p in pub_programs:
             for lab in labels:
                 x = c[(c["program"] == p) & (c["class"] == lab)].iloc[0]
@@ -436,6 +515,7 @@ def markdown(facts: dict, results: list[dict], bayes_res: list[dict], checks: di
         )
         rows.append(
             {
+                "form": r["form"],
                 "structure": r["structure"],
                 "het": "yes" if r["het"] else "no",
                 "adj: mean Δ": f"{a['mean_change']:+.2f}",
@@ -457,6 +537,32 @@ def markdown(facts: dict, results: list[dict], bayes_res: list[dict], checks: di
             }
         )
     L += [md_table(pd.DataFrame(rows)), ""]
+    L += [
+        f"(c) The strip studies ({', '.join(STRIP_STUDIES)}: one plot per program per variety, no MSE, "
+        "V₀ at the pooled CV) left out together: the change in the class predictions as in (a), and the "
+        "calibration without them (gap by class, points).",
+        "",
+    ]
+    rows = []
+    for r in results:
+        c = r["strip"]
+        rows.append(
+            {
+                "form": r["form"],
+                "structure": r["structure"],
+                "het": "yes" if r["het"] else "no",
+                "rows": c["rows"],
+                "mean Δ": f"{c['mean_change']:+.2f}",
+                "max |Δ|": f"{c['max_abs_change']:.2f}",
+                "max |Δ|/SE": f"{c['max_abs_change_se']:.2f}",
+                "Δ field SD by class": ", ".join(f"{100 * v:+.2f}" for v in c["field_sd_change"].values()),
+                "calibration p": f"{c['calibration']['p']:.3f}",
+                "gap by class": ", ".join(
+                    f"{100 * g['gap']:+.1f}±{100 * g['se']:.1f}" for g in c["calibration"]["gaps"]
+                ),
+            }
+        )
+    L += [md_table(pd.DataFrame(rows)), ""]
 
     if all("loyo" in r for r in results):
         L += ["## 4. Leave-one-year-out validation (every rule frozen as published; REML per fold)", ""]
@@ -467,6 +573,7 @@ def markdown(facts: dict, results: list[dict], bayes_res: list[dict], checks: di
             ch = ch[ch["class"] != "all"] if "class" in ch else ch
             rows.append(
                 {
+                    "form": r["form"],
                     "structure": r["structure"],
                     "het": "yes" if r["het"] else "no",
                     "verdict": lo["verdict"] + (f" ({', '.join(lo['failed'])})" if lo["failed"] else ""),
@@ -527,7 +634,9 @@ def markdown(facts: dict, results: list[dict], bayes_res: list[dict], checks: di
         "leave-one-year-out validation is the out-of-sample test. Its pass/fail lines sit on knife edges "
         "here (C2 at a coverage of 0.980, C5 at p 0.03–0.07): read the numbers, not only the verdicts.",
         "- The structures were listed before the fits except `published + trial_cut` and "
-        "`trial + trial_cut_interval`, added after the first results.",
+        "`trial + trial_cut_interval`, added after the first results (2026-12-14), and "
+        "`published + trial_cut_interval`, added after these results on the 2026-12-16 data. The curve (`CURVE`) and its "
+        "k were chosen after seeing the form study's results on the 2026-12-16 data.",
         "",
     ]
     return "\n".join(L)
@@ -555,21 +664,23 @@ def main(argv: list[str]) -> int:
     rows_adj, _ = am.adjusted_rows(rows, cmp)
     n_adj = int(((rows_adj["yield_benefit"] - rows["yield_benefit"]).abs() > 1e-4).sum())
     th_adj, _ = am.adjusted_rows(th, cmp)
-    jobs = [(n, het, rows, th, rows_adj, th_adj, loyo) for het in (True, False) for n in STRUCTURES]
-    with ProcessPoolExecutor(max_workers=min(len(jobs), 8)) as ex:
+    jobs = [(FORMS[0], n, het, rows, th, rows_adj, th_adj, loyo) for het in (True, False) for n in STRUCTURES]
+    jobs += [(FORMS[1], n, True, rows, th, rows_adj, th_adj, loyo) for n in CURVE_STRUCTURES]
+    with ProcessPoolExecutor(max_workers=min(len(jobs), 12)) as ex:
         results = list(ex.map(run_structure, jobs))
 
-    # sanity: the published structure reproduces fit.json's REML fit, and adjusted_means.json's
+    # sanity: D32's structure (published + the harvest event) reproduces fit.json's REML fit, and
+    # adjusted_means.json's
     fj = json.loads((OUT / "fit.json").read_text())["model"]
-    base = next(r for r in results if r["structure"] == "published" and r["het"])
+    base = next(r for r in results if r["structure"] == D32 and r["het"] and r["form"] == FORMS[0])
     gap_b = max(abs(base["beta"][t] - fj["beta"][t]) for t in fj["beta"])
     checks = {
-        "published structure vs fit.json: |Δ REML|": f"{abs(base['reml'] - fj['reml']):.2e}",
-        "published structure vs fit.json: max |Δβ|": f"{gap_b:.2e}",
+        "D32's structure vs fit.json: |Δ REML|": f"{abs(base['reml'] - fj['reml']):.2e}",
+        "D32's structure vs fit.json: max |Δβ|": f"{gap_b:.2e}",
         "fit rows whose benefit the adjusted means move by > 0.01 points": n_adj,
     }
     if abs(base["reml"] - fj["reml"]) > 1e-4 or gap_b > 1e-6:
-        raise AssertionError(f"the published structure does not reproduce fit.json: {checks}")
+        raise AssertionError(f"D32's structure does not reproduce fit.json: {checks}")
     amj = OUT / "adjusted_means.json"
     if amj.exists():
         sf = json.loads(amj.read_text()).get("sensitivity_fit")
@@ -584,7 +695,7 @@ def main(argv: list[str]) -> int:
         pub0 = alfalfa.published_model(rows, th, gradients=False)
         bjobs = [
             (n, which, r, t, pub0.classes)
-            for n in ("published", BAYES_ALT)
+            for n in ("published", *BAYES_ALT)
             for which, r, t in (("arithmetic", rows, th), ("adjusted", rows_adj, th_adj))
         ]
         with ProcessPoolExecutor(max_workers=len(bjobs)) as ex:
