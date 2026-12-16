@@ -4,17 +4,15 @@ Where things stand: the handoff, the open questions, what waits on others and th
 
 ## Handoff
 
-**2026-12-16, session 18: alfalfa's random structure and form compared on the new trial data; a choice waits on the maintainer.**
+**2026-12-16, session 18: alfalfa's random structure and form settled (D32, Q9) and alfalfa republished; deployed.**
 
 *Done.*
-- **`explore/alfalfa_structure.py` extended** (exploratory, not on the pipeline's path): the form as a second dimension (Q9's curve, a common severity level 1 − exp(−S/10) beside the defoliation term, by patching `alfalfa.spec`), the harvest event as a grouping (trial × cut × cutting interval), the two Priaxor strip studies left out as a stability check, and the Bayesian check on two alternatives. Rerun on the session 17 data (`pipeline/build/alfalfa/structure.md`; `explore.adjusted_means` rerun first).
-- **Findings** (`docs/plans/20261216-alfalfa-refit.md`):
-  - **Q9's curve is out.** Under the published structure no curve on the grid is admissible: its level comes out negative and the benefit falls as defoliation rises from 0. Under the trial × cut structures it is admissible at k = 10, but it is convex, worse calibrated and worse on leave-trial-out, and leaving out 2015 Arlington 2 moves its high class by 54–64 points.
-  - **Calibration fails under every candidate** (p 0.006–0.036). The raw class means rise and then fall (1.4%, 9.0%, 2.8%), a contrast between trials that no monotone form follows.
-  - **Trial × cut steepens the slope** by merging different harvests in the three labelled trials: the 30- and 40-day cuttings with the same index are different plots on different days. The 40-day term falls into the slope. The harvest event avoids that: Headline's high class 9.2 → 10.1 points under it, 12.2 under trial × cut (posterior 8.6 → 9.4 against 11.3).
-  - **The strip studies** move the predictions by at most 2 points and tip the calibration test across 0.05.
-  - **No program pays at the defaults in any class** under any candidate.
-- **Recommended:** the linear form with the harvest event added to the structure, published by override on calibration. The harvest event was added after seeing results, and the plan says so. Nothing is published and no code on the pipeline's path changed.
+- **Forms × structures on the new data** (`explore/alfalfa_structure.py` extended: the form as a second dimension by patching `alfalfa.spec`, the harvest-event grouping, the strip studies left out, the Bayesian check on two alternatives; `pipeline/build/alfalfa/structure.md`). Write-up and the candidates: `docs/plans/20261216-alfalfa-refit.md`. Found on the way: under pandas 3, `NaN.astype(str)` is missing, so the first run's harvest-event labels were missing for the 107 rows without a labelled interval (each its own level); corrected, and the plan's tables are the corrected run.
+- **The maintainer chose C (D32):** the linear form (Q9 answered: the curve is not admissible under D22's structure and no better where it is) and a harvest-event grouping, trial × cut × cutting interval (`prepare.RANDOM_GROUPS`'s `harvest`; it drops out for corn and soybean, one harvest per trial). Against D22's structure: REML 8.5 better, leave-trial-out +3.7 ± 1.8, calibration p 0.006 → 0.022 (still failing, by override). Trial × cut was rejected: it merges a trial's 30- and 40-day cuttings with one cut number and moved the 40-day effect into the slope. Recorded as chosen after seeing results.
+- **`alfalfa.py`:** sensitivity fits with trial × cut in place of the harvest event and without the strip studies (`STRIP_STUDIES`). **`MetaFit.field_sd_x`** returned a scalar without random slopes (a D30 latent bug; alfalfa's Bayesian comparison failed on it): fixed, with a test.
+- **Published** `params/alfalfa.json` `2026-12-16-52195fb` (`--allow-miscalibration`), `bin/types`; the About page's test updated (13 of 15 trials at Arlington). What a grower sees (`docs/history/pipeline-log.md`): no program pays in any class; the default class moves by under $0.25/acre, the thin high class up about $1.8. The closed-form field variance is now within 0.8% of the posterior (loose end closed). Validation fails C3 and C5, as before.
+- **Docs:** D32, Q9 moved to the answered questions, `docs/methods.md` (§5.1, §6.3, §9.3, *Approaches tried*), the pipeline log. Session 17's curation committed on its own.
+- **Deploy:** pending at this commit (next commit records it).
 
 *Next.*
 
@@ -34,8 +32,8 @@ Models:
 
 7. **Q17, soybean foliar diseases:** decide how the crop appears and its pressure input, then a fit. `pipeline.ingest` has its `Crop` and severity rule (session 16, for the trial summaries' new chapter; the exploratory script uses them). Revisit soybean's site slope with it (its CR2 leaned as corn's did; with 25 white mold trials a site slope is likely unidentified, `profiles.md`).
 8. **Crop price defaults from USDA (Q11):** the maintainer's three decisions, then about 1.5 days of work (`docs/plans/20261212-commodity-prices.md`).
-9. **At the next refit whose form the rule chooses:** align `response.ADMISSIBILITY`'s zero at zero with D28. Alfalfa's refit (item 10) is one; it changes nothing there (the plan's *Implementation*, 3).
-10. **Alfalfa: the maintainer's choice** (`docs/plans/20261216-alfalfa-refit.md`, *Candidates*): C, linear + the harvest event (recommended); B, linear + trial × cut; A, the current model refitted on the new data; or not publishing yet. Then implement it (the plan's *Implementation*: `alfalfa.py`'s groupings, the Bayesian fit and publish reading them, item 9's zero at zero, a decision D32, Q9 answered, `docs/methods.md`), and, if the maintainer approves publishing, commit and publish from the clean commit (`pipeline.fit.bayes alfalfa`, `pipeline.publish alfalfa --allow-miscalibration`, `bin/types`) with a `docs/history/pipeline-log.md` entry. Carry along: the strip studies (no MSE, the pooled CV; a sensitivity fit without them), A8 (the served level rests on 3 trials), Q16's rows, DI32's unit, the one-station caution. Also uncommitted: session 17's curation and refit (the `git status` at this session's start).
+9. **At the next refit whose form the rule chooses:** align `response.ADMISSIBILITY`'s zero at zero with D28. It would have changed nothing for alfalfa's D32 refit (the origin form also fails (5), the curves (2)), so it was left for the next crop.
+10. **Alfalfa, after D32:** A8 (the served level rests on the 3 labelled trials) and Q16's rows are what's left; the strip studies stay in with their sensitivity fit. Small: `checks.realism` reports z = inf for a benefit and SE both 0 (0/0); the 2026-12-14 run's `trial + trial_cut_interval` rows (on the old data, not carried into the ideas note) had the same NaN-label bug.
 11. **When the 2026 trials arrive:** the frozen-model test (D25; D27's θ by disease leaks the held-out year in today's leave-one-year-out). Also from before: questions for the project lead (Q4–Q8, Q11); the Crop Risk Tool mapping (D21); a faster corn fit. Computing the ROI in the browser was discussed and not pursued: keep the server as the one implementation unless the deployed latency calls for it (warm calls about 0.1 s, a cold start 2.4 s).
 
 *Loose ends* (small, none blocking; sessions 9 and 10 and before. The trial teams' answers are *Next* item 5.)
@@ -52,7 +50,6 @@ Corn efficacy and θ by disease:
 - [ ] Efficacy is pooled over V10–R3 timings and rates.
 
 Publishing:
-- [ ] Alfalfa's closed-form field variance is off the posterior by up to 4.6% in variance (the check's limit is 2%; flagged in the parameter file, not a gate), 1.2% in SD or less at the pressure classes: the quadratic in log(1 + S) fits less well without the RFQ term's noise.
 - [ ] Corn's and soybean's fit.json have no `sites` table, so `publish.caution` cannot fire for them (their trials span 50 and 10 sites; corn's was 53 before DI47's trial-ID fixes).
 
 Fit reports (at the next refit):

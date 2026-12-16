@@ -61,7 +61,7 @@ Each crop's fit names the published program a row belongs to, or leaves it out w
 
 - **Corn** (`pipeline/fit/corn.py`): products × placement. At-planting applications (in-furrow, 2x2, 2x0) pool as `at planting`; foliar applications at V10–R3 pool, with the timing kept per row (`timing_group`: V10–V15, VT–R1, R2–R3); earlier (V5, V6), later (R4) or unrecorded timings are left out. Label rates only, each product's rate checked against its corn label range with 3% tolerance for rounded rates. Generic products, additives (the 2025 tank-mix and additive trials, L20), and experimental or unidentified products are left out; code names pool with a product only once a trial team confirms it. Rows without a foliar severity are left out.
 - **Soybean** (`pipeline/fit/soybean.py`): products × growth stage per application (V4/V5 and V5 one stage; "timed by Sporecaster" its own stage). Drop-nozzle and 360 Undercover sprays are left out (D14). Rates within the label pooled (1% tolerance). Rows without a DIX or yield are left out, as are the 2022 IA Marcus treatments recorded as not applied.
-- **Alfalfa** (`pipeline/fit/alfalfa.py`): the fungicide applied before each cut is that cut's program (D14). Rows with biological, experimental or unlisted products (DI22), rates off the label, or missing yield or defoliation are left out. The unit with the suspect 2016 Arlington cut-3 check plot is left out (DI32, D15). Rows without an RFQ measurement are still left out (`REQUIRE_RFQ`, 48 rows of three 2014–15 Arlington trials; Q16), although the model no longer has an RFQ term (D24).
+- **Alfalfa** (`pipeline/fit/alfalfa.py`): the fungicide applied before each cut is that cut's program (D14). Rows with biological, experimental or unlisted products (DI22), rates off the label, or missing yield or defoliation are left out. The unit with the suspect 2016 Arlington cut-3 check plot is left out (DI32, D15). Rows without an RFQ measurement are still left out (`REQUIRE_RFQ`, 44 rows of two 2014–15 Arlington trials; Q16), although the model no longer has an RFQ term (D24).
 
 Data rules applied in the fits (D21; each set before its effect was seen unless noted):
 
@@ -76,9 +76,9 @@ The resulting data, as recorded in the parameter files:
 | | Corn | Soybean (white mold) | Alfalfa |
 | --- | --- | --- | --- |
 | Years | 2019–2025 | 2019–2024 | 2013–2020 |
-| Trials / rows in the yield fit | 214 / 1669 | 25 / 157 | 13 / 255 |
+| Trials / rows in the yield fit | 214 / 1669 | 25 / 157 | 15 / 273 |
 | Programs fitted / published | 19 / 19 | 15 / 11 (8 with a default cost) | 7 / 4 |
-| Sites | 53 | 10 | 3 (11 of 13 trials at Arlington, WI) |
+| Sites | 50 | 10 | 3 (13 of 15 trials at Arlington, WI) |
 
 ### 3. Quantities
 

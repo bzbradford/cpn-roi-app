@@ -25,5 +25,5 @@ it('sums up each crop’s data for the About page', () => {
   expect(c.classes).toBe('None or trace: under 1% · Low: 1–5% · Moderate: 5–20% · High: 20% or more')
   expect(cropFacts(soybean as CropSpec).scale).toBe('white mold disease index (DIX, 0–100)')
   expect(c.caution).toBeNull()
-  expect(cropFacts(alfalfa as CropSpec).caution).toMatch(/11 of the 13 trials/)
+  expect(cropFacts(alfalfa as CropSpec).caution).toMatch(/13 of the 15 trials/)
 })
