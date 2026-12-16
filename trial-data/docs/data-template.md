@@ -74,7 +74,7 @@ Every rating sheet starts with the same identifying columns, then the protocol's
 | Column | Notes |
 | --- | --- |
 | `plot` | |
-| `date`, `growth_stage` | When rated; a second rating date is more rows, not more columns |
+| `date`, `growth_stage` | When rated; a second rating date is more rows, not more columns (a rating known only by its stage, e.g. white mold at R5, R6 and R6.5, is told apart by the stage) |
 | `harvest` | Alfalfa only: the cut the rating belongs to |
 | `subsample` | Plant or sub-plot number; blank when the row is a plot-level value |
 | *value columns* | Fixed by the protocol, each with its unit in the header row's note |
@@ -85,7 +85,7 @@ Standard protocols (each a sheet the generator adds for the system; a trial fill
 - corn, **Foliar disease**: a Disease column (tar spot, gray leaf spot, …, or total foliar), then % severity per leaf position, Ear leaf -2 … Ear leaf +2, and Whole plot (a single estimate, or a severity whose leaf was not recorded). One sheet with a Disease column rather than a sheet per disease, so a trial rating five diseases doesn't need five sheets; each disease is still its own rows.
 - corn, **Ear rot**: Fusarium, Gibberella, Diplodia (% of ear), per ear or plot. **Mycotoxins**: DON, fumonisins, zearalenone (ppm), aflatoxin (ppb).
 - soybean, **White mold**: Plants rated and the counts per severity class (Class 0 … Class 3), or, where only summaries were recorded, Incidence (%), Severity (0-3) and Disease index (0-100). Incidence, severity and index are derived from the counts by code when the counts exist; the validator checks that the counts add up to plants rated.
-- soybean foliar, **Foliar disease**: a Disease column (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight, target spot, soybean rust, …), Severity (% leaf area), and Disease index (0-100) for diseases whose protocol defines one (sudden death syndrome).
+- soybean foliar, **Foliar disease**: a Disease column (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight, target spot, soybean rust, downy mildew, …), Incidence (%) where the protocol rates it, Severity (% leaf area), and Disease index (0-100) for diseases whose protocol defines one (sudden death syndrome). **White mold**, as in the white mold trials, for a foliar trial that also rated it.
 - alfalfa, **Foliar disease**: Cut, Disease, Severity (%), Defoliation (%).
 
 The protocols (`curation/schema/protocols.csv`, `protocol-columns.csv`) carry each column's label, unit, valid range and description, so a new protocol or measure is new rows there, not a code change.

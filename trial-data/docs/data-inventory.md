@@ -41,8 +41,9 @@ Reference: the upstream pipeline's output (`soybean_250401_pipeline.xlsx`, 316 r
 | Source | Folder | Level | Coverage |
 | --- | --- | --- | --- |
 | 2022–2025 uniform foliar fungicide trials, the original analyst's pipeline input | `raw/2022-2025_uniform-trials_plots.xlsx` | plot | 91 trials (environments) in 22 states, 3,977 plots, one sheet in the white mold environment files' layout; brought by the maintainer 2026-12-14 |
+| 2026 uniform foliar fungicide trials, the cooperators' sheets in one workbook | `raw/2026_uniform-trials.xlsx` | plot | 19 trials in 14 states, 908 plots, a sheet per trial and the protocol's treatment codes; brought by the maintainer 2026-12-15 |
 
-No protocol, no cooperators' workbooks and no legacy analysis of these trials (DI41): nothing to check parity against.
+No legacy analysis of these trials, and for 2022–25 no protocol or cooperators' workbooks (DI41): nothing to check parity against. The 2026 sheets are the cooperators' own, each edited differently (DI48); one (2026 NY Geneva) rated white mold, curated on the system's White mold sheet.
 
 ## Alfalfa (`alfalfa-foliar`)
 
@@ -77,9 +78,10 @@ Seven files in `costs/raw/`: the 2024–25 U.S. fungicide cost summaries (all pr
 | alfalfa-foliar | upload-tool workbooks 2011–2020 (`adapters/alfalfa_upload.py`) | 24 site-year trials from all 105 files | none |
 | soybean-white-mold | standardised environment files 2017–2024 (`adapters/soybean_environments.py`) | 32 of 32 environments (environment 12 rebuilt from its yearly workbook and the master file, DI25) | the yearly workbooks are not converted: they are the originals of most environments, kept for checking (DI6) |
 | soybean-foliar | 2022–2025 uniform-trial pipeline input (`adapters/soybean_foliar_uft.py`) | 91 of 91 environments | none (DI41–DI46) |
+| soybean-foliar | 2026 uniform-trial workbook, a sheet per trial (`adapters/soybean_foliar_uft_2026.py`) | 19 of 19 sheets | none (DI48) |
 
 Parity with the legacy datasets (`curation/checks/`): corn upload-tool trials 897 of 914 legacy treatment summaries reproduced (the rest are legacy pooling, DI16); corn 2022 uniform trials all 21 match the compiled sheet plot for plot and all 210 legacy treatment means are reproduced (with legacy errors in 12 of them, DI21); corn trial means (`corn_trial_means_parity.py`): the workbook's 2022 uniform means agree with the plots except 22_IA_1's rep count (DI21) (before 2026-12-14 it also reproduced all 274 legacy fit rows of the 42 means-only trials, now curated from plots); corn 2021 uniform and 2021–22 Xyway trials (`corn_uniform_2021_2022_parity.py`): all 42 match their compiled sheet plot for plot; 40 reproduce every workbook mean and the MSE (with the workbook's choices: one untreated check in the 2021 uniform analyses, a rep-fixed ANOVA in seven trials), 2021 AR Jefferson needs yields for two blank plots (C28) and 2022 AL Baldwin Xyway has no data for two treatments; 321 of 323 workbook means and 272 of 276 legacy fit rows exact (DI39); corn 2019–20 uniform trials (`corn_uniform_2019_2020_parity.py`, which refits the coordinator's mixed model): of the 44 trials in the ANOVA workbook, 33 reproduce every workbook mean and the MSE, 4 every mean but not the MSE, 7 every mean within 1 bu/A but not all exactly; 545 of 574 workbook means and 419 of 483 legacy fit rows exact, the rest within 1 bu/A, each trial's difference explained (DI28–DI30); alfalfa 305 of 312 (DI18); soybean all 316 (280 directly, 36 after the legacy pipeline's timing relabels, DI19).
 
 ## Problems
 
-The problems found in the data and in the original analyses (DI1–DI46: what each affects, what we did, its status) are in `../problems.md`; the questions they raise for the trial teams, in `../questions.md`.
+The problems found in the data and in the original analyses (DI1–DI48: what each affects, what we did, its status) are in `../problems.md`; the questions they raise for the trial teams, in `../questions.md`.

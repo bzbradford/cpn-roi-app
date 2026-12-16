@@ -3,11 +3,11 @@
   "title": "Soybean foliar fungicide trial",
   "yield_basis": "Grain yield adjusted to 13% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-14",
+  "exported": "2026-12-15",
   "tables": {
     "harvests.csv": {
-      "rows": 3977,
-      "sha256": "d82d02bc7d9a4a5747f2b629c5c5ce64ab188c0af9a237b09b16194ea264d13c"
+      "rows": 4885,
+      "sha256": "b67e0ead31fb8e52222450d98e2be3521b458906b96d082f910b5fbad5a8e803"
     },
     "ingredients.csv": {
       "rows": 92,
@@ -18,28 +18,28 @@
       "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
     },
     "plots.csv": {
-      "rows": 3977,
-      "sha256": "102c08131e87d6d86ba374313bd44e5bac78104bcd2b1401cf2ae4de1379f1a1"
+      "rows": 4885,
+      "sha256": "bb6e78cd2ff905c8253c671e2cedffb8b3caae4a085758a99e34c8f97fdff0e9"
     },
     "products.csv": {
-      "rows": 83,
-      "sha256": "5a3a5db1172a33e4f328b9bdc03cb8cf1ae6f8bbf5772049c58a487edcd7397a"
+      "rows": 86,
+      "sha256": "5a25b75b29861100d479bfa7d6ac4495ccf5d1288b13ca1ada082d2a826177b7"
     },
     "ratings.csv": {
-      "rows": 5814,
-      "sha256": "f65a7d94834a18e8f256498744288f0371d6ca8b07c2dbe8bea43310497a6900"
+      "rows": 9418,
+      "sha256": "cdc3a4196f42f61189be1d85fc86b1995d96b46ff045ffa6d7f8b6619bd41260"
     },
     "treatments.csv": {
-      "rows": 1084,
-      "sha256": "3b74fad4eac2d53c0076bb49bb1fb166c73f35190023c5dfcf15c8eb0721554c"
+      "rows": 1329,
+      "sha256": "d85651e078ffec09aecb24c1ea8d9ee0392fe97fe5958282526948ec8e240979"
     },
     "trial_means.csv": {
       "rows": 0,
       "sha256": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b"
     },
     "trials.csv": {
-      "rows": 91,
-      "sha256": "088d80e9d3881a515c327d4f93c7e56825a29883d4ad1cf83b4cf1ed9668767a"
+      "rows": 110,
+      "sha256": "310076d9f0f7aba4fd7301fc69da93c7ca1964459d5ecc26d262bab497b1d584"
     }
   },
   "sources": [
@@ -406,6 +406,82 @@
     {
       "file": "soybean-foliar/clean/2025_WI_Arlington.xlsx",
       "sha256": "bf516c5ee466d652c8c7454399368cbfa54578716c1c25cd887d31e37f426431"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_AL_Tallassee.xlsx",
+      "sha256": "ea3e02a45a964a1521cfa4349edec84824d374aa00f3d7064937433fe909ba54"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_AR_Kerr.xlsx",
+      "sha256": "6872bb12255c127549d33d1b0ecec1a544887e0b1e2958ad367804402ae0a36e"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_IA_Ames.xlsx",
+      "sha256": "aa21019d9b28e9f59f760b89b66523b943f8fb446c564de432be56aa2bd95580"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_IL_Ewing.xlsx",
+      "sha256": "fddcdb8d50e026799f4a7a609e41364dd3899731720fb665723bf201163cc67d"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_IN_Vincennes.xlsx",
+      "sha256": "3673a414a46e7aff26cec599fd9e5cd0e34bb99471fdbf135e4eafe760ab66ec"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_IN_West-Lafayette.xlsx",
+      "sha256": "bb4ea2ea102c4e1cfa6134ef60775de2d4c4f585def39705035dac4bda013226"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_MI_Lansing.xlsx",
+      "sha256": "7fe08a550de45a07d7432ace755175336c3fadb12019f80c45699088fc1bec1a"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_MO_Columbia.xlsx",
+      "sha256": "0daf372452d5719f33047b5dd74e16d2b2712b1c6cf35246b997c3904099955f"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_MO_Novelty.xlsx",
+      "sha256": "68c8cc8ac559df0dfbbfc7dfdfcb58113f15a0b9745306e1f1f086478130f90a"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_MO_Rock-Port.xlsx",
+      "sha256": "1d428e2e881ce56767159ea84b99a350debceac843b46b7e221e321f3a213bda"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_MS_Stoneville.xlsx",
+      "sha256": "3496225da8a781e4dac69ba3364a55a71aa1d5ce66c93e44b19ac9092af552c8"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_ND_Fargo.xlsx",
+      "sha256": "9eb6b1bf9379422afdaef86c1046e7692648e18f07839f0d667575258cf58222"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_ND_Prosper.xlsx",
+      "sha256": "9d36f5bd7304064c49f309ed524fe209523c57870dd4b63b8a7f37137f6b3303"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_NE_Concord.xlsx",
+      "sha256": "de8a50407d21d35b37c617ea04b5a847246a269359d8bed935356e3daa262ba0"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_NE_Mead.xlsx",
+      "sha256": "fb164ae46cba5529195a32c05738c40c31101fab8a2b9fb62d033e10ca2a2bf7"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_NY_Geneva.xlsx",
+      "sha256": "3f5268b261b607faaf29e0039d5d291bde90a2e4b948447adf3cb92890a0fffa"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_OH_South-Charleston.xlsx",
+      "sha256": "fd1bcfce92455e2b84f16103272d5f9974e20a8935cae6fdcbe6884b172e6e28"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_SD_Beresford.xlsx",
+      "sha256": "b127e0cc3fdaa98c8aaefcd2ed96e92824d96855c532726c6795af872c2c49f1"
+    },
+    {
+      "file": "soybean-foliar/clean/2026_WI_Arlington.xlsx",
+      "sha256": "5d418382bcad76e9f1a3c5a25922ba2b753c659d9a5282264fd9acba0bc95f64"
     }
   ],
   "dictionary": {
@@ -913,11 +989,11 @@
       },
       {
         "id": "subsample",
-        "label": "Plant",
+        "label": "Section",
         "type": "integer",
         "min": 1,
         "max": 1000,
-        "description": "plant number, when subsamples are rated; blank for a plot-level value",
+        "description": "section number, when subsamples are rated; blank for a plot-level value",
         "table": "ratings"
       },
       {
@@ -929,6 +1005,16 @@
       }
     ],
     "rating_measures": [
+      {
+        "id": "incidence_pct",
+        "label": "Incidence (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "description": "% of plants or leaves with symptoms, where the protocol rates incidence",
+        "table": "ratings",
+        "rating": "Foliar disease"
+      },
       {
         "id": "severity_pct",
         "label": "Severity (%)",
@@ -948,6 +1034,86 @@
         "description": "where the protocol defines an index (sudden death syndrome: incidence × severity on the 1–9 scale / 9)",
         "table": "ratings",
         "rating": "Foliar disease"
+      },
+      {
+        "id": "plants_rated",
+        "label": "Plants rated",
+        "type": "integer",
+        "min": 0.0,
+        "max": 1000.0,
+        "description": "plants assessed in the plot or row section",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "class_0",
+        "label": "Class 0 (plants)",
+        "type": "integer",
+        "min": 0.0,
+        "max": 1000.0,
+        "description": "no white mold",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "class_1",
+        "label": "Class 1 (plants)",
+        "type": "integer",
+        "min": 0.0,
+        "max": 1000.0,
+        "description": "lateral branches only",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "class_2",
+        "label": "Class 2 (plants)",
+        "type": "integer",
+        "min": 0.0,
+        "max": 1000.0,
+        "description": "main stem, pod fill not affected",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "class_3",
+        "label": "Class 3 (plants)",
+        "type": "integer",
+        "min": 0.0,
+        "max": 1000.0,
+        "description": "main stem, poor pod fill or plant death",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "incidence_pct",
+        "label": "Incidence (%)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "description": "only when the class counts were not recorded",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "severity_0_3",
+        "label": "Severity (0-3)",
+        "type": "number",
+        "min": 0.0,
+        "max": 3.0,
+        "description": "mean class of the diseased plants; only when the counts were not recorded",
+        "table": "ratings",
+        "rating": "White mold"
+      },
+      {
+        "id": "index_0_100",
+        "label": "Disease index (0-100)",
+        "type": "number",
+        "min": 0.0,
+        "max": 100.0,
+        "description": "severity / 3 × incidence; only when the counts were not recorded",
+        "table": "ratings",
+        "rating": "White mold"
       }
     ],
     "vocabularies": {
@@ -964,6 +1130,7 @@
         "gal/A",
         "L/ha",
         "% v/v",
+        "fl oz/100 gal",
         "fl oz/cwt seed",
         "g/cwt seed"
       ],
@@ -1077,6 +1244,7 @@
         "R4",
         "R5",
         "R6",
+        "R6.5",
         "R7",
         "R8"
       ]

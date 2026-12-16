@@ -9,6 +9,7 @@ rate_unit,qt/A,
 rate_unit,gal/A,
 rate_unit,L/ha,
 rate_unit,% v/v,
+rate_unit,fl oz/100 gal,"fluid ounces of product per 100 gallons of spray (a concentration, e.g. OxiDate)"
 rate_unit,fl oz/cwt seed,
 rate_unit,g/cwt seed,
 method,ground,"broadcast foliar, ground sprayer, nozzles above the canopy (legacy: 'Standard Above')"

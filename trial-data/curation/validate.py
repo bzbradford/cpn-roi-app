@@ -159,8 +159,10 @@ class Checker:
         for c in sheet.columns:
             if c.label in header:
                 index[c.id] = header.index(c.label)
-            else:
-                (self.err if c.required else self.warn)(sheet.name, 1, c.label, "column is missing")
+            elif c.required:
+                self.err(sheet.name, 1, c.label, "column is missing")
+            elif not self.curated:  # a curated file may predate an optional column: nothing to fix there
+                self.warn(sheet.name, 1, c.label, "column is missing")
         known = {c.label for c in sheet.columns}
         for h in header:
             if h and h not in known:
@@ -285,7 +287,12 @@ class Checker:
         return set(counts)
 
     def check_measured(self, sheet: Sheet, rows: list[Record], plots: set[str]) -> None:
-        keys = [c.id for c in sheet.columns if c.id in ("plot", "date", "harvest", "subsample", "disease")]
+        # Growth stage too: undated ratings at R5, R6 and R6.5 are three ratings (the export keys them the same way).
+        keys = [
+            c.id
+            for c in sheet.columns
+            if c.id in ("plot", "date", "growth_stage", "harvest", "subsample", "disease")
+        ]
         seen: dict[tuple[Any, ...], int] = {}
         for r in rows:
             if r.get("plot") and r["plot"] not in plots:
@@ -350,7 +357,10 @@ def load(path: Path, system: str | None = None) -> tuple[list[Issue], Record, di
     trial: Record = {}
     for sheet in spec.sheets:
         if sheet.name not in wb.sheetnames:
-            (ck.err if sheet.required else ck.warn)(sheet.name, None, None, "sheet is missing")
+            if sheet.required:
+                ck.err(sheet.name, None, None, "sheet is missing")
+            elif not curated:  # likewise an optional sheet (a rating protocol it did not rate)
+                ck.warn(sheet.name, None, None, "sheet is missing")
             continue
         if sheet.vertical:
             trial = ck.read_trial(wb[sheet.name], sheet)

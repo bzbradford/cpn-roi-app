@@ -119,7 +119,7 @@ def test_ratings_reference_known_plots_once(tmp_path: Path) -> None:
         ws.append(["999", date(2025, 8, 20), "R5", 1, "tar spot", None, None, 6])
 
     found = errors(fill(tmp_path / "2025_IA_SERF.xlsx", "corn-foliar", edit))
-    assert any(m.startswith("same plot, date, subsample, disease as row 2") for m in found)
+    assert any(m.startswith("same plot, date, growth_stage, subsample, disease as row 2") for m in found)
     assert "plot 999 is not on the Plots sheet" in found
 
 

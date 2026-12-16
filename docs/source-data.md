@@ -57,7 +57,7 @@ The NMA ran in SAS (`results-metanalysis.html`, `Results.xlsx`); its `.sas` scri
 
 ## Soybean (foliar diseases)
 
-New on 2026-12-14, not a legacy crop: the 2022–2025 uniform fungicide trials for foliar diseases (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight; 91 trials), as the original analyst's pipeline input (`tmp/soybean-foliar/`), curated as `trial-data/` system `soybean-foliar` (problems DI41–DI46). The legacy app has no foliar soybean model, and we have no analysis of these trials, no protocol and no cooperators' files; how the crop enters the calculator is `PLAN.md` Q17.
+New on 2026-12-14, not a legacy crop: the 2022–2025 uniform fungicide trials for foliar diseases (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight; 91 trials), as the original analyst's pipeline input (`tmp/soybean-foliar/`), curated as `trial-data/` system `soybean-foliar` (problems DI41–DI46). The legacy app has no foliar soybean model, and we have no analysis of these trials, no protocol and no cooperators' files; how the crop enters the calculator is `PLAN.md` Q17. The 2026 trials (19, received 2026-12-15) came as the cooperators' own sheets gathered into one workbook with the protocol's treatment codes (`tmp/soybean-uft-2026/`, DI48).
 
 ## Alfalfa
 

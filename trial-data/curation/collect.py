@@ -460,6 +460,14 @@ RULES: list[Rule] = [
         "2022-2025_uniform-trials_plots.xlsx",
         expect=1,
     ),
+    # 2026: the cooperators' sheets gathered into one workbook, a sheet per trial (received 2026-12-15).
+    Rule(
+        "soyf-uft-2026",
+        "soybean-uft-2026/2026_UFT Soy.xlsx",
+        "soybean-foliar/raw",
+        "2026_uniform-trials.xlsx",
+        expect=1,
+    ),
     Rule("alf-upload", f"{ALF}/1_data/raw_data/*.xlsx", "alfalfa-foliar/raw/upload-tool", expect=105),
     # The analyst's 2024 list of trials and moderators: names 4 trial-cuts with no workbook anywhere (DI36).
     Rule(

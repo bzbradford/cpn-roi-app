@@ -117,7 +117,7 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **S11. Responses that look wrong.** *Open · DI31.* 2022 IA Marcus: treated plots yield 13% less than untreated on average with no white mold. 2022 WI Hancock: 26% more with almost no disease reduction, untreated at 36 bu/A. 2021 WI Hancock: 6.5% less despite a 27-point lower disease index. 2020 IA Larchwood: incidence equals the index on every plot. Anything known about these trials (lodging, hail, stand, harvest problems, how the index was computed)?
 
-## Soybean: uniform foliar fungicide trials, 2022–2025
+## Soybean: uniform foliar fungicide trials, 2022–2026
 
 Trial IDs here are `<year>_<state>_<town>`, with `_2`, `_3` … for further trials at the same site that year (`2023_MS_Stoneville_3` is the source's Stoneville_3).
 
@@ -139,11 +139,25 @@ Trial IDs here are `<year>_<state>_<town>`, with `_2`, `_3` … for further tria
 - "Revylok" at 6.5 (2025 VA Suffolk), "Fortuna 75 WDG" at 1.33 oz (2025 OH South Charleston), "SYG-1001" at 13.7 (2025 PA): what are these, and in what units?
 - "Xyway" at 15.2 fl oz/A at planting (2x0, 2025 PA Rock Springs): Xyway LFR?
 
-**F6. Disease ratings.** *Open · DI44.* Each disease has one value per plot, headed "Severity", without a date or growth stage. When were they rated, on which leaves or canopy layer, and on what scale? Some trials look like a rating scale rather than percent: 2024 AR Pulaski (frogeye 1–5), 2024 NC Lewiston-Woodville (frogeye 4–9), 2025 MS Stoneville trial 2 (frogeye and target spot as 11.1, 22.2, 33.3, 44.4: a 0–9 scale × 100/9?), 2023 MO Columbia (brown spot 25, 50, 75: % of canopy height?), 2024 MS Stoneville (frogeye 1 on every plot). Which diseases were present but not rated (e.g. aerial blight, pod and stem blight, anthracnose late in the season)?
+**F6. Disease ratings.** *Open · DI44.* Each disease has one value per plot, headed "Severity", without a date or growth stage. When were they rated, on which leaves or canopy layer, and on what scale? Some trials look like a rating scale rather than percent: 2024 AR Pulaski (frogeye 1–5), 2024 NC Lewiston-Woodville (frogeye 4–9), 2025 MS Stoneville trial 2 (frogeye and target spot as 11.1, 22.2, 33.3, 44.4: a 0–9 scale × 100/9?), 2023 MO Columbia (brown spot 25, 50, 75: % of canopy height?), 2024 MS Stoneville (frogeye 1 on every plot). Which diseases were present but not rated (e.g. aerial blight, pod and stem blight, anthracnose late in the season)? 14 trials have no rating at all ('NA' on every plot), among them WI Arlington in every year 2022–25: were they not rated, or rated with no disease found (2026's WI sheet has 0 for every disease)?
 
 **F7. Site names.** *Open · DI45.* Some rows have location and county swapped (2023–25 NC, 2025 DE, 2025 PA): we read them as Rocky Mount (Edgecombe County), Georgetown (Sussex), Rock Springs (Centre) and Landisville (Lancaster). Right? Are 2022 SD Felt Farm and 2024 SD Brookings the same station? What variety was planted in 2022 SD Felt Farm and in 2023 LA Winnsboro trial 1 (the sheet runs Delta Grow 46x65, 46x66 … down the rows), and what row width in 2025 MS Stoneville trial 2 (40 in?)?
 
 **F8. Yields that look odd.** *Open · DI46.* 2025 AL Tallassee: checks at 18–23 bu/A in every rep, treatments up to 79 (soybean rust 8% in the check): was rust that damaging there, or did something else hit the checks? 2024 MS Stoneville: 13–21 bu/A throughout: drought, or a harvest problem? Single plots: 2024 NE Harvard plot 310 (1.7 bu/A), 2025 KY Princeton plot 17108 (3.7), 2023 IN West Lafayette plot 110 (86.8): real, or entry errors?
+
+**2026 trials** (the cooperators' sheets, received 2026-12-15; DI48). Most of the questions above apply to 2026 too: the ratings mostly have no date (F6), and the products F5 asks about recur.
+
+**F9. 2026: treatments the sheets leave unclear.** *Open · DI48.* AL Tallassee: treatments 8 and 9 have no product, rate or timing: what were they? NY Geneva: treatments 18 and 20 (Delaro Complete and the generic Quilt at R5) are recorded at R3 in reps 2–4; we read them as R5, as in rep 1 and the protocol: right? SD Beresford: Viatude's rate and timing are missing on most plots (we read 16 fl oz/A at R3). AR Kerr: treatment 41 is three programs (Miravis Top at R3, at R3 and R5, and four plots planned for R5 but sprayed at R3, per their note), and Maxentis is at 11 fl oz/A, not 13.2: right? Which treatment did Stratego YLD replace in the three MO trials (WI's note says Maxentis)? Did IL's Revytek take Viatude's place? MI used Quilt Xcel and MS 'Quilt' where the protocol has the generic Quilt: those brands, or generics? MO Rock Port sprayed the R5 programs at R4: right?
+
+**F10. 2026: products.** *Open · DI43, DI48.* The protocol's 'Badge' at 1.5 pt is written 'Badge SC' in five trials: is it Badge SC, and was 2025's 'Badge' at 1.5 pt the same? What are Zorina (18.5 fl oz/A) and Maxentis (13.2 fl oz/A): registrant and active ingredients? The generic Quilt is written 'Tigris Azoxyprop', 'Trevo P' (AR) and 'Azoxyprop' (ND): which products exactly? OxiDate 2.0 is given as 128 fl oz per 100 gal of water: what spray volume per acre, and was 2025's '128' the same?
+
+**F11. 2026 NY Geneva: white mold.** *Open · DI48.* When were the R5, R6 and R6.5 ratings taken, and how were incidence and the index computed? The R6.5 column is headed 'SEVERITY', the others 'SEVERITY INDEX': we read it as the index (its values are on that scale). Plot 405 has an index of 0.9 at R6.5 with an incidence of 0.3, which the index can't exceed: an entry error?
+
+**F12. 2026 Nebraska.** *Open · DI48.* 'Row width' is 10 in both trials: the plot width in feet (NE-1's notes say so), with rows at 30 in as in 2025? Concord: the 9/3 and 9/11 frogeye and downy mildew ratings are the same on 41 and 47 of 48 plots: rated twice, or copied? Frogeye severity is 0 or 1 only: on what scale? Mead: no disease was rated, and lodging from gall midge was: should the trial count as a fungicide response at all?
+
+**F13. 2026 site details.** *Open · DI48.* AR Kerr's county is written Pulaski (2025's trial at Kerr: Lonoke): which? OH South Charleston: the last four plots' harvest dates (10-21 … 10-24) and row widths (31 … 34) look like a fill-down: all harvested 10-20 at 30 in? NY Geneva's trial code runs SOY26-01 … SOY26-48 down the rows: what is the trial's code? Were the trials at AL PBU, IN SWPAC and OH WARS at the same stations as 2024–25's Tallassee, Vincennes and South Charleston trials?
+
+**F14. 2026 yields that look odd.** *Open · DI48.* AL Tallassee: yields run 9–72 bu/A within treatments (Affiance plot 402 9.1, Badge SC plot 408 12.0): damage, or entry errors? NE Concord: checks 104 and 207 have the same yield (39.13), and the treatments average 41% above the check: anything known? OH South Charleston: treatments average 17% below the checks (69–81 bu/A): anything known? OH plot 413 is marked 'harvest error': is there a yield?
 
 ## Alfalfa: foliar fungicide trials, 2011–2020 (Arlington and other WI sites)
 
