@@ -52,6 +52,9 @@ def pct(x: Any) -> str:
     return "–" if pd.isna(x) else f"{100 * float(x):.0f}%"
 
 
+INOCULATED_MIN = 3  # inoculated trials needed to show them apart (`Chapter.by_inoculation`)
+
+
 def table(header: Sequence[str], rows: Iterable[Sequence[Any]], align: str = "") -> str:
     """A pipe table; `align` one character per column (l, r), default left for the first, right after."""
     header = list(header)
@@ -614,6 +617,7 @@ class Chapter:
         self.program_years(plotted)
         self.by_year(clip)
         self.by_conditions(clip)
+        self.by_inoculation(clip)
         self.by_disease(clip)
 
         self.add(
@@ -795,6 +799,80 @@ class Chapter:
                 [
                     [r.condition, r.trials, r.comparisons, num(r.median), num(r.mean), pct(r.positive)]
                     for r in g.itertuples()
+                ],
+            ),
+        )
+
+    def by_inoculation(self, clip: tuple[float, float]) -> None:
+        """Inoculated against naturally infected trials, within each pressure class (shown where at least
+        `INOCULATED_MIN` trials were inoculated)."""
+        d = self.d.dropna(subset=["benefit_pct", "severity_check"])
+        d = d.assign(inoc=D.inoculation(d, self.tables["trials"])).dropna(subset=["inoc"])
+        if d.loc[d["inoc"] == "inoculated", "trial_id"].nunique() < INOCULATED_MIN:
+            return
+        s = self.sys
+        d = d.assign(pclass=D.pressure_class(d["severity_check"], s.cuts).astype(str))
+        classes = D.class_labels(s.cuts)
+        d["row"] = d["pclass"] + " · " + d["inoc"]
+        order = [f"{c} · {i}" for c in classes for i in ("natural infection", "inoculated")]
+        t = D.inoculation_by_class(d)
+        n_inoc = d.loc[d["inoc"] == "inoculated", "trial_id"].nunique()
+        n_all = d["trial_id"].nunique()
+        model = D.inoculation_note(self.crop) if self.crop == "corn" else ""
+        self.add(
+            "### Inoculated and naturally infected trials\n",
+            f"{n_inoc} of {n_all} trials were inoculated: the trial team put the pathogen on the plants rather "
+            "than wait for natural infection. Each pressure class is split in two, so inoculated trials are "
+            f"compared with naturally infected ones at about the same untreated severity ({s.unit}). "
+            "Inoculated trials differ in other ways too (where, which disease, which hybrids), so this is a "
+            "description, not an effect." + model + "\n",
+            figure(
+                F.strip(
+                    d,
+                    "row",
+                    "benefit_pct",
+                    self.fig("benefit-by-inoculation"),
+                    head=self.head(
+                        "Yield benefit, inoculated and naturally infected trials",
+                        f"by pressure class ({s.unit}); one dot per comparison, all programs",
+                    ),
+                    order=order,
+                    xlabel="Yield benefit (% of untreated)",
+                    clip=clip,
+                    zero=True,
+                    accent={o for o in order if o.endswith("inoculated")},
+                    accent_label="inoculated trials",
+                ),
+                "Observed yield benefit in inoculated and naturally infected trials, by pressure class, all "
+                "programs.",
+                f"Strip chart of yield benefit per comparison, inoculated against naturally infected trials by "
+                f"pressure class, {self.crop}",
+            ),
+            table(
+                [
+                    "Pressure class",
+                    "Infection",
+                    "Trials",
+                    "Comparisons",
+                    "Median (%)",
+                    "Mean (%)",
+                    "Above 0",
+                    "Inoculated − natural, medians (points)",
+                ],
+                [
+                    [
+                        r.pclass,
+                        r.inoc,
+                        r.trials,
+                        r.comparisons,
+                        num(r.median),
+                        num(r.mean),
+                        pct(r.positive),
+                        num(r.difference) if r.inoc == "inoculated" and "difference" in t else "",
+                    ]
+                    for r in t.assign(_o=t["pclass"].map({c: i for i, c in enumerate(classes)}))
+                    .sort_values(["_o", "inoc"], ascending=[True, False])
+                    .itertuples()
                 ],
             ),
         )

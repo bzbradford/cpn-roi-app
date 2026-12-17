@@ -355,6 +355,51 @@ def conditions(d: pd.DataFrame, trials: pd.DataFrame, south: set[str]) -> pd.Ser
     return region + ", " + irr
 
 
+def inoculation(d: pd.DataFrame, trials: pd.DataFrame) -> pd.Series:
+    """Each row's trial as 'inoculated' or 'natural infection' from the export's trials table (`inoculated`
+    Yes or No), aligned to `d`; missing where the table does not say."""
+    inoc = d["trial_id"].map(trials.set_index("trial_id")["inoculated"])
+    return inoc.map({"Yes": "inoculated", "No": "natural infection"})
+
+
+def inoculation_note(crop: str, build: Path = ingest.BUILD) -> str:
+    """A sentence on how the crop's yield fit treats inoculated trials, from its fit.json (`model.beta`'s
+    `inoculated` term, D37), or '' without one."""
+    path = build / crop / "fit.json"
+    if not path.exists():
+        return ""
+    model = json.loads(path.read_text())["model"]
+    beta = model.get("beta", {})
+    if "inoculated" not in beta:
+        return ""
+    fixed, cov = model.get("fixed", list(beta)), model.get("cov_beta")
+    se = cov[fixed.index("inoculated")][fixed.index("inoculated")] if cov and "inoculated" in fixed else None
+    est = f"{100 * beta['inoculated']:.1f}" + (f" ± {100 * se**0.5:.1f}" if se else "")
+    return (
+        f" The yield model carries the difference as an adjustment term (D37): at the same disease pressure, "
+        f"inoculated trials gained {est} points more. The calculator answers for natural infection, so it "
+        "serves the model with that term at zero."
+    )
+
+
+def inoculation_by_class(d: pd.DataFrame) -> pd.DataFrame:
+    """Per pressure class (`pclass`) and inoculation (`inoc`): trials, comparisons, median and mean benefit
+    (`benefit_summary`), and per class the inoculated median minus the natural one."""
+    t = pd.DataFrame(
+        [
+            {"pclass": c, "inoc": i, **benefit_summary(g)}
+            for (c, i), g in d.groupby(["pclass", "inoc"], observed=True)
+        ]
+    )
+    if t.empty:
+        return t
+    med = t.pivot(index="pclass", columns="inoc", values="median")
+    if {"inoculated", "natural infection"} <= set(med.columns):
+        diff = (med["inoculated"] - med["natural infection"]).rename("difference")
+        t = t.merge(diff, left_on="pclass", right_index=True, how="left")
+    return t
+
+
 def precision(d: pd.DataFrame) -> pd.DataFrame:
     """One row per untreated check with an error estimate: its trial, year, state and the trial's
     coefficient of variation for yield, 100 · √MSE / the check's yield (%)."""

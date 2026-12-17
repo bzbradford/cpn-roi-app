@@ -49,7 +49,7 @@ Where things stand: the handoff, the open questions, what waits on others and th
    - read corn's moderator table under the tiered rule (its first run);
    - run `pipeline.fit.bayes`, `pipeline.publish` from a clean commit, `pipeline.validate`, `bin/types`;
    - update the About page's wording if the "expected benefit" text needs the log scale.
-3. **Q19** (below) before corn's refit: how inoculated trials enter. Q20 is answered and implemented.
+3. Q19 and Q20 are answered and implemented: corn's refit carries the inoculation intercept at natural infection (`corn.INOCULATION_RULE`, the amended `TIERED_RULE`), and every crop's calibration floor is its materiality threshold.
 4. **Package 6, analyses 4–8:**
    - region: soybean foliar leave-site-out; corn's calibration by region × class; region as a pooled moderator;
    - forward-chaining for corn;
@@ -57,6 +57,7 @@ Where things stand: the handoff, the open questions, what waits on others and th
    - the prior's Dirichlet concentration;
    - high-class coverage and z² for white mold and soybean foliar.
 5. Merge `session-19-plan-review` and this branch into `main` (the maintainer's call).
+6. **Redeploy the trial summaries** (`bin/publish-summaries`): they now have an *Inoculated and naturally infected trials* section (corn, soybean foliar, white mold). Once corn is refitted, the corn chapter's text quotes the adjustment from its fit.json.
 
 Carried from session 19 (still open):
 - **Outlier lists to the trial teams** (`pipeline/build/<crop>/outliers.md`):
@@ -132,15 +133,6 @@ Standing practice: every republish runs from a clean commit, then `bin/types` (a
 
 Answered questions move to `docs/decisions.md`, keeping their ids.
 
-- **Q19. Corn's inoculated trials: an adjustment term, or leave the trials out? (new, D37.)** On the published structure (with the site slope) the served answer barely depends on the choice. Medians by class, none or trace / low / moderate / high (percent):
-  - no term: 1.36 / 2.14 / 3.59 / 5.62;
-  - an intercept term served at natural infection: 1.05 / 1.84 / 3.33 / 5.40;
-  - an intercept and slope term: 1.12 / 1.87 / 3.29 / 5.27;
-  - the 28 inoculated trials left out: 1.14 / 1.93 / 3.39 / 5.31.
-
-  The rule as written adopts the intercept-and-slope variant, on a joint Wald test carried by its intercept (the slope is z 1.5). Leaving the trials out drops 28 of 221 trials: 11 of the 58 in the high class, and most of the Michigan and Ontario northern corn leaf blight and tar spot trials. *Proposed (session 20):* keep the trials with the intercept term. This needs two rule changes, made after seeing these results and recorded as such:
-  - a nested variant's added terms must be clear on their own;
-  - an adjustment with a clear estimate is adopted without the materiality bar (it adds no input).
 - **Q4. The UI direction (D11).** Does the redesign answer the right questions? Points to look at: the wording of the answer ("6 of 17 programs are expected to pay…", "Not certain: every 95% interval includes a loss"); "Chance to break even" instead of "breakeven probability" in the UI (the API keeps its names); the two-tone interval bands; cost vs. benefit as value of yield preserved against cost with a breakeven diagonal (the legacy chart plotted net benefit against cost); the what-if view (best 4 by default, colors that stay with a program). Settled: unchecked programs (products a grower doesn't have) stay in the results, grayed out below the checked ones; the answer covers the checked ones.
 - **Q5. Credits on the About page.** Contributors, funding and contacts per crop (in the documentation drafts) are left out for now. Names may now go in the repo case by case (CLAUDE.md), so the credits can live on the About page once the project lead confirms the list (the drafts have open questions about who contributed to which crop). The draft's "simulations" wording is replaced by the exact calculation (D9).
 - **Q6. Disease severity inputs.** Direction set by D16: a few disease-pressure classes in the app, a continuous input in the API. Provisional classes from the fits (D17; `fit.json` `pressure_classes`): corn < 1 / 1–5 / 5–20 / ≥ 20% severity; soybean DIX < 5 / 5–20 (thin) / ≥ 20; alfalfa defoliation < 5 / 5–15 / ≥ 15% (thin, 40-day cuttings only); labels none or trace / low / moderate / high. Open: the classes' names, cut points and wording for each crop (with the project lead; L7, L12, L28, L30). (a), the intercept, is answered by the refits: about 0 without disease for soybean (L5) and corn (L30).

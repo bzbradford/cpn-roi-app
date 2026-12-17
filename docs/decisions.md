@@ -44,7 +44,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D34 | The soybean foliar statistics plan's ideas tested: none adopted; plot outlier flags; the framework's references |  |
 | D35 | Adoption rules made even-handed: a tiered rule, the arbiter by level, challenger against incumbent, materiality, power, pre-registration | being implemented (`docs/plans/20261217-adoption-rules.md`) |
 | D36 | The 2026 corn tests, registered before the 2026 corn export is opened | pending the 2026 trials |
-| D37 | Under D35's rules: the log response ratio for corn and white mold, corn's inoculation an adjustment, state stays out | adopted; not yet in the pipeline or the parameter files |
+| D37 | Under D35's rules: the log response ratio for corn and white mold, corn's inoculation an adjustment, state stays out | adopted; adjustment rule amended by Q19; not yet in the pipeline or the parameter files |
 
 ## Decisions
 
@@ -215,6 +215,11 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
        - natural-infection trials only (193 of 221): 1.14 / 1.93 / 3.39 / 5.31.
 
        The choices differ by at most 0.35 points ($3.15/acre at $900). Q19 decides.
+     - **Decided (Q19, the maintainer, 2026-12-17): the intercept term, served at natural infection.** The inoculated trials stay in. `TIERED_RULE`'s adjustment clause is amended, after seeing this result:
+       - materiality is reported, not required for an adjustment, since it adds no input and removes a known bias;
+       - a larger nested variant wins only if its added terms are clear on their own.
+
+       Under the amended rule corn adopts `inoculated` (+2.58 ± 0.79 points). It enters the parameter file at corn's refit. The trial summaries show inoculated against naturally infected trials by pressure class (*Inoculated and naturally infected trials*, every chapter with at least 3 inoculated trials).
   3. **State stays out of the design's groupings** (R10, `explore/state_design.py`, `STATE_RULE`):
      - A state intercept is estimated at 0.
      - A state slope (beside or in place of the site slope) takes the site slope's variance: REML 1.9 better, leave-one-year-out +0.2 ± 0.6 and −0.5 ± 0.7, leave-site-out +1.9 ± 1.6.
@@ -240,5 +245,7 @@ Questions from `PLAN.md` that have been answered, kept here with their answers. 
 - **Q15. Acting on review C (`docs/reviews/2026-12-13-statistical-review-c.md`): answered (the maintainer, 2026-12-13).** (a) The prior on the groupings' total SD stays for every crop, corn included: its back-tested 95% intervals cover 94.9% with the published spread, no chance moved by more than 0.04, and one rule for every crop is easier to defend (D23). (b) The field-SD gate's limit stays at 30% or half a point (D23). (c) Corn's skewed chance: not adopted now; frozen and tested on the 2026 trials (D25). (d) No soybean caveat in the app. (e) Alfalfa: the RFQ term dropped, a one-station caution in the API and the app, the served level left as it is until the trial team answers A8 (D24).
 
 - **Q18. Adjusting the adoption rules: answered by D35 (the maintainer, 2026-12-17).** The question as it stood: two independent reviews found the rules uneven (incumbents against challengers, the arbiter's level, nuisance against moderator, calibration's power, row-level AIC). Ten proposals R1–R10 in the review's §12; the maintainer adopted every recommendation (R1–R4, R6–R8; R5 in two steps; R9 deferred; R10 tested first).
+
+- **Q19. Corn's inoculated trials: an adjustment term, or leave the trials out? Answered (the maintainer, 2026-12-17): keep the trials with an intercept term served at natural infection.** The options moved the served medians by at most 0.35 points (D37, item 2). Leaving the trials out would have dropped 28 of 221 trials, 11 of them in the high class. The adjustment rule was amended after seeing the result (D37): no materiality bar for an adjustment, and a nested variant's added terms must be clear on their own.
 
 - **Q20. The calibration floor in $/acre (D35's R5, second step): answered (the maintainer, 2026-12-17), before the next refit of any crop.** The gate's floor is each crop's materiality threshold over its default revenue (`response.calibration_floor`, `crop_calibration_floor`), in place of 1 percentage point: corn $3.00 (0.33 points), white mold $5.13 (0.78), alfalfa $2.42 (1.61). A class fails when |gap| > 2 SE and > the floor. Corn's and white mold's gates tighten, alfalfa's loosens. It takes effect at each crop's next fit (fit.json's `calibration.passed`, which publishing reads).

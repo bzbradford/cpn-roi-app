@@ -1,5 +1,6 @@
 """The trial summaries' pure helpers (the book itself is rendered by `python -m pipeline.summaries`)."""
 
+import json
 import math
 
 import pandas as pd
@@ -306,3 +307,27 @@ def test_left_out_note_groups_trials_by_reason():
     note = left_out_note("the map", ["B", "C", "D"], 5, {"B": "none", "C": "none", "D": "partial"})
     assert note.startswith("::: {.callout-warning}\n## 3 of 5 trials left out of the map")
     assert "- none (2): B, C\n" in note and "- partial (1): D\n" in note
+
+
+def test_inoculation_labels_and_class_differences():
+    trials = pd.DataFrame({"trial_id": ["a", "b", "c"], "inoculated": ["Yes", "No", ""]})
+    d = pd.DataFrame({"trial_id": ["a", "a", "b", "b", "c"], "benefit_pct": [4.0, 6.0, 1.0, 2.0, 3.0],
+                      "half_width_pct": 1.0, "benefit": 0.0})  # fmt: skip
+    lab = D.inoculation(d, trials)
+    assert lab.tolist()[:4] == ["inoculated", "inoculated", "natural infection", "natural infection"]
+    assert pd.isna(lab.iloc[4])
+    t = D.inoculation_by_class(d.assign(inoc=lab, pclass="low").dropna(subset=["inoc"]))
+    r = t.set_index("inoc")
+    assert r.loc["inoculated", "median"] == 5.0 and r.loc["natural infection", "median"] == 1.5
+    assert r.loc["inoculated", "difference"] == pytest.approx(3.5)
+
+
+def test_inoculation_note_reads_the_fit(tmp_path):
+    (tmp_path / "corn").mkdir()
+    fit = {"model": {"fixed": ["intercept", "inoculated"], "beta": {"intercept": 0.01, "inoculated": 0.0258},
+                     "cov_beta": [[1e-5, 0.0], [0.0, 0.0079**2]]}}  # fmt: skip
+    (tmp_path / "corn" / "fit.json").write_text(json.dumps(fit))
+    assert "2.6 ± 0.8 points" in D.inoculation_note("corn", tmp_path)
+    fit["model"]["beta"].pop("inoculated")
+    (tmp_path / "corn" / "fit.json").write_text(json.dumps(fit))
+    assert D.inoculation_note("corn", tmp_path) == ""

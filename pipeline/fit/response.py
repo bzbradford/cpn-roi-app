@@ -783,10 +783,12 @@ TIERED_RULE = {
     "adjustment": (
         "a term the calculator serves at a reference level that defines what it answers (inoculated trials "
         "at natural infection; alfalfa's unlabelled cutting interval at a labelled one): adopted when its "
-        "estimate is clear, |z| > 2 for one term or the Wald χ² over its terms at the same p (0.0455), and "
-        "serving it at the reference level is material (`MATERIAL_RULE`). No predictive bar: the question is "
-        "bias in the served answer, not prediction. The variants of one adjustment (`Test.family`): the one "
-        "with the fewest terms among those that pass."
+        "estimate is clear, |z| > 2 for one term or the Wald χ² over its terms at the same p (0.0455). "
+        "Materiality is reported, not required: an adjustment adds no input and removes a known bias in the "
+        "served answer. No predictive bar. Of the variants of one adjustment (`Test.family`) that pass, the "
+        "smallest, unless a larger one's added terms are clear on their own (their Wald test in the larger "
+        "fit at the same p). Amended 2026-12-17 (Q19, the maintainer) after corn's inoculation result: the "
+        "first version also required materiality and took the smallest passing variant."
     ),
     "moderator": (
         "a term a grower supplies (disease, region, timing, yield level): adopted when the user can supply "
@@ -1290,9 +1292,8 @@ def verdict(name: str, test: Test, r: dict, variants: int = 1) -> tuple[bool, st
         return False, "reported only"
     if test.kind == "adjustment":
         clear = bool(np.isfinite(r["wald_p"]) and r["wald_p"] < ADJUSTMENT_P)
-        ok = clear and mat is not None and mat.material
         est = f"Wald p {r['wald_p']:.3g} ({'clear' if clear else 'not clear'} at {ADJUSTMENT_P:.4f})"
-        return ok, f"{est}; {mat_s}"
+        return clear, f"{est}; {mat_s} (reported)"
     bar = moderator_bar(variants)
     if r["loto_gain_se"] <= DEGENERATE_SE:
         return False, "its pooled SD is at 0: the fit is the incumbent's (no gain, no power to report)"
@@ -1373,11 +1374,27 @@ def moderators(
     t["adopted"] = False
     if not t.empty:
         for _, g in t[t["passes"]].groupby("family"):
-            kinds = set(g["kind"])
-            pick = g.sort_values("terms").index[0] if kinds == {"adjustment"} else g["loto_gain"].idxmax()
-            t.loc[pick, "adopted"] = True
+            if set(g["kind"]) == {"adjustment"}:
+                pick = nested_pick(g.sort_values("terms")["moderator"].tolist(), tests, detail)
+                t.loc[t["moderator"] == pick, "adopted"] = True
+            else:
+                t.loc[g["loto_gain"].idxmax(), "adopted"] = True
     t.attrs["base_field_sd"] = base.reml.field_sd
     return t, detail
+
+
+def nested_pick(names: Sequence[str], tests: dict[str, Test], detail: dict[str, dict]) -> str:
+    """Of an adjustment's passing variants (smallest first): the smallest, replaced by a larger one that
+    contains it when the larger one's added terms are clear on their own (`wald` in the larger fit, p <
+    `ADJUSTMENT_P`; `TIERED_RULE`)."""
+    pick = names[0]
+    for n in names[1:]:
+        added = [k for k in tests[n].terms if k not in tests[pick].terms]
+        if set(tests[pick].terms) <= set(tests[n].terms) and added:
+            _, _, p = wald(detail[n]["fit"], added)
+            if np.isfinite(p) and p < ADJUSTMENT_P:
+                pick = n
+    return pick
 
 
 def indicators(labels: np.ndarray | pd.Series, reference: str, prefix: str) -> dict[str, np.ndarray]:

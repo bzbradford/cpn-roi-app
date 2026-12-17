@@ -537,7 +537,7 @@ def _with_nuisance(seed: int, effect: float) -> pd.DataFrame:
     return d
 
 
-def test_adjustment_verdict_needs_a_clear_estimate_and_materiality():
+def test_adjustment_verdict_needs_a_clear_estimate_only():
     d = _with_nuisance(5, 0.03)
     S = diag_v0(d)
     form = response.linear_form()
@@ -545,18 +545,31 @@ def test_adjustment_verdict_needs_a_clear_estimate_and_materiality():
     r = response.term_test(d, form, S, test, random=["intercept"])
     assert r["wald_p"] < response.ADJUSTMENT_P
     assert r["estimates"]["inoc"][0] == pytest.approx(0.03, abs=0.012)
-    assert r["materiality"] is None  # no context: materiality not computed, so not adopted
-    ok, why = response.verdict("inoc", test, r)
-    assert not ok and "materiality not computed" in why
-
-    class M:
-        material = True
-        median_dnet, worst_class, threshold, flip_share = 5.0, "low", 3.0, 0.0
-
-    ok, _ = response.verdict("inoc", test, r | {"materiality": M()})
-    assert ok
-    ok, _ = response.verdict("inoc", test, r | {"materiality": M(), "wald_p": 0.2})
+    ok, why = response.verdict("inoc", test, r)  # materiality reported, not required (Q19)
+    assert ok and "materiality not computed" in why
+    ok, _ = response.verdict("inoc", test, r | {"wald_p": 0.2})
     assert not ok
+
+
+def test_nested_adjustment_takes_the_larger_variant_only_if_its_added_terms_are_clear():
+    d = _with_nuisance(12, 0.03)
+    S = diag_v0(d)
+    inoc = d["inoc"].to_numpy()
+    small = response.Test({"inoc": inoc}, kind="adjustment", family="i")
+    big = response.Test({"inoc": inoc, "inoc × dd": inoc * d["disease_diff"].to_numpy()}, kind="adjustment",
+                        family="i")  # fmt: skip
+    t, detail = response.moderators(
+        d, response.linear_form(), S, {"i": small, "i+s": big}, random=["intercept"]
+    )
+    assert t["passes"].all()
+    _, _, p = response.wald(detail["i+s"]["fit"], ["inoc × dd"])
+    expect = "i+s" if p < response.ADJUSTMENT_P else "i"
+    assert t.loc[t["adopted"], "moderator"].tolist() == [expect]
+    assert expect == "i"  # no slope shift was simulated
+    # with a real slope shift the larger variant wins
+    d2 = d.assign(yield_benefit=d["yield_benefit"] + 3.0 * inoc * d["disease_diff"])
+    t2, _ = response.moderators(d2, response.linear_form(), S, {"i": small, "i+s": big}, random=["intercept"])
+    assert t2.loc[t2["adopted"], "moderator"].tolist() == ["i+s"]
 
 
 def test_moderator_verdict_uses_the_bar_and_askability():
@@ -598,7 +611,7 @@ def test_as_test_and_moderators_table():
     }
     t, detail = response.moderators(d, response.linear_form(), S, tests, random=["intercept"])
     assert list(t["kind"]) == ["adjustment", "reported"]
-    assert not t["adopted"].any()  # no context: materiality not computed
+    assert t["adopted"].tolist() == [True, False]  # a clear adjustment; the year is reported only
     assert set(detail) == set(tests)
 
 

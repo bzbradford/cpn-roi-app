@@ -15,6 +15,7 @@ adds the note to the caption."""
 from __future__ import annotations
 
 import textwrap
+from collections.abc import Collection
 from itertools import pairwise
 from pathlib import Path
 from typing import NamedTuple
@@ -275,9 +276,12 @@ def strip(
     count_label: str = "trial",
     dot: str = "comparison",
     sqrt: bool = False,
+    accent: Collection[str] = (),
+    accent_label: str = "",
     head: Head,
 ) -> Fig:
-    """One row per category: a box plot (quartiles, median, whiskers, × at the mean) with every value
+    """`accent`: categories drawn in the second series color (`MEANS`), named `accent_label` in the note.
+    One row per category: a box plot (quartiles, median, whiskers, × at the mean) with every value
     as a dot on top (jittered vertically). Values outside `clip` are drawn at its edge as open circles. Dashed lines at `cuts`. `sqrt`: the
     x axis on a square-root scale (`sqrt_axis`, for severities)."""
     df = df.dropna(subset=[value])
@@ -296,6 +300,7 @@ def strip(
     outside = 0
     for i, c in enumerate(order):
         v = df.loc[df[cat] == c, value].to_numpy(float)
+        col = MEANS if c in accent else BRAND
         stats = box_stats(v, fwd, back)
         ax.bxp(
             [stats],
@@ -323,12 +328,12 @@ def strip(
                 y[out],
                 s=14,
                 facecolors="none",
-                edgecolors=BRAND,
+                edgecolors=col,
                 linewidths=0.8,
                 zorder=3,
             )
             v, y = v[~out], y[~out]
-        ax.scatter(v, y, s=12, color=BRAND, alpha=0.45, linewidths=0, zorder=3)
+        ax.scatter(v, y, s=12, color=col, alpha=0.45, linewidths=0, zorder=3)
     row_axis(ax, r, labels)
     for x in cuts:
         ax.axvline(x, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)))
@@ -344,6 +349,8 @@ def strip(
         f"Dots: one per {dot}. Box: middle half, dark line: median, whiskers: to 1.5 × the box's width"
         f"{' (on the square-root scale)' if sqrt else ''}; ×: {mean}."
     )
+    if accent and accent_label:
+        note += f" Orange dots: {accent_label}."
     if outside:
         note += f" {outside} beyond the axis drawn at its edge as open circles."
     return save(fig, path, note)

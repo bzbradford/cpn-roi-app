@@ -592,13 +592,14 @@ def add_moderators(rows: pd.DataFrame, export: dict[str, pd.DataFrame]) -> pd.Da
 
 INOCULATION_RULE = (
     "inoculated trials (the export's `inoculated` = Yes) as an adjustment term of the chosen form (D35's "
-    "tiered rule, `response.TIERED_RULE['adjustment']`): an intercept shift, or an intercept and disease-slope "
-    "shift. A grower's field is naturally infected, so the term is served at 0 (natural infection), like "
-    "alfalfa's unlabelled-interval term. Adopted when its estimate is clear (Wald p < 0.0455, |z| > 2 for one "
-    "term) and serving it at natural infection is material (`response.MATERIAL_RULE`); of the variants that "
-    "pass, the one with fewer terms. Otherwise the fit without the inoculated trials is reported as a "
-    "sensitivity. First set on 2026-12-12 (D21) as a moderator test; made an adjustment by D35 on "
-    "2026-12-17, before the test was rerun under it."
+    "tiered rule, `response.TIERED_RULE['adjustment']`), fitted on the published structure (with the site "
+    "slope): an intercept shift, or an intercept and disease-slope shift. A grower's field is naturally "
+    "infected, so the term is served at 0 (natural infection), like alfalfa's unlabelled-interval term. "
+    "Adopted when its estimate is clear (Wald p < 0.0455, |z| > 2 for one term), its materiality reported; "
+    "the intercept variant unless the slope shift is clear on its own. The fit without the inoculated "
+    "trials is reported as a sensitivity. First set on 2026-12-12 (D21) as a moderator test; made an "
+    "adjustment by D35 on 2026-12-17; amended the same day by Q19 (the maintainer: the intercept term, no "
+    "materiality bar), after seeing the result."
 )
 NUISANCE = {  # nuisance columns from the rows (the API evaluates them at 0)
     "inoculated": lambda r: r["inoculated"].to_numpy(float),
