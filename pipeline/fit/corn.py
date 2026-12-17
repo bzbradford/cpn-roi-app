@@ -1107,18 +1107,20 @@ def run() -> Path:
     class_econ = pm.class_economics(preds_full, costs, revenue)
     preds = preds_full.drop(columns=["node_benefit", "node_sd"])
     diag = pm.diagnostics(pub, costs, revenue)
-    # INOCULATION_RULE: not adopted → the published model without the inoculated trials, as a sensitivity
+    # INOCULATION_RULE: the published model (its adjustment served at natural infection, if adopted) beside
+    # the fit without the inoculated trials, as a sensitivity (no inoculation columns there: they would be 0)
     natural = rows[rows["inoculated"] == 0].reset_index(drop=True)
-    pub_nat = pm.fit(spec(form, nuisance), natural, gradients=False)
+    pub_nat = pm.fit(spec(form, []), natural, gradients=False)
     pn = pm.class_predictions(pub_nat).groupby("class", sort=False)["benefit"].median()
     pa = preds_full.groupby("class", sort=False)["benefit"].median()
     inoc_sens = pd.DataFrame(
         {
             "class": pa.index,
-            "median benefit, all trials": pa.to_numpy(),
+            "median benefit, published (all trials" + (", served at natural infection)" if nuisance else ")"):
+                pa.to_numpy(),
             "median benefit, naturally infected trials only": pn.reindex(pa.index).to_numpy(),
         }
-    )
+    )  # fmt: skip
     plaus = response.plausibility(cal, class_econ, inp["yield"]["default"], revenue)
     econ_inputs = {
         "yield": inp["yield"]["default"], "price": inp["price"]["default"],
