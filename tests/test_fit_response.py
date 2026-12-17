@@ -637,3 +637,18 @@ def test_pooled_moderator_materiality_uses_blups():
                            random=["intercept"])  # fmt: skip
     assert r["blups"]["region"]["S"] > r["blups"]["region"]["N"]
     assert r["materiality"].material
+
+
+def test_score_at_level_pairs_by_the_arbiters_folds():
+    d = _with_nuisance(10, 0.03)
+    d["trial_id"] = [f"{2018 + int(t[1:]) % 4}_WI_S{int(t[1:]) % 13}" for t in d["trial_id"]]
+    d["year"] = d["trial_id"].str[:4].astype(int)
+    S = diag_v0(d)
+    form = response.linear_form()
+    base = response.fit_form(d, form, S, random=["intercept"])
+    alt = response.fit_form(d, form, S, extra={"inoc": d["inoc"].to_numpy()}, random=["intercept"])
+    site = response.score_at_level(alt, base, d, "region")
+    year = response.score_at_level(alt, base, d, "year")
+    assert site["arbiter"] == "leave-site-out" and site["folds"] == 13
+    assert year["arbiter"] == "leave-year-out" and year["folds"] == 4
+    assert site["detectable"] == pytest.approx(response.detectable(site["gain_se"]))

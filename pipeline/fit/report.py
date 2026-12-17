@@ -583,6 +583,14 @@ def study_sections(
                 for k, v in st.moderator_detail.items()
             )
         )
+    pw = response.power_table(st)
+    if not pw.empty:
+        s["Power: what the tests could detect"] = (
+            "R7 (D35): beside every 'not adopted', the smallest effect each test would find 80% of the time at "
+            "its 2-SE bar, (2 + 0.84) × SE (a moderator tried in several variants has a higher bar, so a "
+            "larger detectable effect). An effect smaller than these is not ruled out by a test that did not "
+            "pass: 'not adopted' means 'not detected', not 'absent'.\n\n" + md_table(pw, 4)
+        )
     if crop_note:
         s["What the selection found"] = crop_note
     c = st.classes.as_dict()

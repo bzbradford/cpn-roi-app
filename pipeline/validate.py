@@ -304,6 +304,120 @@ def year_test(mean_resid: np.ndarray, model_sd: np.ndarray) -> dict:
     }
 
 
+def trial_log_density(d: pd.DataFrame, Sigma: np.ndarray) -> pd.DataFrame:
+    """Per held-out trial: the log predictive density of its rows' benefits, jointly (`Sigma`, the
+    prediction error's covariance over the fold's rows, block by trial: what the rows of a trial share with
+    other trials is ignored, so the trials' scores can be paired across models, R3)."""
+    out = []
+    resid = d["resid"].to_numpy(float)
+    for t, idx in d.groupby("trial_id", sort=False).indices.items():
+        S = Sigma[np.ix_(idx, idx)]
+        r = resid[idx]
+        try:
+            L = linalg.cholesky(S, lower=True)
+        except linalg.LinAlgError:
+            out.append({"trial_id": t, "rows": len(idx), "log_density": np.nan})
+            continue
+        z = linalg.solve_triangular(L, r, lower=True)
+        ld = float(-np.log(np.diag(L)).sum() - 0.5 * len(idx) * np.log(2 * np.pi) - 0.5 * z @ z)
+        out.append({"trial_id": t, "rows": len(idx), "log_density": ld})
+    return pd.DataFrame(out)
+
+
+def heldout_calibration(d: pd.DataFrame, st: Setup) -> pd.DataFrame:
+    """R5 (reporting): `response.calibration`'s class table on the held-out predictions (each environment
+    once, its mean observed − predicted benefit, the SE over environments), pooled over the folds; with the
+    gap in $/acre at the default revenue. Reported, not a criterion."""
+    e = d.assign(
+        _obs_u=(d["yield_treated"] - d["yield_check"]).to_numpy(float),
+        _pred_u=(d["pred"] * d["yield_check"]).to_numpy(float),
+    )
+    env = e.groupby(["fold", "env"], sort=False).agg(
+        obs=("yield_benefit", "mean"), pred=("pred", "mean"), check=("yield_check", "mean"),
+        obs_units=("_obs_u", "mean"), pred_units=("_pred_u", "mean"), rows=("yield_benefit", "size"),
+        cls=("class", "first"),
+    )  # fmt: skip
+    env["gap"] = env["obs"] - env["pred"]
+    env["gap_units"] = env["obs_units"] - env["pred_units"]
+    t = response._bins(env, env["cls"].to_numpy(int), st.labels, response.THIN_CLASS)
+    t["gap_dollars"] = t["gap"] * st.revenue
+    t["se_dollars"] = t["se"] * st.revenue
+    return t.drop(columns=["fails"]).rename(columns={"gated": "judged_if_gated"})
+
+
+# ── challenger against incumbent (D35, R3) ──
+
+SYMMETRIC_RULE = (
+    "Challenger and incumbent are refitted on the same folds (`run_crop` with each one's `Setup`) and scored "
+    "on the same held-out rows: the log predictive density per held-out trial, paired (the summed gain and "
+    "its SE over trials), and C1–C5 for each. The incumbent's own failures and overrides are listed beside "
+    "the result (`INCUMBENT_EXCEPTIONS`, and its C1–C5 failures). Credit for fixing a failure: a challenger "
+    "that passes a criterion the incumbent fails, and fails none the incumbent passes, *fixes* it; for a form "
+    "(`response.RULE`) a fix breaks a tie on the arbiter (within 2 paired SE) before ML AIC does, and never "
+    "outweighs a clear loss (2 SE or more). For an adjustment or a moderator a fix is reported; its own rule "
+    "(`response.TIERED_RULE`) decides. Set 2026-12-17 (D35, package 3) before any comparison it decides."
+)
+INCUMBENT_EXCEPTIONS = {  # the published models' recorded exceptions to the rules (review §2)
+    "corn": [
+        "form: the maintainer's choice against `response.RULE` (Q14, `corn.FORM_CHOICE`)",
+        "D25: the skewed chance frozen, to be tested on the 2026 trials (C3, C4 failing)",
+        "rules set after seeing results: D17's AIC tie-break, D19, D22, D23's prior, D30",
+    ],
+    "soybean": ["rules set after seeing results: D17's AIC tie-break, D19, D22, D23's prior"],
+    "alfalfa": [
+        "published miscalibrated by override (Q9, D32)",
+        "rules set after seeing results: D19, D22, D23's prior, D32",
+    ],
+}
+
+
+def compare_runs(incumbent: dict, challenger: dict) -> dict:
+    """R3 (`SYMMETRIC_RULE`): two `run_crop` results on the same folds. The paired per-trial log-density gain
+    of the challenger (sum, SE over trials, trials), each one's C1–C5, the failures the challenger fixes and
+    those it adds, and the incumbent's exceptions."""
+    a = pd.DataFrame(incumbent["trial_scores"]).set_index(["year", "trial_id"])["log_density"]
+    b = pd.DataFrame(challenger["trial_scores"]).set_index(["year", "trial_id"])["log_density"]
+    dd = (b - a.reindex(b.index)).dropna()
+    n = len(dd)
+    gain = float(dd.sum())
+    se = float(np.sqrt(n) * dd.std(ddof=1)) if n > 1 else float("nan")
+    crit = ("C1", "C2", "C3", "C4", "C5")
+    ja, jb = incumbent["judgement"], challenger["judgement"]
+    fixes = [c for c in crit if not ja[c]["pass"] and jb[c]["pass"]]
+    adds = [c for c in crit if ja[c]["pass"] and not jb[c]["pass"]]
+    return {
+        "rule": SYMMETRIC_RULE,
+        "trials": n,
+        "gain": gain,
+        "gain_se": se,
+        "gain_z": gain / se if se and np.isfinite(se) else float("nan"),
+        "share_better": float((dd > 0).mean()) if n else float("nan"),
+        "detectable": response.detectable(se) if np.isfinite(se) else float("nan"),
+        "incumbent": {c: ja[c]["pass"] for c in crit},
+        "challenger": {c: jb[c]["pass"] for c in crit},
+        "fixes": fixes,
+        "adds": adds,
+        "fixes_failure": bool(fixes and not adds),
+        "incumbent_exceptions": INCUMBENT_EXCEPTIONS.get(incumbent["crop"], []),
+    }
+
+
+def form_verdict(cmp: dict) -> str:
+    """For a form or scale (`SYMMETRIC_RULE`): 'challenger' or 'incumbent' when the leave-one-year-out
+    gain is 2 paired SE or more either way, else the fix tie-break, else 'tie' (`response.RULE`'s remaining
+    steps decide)."""
+    g, se = cmp["gain"], cmp["gain_se"]
+    if np.isfinite(se) and g >= response.TIE_SE * se:
+        return "challenger"
+    if np.isfinite(se) and -g >= response.TIE_SE * se:
+        return "incumbent"
+    if cmp["fixes_failure"]:
+        return "challenger"
+    if cmp["adds"] and not cmp["fixes"]:
+        return "incumbent"
+    return "tie"
+
+
 def bootstrap_trials(
     stat: Callable[[np.ndarray], float], trials: np.ndarray, reps: int = BOOT, seed: int = SEED
 ) -> tuple[float, float]:
@@ -575,16 +689,17 @@ def predict_heldout(
 # ── one crop ──
 
 
-def run_crop(crop: str, years: Sequence[int] | None = None) -> dict:
-    """Every fold (`years`: only those held out), and the summaries."""
-    st = setup(crop)
+def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = None) -> dict:
+    """Every fold (`years`: only those held out), and the summaries. `st`: a challenger's setup in place of
+    the published model's (`setup`), for `compare_runs`."""
+    st = st or setup(crop)
     rows = st.rows
     S_all = prepare.benefit_sampling_cov(rows, variance="moderated", trend=st.trend)
     cls_all = env_class(rows, st.by, st.cuts)
     with frozen_trend(st.trend):
         full = st.model(rows, st.theta_rows)
     full_rank = rank_table(full, st)
-    long, thr_rows, decisions, ranks, years_out, checks = [], [], [], [], [], []
+    long, thr_rows, decisions, ranks, years_out, checks, trial_scores = [], [], [], [], [], [], []
     for year, tr, te in year_folds(rows["year"].to_numpy()):
         if years is not None and year not in years:
             continue
@@ -617,6 +732,7 @@ def run_crop(crop: str, years: Sequence[int] | None = None) -> dict:
         d["sd_obs_pf"] = np.sqrt(d["tau2_pf"] + d["var_sampling"])
         d = d[ok].reset_index(drop=True)
         Sigma = Sigma[np.ix_(ok, ok)]
+        trial_scores.append(trial_log_density(d, Sigma).assign(year=year))
         # the year's trial-weighted mean residual and its model SD
         w = 1 / d.groupby("trial_id")["trial_id"].transform("size").to_numpy() / d["trial_id"].nunique()
         years_out.append(
@@ -668,9 +784,12 @@ def run_crop(crop: str, years: Sequence[int] | None = None) -> dict:
     long = pd.concat(long, ignore_index=True)
     thr = pd.concat(thr_rows, ignore_index=True)
     one_year = years is not None and len(years_out) == 1
-    return summarise(
+    res = summarise(
         st, long, thr, pd.concat(decisions), pd.concat(ranks), full_rank, years_out, checks, one_year
     )
+    res["trial_scores"] = pd.concat(trial_scores, ignore_index=True).to_dict("records")
+    res["calibration_heldout"] = heldout_calibration(long, st).to_dict("records")
+    return res
 
 
 def rank_table(pub: pm.Published, st: Setup) -> pd.DataFrame:
@@ -1210,6 +1329,15 @@ def markdown(res: dict) -> str:
         f"{yt['df']} df, p = {yt['p']:.3g}; moment estimate of an extra between-year SD "
         f"{yt['extra_year_sd']:.4f} (benefit proportion). Table: `folds` above (`z`).\n"
     )
+    if res.get("calibration_heldout"):
+        parts.append("## 6b. Calibration by class on the held-out predictions\n")
+        parts.append(
+            "R5 (D35; added 2026-12-17, a report, not a criterion): `response.calibration`'s class table on "
+            "the held-out predictions, each environment of each fold once (gap = observed − predicted mean "
+            f"benefit; `gap_dollars` at the default revenue, ${res['defaults']['revenue']:.0f}/acre). The fit "
+            "reports' calibration gate uses in-sample predictions.\n"
+        )
+        parts.append(_md(res["calibration_heldout"], 4))
     alt = res["published_field_sd"]
     parts.append("## 7. Which field SD: each fold's REML fit, or the published one\n")
     parts.append(

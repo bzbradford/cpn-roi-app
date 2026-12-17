@@ -213,3 +213,66 @@ def test_criteria_constants_match_the_recorded_criteria():
     assert (v.BSS_MIN, v.BIN_MIN_ROWS, v.BIN_MIN_TRIALS, v.BIN_TOL, v.BIN_SE) == (0.0, 30, 10, 0.15, 2.0)
     assert (v.CHANCE_TOL, v.YEAR_P, v.YEAR_Z_2026) == (0.10, 0.05, 2.0)
     assert v.THRESHOLD_GRID == (0.02, 0.04, 0.06, 0.08)
+
+
+# ── D35: challenger against incumbent (R3) and held-out calibration (R5) ──
+
+
+def test_trial_log_density_is_the_joint_normal_by_trial():
+    from scipy.stats import multivariate_normal
+
+    d = pd.DataFrame({"trial_id": ["a", "a", "b"], "resid": [0.01, -0.02, 0.03]})
+    Sigma = np.array([[0.001, 0.0004, 0.0003], [0.0004, 0.002, 0.0], [0.0003, 0.0, 0.0015]])
+    t = v.trial_log_density(d, Sigma).set_index("trial_id")
+    assert t.loc["a", "log_density"] == pytest.approx(
+        multivariate_normal(np.zeros(2), Sigma[:2, :2]).logpdf([0.01, -0.02])
+    )
+    assert t.loc["b", "log_density"] == pytest.approx(norm.logpdf(0.03, 0, np.sqrt(0.0015)))
+    assert list(t["rows"]) == [2, 1]
+
+
+def _run(crop, scores, passes):
+    j = {c: {"pass": p} for c, p in zip(("C1", "C2", "C3", "C4", "C5"), passes, strict=True)}
+    return {
+        "crop": crop,
+        "judgement": j,
+        "trial_scores": [{"year": y, "trial_id": t, "log_density": s} for (y, t), s in scores.items()],
+    }
+
+
+def test_compare_runs_pairs_by_trial_and_credits_a_fix():
+    keys = [(2020, f"t{i}") for i in range(10)]
+    inc = _run("corn", dict(zip(keys, np.zeros(10), strict=True)), [True, True, False, False, True])
+    gains = np.linspace(0.1, 1.9, 10)
+    ch = _run("corn", dict(zip(keys, gains, strict=True)), [True, True, True, False, True])
+    c = v.compare_runs(inc, ch)
+    assert c["trials"] == 10
+    assert c["gain"] == pytest.approx(gains.sum())
+    assert c["gain_se"] == pytest.approx(np.sqrt(10) * gains.std(ddof=1))
+    assert c["fixes"] == ["C3"] and c["adds"] == [] and c["fixes_failure"]
+    assert c["incumbent_exceptions"] == v.INCUMBENT_EXCEPTIONS["corn"]
+    assert v.form_verdict(c) == "challenger"  # 2 SE or more
+
+
+def test_form_verdict_ties_and_the_fix_tie_break():
+    base = {"gain": 1.0, "gain_se": 2.0, "fixes": [], "adds": [], "fixes_failure": False}
+    assert v.form_verdict(base) == "tie"
+    assert v.form_verdict(base | {"fixes": ["C4"], "fixes_failure": True}) == "challenger"
+    assert v.form_verdict(base | {"adds": ["C2"]}) == "incumbent"
+    # a fix never outweighs a clear loss
+    assert v.form_verdict(base | {"gain": -5.0, "fixes": ["C4"], "fixes_failure": True}) == "incumbent"
+
+
+def test_heldout_calibration_counts_each_environment_once():
+    st = v.Setup("x", pd.DataFrame(), None, None, [], {}, 900.0, ("trial_id",), [5.0], ["low", "high"], False,
+                 "", lambda s: s, "v")  # fmt: skip
+    rows = []
+    for k in range(12):
+        for _ in range(3):
+            obs = 0.03 + 0.001 * k
+            rows.append({"fold": 2020 + k % 3, "env": f"e{k}", "class": k % 2, "yield_benefit": obs,
+                         "pred": 0.02, "yield_check": 200.0, "yield_treated": 200.0 * (1 + obs)})  # fmt: skip
+    t = v.heldout_calibration(pd.DataFrame(rows), st).set_index("class")
+    assert t.loc["low", "environments"] == 6
+    assert t.loc["low", "gap"] == pytest.approx(np.mean([0.01 + 0.001 * k for k in range(0, 12, 2)]))
+    assert t.loc["low", "gap_dollars"] == pytest.approx(t.loc["low", "gap"] * 900)

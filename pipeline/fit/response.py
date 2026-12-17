@@ -2120,4 +2120,36 @@ def study(
     )
 
 
+def power_table(st: Study) -> pd.DataFrame:
+    """R7: the smallest effect each of the crop's tests would detect 80% of the time at its bar
+    (`detectable`): the paired log-score gain of the moderator and adjustment tests and of the forms against
+    the chosen one (median SE over them), each pressure class's calibration gap (points of benefit, and
+    $/acre at the default revenue when the study has the economics), and each fixed term of the chosen fit
+    (on its own scale)."""
+    out = []
+    m = st.moderators
+    if not m.empty and "loto_gain_se" in m:
+        for arb, g in m.groupby("arbiter" if "arbiter" in m else lambda _: "leave-trial-out"):
+            se = float(g["loto_gain_se"].median())
+            out.append({"test": f"a term's log-score gain, {arb} (median SE over {len(g)} tests)", "se": se,
+                        "detectable": detectable(se), "unit": "log score"})  # fmt: skip
+    f = st.forms
+    if "loto_vs_best_se" in f:
+        se = float(f.loc[f["loto_vs_best_se"] > 0, "loto_vs_best_se"].median())
+        if np.isfinite(se):
+            out.append({"test": "a form's log-score gain over the chosen, leave-trial-out (median SE)", "se": se,
+                        "detectable": detectable(se), "unit": "log score"})  # fmt: skip
+    rev = st.context.econ.revenue if st.context is not None else None
+    for _, r in st.calibration.classes.iterrows():
+        if np.isfinite(r["se"]):
+            out.append({"test": f"calibration gap, {r['class']} ({int(r['environments'])} environments)",
+                        "se": float(r["se"]), "detectable": detectable(r["se"]), "unit": "benefit",
+                        "detectable_dollars": detectable(r["se"]) * rev if rev else np.nan})  # fmt: skip
+    fit = st.form_fits[st.chosen]
+    for t in fit.fixed:
+        se = float(np.sqrt(fit.cov_beta.loc[t, t]))
+        out.append({"test": f"fixed term {t}", "se": se, "detectable": detectable(se), "unit": "coefficient"})
+    return pd.DataFrame(out)
+
+
 THIN_CLASS = 5  # a class with fewer environments than this is flagged thin
