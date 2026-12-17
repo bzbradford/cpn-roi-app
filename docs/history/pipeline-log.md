@@ -541,4 +541,7 @@ Corn's export had moved on since `2026-12-15-2c95060`: 221 trials and 1726 fit r
   - C4: the low class's published chance is 0.32 against 0.16 implied. The none-or-trace class, which failed before, is now within 0.06.
   - Both are the normal tail overstating the chance in the middle-to-high range: the right skew of corn's field deviations. D25's shifted-lognormal challenger is frozen for the 2026 trials. The 2026-12-15 file failed C4 alone on 214 trials; the new low-disease trials sharpened C3's bin.
   - Validation is a diagnostic, not a publishing gate (D28).
-- `bayes.md` (the Bayesian comparison report) is stale against the new fit.json. Rerun `pipeline.fit.bayes corn` when convenient: it is a report, not a gate.
+- **Bayesian comparison** (`pipeline.fit.bayes corn`, rerun the same day, 930 s): converged (max R-hat 1.0042, min ESS 561, no divergences).
+  - The served closed-form chance is within 0.021 of the posterior predictive (mean |Δ| 0.007).
+  - The SD-prior sensitivity (× 0.5, × 2) moves the chance by at most 0.021.
+  - The Student-t variant's degrees of freedom sit at their prior (posterior median about 15–18 against a prior median of 17): the data say little about heavier tails at the trial level. D25's skew test on the 2026 trials remains the test of the tail.

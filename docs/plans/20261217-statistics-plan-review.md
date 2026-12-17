@@ -21,6 +21,8 @@
 8. [Thesis analysis and calculator: what can differ](#8-thesis-analysis-and-calculator-what-can-differ)
 9. [Reproducing every number](#9-reproducing-every-number)
 10. [Open items](#10-open-items)
+11. [Anticipated objections and corrections](#11-anticipated-objections-and-corrections)
+12. [Proposed changes to the adoption rules](#12-proposed-changes-to-the-adoption-rules)
 
 ## 1. Summary
 
@@ -32,11 +34,11 @@ The plan is closer to the pipeline than it may look. Its Appendix B lists what i
 
 | The plan proposes | Plan section | Our result | Status | Section here |
 | --- | --- | --- | --- | --- |
-| θ that changes with disease pressure | 10.2–10.7 | The slope does not survive the check against noise in any crop. θ(S) does not improve any yield model. The hard cap fails the realism check. | Not adopted | 4.1 |
+| θ that changes with disease pressure | 10.2–10.7 | No crop's slope clears 2 SE beyond the noise check. Corn's rules out the plan's size; soybean foliar's test has low power. A smooth θ(S) gains a little in 3 of 4 yield models, but ties under the form rule, and parsimony keeps constant θ. The hard cap fails the realism check. | Not adopted (corn); open (soybean foliar) | 4.1 |
 | State as a random-effect level (state / site / trial) | 8.2 | Variance estimated at 0 (corn, white mold), or no gain (soybean foliar) | Not adopted | 4.2 |
 | Region as a moderator of the intercept | 4.6, 11.4 | Fails the moderator rule in corn and soybean foliar; undefined for white mold | Not adopted, so no region input | 4.3 |
 | SIMEX for error in the check severity | 10.7, 11.5 | Under 0.3 SE on the covariate the calculator uses | Diagnostic only | 4.4 |
-| The log response ratio as effect size | 7.1, 12.1 | Ties for corn and alfalfa; +2.2 SE for white mold, from one site; leading candidate for soybean foliar | Open | 4.5 |
+| The log response ratio as effect size | 7.1, 12.1 | Paired-SE ties for corn and alfalfa, but 62% of corn trials and 68% of soybean foliar trials favour it, and corn gains 2.4 SE without its one most different trial; +2.2 SE for white mold; leading candidate for soybean foliar. Leave-one-year-out on the log scale decides, next. | Open | 4.5 |
 | (The maintainer's question) the 2009–16 white mold trials; time drift | n/a | Older trials have half today's slope and worsen prediction of today. No time trend passes. | Older trials kept out | 4.6 |
 | Plot outlier flags at \|t\| > 4, never removed | 5.3 | Built for every crop | Adopted | 4.7 |
 | No year random effect; zero-variance levels dropped | 8.2 | On today's soybean foliar rows year enters by our rule but REML puts it at 0, and leave-one-year-out coverage is on target without it: the authors are right for these data. We keep the design rule for the calculator. | Not adopted for the calculator; no effect on soybean foliar numbers | 5.1, 5.4 |
@@ -50,15 +52,29 @@ The intercept question the authors raise is real, and section 5.8 tests their th
 
 ## 2. How the calculator decides what to adopt
 
-These rules were set before the plan arrived, and were applied to it unchanged. Several were set only after we had been caught out, which is why they are strict.
+These rules were set before the plan arrived. Several were set only after we had been caught out, which is why they are strict.
+
+Different kinds of change fall under different rules, and this review first applied the moderator rule to two changes that the form rule governs; section 11 corrects that:
+- a moderator or adjustment term goes under D17;
+- a form, scale or covariate definition goes under the form rule (`response.RULE`);
+- a covariate swap that the API needs for an input goes under D27's non-inferiority rule.
+
+**Our own incumbents do not meet every bar:**
+- corn's form is the maintainer's choice against the rule (Q14);
+- alfalfa is published miscalibrated, by override (D32);
+- corn's published model fails two of the five leave-one-year-out criteria (C3 and C4, section 4.2);
+- several rules were set after seeing results (D17's AIC tie-break, D19, D22, D23's prior, D30, D32), each recorded as such.
+
+Validation is a diagnostic, not a publishing gate (D28). Section 12 proposes changes to the rules that would treat incumbents and challengers alike.
 
 - **The calculator is a prediction tool.** Its numbers are a grower's expected return and the chance a program pays in a new field and season. So out-of-sample prediction decides, more than in-sample significance.
-- **A new fixed term (a moderator, a trend or a covariate shape) is adopted only if (D17):**
+- **A new moderator or fixed adjustment term (a region, a trend) is adopted only if (D17):**
   - a grower could supply it (for an input);
   - it improves the leave-trial-out log predictive density by at least 2 paired SE;
   - and it improves the ML AIC by at least 4.
 
   A moderator adds an input and changes every answer, so the bar is higher than for choosing among forms. Year is never an input.
+- **A form, scale or covariate definition (the shape of the disease term, the response scale, how θ is modelled) is chosen by the form rule (`response.RULE`, D19, D20):** admissible (realism) → calibrated → the best leave-trial-out score, with forms within 2 paired SE tied → among ties, drop any more than 4 ML AIC above the lowest → the fewest fixed parameters, then the lower AIC.
 - **Calibration by pressure class gates publishing (D19).** Per class, each trial counted once, observed against predicted mean benefit. A class fails when |gap| > 2 SE and > 1 point. The model fails when a class with ≥ 5 trials fails, or the joint χ² has p < 0.05. The plan's section 13.2 uses the same rule.
 - **Realism first (D20).** The curve a grower sees must be smooth, monotone in disease for a program that controls it, and have intervals that never collapse. Corners and caps that make kinks are inadmissible, whatever their metrics.
 - **The design's random effects by one rule, not chosen on the data (D22, D23).** These are trial, site-year, year, site and program × year; a level drops out only for structural reasons (under 5 levels, or the same partition as an earlier level). A level the data cannot estimate is handled by the prior on the total SD in the published Bayesian model, not by deleting it.
@@ -125,10 +141,16 @@ Corn was refitted and republished on these rows after the tests (`2026-12-17-fcd
 
   Three possible reasons. The plan's run was on its own copy of the data, "with reps as entered (not yet corrected)" (plan Appendix A); ours is the curated export, which includes the corrections made from the cooperators' workbooks (trial-data DI54). Its random structure differs. And its null artifact was −0.05 where ours is −0.02.
 
-  Either way, the raw θ by check class is not monotone (`theta_pressure_ld.md`). Over all programs, the ratio of sums by class (2–5, 5–10, 10–20, ≥ 20%) is 0.58, 0.73, 0.47, 0.48. Programs swap order between classes.
+  The raw θ by check class (`theta_pressure_ld.md`), over all programs, for check classes 2–5, 5–10, 10–20 and ≥ 20%:
+  - ratio of sums: 0.58, 0.73, 0.47, 0.48;
+  - geometric mean: 0.45, 0.58, 0.38, 0.37.
+
+  So control is higher above 10% than below it, with one noisy class out of order. That is consistent with the plan's direction, at a size the trials cannot pin down.
+
+  Our reproduction is not the plan's exact specification: our groupings are trial and site (no state), CR2 is clustered by trial, and the rows are the curated export. Running the plan's exact model (state / site / trial, CR2 by state, FLS + SBS ≥ 1%) on the curated rows is an open item.
 - **The artifact's sign depends on the crop.** The check appears in the response's denominator and in the covariate, which pulls the slope negative. Normal noise on small treated means, taken through the log, pushes it positive. The second effect wins for white mold, whose plot variances are large.
 - **SIMEX as specified over-corrects.** On null data its corrected mean is +0.013 to +0.10, where the truth is 0. It models only the check's error, not the treated plots' error, the truncation at 0 or the offset.
-- **Raising the check threshold.** The slope does not consistently fade or strengthen; it moves around:
+- **Raising the check threshold.** For soybean foliar the slope is stable from 1 to 5% (−0.13 to −0.15) and flips only at 10% (29 trials, SE 0.21). Corn's is about 0 throughout:
 
   | Threshold | Corn | Soybean foliar (FLS + SBS) |
   | --- | --- | --- |
@@ -163,9 +185,13 @@ Corn was refitted and republished on these rows after the tests (`2026-12-17-fcd
 
 The plan's own simulation (Appendix A) found each estimator nearly unbiased for what it targets. That fits this explanation equally well.
 
-**Verdict.** Not adopted:
-- Rejected for corn (the slope is about 0).
-- Open for soybean foliar, until its pressure measure (main disease or FLS + SBS) and severity scales (trial-data F6) are settled.
+**Power.** Corn's slope, −0.011 ± 0.042, rules out a slope of −0.15, so for corn this is evidence of no effect. Soybean foliar's test is not: with SE about 0.095, a true slope of −0.15 would clear 2 SE only about 30% of the time. There, "does not survive" means "not detected", not "absent".
+
+**Verdict, under the rule that governs it.** θ(S) changes how θ is modelled, so it is a covariate definition under the form rule, not a D17 moderator. In every yield model the smooth θ(S) ties with constant θ on leave-trial-out, and its ML AIC is within 4 (−1.5 corn, −3.7 white mold, −1.7 soybean foliar). Among tied forms the rule keeps the one with fewer parameters: θ(S) adds the pressure slope, so constant θ stays. White mold is the closest call.
+
+D27's non-inferiority rule does not apply: it was for a covariate the API needs once a grower names a disease, and θ(S) answers no input.
+- Rejected for corn (the slope is about 0, and precise).
+- Open for soybean foliar, until its pressure measure (main disease or FLS + SBS) and severity scales (trial-data F6) are settled, and the plan's exact specification has been run.
 - If it is ever retested, it must be in a smooth form, never the hard cap with edge-holding: below the data, the hard version implies near-complete control at trace disease (Endura @ R3 at 0.16 for S = 0.5).
 
 **What would change the verdict.** A slope that stays beyond 2 SE of its null mean after the scales are settled, and a smooth θ(S) that gains ≥ 2 paired SE out of sample. The 2026 corn trials are an independent test.
@@ -189,7 +215,7 @@ The patched published structure reproduces the published REML exactly (corn −5
 
 | | States | State SD | Site with state in | ΔREML | LOTO | Validation |
 | --- | --- | --- | --- | --- | --- | --- |
-| Corn (221 trials) | 24 | 0 (boundary) | already 0 without state | 0.00 | 0.0 | unchanged |
+| Corn (221 trials) | 24 | 0 (boundary) | already 0 without state | 0.00 | 0.0 | unchanged: still fails C3 and C4, as the published structure does |
 | White mold (25) | 6 | 0 | already 0 | 0 | 0 | unchanged (passes) |
 | Soybean foliar, pressure-free (98) | 22 | 0.75 points | about 1.7 points (does not go to 0) | −0.01 (p 0.46) | −0.0 ± 0.2 | n/a |
 | Soybean foliar, state in place of site | 22 | 1.47 points | n/a | +0.12 (worse) | −0.2 ± 0.8 | n/a |
@@ -197,7 +223,8 @@ The patched published structure reproduces the published REML exactly (corn −5
 | Alfalfa | 1 (WI) | not identifiable | | | | |
 
 - **One diagnostic worth keeping.** Corn's intercept SE is 1.58× too small by CR2 clustered by state (11 df), and the slope's 1.23×. This holds whether or not state is in the model, since REML gives state no variance.
-- **Corn, a state slope in place of D30's site slope:** REML 2.1 better, LOTO +3.3 ± 2.2 (1.5 SE), validation unchanged. Not enough to change D30.
+- **Corn, a state slope in place of D30's site slope:** REML 2.1 better, leave-trial-out +3.3 ± 2.2 (1.5 SE), validation unchanged.
+- **The CR2 signal that led to D30.** CR2/model SE ratios of 1.6–2× are what led to D30. Today corn's intercept ratio is 1.58 by state (and 1.27 by site), and the slope's 1.42 by year. The intercept drives the chance in the low class, which is where C4 fails. D30's candidate comparison should be rerun with state intercepts and state slopes included, checking whether the wider intercept uncertainty fixes C4 (section 12).
 
 **Why the plan's "site goes to 0" does not reproduce.** Our structure also has site-year and trial levels, and fits the predicted covariate, not the observed difference. In corn the site variance was already 0 without state.
 
@@ -295,9 +322,18 @@ The patched published structure reproduces the published REML exactly (corn −5
 - Corn's chance at no disease falls a little (Lucento, P(benefit > 2%): 0.27 → 0.22). That is the direction C4 needs, but the log scale does not reproduce the right skew of corn's trial deviations (D25).
 - **Median against mean.** With B normal on the log scale, e^{E[B]} − 1 is the median gain. The mean over coefficient uncertainty and fields is e^{η + (xᵀCx + F²)/2} − 1. Against what the calculator means by "expected benefit", the median is low by up to $1.54/acre (corn, high class) and $6.98/acre (white mold, moderate-or-high).
 
-**Verdict.** Open:
-- Not adopted for corn or alfalfa (ties).
-- White mold clears the 2-SE bar formally, but on 25 trials with the gain mostly from the WI Hancock trials. A leave-one-year-out comparison should decide.
+**Beyond the paired SE.** The paired-SE bar is inefficient when the per-trial differences are heavy-tailed. A sign test is not:
+- 62% of corn's 221 trials score better on the log scale (137 of 221, sign test p < 0.001);
+- 68% of soybean foliar's 98 (67 of 98).
+
+Corn's gain without its one most different trial (2019 IA Boone) is +19.5 ± 8.2 (2.4 SE).
+
+The scale is a form choice under the form rule. On leave-trial-out it ties, and with equal parameters the rule's last step is the lower AIC. That needs the Jacobian-adjusted ML AIC, which has not been computed.
+
+**Verdict.** Open, and the leading open item:
+- Corn and alfalfa tie by paired SE; corn's sign test and its gain without Boone favour the log scale.
+- White mold clears 2 SE (+2.2 SE even without Hancock: +2.2 ± 0.9).
+- **Next:** the leave-one-year-out validation on the log scale for corn and white mold, judged on C1–C5 (C4 especially, since corn fails it now), plus the Jacobian-adjusted AIC. Each crop can be decided separately: a per-crop scale flag works (section 7).
 - For soybean foliar it is the better candidate when the crop is built: it tames ratios like Tallassee's and cuts the skew threefold.
 
 If it is adopted, it should be adopted for every crop at once, for one implementation (section 7).
@@ -373,7 +409,14 @@ The summed log score, all years minus 2017+, is −6.4 ± 10.7.
 *Willbur's "no loss below 40 DIX"* is not borne out even in the old rows. The slope is about 0 at DIX 5–20, but 0.50 ± 0.07 at DIX 20–40.
 
 **Decision (the maintainer, 2026-12-17; D34).** The older trials stay out of the fit (`soybean.FIRST_YEAR` = 2017).
-- Their yield-to-disease relation differs, and including them makes the predictions for today worse.
+- Their yield-to-disease relation differs: the slope halves, and an era term on the slope has LRT p 0.005 and ΔAIC −5.9, though it fails the leave-trial-out bar.
+- Including them does not improve the predictions for today, and may worsen them. All three differences are within about 1 SE:
+  - moderate-or-high bias +2.8 ± 3.1 against +1.4 ± 3.4;
+  - 80% coverage 0.78 against 0.87;
+  - log score −6.4 ± 10.7.
+
+  Only C5 separates them (it fails with the older trials).
+- The statistical case for leaving them out is moderate; the decision is a precautionary one, made on the concern that the response has changed.
 - The difference looks at least as much like rating practice as biology: θ for current products agrees across eras, while the slope per DIX point halves. Question S15 to the white mold teams (how each state rated white mold) is what could reopen it.
 
 **Results: time drift in every crop.** No crop's linear year trend passes D17.
@@ -385,7 +428,7 @@ The summed log score, all years minus 2017+, is −6.4 ± 10.7.
 | Alfalfa 2013–20 | −0.10 ± 0.06 | −0.096 ± 0.040 (ΔAIC −3.3, LOTO +1.5 ± 1.2; implausible against a slope of 0.011: leverage from a few labelled cuttings) | 2019–20: −1.4 ± 0.5 (no program pays either way) |
 | Soybean foliar 2022–26 | ΔAIC +1.6 to +3.5 | | 2025 +6.0 ± 3.9 (the rust year), 2026 0.0 |
 
-So where the latest years miss, the model under-predicts the present: the safe direction for the concern.
+So where the latest years miss, the model under-predicts the present. That is the conservative direction for the concern about overstated returns, but it is not costless: an under-prediction can steer a grower away from a spray that would pay. Corn's 2024–25 gap (+2.6 ± 1.0 points) and its slope trend (+0.96 ± 0.47 per decade) deserve a forward-chaining check (train on years up to y, predict y + 1), listed in section 12.
 
 Two efficacy trends to watch:
 - Xyway LFR at planting (corn) is losing control: log θ +0.29 ± 0.10 a year over 2019–22.
@@ -463,7 +506,7 @@ Likewise, θ from a log-ratio model is the typical-trial (median) θ. The plan u
 
 **Assessment: largely right for a thesis, not enough for the calculator.**
 - *Point estimates.* Dropping a level REML puts at exactly 0 changes nothing, by construction; the state grouping in section 4.2 showed exactly that. The question is the level estimated at 0 with only 4–5 levels. Its true variance is uncertain, not known to be 0, and deleting it reports zero uncertainty from it.
-- *CR2.* It protects the fixed effects' SEs, subject to the cluster count. By state with about 22 clusters, β had about 3.5 df (plan 8.3), so a CR2 interval for β is very wide. CR2 does nothing for the field variance, and the break-even probability depends on that directly. This is why the calculator publishes posterior summaries (D18, D23): REML's boundary zeros understated the uncertainty, and a prior on the groupings' total SD lets an unidentifiable level add no variance without deleting it. A thesis reporting α, β and θ with CR2 SEs need not do this; a calculator serving probabilities does.
+- *CR2.* It protects the fixed effects' SEs, subject to the cluster count. By state with about 22 clusters, β had about 3.5 df (plan 8.3), so a CR2 interval for β is very wide. CR2 does nothing for the field variance, and the break-even probability depends on that directly. This is why the calculator publishes posterior summaries (D18, D23): REML's boundary zeros understated the uncertainty, and a prior on the groupings' total SD makes the levels share one total. An unidentifiable level then takes a share of it instead of adding a variance of its prior's size, and is not deleted. That is not free: white mold's published field SD is 1.28× REML's at the mean severity and 1.97× at no disease (0.0056 against 0.0028), with site and year holding 20% of the posterior field variance where REML gives them about 0. A thesis reporting α, β and θ with CR2 SEs need not do this; a calculator serving probabilities does.
 - *Leave-one-year-out coverage* is the right check, and we agree to let it decide. With 5 years, though, coverage is judged on few held-out years, so a missing year level can pass by luck. Corn's year problem was only visible with 7.
 - *Selection on the data.* "A level whose variance is estimated at zero is dropped" picks the structure from the same data, and the reported uncertainty does not reflect that choice. We chose one rule set by the design instead (D22).
 
@@ -535,7 +578,7 @@ The linear form here is ours: b0 + b1·(1 − θ_p)·S/100, with S the main dise
    - On the plan's FLS + SBS measure, its LD is 0, so its +134% sits in the zero-pressure class. In the plan's setting it raises the intercept from 2.06 to 2.48 (pressure-free 2.68 to 3.36), and the lowest class's GLS mean from 1.13 to 6.84.
    - **This is the likeliest reason the plan's α is as high as 2.8%.** A rule screening trials dominated by a disease outside the measure (or the main-disease measure, where rust counts) would remove most of the problem.
 
-*What remains looks like the linear form's shape.* With the odd trials out, the class means rise steeply from 0 to about 2.5% severity and then flatten, so a straight line overshoots at 0. Corn's concave log-damage term lowers the intercept to 1.52%, close to the lowest class's GLS mean (1.04%). Against the linear form it gains ML ΔAIC −5.3 and leave-trial-out +2.5 ± 1.7: 1.5 SE, short of D17's bar. It is a lead to test when soybean foliar is built, not a result.
+*What remains looks like the linear form's shape.* With the odd trials out, the class means rise steeply from 0 to about 2.5% severity and then flatten, so a straight line overshoots at 0. Corn's concave log-damage term lowers the intercept to 1.52%, close to the lowest class's GLS mean (1.04%). Against the linear form it gains ML ΔAIC −5.3 and leave-trial-out +2.5 ± 1.7. That is a form choice, governed by the form rule, not D17 (an earlier draft of this note applied D17 here). The two tie on leave-trial-out, and the linear form, 5.3 AIC worse, drops out, so **the form rule would choose the concave form.** That is subject to its admissibility and realism checks, which have not been run for this crop. It also supports the authors' instinct that the linear α is too high.
 
 *Calibration and validation.*
 - No linear variant fails the lowest class: gaps −0.2 to +1.0, SE 1.1–2.0.
@@ -545,8 +588,7 @@ The linear form here is ours: b0 + b1·(1 − θ_p)·S/100, with S the main dise
 - A caution on "let calibration decide": the class rule counts each trial once (SE about 1.1 in the lowest class). It cannot tell an intercept of 2.1 from the precision-weighted 1.0, so it is a weak test of α specifically. The leave-one-year-out bias and coverage by class are the better test.
 
 **Verdict on point 10.** The authors are right that the disease relationship should be kept. On today's data the linear model calibrates in and out of sample, and the pressure-free model does not. Our earlier recommendation (a pressure-free headline, `docs/methods.md` *Approaches tried*, from the 2026-12-14 data) is withdrawn. Their high α is mostly the Tallassee trial under the FLS + SBS measure, and partly the linear shape near 0. When soybean foliar is built (Q17):
-- the linear form is the baseline;
-- the concave form is the challenger;
+- the concave (log damage) form is the expected choice by the form rule, with the linear form as the fallback if it fails admissibility;
 - the log response ratio is the candidate scale;
 - the odd trials go through the data rules.
 
@@ -585,7 +627,7 @@ If some of the plan must be adopted regardless of the tests, these are the cost 
 | --- | --- | --- |
 | **The log response ratio** (the strongest case; open) | A `scale` flag per crop in the parameter file (`src/cpn_roi/params.py`). In `roi.py`: the expected benefit e^{η + (xᵀCx + F²)/2} − 1, the chance P(B > ln(1 + c)), still exact, and intervals back-transformed from the log scale. The response in `prepare.responses`, the Bayesian model's likelihood scale, the publish step, the calibration and the realism checks on the proportion scale. | Every crop at once; leave-one-year-out first |
 | **θ(pressure)** | A θ-by-pressure block per program (level a_p, common slope b, their covariance, the smooth form's constants). `roi.terms` evaluates θ_p(S) at the severity. The delta method gets gradients for a_p and b; b is shared, so the programs' uncertainties correlate. The publish step's θ gradients change likewise. `/v1/efficacy/corn` reports θ by severity. | Only the smooth form: the hard cap fails the realism gate (section 4.1) |
-| **State** | One word in `prepare.RANDOM_GROUPS`, then refit and republish every crop | Its REML variance is 0 where identified, so the published numbers barely move; the prior on the groupings' total SD (D23) keeps an unidentified level from adding variance |
+| **State** | One word in `prepare.RANDOM_GROUPS`, then refit and republish every crop | Its REML variance is 0 where identified. Under the prior on the groupings' total SD (D23) it takes a share of the total instead of adding its own; check corn's C4 and its intercept SE |
 | **Region** | An optional `region` input like corn's disease: a region block in the parameter file (states, trial counts, per-program offsets and their covariance, partial pooling), an optional API field (default: the pooled answer), a select in the web app beside the disease select (`DiseaseField.svelte` is the model), a flag for a state outside the trial states | Partial pooling, not a fit per region; the pooled answer as the default |
 | **SIMEX** | Run in the fit step, shifting the coefficients by the full-data correction before publishing | The correction is under 0.3 SE (section 4.4), so this changes almost nothing; a report line is enough |
 | **The plan's structure (no year, levels at 0 dropped)** | Not recommended for the calculator (section 5.4) | If required, keep the posterior and report the leave-one-year-out coverage by class beside every publish |
@@ -629,3 +671,62 @@ The numbers in this note are from the 2026-12-17 exports:
 - The outlier list (4.7) to the trial teams; a df-dependent flag threshold.
 - To watch: Xyway LFR's eroding control; corn's intercept SE by CR2 clustered by state (1.6×).
 - The 2026 corn trials: the independent test of the frozen corn model (D25), and a second look at region (Q7) and θ(pressure).
+
+## 11. Anticipated objections and corrections
+
+Two independent reviews of this note and of the adopted methods were run on 2026-12-17. One argued the plan's side. The other was a neutral statistician reviewing the adoption rules. Their main points are below, with our assessment, so the discussion starts from them. Where they found an error, the sections above are corrected.
+
+| Objection | Assessment | Action |
+| --- | --- | --- |
+| **Same bar for everyone.** Our incumbents fail bars we apply to the plan: corn's form against the rule (Q14), alfalfa miscalibrated by override (D32), corn's published model failing C3 and C4, rules set after seeing results (D17's tie-break, D19, D22, D23, D30, D32). | **Fair.** Each exception is recorded, but section 2 said the rules were "applied unchanged" without listing them. | Section 2 now lists them. Section 12 proposes a symmetric challenger-against-incumbent procedure. |
+| **The wrong rule for the concave soybean foliar form** (§5.8). | **Correct.** It is a form choice: the form rule chooses the concave form (subject to admissibility). | §5.8 corrected. |
+| **θ(S) would pass D27's bar** (non-inferior, calibrated, realistic), which adopted corn's disease mix at a tie. | **Partly.** D27's rule was for a covariate the API needs once a grower names a disease; θ(S) answers no input. Under the form rule that governs it, θ(S) ties, and parsimony keeps constant θ (white mold closest, ΔAIC −3.7). | §4.1 restates the verdict under the form rule, with the power statement. |
+| **The θ-pressure test had low power for soybean foliar**, and "not monotone" and "moves around" overstate. | **Correct for soybean foliar** (about 30% power against −0.15; slope stable at 1–5%). **Not for corn**, whose estimate rules the effect out. | §4.1 corrected; the plan's exact specification is an open item. |
+| **The log scale wins most trials** (62% of corn's, 68% of soybean foliar's); the corn "tie" rests on one trial. | **Fair.** The paired-SE test is inefficient with heavy tails. | §4.5 updated. The leave-one-year-out run on the log scale is the next analysis, decided per crop. |
+| **The CR2 signal that led to D30 is filed as "to watch" when it points at state** (corn's intercept 1.58×, where C4 fails). | **Fair.** | §4.2 updated; D30's comparison rerun with state, checked against C4 (section 12). |
+| **The prior "adds no variance"** is contradicted by the white mold file (site and year 20% of the posterior field variance; field SD 1.97× REML's at no disease). | **Correct; the wording overclaimed.** The prior makes levels share a total instead of each adding a prior-sized variance; it still widens the spread where REML is at a boundary. | §5.4 and §7 corrected. A Dirichlet-concentration sensitivity and a no-unidentified-levels posterior, compared on leave-one-year-out coverage, are proposed. |
+| **The older white mold trials' exclusion rests on a 0.6-SE log-score difference.** | **Fair.** The predictive evidence is weak either way; the halved slope (era LRT p 0.005) and the present-day concern carry the decision. | §4.6 now calls it a moderate, precautionary decision. |
+| **Under-prediction is not "safe"**: it suppresses sprays that would pay. | **Correct.** | §4.6 reworded; forward-chaining validation proposed. |
+| **Leave-trial-out is the wrong arbiter for terms acting at year, site or state level.** The held-out trial borrows its year and site effects from other trials. | **Correct, and important.** It biases tests of year trends, region (where the site SD > 0: soybean foliar) and state towards a tie. Corn's region verdict holds (site and state SD 0). | Section 12: match the arbiter to the level. Soybean foliar's region to be retested leave-site-out. |
+| **Nuisance terms are judged as moderators.** Inoculated corn trials respond more (intercept +2.9 ± 0.9 points, slope +0.22 ± 0.05, ΔAIC −25), but fail the predictive bar. The served estimand is natural infection, so the question is bias, not prediction. | **Correct in principle.** The pipeline already evaluates nuisance terms at their reference level (alfalfa's unlabelled interval). The served effect is about 0.2–0.3 points per class, about $2/acre at corn's defaults, upward. | Section 12: decide adjustment terms on estimate and materiality, served at the reference level. |
+| **Calibration by class cannot test an intercept** (this note's own §5.8 admission), so it is a weak low-class safeguard in every crop. | **Fair.** It is a gross-error gate, not a test of α. | Section 12: report the class table on leave-one-year-out predictions; express the 1-point floor in $/acre per crop. |
+| **ML AIC counts rows, not trials**, and requiring it together with leave-trial-out makes the conjunction a strict test (about α 0.02) with an unstated false-negative rate in small crops. | **Fair.** | Section 12: AICc with trial n, or AIC as a tie-break only; per-crop power statements. |
+| **The τ double-count argument needs the heterogeneity's growth to carry the efficacy spread**; only corn has a random slope. | **Partly.** The argument holds by construction for the mean-zero part; whether the (1 + S)^b scaling is enough is testable. | Check high-class coverage and z² for white mold and soybean foliar. |
+| **Region × class calibration in corn** (North 6.9 against South 2.5 points at high pressure, North higher in 7 of 7 years) may hide inside a pooled tie. | **Worth reporting.** | Calibration by region × class for the published corn model, as a diagnostic. |
+
+**Conceded by the plan's side:** the median-against-mean point (§5.3), SIMEX's irrelevance at reliability about 0.98 (§4.4), and the bootstrap (§5.7).
+
+## 12. Proposed changes to the adoption rules
+
+These are proposals for the maintainer, not decisions. They come from the neutral review and from the objections above. Each keeps the rules written down and set before the data they judge, which is what makes them defensible. Each also makes the rules more even-handed, more flexible where the data are few, and tied to what changes for a grower.
+
+| # | Proposal | Why | Risk, and how to contain it | Our recommendation |
+| --- | --- | --- | --- | --- |
+| R1 | **A tiered rule by kind of change.** (a) *Adjustment terms* served at a reference level (inoculation, an era term, alfalfa's unlabelled interval): adopt on the estimate (\|z\| > 2) plus materiality. (b) *Grower-supplied moderators* (region): a paired predictive gain ≥ 2 SE at the level the term acts on, plus materiality, fitted with partial pooling so a weak term costs little. (c) *Forms, scales, covariate definitions:* the form rule as written. | One bar was being used for three different questions. | More discretion. Write the criteria per term before looking at the data. | **Adopt.** |
+| R2 | **Match the arbiter to the term's level.** Leave-one-year-out for year-level terms; leave-site-out for site, state and region terms; leave-trial-out for trial-level terms and forms. | Leave-trial-out borrows year and site effects from the held-out trial's neighbours. | Fewer folds means noisier scores. Report SEs and the number of folds. | **Adopt.** |
+| R3 | **A symmetric challenger-against-incumbent procedure.** Both scored on the same folds, paired. The incumbent's own validation failures and overrides are listed beside every rejection. A challenger that fixes an incumbent failure (e.g. C4) gets credit for it. | Status-quo bias: today the incumbent faces only the gates. | None beyond run time. | **Adopt.** |
+| R4 | **Materiality in every comparison.** Report the change in expected net $/acre at the defaults by class, the share of the input grid where "pays or not" or the top-ranked program flips, and the change in each chance. A term that passes but changes nothing material need not be adopted. A term that fails but moves numbers materially is disclosed as a sensitivity. | Likelihood bars don't say whether a grower's answer changes. | The materiality threshold is a judgement. Set it per crop in $/acre, in advance. | **Adopt.** |
+| R5 | **The calibration floor in $/acre per crop** (e.g. a fraction of a typical program's cost) instead of a fixed 1 point. Also report the class table on leave-one-year-out predictions. | 1 point is about $9/acre for corn (near the margin between paying and not) and generous for others. | Changing a gate after seeing results. Set it before the next refit and record it. | **Adopt the reporting now; decide the floor before the next refit.** |
+| R6 | **AICc with n = trials, or AIC as a tie-break only.** | Row-level AIC overstates information in clustered data. | Small. | **Adopt AICc with trial n for moderators.** |
+| R7 | **Per-crop power statements:** the smallest leave-trial-out gain and class gap each crop can detect, printed beside every "not adopted". | "Not adopted" reads as "no effect" in 15–25-trial crops. | None. | **Adopt.** |
+| R8 | **Pre-register the 2026 corn tests now**, as D25 did: region, θ(S), the log scale, state, inoculation as an adjustment, the forward-chaining check, each with its decision rule. | The 2026 corn trials are the only hold-out left. Soybean foliar's 2026 trials are already in its data. | None. | **Adopt before the 2026 corn export is opened.** |
+| R9 | **Stacking (predictive model averaging) for close calls** between admissible forms or scales, served as the mixture's mean and variance in closed form. | Avoids a hard switch on a 1.5–2 SE difference. | More complex parameter files; harder to explain. | **Defer.** Revisit if the log-scale decision is close. |
+| R10 | **State in the design groupings under the total-SD prior** (D22's own logic), checked against corn's C4 and its intercept SE clustered by state. | State is a design level above site; leaving it out is a data-driven choice. | Small run-time cost; may widen the low class's interval. | **Test first** (D30's comparison rerun), then decide. |
+
+**Thesis and production (section 8), agreed in writing.** Following the neutral review, the shared definitions should be written down with the authors:
+- the export version (its checksum);
+- the exclusion and screening rules, including one for trials dominated by a disease outside the measure (Tallassee);
+- the disease measure (main disease or FLS + SBS: this one choice moves α by about 0.4 points);
+- the pressure-class cut points;
+- θ's scale (median or mean) and the response scale.
+
+The paper reports parameters. Any grower-facing number either comes from the calculator or is labelled as a different estimand, with a reconciliation table on the same rows. Otherwise extension staff will quote whichever number is printed, and reviewers will ask why CPN's tool doesn't match its own paper.
+
+**Analyses these proposals call for, in order of value:**
+1. The leave-one-year-out validation on the log scale for corn and white mold (C1–C5, C4 especially), and the Jacobian-adjusted AIC.
+2. D30's comparison rerun with state intercepts and slopes, checked against C4.
+3. Inoculation as an adjustment term served at natural infection, with its materiality.
+4. Soybean foliar's region leave-site-out; corn's calibration by region × class.
+5. Forward-chaining validation for corn (the 2024–25 gap).
+6. The plan's exact θ-pressure specification on the curated rows.
+7. The prior's sensitivity to the Dirichlet concentration, on leave-one-year-out coverage.
