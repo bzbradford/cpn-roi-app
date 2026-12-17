@@ -562,11 +562,16 @@ def study_sections(
         )
     m = st.moderators
     if not m.empty:
-        s["Moderators"] = (
-            "Each moderator's columns added to the chosen form (treatment-coded; `:dd` a slope shift): "
-            "likelihood ratio and ΔAIC by ML, the leave-trial-out gain with its paired SE, the field SD with "
-            f"it (without: {m.attrs.get('base_field_sd', float('nan')):.4f}) and the share of the "
-            "heterogeneity it explains (negative: the estimate rose, noise). Rule: "
+        s["Moderators and adjustments"] = (
+            "Each term added to the chosen form, judged by its kind under the tiered rule (D35): an adjustment "
+            "(served at its reference level) on its estimate (Wald p) and materiality; a moderator (partially "
+            "pooled when categorical: an SD and BLUPs, not fixed shifts) on its gain at its level's arbiter "
+            "(leave-trial-, site- or year-out, paired SE; `detectable_gain`: the gain the test finds 80% of "
+            "the time) and materiality (`median_dnet`: the largest class's median over programs of mean "
+            "|Δ net| in $/acre at the defaults; `flip_share`: cells where 'pays or not' flips); reported "
+            "terms never adopted. Beside them: likelihood ratio, ΔAIC (rows) and ΔAICc (n = trials) by ML, "
+            f"the field SD with it (without: {m.attrs.get('base_field_sd', float('nan')):.4f}) and the share "
+            "of the heterogeneity it explains (negative: the estimate rose, noise). Rule: "
             + response.MODERATOR_RULE
             + "\n\n"
             + md_table(m, 3)

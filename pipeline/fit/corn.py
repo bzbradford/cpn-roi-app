@@ -591,12 +591,14 @@ def add_moderators(rows: pd.DataFrame, export: dict[str, pd.DataFrame]) -> pd.Da
 # ── inoculation: a trial-design term, evaluated at natural infection (D21 fix 4b, review B I3) ──
 
 INOCULATION_RULE = (
-    "inoculated trials (the export's `inoculated` = Yes) as a moderator of the chosen form: an intercept "
-    "shift, or an intercept and disease-slope shift. A grower's field is naturally infected, so if a term "
-    "passes the moderator rule's gains (leave-trial-out log score ≥ 2 paired SE better and ML AIC ≥ 4 lower; "
-    "askability does not apply: it is evaluated at 0, like alfalfa's unlabelled-interval term), the published "
-    "model carries it as a nuisance term at 0 (natural infection); otherwise the fit without the inoculated "
-    "trials is reported as a sensitivity. Set on 2026-12-12 (D21) before the test was run."
+    "inoculated trials (the export's `inoculated` = Yes) as an adjustment term of the chosen form (D35's "
+    "tiered rule, `response.TIERED_RULE['adjustment']`): an intercept shift, or an intercept and disease-slope "
+    "shift. A grower's field is naturally infected, so the term is served at 0 (natural infection), like "
+    "alfalfa's unlabelled-interval term. Adopted when its estimate is clear (Wald p < 0.0455, |z| > 2 for one "
+    "term) and serving it at natural infection is material (`response.MATERIAL_RULE`); of the variants that "
+    "pass, the one with fewer terms. Otherwise the fit without the inoculated trials is reported as a "
+    "sensitivity. First set on 2026-12-12 (D21) as a moderator test; made an adjustment by D35 on "
+    "2026-12-17, before the test was rerun under it."
 )
 NUISANCE = {  # nuisance columns from the rows (the API evaluates them at 0)
     "inoculated": lambda r: r["inoculated"].to_numpy(float),
@@ -608,27 +610,29 @@ INOCULATION_TESTS = {
 }
 
 
-def inoculation(rows: pd.DataFrame, form: response.Form) -> tuple[pd.DataFrame, list[str]]:
-    """`INOCULATION_RULE`: the tests on the chosen form, and the nuisance columns adopted (the test with the
-    better leave-trial-out score among those that pass; none if none passes)."""
+def inoculation(
+    rows: pd.DataFrame, form: response.Form, context: response.Context | None = None
+) -> tuple[pd.DataFrame, list[str]]:
+    """`INOCULATION_RULE`: the tests on the chosen form (`response.moderators`, as adjustments, with
+    `context` for materiality), and the nuisance columns adopted (none if none passes)."""
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
-    base_ml = response.fit_form(rows, form, S, method="ML")
-    base = response.fit_form(rows, form, S)
-    base_lo = response.loto(base)
-    out = []
-    for name, cols in INOCULATION_TESTS.items():
-        r = response.moderator_test(
-            rows, form, S, {c: NUISANCE[c](rows) for c in cols}, base_ml, base, base_lo
-        )
-        passed = bool(
-            r["loto_gain"] >= response.TIE_SE * r["loto_gain_se"] and r["d_aic"] <= -response.AIC_MARGIN
-        )
-        out.append({"test": name, "terms": ", ".join(cols), **{k: r[k] for k in ("lr", "p", "d_aic", "loto_gain",
-                    "loto_gain_se", "field_sd")}, "estimates": "; ".join(f"{k} {v[0]:+.4f} (SE {v[1]:.4f})"
-                    for k, v in r["estimates"].items()), "passes": passed})  # fmt: skip
-    t = pd.DataFrame(out)
-    ok = t[t["passes"]]
-    adopted = [] if ok.empty else INOCULATION_TESTS[str(ok.loc[ok["loto_gain"].idxmax(), "test"])]
+    tests = {
+        name: response.Test({c: NUISANCE[c](rows) for c in cols}, kind="adjustment", family="inoculated")
+        for name, cols in INOCULATION_TESTS.items()
+    }
+    m, detail = response.moderators(rows, form, S, tests, context)
+    t = pd.DataFrame({
+        "test": m["moderator"],
+        "terms": [", ".join(INOCULATION_TESTS[k]) for k in m["moderator"]],
+        **{k: m[k] for k in ("lr", "p", "d_aic", "d_aicc", "loto_gain", "loto_gain_se", "wald_p", "max_abs_z",
+                             "median_dnet", "flip_share", "material", "field_sd")},
+        "estimates": ["; ".join(f"{k} {v[0]:+.4f} (SE {v[1]:.4f})" for k, v in detail[n]["estimates"].items())
+                      for n in m["moderator"]],
+        "passes": m["passes"],
+        "adopted": m["adopted"],
+        "why": m["why"],
+    })  # fmt: skip
+    adopted = [] if not t["adopted"].any() else INOCULATION_TESTS[str(t.loc[t["adopted"], "test"].iloc[0])]
     return t, adopted
 
 
@@ -695,37 +699,50 @@ def published_model(
     return pm.fit(spec(response.form_from_spec(form_spec), nuisance), rows, gradients=gradients)
 
 
-def moderator_tests(rows: pd.DataFrame) -> dict[str, tuple[dict[str, np.ndarray], bool]]:
-    """{name: (columns, askable)}: what a grower could tell the app (disease, region, timing) and what
-    they could not (trial type, data level, year)."""
-    dd = rows["disease_diff"].to_numpy()
-    ind = response.indicators
-    dis = ind(rows["disease"], "gray leaf spot", "disease: ")
-    south = ind(rows["region"], "North", "region: ")
-    timing = ind(rows["timing_group"].replace("", "other"), "VT–R1", "timing: ")
+def moderator_tests(rows: pd.DataFrame) -> dict[str, response.Test]:
+    """{name: Test} under the tiered rule (`response.TIERED_RULE`, D35): what a grower could tell the app
+    (disease, region, timing: partially pooled; yield level: a fixed column), each at its level's arbiter,
+    and what nobody could (trial type, data level, year: reported). Inoculation is an adjustment
+    (`inoculation`)."""
+    dd = "disease_diff"
+    ly = np.log(prepare.unit_mean_yield(rows) / 200.0)
+    rt = response.Test
+    timing = rows["timing_group"].replace("", "other")
+
+    def yield_level(slope: bool):
+        def build(r: pd.DataFrame) -> dict[str, np.ndarray]:
+            x = r["log_yield_level"].to_numpy(float)
+            return {"log_yield": x} | ({"log_yield × dd": x * r[dd].to_numpy(float)} if slope else {})
+
+        return rt(build(rows.assign(log_yield_level=ly)), build=build, family="yield level",
+                  values={"log_yield_level": ly})  # fmt: skip
+
     return {
-        "disease (intercept)": (dis, True),
-        "disease (intercept and slope)": (dis | {f"{k} × dd": v * dd for k, v in dis.items()}, True),
-        "region (intercept)": (south, True),
-        "region (intercept and slope)": (south | {f"{k} × dd": v * dd for k, v in south.items()}, True),
-        "foliar timing (intercept)": (timing, True),
-        "foliar timing (intercept and slope)": (
-            timing | {f"{k} × dd": v * dd for k, v in timing.items()},
-            True,
+        "disease (intercept)": response.pooled(rows, "disease", family="disease"),
+        "disease (intercept and slope)": response.pooled(rows, "disease", dd, family="disease"),
+        "region (intercept)": response.pooled(rows, "region", level="region", family="region"),
+        "region (intercept and slope)": response.pooled(rows, "region", dd, level="region", family="region"),
+        "foliar timing (intercept)": response.pooled(
+            rows.assign(timing_group=timing), "timing_group", family="timing"
         ),
-        "yield level (log of the unit's mean yield / 200 bu/A)": (
-            {"log_yield": np.log(prepare.unit_mean_yield(rows) / 200.0)},
-            True,
+        "foliar timing (intercept and slope)": response.pooled(
+            rows.assign(timing_group=timing), "timing_group", dd, family="timing"
         ),
-        "yield level, intercept and slope": (
-            {"log_yield": (ly := np.log(prepare.unit_mean_yield(rows) / 200.0)), "log_yield × dd": ly * dd},
-            True,
+        "yield level (log of the unit's mean yield / 200 bu/A)": yield_level(False),
+        "yield level, intercept and slope": yield_level(True),
+        "trial type (intercept)": rt(
+            response.indicators(rows["trial_type"].fillna("means-only"), "uniform", "type: "),
+            kind="reported",
+            askable=False,
         ),
-        "trial type (intercept)": (ind(rows["trial_type"].fillna("means-only"), "uniform", "type: "), False),
-        "data level (intercept)": (ind(rows["data_level"], "plots", "level: "), False),
-        "year (intercept, reported only)": (
-            ind(rows["year"].astype(int).astype(str), "2019", "year: "),
-            False,
+        "data level (intercept)": rt(
+            response.indicators(rows["data_level"], "plots", "level: "), kind="reported", askable=False
+        ),
+        "year (intercept, reported only)": rt(
+            response.indicators(rows["year"].astype(int).astype(str), "2019", "year: "),
+            kind="reported",
+            askable=False,
+            level="year",
         ),
     }
 
@@ -799,7 +816,7 @@ def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
     forms.setdefault(FORM_CHOICE[0], (response.averted_form(10.0), 1))
     st = response.study(
         rows, forms, "linear in disease_diff", moderator_tests(rows), CLASS_CUTS, CLASS_LABELS, api,
-        fine_cuts=FINE_CUTS, spec=spec, choice=FORM_CHOICE,
+        fine_cuts=FINE_CUTS, spec=spec, choice=FORM_CHOICE, econ=response.published_econ(CROP),
     )  # fmt: skip
     trial_sev = rows.groupby("trial_id")["severity_check"].transform("mean")
     st.leverage = response.leverage(
@@ -1057,7 +1074,7 @@ def run() -> Path:
     # D16 step 2 (revisited): weights, the response form with its calibration, moderators, classes
     st = study(rows, theta)
     form = st.forms_by_name[st.chosen]
-    inoc, nuisance = inoculation(rows, form)
+    inoc, nuisance = inoculation(rows, form, st.context)
     form_d = yield_model.form_block(form, "% leaf area (untreated)", response.RULE)
     form_d["nuisance"] = nuisance
 

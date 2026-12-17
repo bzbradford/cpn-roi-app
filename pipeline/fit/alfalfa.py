@@ -346,13 +346,18 @@ def study(m: pd.DataFrame, th_def: pd.Series, published: list[str] | None = None
         f"step at {lab}% + defoliation": (response.step_form(cls, plus="defoliation_diff"), 0),
     }  # fmt: skip
     ind = response.indicators
-    tests = {
-        "cut (intercept)": (ind(m["harvest"].astype(int).astype(str), "1", "cut: "), True),
-        "year (intercept, reported only)": (ind(m["year"].astype(int).astype(str), "2015", "year: "), False),
+    tests = {  # the tiered rule (D35): the cut partially pooled
+        "cut (intercept)": response.pooled(m.assign(cut=m["harvest"].astype(int).astype(str)), "cut"),
+        "year (intercept, reported only)": response.Test(
+            ind(m["year"].astype(int).astype(str), "2015", "year: "),
+            kind="reported",
+            askable=False,
+            level="year",
+        ),
     }
     st = response.study(m, forms, "linear in defoliation", tests, CLASS_CUTS, CLASS_LABELS,
                         api_, extra=extra, by=ENVIRONMENT, program="published",
-                        random=None, spec=spec)  # fmt: skip
+                        random=None, spec=spec, econ=response.published_econ(CROP))  # fmt: skip
     st.notes = notes + st.notes
     return st
 

@@ -41,6 +41,7 @@ from itertools import pairwise
 import numpy as np
 import pandas as pd
 from scipy import linalg
+from scipy.stats import norm
 
 from pipeline.fit.meta import MetaFit, SamplingCov, fit_meta
 
@@ -425,8 +426,10 @@ def fit_form(
     program: str = "published",
     response: str = "yield_benefit",
     random: Sequence[str] | None = None,
+    slopes: dict[str, tuple[np.ndarray | pd.Series, str]] | None = None,
 ) -> MetaFit:
-    """`form` in the meta-analytic model on `rows` (with V₀ `sampling`), plus `extra` fixed columns.
+    """`form` in the meta-analytic model on `rows` (with V₀ `sampling`), plus `extra` fixed columns and
+    `slopes`, random slopes on groupings (`meta.fit_meta`; not for step forms).
 
     A step form's program deviation is one shift for every class: fitted as a program random intercept
     on a reparametrised design (class 0's level, then each class's difference from it), so every class
@@ -449,7 +452,9 @@ def fit_form(
         f = fit_meta(Xr, rows[response], rows[program], [base] if random is None else rnd, sampling,
                      groups, cov=cov, method=method)  # fmt: skip
         return _step_levels(f, base, present)
-    return fit_meta(X, rows[response], rows[program], rnd, sampling, groups, cov=cov, method=method)
+    return fit_meta(
+        X, rows[response], rows[program], rnd, sampling, groups, cov=cov, method=method, slopes=slopes
+    )
 
 
 def _step_levels(f: MetaFit, base: str, present: list[str]) -> MetaFit:
@@ -750,13 +755,550 @@ def zero_terms(fit: MetaFit, names: Sequence[str], position: int = 0) -> MetaFit
     return f
 
 
-# ── moderators ──
+# ── the tiered adoption rule (D35: R1 kinds, R2 the arbiter by level, R4 materiality, R6 AICc, R7 power) ──
+
+TIERED_SET = "2026-12-17, before any analysis it decides was run (D35; docs/plans/20261217-adoption-rules.md, package 1)"
+KINDS = ("form", "adjustment", "moderator", "reported")
+# the level a term acts on → the grouping its held-out folds leave out (`arbiter_labels`)
+ARBITER = {"trial": "trial", "site": "site", "state": "site", "region": "site", "year": "year"}
+ADJUSTMENT_Z = 2.0  # an adjustment's estimate: |z| > 2 (one term), or the Wald test at the same p
+ADJUSTMENT_P = float(2 * norm.sf(ADJUSTMENT_Z))  # 0.0455
+POWER = 0.80
+POWER_Z = float(TIE_SE + norm.ppf(POWER))  # 2.84: an effect this many SE is detected 80% of the time at 2 SE
+MATERIAL_MIN = 2.0  # $/acre: the materiality threshold is at least this …
+MATERIAL_COST_SHARE = 0.10  # … and at least this share of the median default program cost
+MATERIAL_FLIP_SHARE = 0.10  # or "pays or not" flips in this share of the grid's cells
+MATERIAL_GRID = (0.8, 1.0, 1.2)  # yield and price, each × these factors of its default
+TIERED_RULE = {
+    "form": (
+        "a form, a response scale or a covariate definition (θ's model, the disease measure): `RULE` "
+        "(admissible, calibrated, the best leave-trial-out score, ties within 2 paired SE broken by ML AIC "
+        "and then the fewest parameters). AIC stays the row-level ML AIC there, a tie-break only (R6's "
+        "second option): moving it to AICc would re-decide published forms by a rule set after their results."
+    ),
+    "adjustment": (
+        "a term the calculator serves at a reference level that defines what it answers (inoculated trials "
+        "at natural infection; alfalfa's unlabelled cutting interval at a labelled one): adopted when its "
+        "estimate is clear, |z| > 2 for one term or the Wald χ² over its terms at the same p (0.0455), and "
+        "serving it at the reference level is material (`MATERIAL_RULE`). No predictive bar: the question is "
+        "bias in the served answer, not prediction. The variants of one adjustment (`Test.family`): the one "
+        "with the fewest terms among those that pass."
+    ),
+    "moderator": (
+        "a term a grower supplies (disease, region, timing, yield level): adopted when the user can supply "
+        "it, it is not year, its log-score gain at its level's arbiter (`ARBITER`: leave-trial-, leave-site- "
+        "or leave-year-out, paired by fold) is at least 2 paired SE, Bonferroni-raised when several variants "
+        "of one moderator are tried (`moderator_bar`: 2.28 SE for two, 2.53 for four), and it is material. A "
+        "categorical moderator is fitted with partial pooling (a random intercept by its levels, a random "
+        "slope for its slope variant), so a weak one shrinks to the pooled answer; the API would serve a "
+        "level's BLUP, and the pooled answer when the level is not given. AICc with n = trials (R6) is "
+        "reported beside it, not required. Of the variants that pass, the larger gain."
+    ),
+    "reported": (
+        "a term nobody could supply and with no reference level the answer stands for (year, trial type, data "
+        "level): estimated and reported, never adopted."
+    ),
+}
+MATERIAL_RULE = (
+    "a change is material when, at the default inputs and costs, over each pressure class's environments "
+    "(each trial once, at its own severity and, for a moderator, its own level), the median over the priced "
+    "programs of the mean |Δ expected net| is at least the crop's threshold in some class "
+    "(`materiality_threshold`: the larger of $2/acre and 10% of the median default program cost, product "
+    "plus passes × application cost), or 'pays or not' flips in at least 10% of the program × environment × "
+    "yield × price cells (yield and price each at 0.8, 1 and 1.2 × the default). The change in each chance to "
+    "break even and the share of cells whose top-ranked program changes are reported beside it."
+)
+
+
+def moderator_bar(variants: int) -> float:
+    """The paired-SE bar for one of `variants` tries of a moderator: 2 SE, Bonferroni-raised (one-sided)."""
+    return float(norm.isf(norm.sf(TIE_SE) / max(int(variants), 1)))
+
+
+def detectable(se: float, bar: float = TIE_SE) -> float:
+    """The smallest effect (in the units of `se`) a test with that SE detects 80% of the time at `bar` SE
+    (R7): (bar + z₀.₈) · SE; with the default bar 2.84 SE."""
+    return float((bar + norm.ppf(POWER)) * se)
+
+
+def aicc(fit: MetaFit, n: int) -> float:
+    """AICc of an ML fit with `n` the number of independent units (trials, R6): −2 log L + 2k +
+    2k(k + 1)/(n − k − 1), NaN when n ≤ k + 1."""
+    k = fit.n_params
+    if n - k - 1 <= 0:
+        return float("nan")
+    return float(fit.reml + 2 * k + 2 * k * (k + 1) / (n - k - 1))
+
+
+def wald(fit: MetaFit, terms: Sequence[str]) -> tuple[float, int, float]:
+    """(χ², df, p) of the fixed `terms` jointly 0, from their REML covariance."""
+    from scipy.stats import chi2 as chi2_dist
+
+    t = list(terms)
+    if not t:
+        return float("nan"), 0, float("nan")
+    b = fit.beta[t].to_numpy(float)
+    C = fit.cov_beta.loc[t, t].to_numpy(float)
+    x2 = float(b @ np.linalg.solve(C, b))
+    return x2, len(t), float(chi2_dist.sf(x2, len(t)))
+
+
+def arbiter_labels(rows: pd.DataFrame, level: str) -> np.ndarray:
+    """Each row's fold for the arbiter of a term acting at `level` (`ARBITER`): its trial, its site
+    (`prepare.site`) or its year. Leaving a site out still borrows the year effects its trials share with
+    other sites, and leaving a year out still borrows the site effects (the variance components are held at
+    the full-data fit's, as in `loto`); for a full refit per fold, `pipeline.validate.run_crop` is the model."""
+    from pipeline.fit import prepare
+
+    by = ARBITER[level]
+    if by == "trial":
+        return rows["trial_id"].astype(str).to_numpy()
+    if by == "site":
+        return prepare.site(rows.reset_index(drop=True)).astype(str).to_numpy()
+    return rows["year"].astype(int).astype(str).to_numpy()
+
+
+def score_at_level(fit: MetaFit, base: MetaFit, rows: pd.DataFrame, level: str) -> dict:
+    """`fit` against `base` (the incumbent, on the same rows) by the arbiter of `level`: the summed
+    log-score gain, its SE paired over folds, the folds scored, those unscored, and the effect the test
+    could detect (`detectable`)."""
+    lab = arbiter_labels(rows, level)
+    a, b = loto(fit, lab), loto(base, lab)
+    gain, se, unscored = a.diff(b)
+    return {
+        "arbiter": f"leave-{ARBITER[level]}-out",
+        "gain": gain,
+        "gain_se": se,
+        "folds": int(a.per_trial["log_score"].notna().sum()) - unscored,
+        "folds_unscored": unscored,
+        "detectable": detectable(se),
+    }
+
+
+# ── materiality (R4) ──
+
+
+@dataclass(frozen=True)
+class Econ:
+    """The default economics a crop's answers are priced at: each priced program's total cost ($/acre:
+    product plus passes × application cost), the default revenue (yield × price) and the materiality
+    threshold ($/acre)."""
+
+    costs: dict[str, float]
+    revenue: float
+    threshold: float
+
+    @classmethod
+    def from_params(cls, params: dict) -> Econ:
+        """From a published parameter file (`params/<crop>.json`)."""
+        inp = params["inputs"]
+        appl = float(inp["application_cost"]["default"])
+        costs = {
+            str(p["name"]): float(p["default_cost"]) + appl * int(p["applications"])
+            for p in params["programs"]
+            if p.get("default_cost") is not None
+        }
+        revenue = float(inp["yield"]["default"]) * float(inp["price"]["default"])
+        return cls(costs, revenue, materiality_threshold(costs))
+
+
+def published_econ(crop: str) -> Econ | None:
+    """`Econ.from_params` of the crop's published parameter file (`params/<crop>.json`), None if there is
+    none. The fits price their tests' materiality at the defaults the calculator serves now; the costs are
+    inputs, not estimates, so this reads nothing the fit estimates."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "params" / f"{crop}.json"
+    return Econ.from_params(json.loads(path.read_text())) if path.exists() else None
+
+
+def materiality_threshold(costs: dict[str, float] | Sequence[float]) -> float:
+    """The crop's materiality threshold in $/acre: the larger of `MATERIAL_MIN` and `MATERIAL_COST_SHARE` of
+    the median default program cost (R4, set with D35's package 1)."""
+    v = np.asarray(list(costs.values()) if isinstance(costs, dict) else list(costs), float)
+    v = v[np.isfinite(v)]
+    return float(max(MATERIAL_MIN, MATERIAL_COST_SHARE * float(np.median(v)))) if len(v) else MATERIAL_MIN
+
+
+@dataclass
+class Materiality:
+    """`materiality`'s result: per class, the median over programs of the mean |Δ net| over the class's
+    environments ($/acre), the largest program's, and the mean |Δ chance|; the flip shares; the verdict."""
+
+    classes: pd.DataFrame
+    worst_class: str | None
+    median_dnet: float  # the largest class's median over programs of mean |Δ net| ($/acre)
+    flip_share: float  # share of program × environment × yield × price cells whose "pays or not" flips
+    top_flip_share: float  # share of environment × yield × price cells whose top-ranked program changes
+    max_dchance: float  # the largest class × program mean |Δ chance to break even|
+    threshold: float
+    material: bool
+
+    def as_dict(self) -> dict:
+        return {
+            "rule": MATERIAL_RULE,
+            "threshold": self.threshold,
+            "worst_class": self.worst_class,
+            "median_dnet": self.median_dnet,
+            "flip_share": self.flip_share,
+            "top_flip_share": self.top_flip_share,
+            "max_dchance": self.max_dchance,
+            "material": self.material,
+            "classes": self.classes,
+        }
+
+
+def materiality(incumbent: pd.DataFrame, challenger: pd.DataFrame, econ: Econ) -> Materiality:
+    """R4 (`MATERIAL_RULE`) from two prediction tables on the same cells (`env_predictions`: program,
+    class, env, benefit, sd), priced by `econ` (programs without a cost are left out)."""
+    key = ["program", "class", "env"]
+    d = incumbent[[*key, "benefit", "sd"]].merge(
+        challenger[[*key, "benefit", "sd"]], on=key, suffixes=("_a", "_b"), validate="one_to_one"
+    )
+    d = d[d["program"].isin(econ.costs)].copy()
+    if d.empty:
+        return Materiality(pd.DataFrame(), None, 0.0, 0.0, 0.0, 0.0, econ.threshold, False)
+    cost = d["program"].map(econ.costs).to_numpy(float)
+    rev = econ.revenue
+    d["dnet"] = (rev * (d["benefit_b"] - d["benefit_a"])).abs()
+    pa = norm.sf(cost / rev, d["benefit_a"], d["sd_a"])
+    pb = norm.sf(cost / rev, d["benefit_b"], d["sd_b"])
+    d["dchance"] = np.abs(pb - pa)
+    per_prog = d.groupby(["class", "program"], sort=False).agg(
+        dnet=("dnet", "mean"), dchance=("dchance", "mean")
+    )
+    by_class = per_prog.groupby(level="class", sort=False).agg(
+        median_dnet=("dnet", "median"), max_dnet=("dnet", "max"), mean_dchance=("dchance", "mean"),
+        max_dchance=("dchance", "max"), programs=("dnet", "size"),
+    )  # fmt: skip
+    flips, cells, tops, top_cells = 0, 0, 0, 0
+    for fy in MATERIAL_GRID:
+        for fp in MATERIAL_GRID:
+            r = rev * fy * fp
+            na = r * d["benefit_a"].to_numpy() - cost
+            nb = r * d["benefit_b"].to_numpy() - cost
+            flips += int(((na > 0) != (nb > 0)).sum())
+            cells += len(d)
+            t = d.assign(na=na, nb=nb).groupby(["class", "env"], sort=False)
+            ta = t["na"].idxmax()
+            tb = t["nb"].idxmax()
+            tops += int(
+                (
+                    d.loc[ta.to_numpy(), "program"].to_numpy() != d.loc[tb.to_numpy(), "program"].to_numpy()
+                ).sum()
+            )
+            top_cells += len(ta)
+    worst = str(by_class["median_dnet"].idxmax())
+    med = float(by_class["median_dnet"].max())
+    share = flips / cells if cells else 0.0
+    return Materiality(
+        by_class.reset_index(), worst, med, share, tops / top_cells if top_cells else 0.0,
+        float(per_prog["dchance"].max()), econ.threshold,
+        bool(med >= econ.threshold or share >= MATERIAL_FLIP_SHARE),
+    )  # fmt: skip
+
+
+def environments(rows: pd.DataFrame, by: Sequence[str], cuts: Sequence[float], labels: Sequence[str],
+                 carry: Sequence[str] = ()) -> pd.DataFrame:  # fmt: skip
+    """One row per environment (`by`): its mean untreated severity (`severity_check`), its pressure class,
+    and the first value of each `carry` column (a moderator's level)."""
+    g = rows.groupby(list(by), dropna=False, sort=False)
+    e = g["severity_check"].mean().rename("severity").to_frame()
+    for c in carry:
+        e[c] = g[c].first()
+    e["class"] = np.asarray(labels)[class_codes(e["severity"].to_numpy(float), cuts)]
+    e["env"] = ["|".join(map(str, k if isinstance(k, tuple) else (k,))) for k in e.index]
+    return e.reset_index(drop=True)
+
+
+def env_predictions(
+    fit: MetaFit,
+    form: Form,
+    api: Api,
+    envs: pd.DataFrame,
+    programs: Sequence[str],
+    inputs: dict[str, float],
+    severity_input: str = "severity",
+    build: Callable[[pd.DataFrame], dict[str, np.ndarray]] | None = None,
+    pooled: Sequence[str] = (),
+) -> pd.DataFrame:
+    """Each program's predicted benefit and predictive SD (coefficients and field) at each environment, as
+    the API evaluates it (`Api.frame`, `Api.rows`, `Api.extra`) with the other inputs at `inputs`. `build`
+    adds a test's fixed columns from the API rows (the environment's `envs` columns carried onto them); a
+    fixed term the design lacks is 0 (an adjustment at its reference level). `pooled`: the groupings and
+    random slopes of `fit` (a moderator's partially pooled levels) whose BLUP for the environment's level
+    is added (the intercept scaled by the heterogeneity function, as the fit's)."""
+    fixed = list(fit.fixed)
+    n = len(envs)
+    out = []
+    sev = envs["severity"].to_numpy(float)
+    scale = fit.field_sd_at(sev) / fit.field_sd if fit.field_sd > 0 else np.ones(n)
+    for p in programs:
+        if p not in fit.coefficients.index:
+            continue
+        inp = pd.DataFrame({k: np.full(n, float(v)) for k, v in inputs.items()})
+        inp[severity_input] = sev
+        a = api.rows(api.frame(p, inp).assign(**{c: envs[c].to_numpy() for c in envs.columns if c not in
+                                                  ("severity", "class", "env")}))  # fmt: skip
+        X = form.columns(a)
+        if api.extra:
+            X = X.assign(**api.extra(a))
+        if build is not None:
+            X = X.assign(**build(a))
+        Xa = X.reindex(columns=fixed).fillna(0.0).to_numpy(float)
+        m, se = fit.predict(p, Xa)
+        m = m.copy()
+        for g in pooled:
+            eff = fit.group_effects.get(g)
+            if eff is None:
+                continue
+            u = envs[g].astype(str).map(eff).fillna(0.0).to_numpy(float)
+            if g in fit.slope_labels:
+                m += u * Xa[:, fixed.index(fit.slope_labels[g][1])]
+            else:
+                m += u * scale
+        sd = np.sqrt(se**2 + fit.field_sd_x(sev, Xa) ** 2)
+        out.append(pd.DataFrame({"program": p, "class": envs["class"].to_numpy(), "env": envs["env"].to_numpy(),
+                                 "benefit": m, "sd": sd}))  # fmt: skip
+    return (
+        pd.concat(out, ignore_index=True)
+        if out
+        else pd.DataFrame(columns=["program", "class", "env", "benefit", "sd"])
+    )
+
+
+# ── the tests ──
+
+
+@dataclass(frozen=True)
+class Test:
+    """A term tested under the tiered rule (`TIERED_RULE`). `terms`: fixed columns over the rows; `build`
+    computes them from API rows, for materiality (without it a moderator with fixed terms cannot be shown
+    material, so it cannot be adopted; an adjustment needs none: it is served at its reference level, 0).
+    `groups` and `slopes` (a name → (labels, column)): partially pooled levels, a moderator's random
+    intercept and slope. `level`: what the term acts on (`ARBITER`). `family`: the variants of one term
+    share it (the moderator's Bonferroni bar, the choice among variants). `carry`: row columns an
+    environment keeps for `build` and the pooled levels; `values`, per-row arrays carried the same way."""
+
+    terms: dict[str, np.ndarray] = field(default_factory=dict)
+    kind: str = "moderator"
+    level: str = "trial"
+    askable: bool = True
+    groups: dict[str, np.ndarray] = field(default_factory=dict)
+    slopes: dict[str, tuple[np.ndarray, str]] = field(default_factory=dict)
+    build: Callable[[pd.DataFrame], dict[str, np.ndarray]] | None = None
+    family: str | None = None
+    carry: tuple[str, ...] = ()
+    values: dict[str, np.ndarray] = field(default_factory=dict)  # more per-row values to carry, by name
+
+    def __post_init__(self):
+        if self.kind not in KINDS or self.kind == "form":
+            raise ValueError(f"a Test's kind is adjustment, moderator or reported, not {self.kind!r}")
+        if self.level not in ARBITER:
+            raise ValueError(f"unknown level {self.level!r}")
+
+
+def as_test(name: str, t: Test | tuple) -> Test:
+    """A `Test` from the older (terms, askable) pair: a moderator if askable, else reported."""
+    if isinstance(t, Test):
+        return t
+    terms, askable = t
+    return Test(
+        dict(terms), kind="moderator" if askable and "year" not in name else "reported", askable=askable
+    )
+
+
+def categorical(
+    rows: pd.DataFrame, column: str, reference: str, prefix: str, slope: str | None = None, **kw
+) -> Test:
+    """A categorical term as treatment-coded fixed columns (`indicators`, and × `slope` for its slope
+    variant), with the builder that recomputes them on API rows (which must carry `column`)."""
+
+    def build(r: pd.DataFrame) -> dict[str, np.ndarray]:
+        ind = indicators_on(r[column], levels, prefix)
+        if slope is not None:
+            ind |= {f"{k} × {slope}": v * r[slope].to_numpy(float) for k, v in list(ind.items())}
+        return ind
+
+    levels = sorted(set(np.asarray(rows[column]).astype(str)) - {reference})
+    return Test(build(rows), build=build, carry=(column,), **kw)
+
+
+def pooled(rows: pd.DataFrame, column: str, slope: str | None = None, **kw) -> Test:
+    """A categorical moderator with partial pooling (R1b): a random intercept by `column`'s levels, and with
+    `slope` a random slope on that fixed column by the same levels."""
+    lab = rows[column].astype(str).to_numpy()
+    sl = {f"{column} × {slope}": (lab, slope)} if slope is not None else {}
+    return Test(groups={column: lab}, slopes=sl, values={column: lab}, **kw)
+
+
+def indicators_on(
+    labels: np.ndarray | pd.Series, levels: Sequence[str], prefix: str
+) -> dict[str, np.ndarray]:
+    """Indicator columns of `labels` for the given `levels` (the reference is the level not listed)."""
+    lab = np.asarray(labels).astype(str)
+    return {f"{prefix}{lv}": (lab == lv).astype(float) for lv in levels}
+
+
+@dataclass
+class Baseline:
+    """The incumbent on a crop's rows, fitted once for every test: its ML and REML fits, and its arbiter
+    scores by level (filled as tests need them)."""
+
+    ml: MetaFit
+    reml: MetaFit
+    scores: dict[str, Loto] = field(default_factory=dict)
+
+    def loto_at(self, rows: pd.DataFrame, level: str) -> Loto:
+        by = ARBITER[level]
+        if by not in self.scores:
+            self.scores[by] = loto(self.reml, arbiter_labels(rows, level))
+        return self.scores[by]
+
+
+@dataclass(frozen=True)
+class Context:
+    """What materiality needs from a crop's study: how the API evaluates rows, the classes' environments,
+    the default inputs and the economics."""
+
+    api: Api
+    by: tuple[str, ...]
+    cuts: tuple[float, ...]
+    labels: tuple[str, ...]
+    inputs: dict[str, float]
+    severity_input: str
+    econ: Econ
+
+
+def term_test(
+    rows: pd.DataFrame,
+    form: Form,
+    sampling: SamplingCov,
+    test: Test,
+    base: Baseline | None = None,
+    context: Context | None = None,
+    **kw,
+) -> dict:
+    """One term against the incumbent (`form` on `rows`, with `kw`'s `extra` columns): ML likelihood
+    ratio (for pooled terms the boundary makes its p conservative), ΔAIC and ΔAICc (n = trials), the
+    arbiter's gain at the term's level with its paired SE and the effect it could detect (R7), the Wald
+    test of its fixed terms with each estimate, the pooled SDs, and materiality (R4) with `context`: an
+    adjustment served at its reference level (its columns 0), a moderator at each environment's own level."""
+    from scipy.stats import chi2 as chi2_dist
+
+    from pipeline.fit import prepare
+
+    extra = kw.pop("extra", None) or {}
+    groups = kw.pop("groups", None)
+    if base is None:
+        base = Baseline(fit_form(rows, form, sampling, extra=extra, groups=groups, method="ML", **kw),
+                        fit_form(rows, form, sampling, extra=extra, groups=groups, **kw))  # fmt: skip
+    g = dict(groups if groups is not None else prepare.random_groups(rows, kw.get("program", "published")))
+    g |= test.groups
+    sl = dict(test.slopes)
+    ml = fit_form(
+        rows, form, sampling, extra=extra | test.terms, groups=g, method="ML", slopes=sl or None, **kw
+    )
+    reml = fit_form(rows, form, sampling, extra=extra | test.terms, groups=g, slopes=sl or None, **kw)
+    lab = arbiter_labels(rows, test.level)
+    sc = loto(reml, lab)
+    gain, gain_se, unscored = sc.diff(base.loto_at(rows, test.level))
+    lr = base.ml.reml - ml.reml
+    df = len(test.terms) + len(test.groups) + len(test.slopes)
+    n_trials = int(rows["trial_id"].nunique())
+    het0, het1 = base.reml.field_sd**2, reml.field_sd**2
+    x2, wdf, wp = wald(reml, list(test.terms))
+    est = {t: (float(reml.beta[t]), float(np.sqrt(reml.cov_beta.loc[t, t]))) for t in test.terms}
+    est |= {f"{k} SD": (float(np.sqrt(reml.group_var.get(k, reml.slope_var.get(k, np.nan)))), float("nan"))
+            for k in [*test.groups, *test.slopes]}  # fmt: skip
+    out = {
+        "kind": test.kind,
+        "level": test.level,
+        "arbiter": f"leave-{ARBITER[test.level]}-out",
+        "terms": df,
+        "lr": lr,
+        "p": float(chi2_dist.sf(max(lr, 0.0), df)) if df else float("nan"),
+        "d_aic": ml.aic - base.ml.aic,
+        "d_aicc": aicc(ml, n_trials) - aicc(base.ml, n_trials),
+        "loto_gain": gain,
+        "loto_gain_se": gain_se,
+        "loto_trials_unscored": unscored,
+        "detectable_gain": detectable(gain_se),
+        "wald_chi2": x2,
+        "wald_df": wdf,
+        "wald_p": wp,
+        "max_abs_z": max((abs(a / b) for a, b in est.values() if b and np.isfinite(b)), default=float("nan")),
+        "field_sd": reml.field_sd,
+        "heterogeneity_explained": 1 - het1 / het0 if het0 > 0 else np.nan,
+        "estimates": est,
+        "blups": {
+            k: reml.group_effects[k].to_dict()
+            for k in [*test.groups, *test.slopes]
+            if k in reml.group_effects
+        },
+        "fit": reml,
+        "materiality": None,
+    }
+    if context is not None and test.kind != "reported":
+        out["materiality"] = term_materiality(rows, form, base.reml, reml, test, context)
+    return out
+
+
+def term_materiality(
+    rows: pd.DataFrame, form: Form, base: MetaFit, fit: MetaFit, test: Test, context: Context
+) -> Materiality | None:
+    """`materiality` of `fit` (the incumbent plus `test`'s terms) against `base` over the classes'
+    environments: an adjustment at its reference level (its columns absent: 0), a moderator at each
+    environment's level (its `build`, or its pooled BLUPs). None for a moderator with fixed terms and no
+    builder (its answer at a level cannot be evaluated)."""
+    if test.kind == "moderator" and test.terms and test.build is None:
+        return None
+    envs = environments(rows.assign(**test.values), context.by, context.cuts, context.labels,
+                        (*test.carry, *test.values))  # fmt: skip
+    progs = [p for p in base.coefficients.index if p in context.econ.costs]
+    a = env_predictions(base, form, context.api, envs, progs, context.inputs, context.severity_input)
+    if test.kind == "adjustment":
+        b = env_predictions(fit, form, context.api, envs, progs, context.inputs, context.severity_input)
+    else:
+        b = env_predictions(fit, form, context.api, envs, progs, context.inputs, context.severity_input,
+                            build=test.build, pooled=[*test.groups, *test.slopes])  # fmt: skip
+    return materiality(a, b, context.econ)
+
+
+def verdict(name: str, test: Test, r: dict, variants: int = 1) -> tuple[bool, str]:
+    """(adopted, why) for `term_test`'s result `r` under `TIERED_RULE`."""
+    mat = r.get("materiality")
+    mat_s = "materiality not computed" if mat is None else (
+        f"{'material' if mat.material else 'not material'} (median |Δ net| ${mat.median_dnet:.2f}/acre in "
+        f"{mat.worst_class}, threshold ${mat.threshold:.2f}; flips {mat.flip_share:.0%})"
+    )  # fmt: skip
+    if test.kind == "reported":
+        return False, "reported only"
+    if test.kind == "adjustment":
+        clear = bool(np.isfinite(r["wald_p"]) and r["wald_p"] < ADJUSTMENT_P)
+        ok = clear and mat is not None and mat.material
+        est = f"Wald p {r['wald_p']:.3g} ({'clear' if clear else 'not clear'} at {ADJUSTMENT_P:.4f})"
+        return ok, f"{est}; {mat_s}"
+    bar = moderator_bar(variants)
+    gain_ok = bool(r["loto_gain"] >= bar * r["loto_gain_se"])
+    ok = bool(test.askable and "year" not in name and gain_ok and mat is not None and mat.material)
+    why = (
+        f"{r['arbiter']} gain {r['loto_gain']:+.1f} ± {r['loto_gain_se']:.1f} (bar {bar:.2f} SE: "
+        f"{'met' if gain_ok else 'not met'}; detectable {r['detectable_gain']:.1f}); {mat_s}"
+    )
+    if not test.askable:
+        why = "not askable; " + why
+    return ok, why
 
 
 MODERATOR_RULE = (
-    "adopted only if the user can supply it (the app or API could ask), the leave-trial-out log score "
-    "improves by at least 2 paired SE and ML AIC by at least 4; never year. A moderator adds an input and "
-    "changes every answer, so the bar is higher than for choosing among forms, one of which must be used."
+    "the tiered rule (D35, set "
+    + TIERED_SET
+    + "): "
+    + "; ".join(f"{k}: {v}" for k, v in TIERED_RULE.items())
+    + "; materiality: "
+    + MATERIAL_RULE
 )
 
 
@@ -764,91 +1306,62 @@ def moderator_test(
     rows: pd.DataFrame,
     form: Form,
     sampling: SamplingCov,
-    terms: dict[str, np.ndarray],
+    terms: dict[str, np.ndarray] | Test,
     base_ml: MetaFit | None = None,
     base_reml: MetaFit | None = None,
     base_loto: Loto | None = None,
     **kw,
 ) -> dict:
-    """A moderator's fixed columns added to `form`: likelihood-ratio test (ML), ΔAIC, the leave-trial-out
-    gain with its paired SE, and the share of the heterogeneity (trial + residual variance, REML) it
-    explains (negative when the estimate rises: noise)."""
-    from scipy.stats import chi2
-
-    extra = kw.pop("extra", None) or {}
-    base_ml = base_ml or fit_form(rows, form, sampling, extra=extra, method="ML", **kw)
-    base_reml = base_reml or fit_form(rows, form, sampling, extra=extra, **kw)
-    base_loto = base_loto or loto(base_reml)
-    ml = fit_form(rows, form, sampling, extra=extra | terms, method="ML", **kw)
-    reml = fit_form(rows, form, sampling, extra=extra | terms, **kw)
-    sc = loto(reml)
-    gain, gain_se, unscored = sc.diff(base_loto)
-    lr = base_ml.reml - ml.reml
-    df = len(terms)
-    het0 = base_reml.field_sd**2
-    het1 = reml.field_sd**2
-    return {
-        "terms": df,
-        "lr": lr,
-        "p": float(chi2.sf(max(lr, 0.0), df)),
-        "d_aic": ml.aic - base_ml.aic,
-        "loto_gain": gain,
-        "loto_gain_se": gain_se,
-        "loto_trials_unscored": unscored,
-        "field_sd": reml.field_sd,
-        "heterogeneity_explained": 1 - het1 / het0 if het0 > 0 else np.nan,
-        "estimates": {t: (float(reml.beta[t]), float(np.sqrt(reml.cov_beta.loc[t, t]))) for t in terms},
-        "fit": reml,
-    }
+    """`term_test` with fixed columns `terms` (a moderator at the trial level unless a `Test` is given), for
+    the exploratory scripts; the incumbent's fits and leave-trial-out score may be passed in."""
+    test = terms if isinstance(terms, Test) else Test(dict(terms))
+    base = None
+    if base_ml is not None and base_reml is not None:
+        base = Baseline(base_ml, base_reml, {"trial": base_loto} if base_loto is not None else {})
+    return term_test(rows, form, sampling, test, base, **kw)
 
 
 def moderators(
     rows: pd.DataFrame,
     form: Form,
     sampling: SamplingCov,
-    tests: dict[str, tuple[dict[str, np.ndarray], bool]],
+    tests: dict[str, Test | tuple[dict[str, np.ndarray], bool]],
+    context: Context | None = None,
     **kw,
 ) -> tuple[pd.DataFrame, dict[str, dict]]:
-    """`moderator_test` for each {name: (terms, askable)}: a table with `adopted` by `MODERATOR_RULE`,
-    and each test's estimates and REML fit by name."""
-    base_ml = fit_form(rows, form, sampling, method="ML", **kw)
-    base_reml = fit_form(rows, form, sampling, **kw)
-    base_loto = loto(base_reml)
+    """`term_test` for each {name: Test} (or the older (terms, askable) pairs, `as_test`): a table with
+    each verdict under the tiered rule (`verdict`; at most one variant of a family adopted), and each
+    test's result by name."""
+    base = Baseline(fit_form(rows, form, sampling, method="ML", **kw), fit_form(rows, form, sampling, **kw))
+    tests = {k: as_test(k, v) for k, v in tests.items()}
+    fam = pd.Series({k: t.family or k for k, t in tests.items()})
+    sizes = fam.value_counts()
     out, detail = [], {}
-    for name, (terms, askable) in tests.items():
-        if not terms:
+    for name, t in tests.items():
+        if not (t.terms or t.groups or t.slopes):
             continue
-        r = moderator_test(rows, form, sampling, terms, base_ml, base_reml, base_loto, **kw)
-        adopted = bool(
-            askable
-            and "year" not in name
-            and r["loto_gain"] >= TIE_SE * r["loto_gain_se"]
-            and r["d_aic"] <= -AIC_MARGIN
-        )
-        out.append(
-            {
-                "moderator": name,
-                "askable": askable,
-                **{
-                    k: r[k]
-                    for k in (
-                        "terms",
-                        "lr",
-                        "p",
-                        "d_aic",
-                        "loto_gain",
-                        "loto_gain_se",
-                        "loto_trials_unscored",
-                        "field_sd",
-                        "heterogeneity_explained",
-                    )
-                },
-                "adopted": adopted,
-            }
-        )
+        r = term_test(rows, form, sampling, t, base, context, **kw)
+        ok, why = verdict(name, t, r, int(sizes[fam[name]]))
+        m = r["materiality"]
+        out.append({
+            "moderator": name, "kind": t.kind, "level": t.level, "family": fam[name], "askable": t.askable,
+            **{k: r[k] for k in ("arbiter", "terms", "lr", "p", "d_aic", "d_aicc", "loto_gain", "loto_gain_se",
+                                 "detectable_gain", "loto_trials_unscored", "wald_p", "max_abs_z", "field_sd",
+                                 "heterogeneity_explained")},
+            "median_dnet": np.nan if m is None else m.median_dnet,
+            "flip_share": np.nan if m is None else m.flip_share,
+            "material": None if m is None else m.material,
+            "passes": ok, "why": why,
+        })  # fmt: skip
         detail[name] = r
     t = pd.DataFrame(out)
-    t.attrs["base_field_sd"] = base_reml.field_sd
+    t["adopted"] = False
+    if not t.empty:
+        for _, g in t[t["passes"]].groupby("family"):
+            kinds = set(g["kind"])
+            pick = g.sort_values("terms").index[0] if kinds == {"adjustment"} else g["loto_gain"].idxmax()
+            t.loc[pick, "adopted"] = True
+    t.attrs["base_field_sd"] = base.reml.field_sd
     return t, detail
 
 
@@ -1216,6 +1729,7 @@ class Study:
     precision: dict = field(default_factory=dict)  # `precision`
     leverage: pd.DataFrame | None = None  # `leverage` of the high-severity trials (corn, soybean)
     spec: RealismSpec | None = None  # what the realism checks used
+    context: Context | None = None  # what the tests' materiality used (`econ` given)
 
     @property
     def calibration(self) -> Calibration:
@@ -1533,6 +2047,7 @@ def study(
     fine_cuts: Sequence[float] | None = None,
     spec: RealismSpec | None = None,
     choice: tuple[str, str] | None = None,
+    econ: Econ | None = None,
     **kw,
 ) -> Study:
     """Weights, forms (`forms`: {name: (form, parameters outside the design)}, `ref` the current one) with
@@ -1541,7 +2056,8 @@ def study(
     unit's mean yield) and the extra fixed columns `extra` (e.g. alfalfa's terms). With `spec`, every form's
     fit is checked for realism (`checks.realism`, the admissibility gate) and the precision of the trials is
     set against disease pressure (`precision`). `choice`: (form name, why) a maintainer's choice that
-    overrides `RULE`, recorded in the notes and the table (`chosen`, `rule_choice`)."""
+    overrides `RULE`, recorded in the notes and the table (`chosen`, `rule_choice`). `econ`: the published
+    defaults' economics, for the tests' materiality (`MATERIAL_RULE`; needs `spec` and `api.frame`)."""
     from pipeline.fit import prepare
 
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
@@ -1576,8 +2092,13 @@ def study(
             "No admissible form passes calibration: the rule chose among the admissible forms, and publishing "
             "refuses without an override."
         )
+    ctx = None
+    if econ is not None and spec is not None and api.frame is not None:
+        ctx = Context(api, tuple(by), tuple(cuts), tuple(labels), dict(spec.defaults), spec.severity, econ)
     mod_t, detail = (
-        moderators(rows, forms[chosen][0], S, tests, extra=extra, **kw) if tests else (pd.DataFrame(), {})
+        moderators(rows, forms[chosen][0], S, tests, ctx, extra=extra, **kw)
+        if tests
+        else (pd.DataFrame(), {})
     )
     prec = precision(rows, cuts, labels, by, fits[chosen][0], api, forms[chosen][0], extra=extra, **kw)
     return Study(
@@ -1595,6 +2116,7 @@ def study(
         realism=real,
         precision=prec,
         spec=spec,
+        context=ctx,
     )
 
 

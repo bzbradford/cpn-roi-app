@@ -127,6 +127,17 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 
   The rules stay written down and are set before the data they judge. The work plan is `docs/plans/20261217-adoption-rules.md`. Until it is implemented, D17, D19 and D22 apply as written.
 
+  *Implemented (2026-12-17, session 20; each part committed before the analyses it decides were run):*
+  - **R1, R4, R6, R7** (package 1) in `pipeline/fit/response.py`, the section *the tiered adoption rule*: `TIERED_RULE`, `MATERIAL_RULE`, `Test`, `term_test`, `verdict`, `moderators`. Constants pinned by `tests/test_fit_response.py`. Choices made there:
+    - An *adjustment* is adopted on its Wald test (p < 0.0455, which is |z| > 2 for one term) and materiality. Among its passing variants, the one with fewer terms.
+    - A *moderator* needs a paired gain at its level's arbiter of at least 2 SE. With several variants of one moderator the bar is Bonferroni-raised: 2.28 SE for two, 2.53 for four. It must also be material. A categorical moderator is fitted as a partially pooled grouping (a random intercept, and a random slope for its slope variant).
+    - *Reported* terms (year, trial type, data level) are never adopted.
+    - **The materiality threshold** is the larger of $2/acre and 10% of the median default program cost (product plus passes × application cost). On the current files that is corn $3.00, soybean (white mold) $5.13, alfalfa $2.42.
+    - A change is material when the largest class's median over programs of the mean |Δ expected net| at the defaults reaches the threshold. It is also material when "pays or not" flips in 10% or more of the program × environment × yield × price cells (each at 0.8, 1 and 1.2 × the default).
+    - **AIC:** AICc with n = trials is reported for moderators and adjustments, and required of neither: R1b's rule has no AIC bar. `RULE` keeps the row-level ML AIC as its tie-break (R6's second option). Moving it would re-decide published forms by a rule set after their results.
+    - **Power:** 80% at the 2-SE bar, so (2 + 0.84) × SE.
+    - Corn's inoculation test is now an adjustment (`corn.INOCULATION_RULE`). Corn's disease, region and timing, soybean's state and alfalfa's cut are partially pooled moderators. Region and state are scored leave-site-out.
+
 - **D36 (2026-12-17, D35's R8). The 2026 corn tests, registered before the 2026 corn export is opened.** Set and committed before any 2026 corn row was seen. On that day, `trial-data/exports/corn-foliar/` (exported 2026-12-16, `trials.csv` sha256 `38fd49f9…`) and `pipeline/data/corn-foliar/` held 235 trials of 2019–2025 and none of 2026. Package 6 of the work plan may change corn's published model on the 2019–2025 trials before 2026 arrives. So every test below is stated against **the incumbent**, whatever corn's parameter file holds when the 2026 export is imported, and **the challenger**, the alternative named. Each test is symmetric (R3): the challenger and the incumbent are fitted and scored the same way, on the same rows.
 
   *Common to every test.*

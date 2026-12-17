@@ -415,3 +415,225 @@ def test_ns_basis_is_linear_beyond_the_boundary_knots():
     B = prepare.ns_basis(x, knots)
     assert B.shape == (4, 4)
     assert np.allclose(np.diff(B, 2, axis=0), 0, atol=1e-9)  # second differences vanish: linear
+
+
+# ── the tiered adoption rule (D35) ──
+
+
+def test_tiered_rule_constants_are_pinned():
+    # set 2026-12-17 before any analysis they decide (D35, work plan package 1): change only by a decision
+    assert response.KINDS == ("form", "adjustment", "moderator", "reported")
+    assert response.ARBITER == {
+        "trial": "trial",
+        "site": "site",
+        "state": "site",
+        "region": "site",
+        "year": "year",
+    }
+    assert response.ADJUSTMENT_Z == 2.0
+    assert pytest.approx(0.0455, abs=1e-4) == response.ADJUSTMENT_P
+    assert response.POWER == 0.8
+    assert (response.MATERIAL_MIN, response.MATERIAL_COST_SHARE, response.MATERIAL_FLIP_SHARE) == (
+        2.0,
+        0.10,
+        0.10,
+    )
+    assert response.MATERIAL_GRID == (0.8, 1.0, 1.2)
+    assert response.TIE_SE == 2.0 and response.AIC_MARGIN == 4.0  # the form rule's, unchanged
+
+
+def test_moderator_bar_and_power():
+    assert response.moderator_bar(1) == pytest.approx(2.0)
+    assert response.moderator_bar(2) == pytest.approx(2.28, abs=0.01)
+    assert response.moderator_bar(4) == pytest.approx(2.53, abs=0.01)
+    assert response.detectable(1.0) == pytest.approx(2.0 + stats.norm.ppf(0.8))
+    # an effect of `detectable(se)` clears the 2-SE bar 80% of the time
+    se = 3.0
+    assert stats.norm.sf(2.0 - response.detectable(se) / se) == pytest.approx(0.8)
+
+
+def test_materiality_threshold():
+    assert response.materiality_threshold([10.0, 20.0, 30.0]) == 2.0  # 10% of 20 is under $2
+    assert response.materiality_threshold({"a": 30.0, "b": 40.0, "c": 50.0}) == pytest.approx(4.0)
+    assert response.materiality_threshold([]) == 2.0
+
+
+def test_econ_from_params():
+    params = {
+        "inputs": {"application_cost": {"default": 10}, "yield": {"default": 180}, "price": {"default": 5}},
+        "programs": [
+            {"name": "A", "default_cost": 20.0, "applications": 1},
+            {"name": "B", "default_cost": 30.0, "applications": 2},
+            {"name": "C", "default_cost": None, "applications": 1},
+        ],
+    }
+    e = response.Econ.from_params(params)
+    assert e.costs == {"A": 30.0, "B": 50.0}
+    assert e.revenue == 900.0
+    assert e.threshold == pytest.approx(4.0)
+
+
+def _preds(shift: float = 0.0, programs=("A", "B"), envs=("e1", "e2", "e3")) -> pd.DataFrame:
+    rows = []
+    for p, b in zip(programs, (0.03, 0.05), strict=False):
+        for e in envs:
+            rows.append({"program": p, "class": "low", "env": e, "benefit": b + shift, "sd": 0.04})
+    return pd.DataFrame(rows)
+
+
+def test_materiality_none_and_shift():
+    econ = response.Econ({"A": 30.0, "B": 40.0}, 900.0, 3.0)
+    same = response.materiality(_preds(), _preds(), econ)
+    assert same.median_dnet == 0 and same.flip_share == 0 and not same.material
+    small = response.materiality(_preds(), _preds(0.002), econ)  # $1.80/acre, no net crosses 0
+    assert small.median_dnet == pytest.approx(1.8)
+    assert not small.material
+    big = response.materiality(_preds(), _preds(0.004), econ)  # $3.60/acre
+    assert big.median_dnet == pytest.approx(3.6)
+    assert big.material
+    assert big.max_dchance > 0
+
+
+def test_materiality_flips_alone():
+    # A's net at the default is +$0.10; a shift of −$0.20 flips it at default and lower revenue cells
+    econ = response.Econ({"A": 26.9, "B": 40.0}, 900.0, 3.0)
+    a = _preds()
+    b = a.copy()
+    b.loc[b["program"] == "A", "benefit"] -= 0.0004
+    m = response.materiality(a, b, econ)
+    assert m.median_dnet < econ.threshold
+    assert m.flip_share > 0
+
+
+def test_aicc_and_wald():
+    d = synthetic(seed=4, slope=0.4)
+    S = diag_v0(d)
+    ml = response.fit_form(d, response.linear_form(), S, method="ML", random=["intercept"])
+    n = d["trial_id"].nunique()
+    k = ml.n_params
+    assert response.aicc(ml, n) == pytest.approx(ml.aic + 2 * k * (k + 1) / (n - k - 1))
+    assert np.isnan(response.aicc(ml, k + 1))
+    f = response.fit_form(d, response.linear_form(), S, random=["intercept"])
+    x2, df, p = response.wald(f, ["disease_diff"])
+    z = f.beta["disease_diff"] / np.sqrt(f.cov_beta.loc["disease_diff", "disease_diff"])
+    assert df == 1 and x2 == pytest.approx(z**2) and p == pytest.approx(2 * stats.norm.sf(abs(z)))
+
+
+def test_arbiter_labels():
+    rows = pd.DataFrame(
+        {"trial_id": ["2020_WI_Arlington", "2021_WI_Arlington", "2021_IA_Ames_2"], "year": [2020, 2021, 2021]}
+    )
+    assert list(response.arbiter_labels(rows, "trial")) == list(rows["trial_id"])
+    assert list(response.arbiter_labels(rows, "region")) == ["WI_Arlington", "WI_Arlington", "IA_Ames"]
+    assert list(response.arbiter_labels(rows, "year")) == ["2020", "2021", "2021"]
+
+
+def _with_nuisance(seed: int, effect: float) -> pd.DataFrame:
+    d = synthetic(seed=seed, trials=40)
+    rng = np.random.default_rng(seed + 100)
+    flag = {t: float(rng.random() < 0.4) for t in d["trial_id"].unique()}
+    d["inoc"] = d["trial_id"].map(flag)
+    d["yield_benefit"] += effect * d["inoc"]
+    return d
+
+
+def test_adjustment_verdict_needs_a_clear_estimate_and_materiality():
+    d = _with_nuisance(5, 0.03)
+    S = diag_v0(d)
+    form = response.linear_form()
+    test = response.Test({"inoc": d["inoc"].to_numpy()}, kind="adjustment")
+    r = response.term_test(d, form, S, test, random=["intercept"])
+    assert r["wald_p"] < response.ADJUSTMENT_P
+    assert r["estimates"]["inoc"][0] == pytest.approx(0.03, abs=0.012)
+    assert r["materiality"] is None  # no context: materiality not computed, so not adopted
+    ok, why = response.verdict("inoc", test, r)
+    assert not ok and "materiality not computed" in why
+
+    class M:
+        material = True
+        median_dnet, worst_class, threshold, flip_share = 5.0, "low", 3.0, 0.0
+
+    ok, _ = response.verdict("inoc", test, r | {"materiality": M()})
+    assert ok
+    ok, _ = response.verdict("inoc", test, r | {"materiality": M(), "wald_p": 0.2})
+    assert not ok
+
+
+def test_moderator_verdict_uses_the_bar_and_askability():
+    test = response.Test({"x": np.zeros(3)})
+
+    class M:
+        material = True
+        median_dnet, worst_class, threshold, flip_share = 5.0, "low", 3.0, 0.0
+
+    r = {"loto_gain": 5.0, "loto_gain_se": 2.4, "arbiter": "leave-trial-out", "detectable_gain": 6.8,
+         "materiality": M()}  # fmt: skip
+    assert response.verdict("x", test, r)[0]  # 2.08 SE ≥ 2
+    assert not response.verdict("x", test, r, variants=2)[0]  # < 2.28
+    assert not response.verdict("year (intercept)", test, r)[0]
+    assert not response.verdict("x", response.Test({"x": np.zeros(3)}, askable=False), r)[0]
+    assert not response.verdict("x", response.Test({"x": np.zeros(3)}, kind="reported"), r)[0]
+
+
+def test_pooled_moderator_runs_with_site_arbiter():
+    d = _with_nuisance(6, 0.0)
+    d["region"] = np.where(d["trial_id"].str[1:].astype(int) % 2 == 0, "N", "S")
+    S = diag_v0(d)
+    test = response.pooled(d, "region", level="region")
+    r = response.term_test(d, response.linear_form(), S, test, random=["intercept"])
+    assert r["arbiter"] == "leave-site-out"
+    assert "region SD" in r["estimates"]
+    assert np.isfinite(r["loto_gain"])
+
+
+def test_as_test_and_moderators_table():
+    d = _with_nuisance(7, 0.03)
+    S = diag_v0(d)
+    tests = {
+        "inoculated": response.Test({"inoc": d["inoc"].to_numpy()}, kind="adjustment", family="inoc"),
+        "year (intercept, reported only)": (
+            {"y": (d["trial_id"].str[1:].astype(int) % 3 == 0).astype(float).to_numpy()},
+            False,
+        ),
+    }
+    t, detail = response.moderators(d, response.linear_form(), S, tests, random=["intercept"])
+    assert list(t["kind"]) == ["adjustment", "reported"]
+    assert not t["adopted"].any()  # no context: materiality not computed
+    assert set(detail) == set(tests)
+
+
+def _context(costs) -> response.Context:
+    def rows(r):
+        return r.assign(disease_diff=0.5 * r["severity_check"].to_numpy(float) / 100)
+
+    def frame(p, inp):
+        return pd.DataFrame({"published": p, "severity_check": inp["severity"].to_numpy(float)})
+
+    api = response.Api(rows, frame=frame)
+    return response.Context(api, ("trial_id",), (1.0, 10.0), ("none", "low", "high"), {}, "severity",
+                            response.Econ(costs, 900.0, response.materiality_threshold(costs)))  # fmt: skip
+
+
+def test_adjustment_materiality_with_context():
+    d = _with_nuisance(8, 0.03)
+    S = diag_v0(d)
+    test = response.Test({"inoc": d["inoc"].to_numpy()}, kind="adjustment")
+    r = response.term_test(d, response.linear_form(), S, test, context=_context({"A": 30.0, "B": 30.0, "C": 30.0}),
+                           random=["intercept"])  # fmt: skip
+    m = r["materiality"]
+    # serving the adjusted fit at 0 removes the inoculated trials' lift from the pooled answer: ≈ 0.4 × 0.03
+    assert m.median_dnet == pytest.approx(0.4 * 0.03 * 900, rel=0.6)
+    assert m.material
+    assert response.verdict("inoc", test, r)[0]
+
+
+def test_pooled_moderator_materiality_uses_blups():
+    d = _with_nuisance(9, 0.0)
+    d["region"] = np.where(d["trial_id"].str[1:].astype(int) % 2 == 0, "N", "S")
+    d["yield_benefit"] += np.where(d["region"] == "S", 0.04, 0.0)
+    S = diag_v0(d)
+    test = response.pooled(d, "region", level="region")
+    r = response.term_test(d, response.linear_form(), S, test, context=_context({"A": 30.0, "B": 30.0, "C": 30.0}),
+                           random=["intercept"])  # fmt: skip
+    assert r["blups"]["region"]["S"] > r["blups"]["region"]["N"]
+    assert r["materiality"].material

@@ -328,17 +328,26 @@ def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
             response.step_form(cls, plus="disease_diff"), 0),
     }  # fmt: skip
     ind = response.indicators
-    tests = {
-        "state (intercept)": (ind(rows["state"], "WI", "state: "), True),
-        "yield level (log of the unit's mean yield / 60 bu/A)": (
-            {"log_yield": np.log(prepare.unit_mean_yield(rows) / 60.0)}, True),
-        "year (intercept, reported only)": (
-            ind(rows["year"].astype(int).astype(str), "2017", "year: "),
-            False,
-        ),
+    ly = np.log(prepare.unit_mean_yield(rows) / 60.0)
+    tests = {  # the tiered rule (D35): state partially pooled, at the site level's arbiter
+        "state (intercept)": response.pooled(rows, "state", level="state"),
+        "yield level (log of the unit's mean yield / 60 bu/A)": response.Test(
+            {"log_yield": ly}, build=lambda r: {"log_yield": r["log_yield_level"].to_numpy(float)},
+            values={"log_yield_level": ly}),
+        "year (intercept, reported only)": response.Test(
+            ind(rows["year"].astype(int).astype(str), "2017", "year: "), kind="reported", askable=False,
+            level="year"),
     }  # fmt: skip
     st = response.study(
-        rows, forms, "linear in disease_diff", tests, CLASS_CUTS, CLASS_LABELS, api, spec=spec
+        rows,
+        forms,
+        "linear in disease_diff",
+        tests,
+        CLASS_CUTS,
+        CLASS_LABELS,
+        api,
+        spec=spec,
+        econ=response.published_econ(CROP),
     )
     trial_sev = rows.groupby("trial_id")["severity_check"].transform("mean")
     st.leverage = response.leverage(
