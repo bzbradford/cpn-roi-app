@@ -1700,8 +1700,6 @@ def _bins(
                 "rows": int(e["rows"].sum()) if k else 0,
                 "observed": float(e["obs"].mean()) if k else np.nan,
                 "observed_median": float(e["obs"].median()) if k else np.nan,
-                # the proportional benefit's mean (the same as `observed` on the proportion scale)
-                "observed_proportion": float(e["obs_p"].mean()) if k and "obs_p" in e else np.nan,
                 "predicted": float(e["pred"].mean()) if k else np.nan,
                 "gap": gap,
                 "se": se,
@@ -1714,6 +1712,8 @@ def _bins(
                 "gated": gated,
                 "fails": fails,
             }
+            # the proportional benefit's mean (the same as `observed` on the proportion scale), where known
+            | ({"observed_proportion": float(e["obs_p"].mean()) if k else np.nan} if "obs_p" in env else {})
         )
     return pd.DataFrame(out)
 
