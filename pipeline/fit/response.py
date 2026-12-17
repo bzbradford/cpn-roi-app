@@ -165,6 +165,7 @@ def breakeven_calibration(
     revenue: float,
     cuts: Sequence[float],
     labels: Sequence[str],
+    scale: str = "proportion",
 ) -> dict[str, pd.DataFrame]:
     """Does the chance to break even match the trials? For each row of a priced program: the predicted
     chance that its *observed* benefit clears the program's break-even (cost / revenue at the default
@@ -172,13 +173,14 @@ def breakeven_calibration(
     sampling error and the coefficients' uncertainty: the observed result carries plot noise, so it is
     compared with the predictive of the observed result, not the API's chance for a field's true benefit);
     against the share of rows that did. By predicted bin and by pressure class (a row's class by its trial's
-    mean severity); SEs clustered by trial."""
+    mean severity); SEs clustered by trial. On the log `scale` the break-even is ln(1 + cost / revenue), the
+    same event."""
     from scipy.stats import norm
 
     pr = lo.per_row.reset_index(drop=True)
     d = rows.reset_index(drop=True).assign(pred=pr["pred"], sd=pr["sd"])
     d = d[d["published"].isin(costs) & d["pred"].notna()].copy()
-    d["threshold"] = d["published"].map(costs) / revenue
+    d["threshold"] = on_scale(d["published"].map(costs).to_numpy(float) / revenue, scale)
     d["p"] = norm.sf(d["threshold"], d["pred"], d["sd"])
     d["paid"] = (d["yield_benefit"] > d["threshold"]).astype(float)
     sev = rows.groupby("trial_id")["severity_check"].transform("mean").reset_index(drop=True)
@@ -893,10 +895,12 @@ class Econ:
     costs: dict[str, float]
     revenue: float
     threshold: float
+    scale: str = "proportion"  # the response scale the predictions it prices are on (`prepare.SCALES`)
 
     @classmethod
-    def from_params(cls, params: dict) -> Econ:
-        """From a published parameter file (`params/<crop>.json`)."""
+    def from_params(cls, params: dict, scale: str | None = None) -> Econ:
+        """From a published parameter file (`params/<crop>.json`); the predictions it prices on `scale`
+        (default the file's `form.scale`)."""
         inp = params["inputs"]
         appl = float(inp["application_cost"]["default"])
         costs = {
@@ -905,18 +909,41 @@ class Econ:
             if p.get("default_cost") is not None
         }
         revenue = float(inp["yield"]["default"]) * float(inp["price"]["default"])
-        return cls(costs, revenue, materiality_threshold(costs))
+        scale = scale or (params.get("form") or {}).get("scale", "proportion")
+        return cls(costs, revenue, materiality_threshold(costs), scale)
 
 
-def published_econ(crop: str) -> Econ | None:
+def published_econ(crop: str, scale: str | None = None) -> Econ | None:
     """`Econ.from_params` of the crop's published parameter file (`params/<crop>.json`), None if there is
     none. The fits price their tests' materiality at the defaults the calculator serves now; the costs are
-    inputs, not estimates, so this reads nothing the fit estimates."""
+    inputs, not estimates, so this reads nothing the fit estimates. `scale`: the scale of the predictions
+    it will price (a refit's own, `<crop>.SCALE`; default the published file's)."""
     import json
     from pathlib import Path
 
     path = Path(__file__).resolve().parents[2] / "params" / f"{crop}.json"
-    return Econ.from_params(json.loads(path.read_text())) if path.exists() else None
+    return Econ.from_params(json.loads(path.read_text()), scale) if path.exists() else None
+
+
+# ── the response scale (D35, D37): a prediction on the model's scale, priced as `cpn_roi.roi` prices it ──
+
+
+def on_scale(c, scale: str):
+    """A proportional benefit (a break-even, cost / revenue) on the model's `scale`: ln(1 + c) on the log
+    scale (−inf for c ≤ −1: a cost of the whole crop is never repaid), else c."""
+    c = np.asarray(c, float)
+    if scale != "log":
+        return c
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(c > -1, np.log1p(np.maximum(c, -1 + 1e-300)), -np.inf)
+
+
+def expected(mean, var, scale: str):
+    """The expected proportional benefit of a prediction N(`mean`, `var`) on the model's `scale`: the
+    mean itself, or on the log scale the lognormal mean e^{mean + var/2} − 1 (`cpn_roi.roi.expected_benefit`;
+    `var` the coefficients' and the field's variance for a new field's expected benefit)."""
+    mean, var = np.asarray(mean, float), np.asarray(var, float)
+    return np.expm1(mean + var / 2) if scale == "log" else mean
 
 
 def materiality_threshold(costs: dict[str, float] | Sequence[float]) -> float:
@@ -967,9 +994,15 @@ def materiality(incumbent: pd.DataFrame, challenger: pd.DataFrame, econ: Econ) -
         return Materiality(pd.DataFrame(), None, 0.0, 0.0, 0.0, 0.0, econ.threshold, False)
     cost = d["program"].map(econ.costs).to_numpy(float)
     rev = econ.revenue
+    # on the log scale (Econ.scale) each cell's expected proportional benefit is its lognormal mean over the
+    # predictive (coefficients and field), and its chance is taken at ln(1 + cost / revenue), as the API's
+    for k in ("a", "b"):
+        d[f"eta_{k}"] = d[f"benefit_{k}"]
+        d[f"benefit_{k}"] = expected(d[f"eta_{k}"], d[f"sd_{k}"] ** 2, econ.scale)
+    thr = on_scale(cost / rev, econ.scale)
     d["dnet"] = (rev * (d["benefit_b"] - d["benefit_a"])).abs()
-    pa = norm.sf(cost / rev, d["benefit_a"], d["sd_a"])
-    pb = norm.sf(cost / rev, d["benefit_b"], d["sd_b"])
+    pa = norm.sf(thr, d["eta_a"], d["sd_a"])
+    pb = norm.sf(thr, d["eta_b"], d["sd_b"])
     d["dchance"] = np.abs(pb - pa)
     per_prog = d.groupby(["class", "program"], sort=False).agg(
         dnet=("dnet", "mean"), dchance=("dchance", "mean")
@@ -1542,20 +1575,28 @@ def observed_ranges(rows: pd.DataFrame, columns: dict[str, str], by: str = "publ
     return out
 
 
-def class_economics(preds: pd.DataFrame, costs: dict[str, float], revenue: float) -> pd.DataFrame:
-    """`class_predictions` priced: net = revenue · benefit − cost ($/A), its 95% interval, and the chance to
-    break even in a field like the user's, P(benefit > cost / revenue) with the benefit ~ N(mean, SE² +
-    field SD²) (D8, D9). Programs without a cost are left out."""
-    from scipy.stats import norm
+def class_economics(
+    preds: pd.DataFrame, costs: dict[str, float], revenue: float, scale: str = "proportion"
+) -> pd.DataFrame:
+    """`class_predictions` priced as the API prices one severity (`cpn_roi.roi.economics`, D8, D9): the
+    expected proportional benefit `expected`, net = revenue · expected − cost ($/A), its 95% interval, and
+    the chance to break even in a field like the user's, P(benefit > cost / revenue) with the benefit on the
+    model's `scale` ~ N(mean, SE² + field SD²). On the log scale `benefit` stays the log response ratio and
+    `expected` is its lognormal mean. Programs without a cost are left out."""
+    from pipeline.fit.yield_model import priced
 
-    z = 1.959963984540054
     p = preds[preds["program"].isin(costs)].copy()
     p["total_cost"] = p["program"].map(costs)
-    p["net"] = revenue * p["benefit"] - p["total_cost"]
-    p["net_lo95"] = p["net"] - z * revenue * p["se"]
-    p["net_hi95"] = p["net"] + z * revenue * p["se"]
-    sd = np.sqrt(p["se"] ** 2 + p["field_sd"] ** 2)
-    p["p_breakeven"] = norm.sf(p["total_cost"] / revenue, p["benefit"], sd)
+    e = pd.DataFrame(
+        [
+            priced(m, s, f, c, revenue, scale)
+            for m, s, f, c in zip(p["benefit"], p["se"], p["field_sd"], p["total_cost"], strict=True)
+        ],
+        index=p.index,
+    )
+    p["expected"] = e["expected"]
+    p["net"], p["net_lo95"], p["net_hi95"] = e["net"], e["net_lo95"], e["net_hi95"]
+    p["p_breakeven"] = e["p_breakeven"]
     return p
 
 
@@ -1579,6 +1620,12 @@ def crop_calibration_floor(crop: str) -> float:
 
 
 CALIBRATION_P = 0.05
+CALIBRATION_SCALE = (
+    "On the log scale (D37) a class's gap is on the model's scale, the mean of ln(1 + benefit) observed "
+    "against predicted: there the two have the same expectation, while the proportional benefit's mean "
+    "carries each row's variance (field and plot noise, e^{η + v/2}) and the served prediction does not "
+    "carry the plot noise. The floor is applied unchanged (ln(1 + x) ≈ x for the benefits in question)."
+)
 CALIBRATION_RULE = (
     "per pressure class, each environment (trial; alfalfa trial × cut × interval) counted once: the gap is "
     "the mean over the class's environments of (observed − predicted) mean benefit, the prediction being "
@@ -1653,6 +1700,8 @@ def _bins(
                 "rows": int(e["rows"].sum()) if k else 0,
                 "observed": float(e["obs"].mean()) if k else np.nan,
                 "observed_median": float(e["obs"].median()) if k else np.nan,
+                # the proportional benefit's mean (the same as `observed` on the proportion scale)
+                "observed_proportion": float(e["obs_p"].mean()) if k and "obs_p" in e else np.nan,
                 "predicted": float(e["pred"].mean()) if k else np.nan,
                 "gap": gap,
                 "se": se,
@@ -1682,25 +1731,31 @@ def calibration(
     response: str = "yield_benefit",
     program: str = "published",
     floor: float = CALIBRATION_MIN,
+    scale: str = "proportion",
 ) -> Calibration:
     """`fit`'s predictions for `rows` (`X_api`: each row's design as the API evaluates it) against the
     observed benefit, by pressure class of the environments' mean untreated severity (`cuts`, `labels`,
-    environments `by`, as `pressure_classes`) and by `fine_cuts`; `CALIBRATION_RULE`."""
+    environments `by`, as `pressure_classes`) and by `fine_cuts`; `CALIBRATION_RULE`. On the log `scale`
+    the gap is on the model's scale (`CALIBRATION_SCALE`) and the crop-unit columns convert each row's
+    prediction at its median, check × (e^η − 1)."""
     from scipy.stats import chi2 as chi2_dist
 
     min_env = THIN_CLASS if min_env is None else min_env
     pred = predict_rows(fit, X_api, rows[program].to_numpy())
     ok = np.isfinite(pred)  # rows of a program without a θ (not published) have no API prediction
     rows, pred = rows[ok], pred[ok]
+    pred_p = np.expm1(pred) if scale == "log" else pred
     d = rows.assign(
         _pred=pred,
         _gap=rows[response].to_numpy(float) - pred,
         _obs_u=(rows["yield_treated"] - rows["yield_check"]).to_numpy(float),
-        _pred_u=pred * rows["yield_check"].to_numpy(float),
+        _pred_u=pred_p * rows["yield_check"].to_numpy(float),
+        _obs_p=rows["benefit_proportion" if "benefit_proportion" in rows else response].to_numpy(float),
     )
     d["_gap_u"] = d["_obs_u"] - d["_pred_u"]
     env = d.groupby(list(by), dropna=False).agg(
-        sev=(severity, "mean"), obs=(response, "mean"), pred=("_pred", "mean"), gap=("_gap", "mean"),
+        sev=(severity, "mean"), obs=(response, "mean"), obs_p=("_obs_p", "mean"), pred=("_pred", "mean"),
+        gap=("_gap", "mean"),
         obs_units=("_obs_u", "mean"), pred_units=("_pred_u", "mean"), gap_units=("_gap_u", "mean"),
         check=("yield_check", "mean"), rows=(response, "size"),
     )  # fmt: skip
@@ -1731,22 +1786,24 @@ def plausibility(
     """Per class at the default inputs (`econ`: `class_economics`): programs priced and expected to pay,
     the predicted benefit (median over programs, and its range) in proportion and in `unit` at the default
     yield, beside the trials' observed mean benefit in the class (proportion, and in `unit` at the trials'
-    own yields and scaled to the default yield)."""
+    own yields and scaled to the default yield). Both proportional on either scale: the expected benefit
+    (the lognormal mean on the log scale) against the mean of the trials' proportional benefits."""
     out = []
     for c, e in econ.groupby("class", sort=False):
+        b = e["expected"] if "expected" in e else e["benefit"]  # proportional (the lognormal mean on log)
         k = cal.classes.set_index("class").reindex([c]).iloc[0]
+        obs = k["observed_proportion"] if np.isfinite(k.get("observed_proportion", np.nan)) else k["observed"]
         out.append(
             {
                 "class": c,
                 "programs": len(e),
                 "pay": int((e["net"] > 0).sum()),
-                "predicted_median": float(e["benefit"].median()),
-                "predicted_min": float(e["benefit"].min()),
-                "predicted_max": float(e["benefit"].max()),
-                f"predicted_{unit}": float(e["benefit"].median() * crop_yield),
-                "observed": k["observed"],
-                "observed_median": k["observed_median"],
-                f"observed_{unit}_at_default_yield": k["observed"] * crop_yield,
+                "predicted_median": float(b.median()),
+                "predicted_min": float(b.min()),
+                "predicted_max": float(b.max()),
+                f"predicted_{unit}": float(b.median() * crop_yield),
+                "observed": obs,
+                f"observed_{unit}_at_default_yield": obs * crop_yield,
                 f"observed_{unit}_in_trials": k["observed_units"],
                 "trials_check_yield": k["check_yield"],
                 "median_cost": float(e["total_cost"].median()),
@@ -2101,6 +2158,7 @@ def study(
     spec: RealismSpec | None = None,
     choice: tuple[str, str] | None = None,
     econ: Econ | None = None,
+    scale: str = "proportion",
     **kw,
 ) -> Study:
     """Weights, forms (`forms`: {name: (form, parameters outside the design)}, `ref` the current one) with
@@ -2110,9 +2168,14 @@ def study(
     fit is checked for realism (`checks.realism`, the admissibility gate) and the precision of the trials is
     set against disease pressure (`precision`). `choice`: (form name, why) a maintainer's choice that
     overrides `RULE`, recorded in the notes and the table (`chosen`, `rule_choice`). `econ`: the published
-    defaults' economics, for the tests' materiality (`MATERIAL_RULE`; needs `spec` and `api.frame`)."""
+    defaults' economics, for the tests' materiality (`MATERIAL_RULE`; needs `spec` and `api.frame`), priced
+    on the rows' response `scale` (`prepare.on_scale`: the predictions' scale overrides `econ`'s)."""
+    from dataclasses import replace
+
     from pipeline.fit import prepare
 
+    if econ is not None:
+        econ = replace(econ, scale=scale)
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
     classes = pressure_classes(rows, cuts, labels, by=by)
     reps = dict(zip(classes.labels, classes.representative, strict=True))
@@ -2126,7 +2189,7 @@ def study(
         ml = fit_form(rows, form, S, extra=extra, method="ML", **kw)
         fits[name] = (f, ml, k)
         cals[name] = calibration(f, rows, api.design(form, rows), cuts, labels, by=by, fine_cuts=fine_cuts,
-                                 floor=floor)  # fmt: skip
+                                 floor=floor, scale=scale)  # fmt: skip
         if spec is not None and api.frame is not None:
             real[name] = spec.check(f, form, api, reps)
     table = compare(

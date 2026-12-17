@@ -498,30 +498,48 @@ class Setup:
     slope_var: dict[str, float] = field(default_factory=dict)
     # the response scale (`SCALES`): the proportional benefit, or the log response ratio (D35, package 6)
     scale: str = "proportion"
+    published_scale: str = "proportion"  # the parameter file's `form.scale` (its field SD is on it)
 
 
-SCALES = ("proportion", "log")
+SCALES = prepare.SCALES
 SCALE_NOTE = (
-    "On the log scale (`--scale log`) the model is refitted on ln(1 + benefit) = ln(Y_t / Y_c), the same "
+    "On the log scale the model is refitted on ln(1 + benefit) = ln(Y_t / Y_c), the same "
     "form, groupings, heterogeneity and V₀ (the delta method's variance at the unit's mean yield is exact for "
     "the log ratio). Scores are on the proportion scale where they compare with the incumbent: C1 and the "
     "held-out calibration use the lognormal mean, e^{η + τ²/2} − 1 (τ² the coefficients', θ's and the field's "
     "variance), against the observed benefit; the trial log density carries the Jacobian, −Σ ln(1 + y); the "
     "chance to break even is P(ln(1 + B) > ln(1 + c)), exact, so C3 and C4 judge the same events on either "
     "scale; C2 and C5 are judged on the model's own (log) scale. The decisions and ranking tables (section 4) "
-    "read the class predictions as proportions, an approximation on the log scale (ln(1 + x) ≈ x for small "
-    "x), and the published-field-SD diagnostic (section 7) is skipped."
+    "price the class predictions as the API does (`published.class_economics`: the lognormal mean, the "
+    "chance at ln(1 + c)), and the observed side of the decisions is the trials' mean proportional benefit. "
+    "On a scale other than the parameter file's (`form.scale`) the published-field-SD diagnostic (section 7) "
+    "is skipped: that field SD is on the other scale."
 )
 
 
-def setup(crop: str, scale: str = "proportion") -> Setup:
+def published_scale(crop: str) -> str:
+    """The parameter file's response scale (`form.scale`; D37)."""
+    params = json.loads((PARAMS / f"{crop}.json").read_text())
+    return (params.get("form") or {}).get("scale", "proportion")
+
+
+def other_scale(scale: str) -> str:
+    """The challenger's scale against an incumbent on `scale` (`--compare-scales`)."""
+    return "proportion" if scale == "log" else "log"
+
+
+def setup(crop: str, scale: str | None = None) -> Setup:
+    """The published model's setup on `scale` (default the parameter file's, `published_scale`): the fit's
+    rows with the response on it (`prepare.on_scale`), and the model refitted on them."""
     from pipeline.fit import alfalfa, corn, soybean
 
+    params = json.loads((PARAMS / f"{crop}.json").read_text())
+    pub_scale = (params.get("form") or {}).get("scale", "proportion")
+    scale = scale or pub_scale
     if scale not in SCALES:
         raise ValueError(f"scale {scale!r}: one of {SCALES}")
 
     fj = json.loads((BUILD / crop / "fit.json").read_text())
-    params = json.loads((PARAMS / f"{crop}.json").read_text())
     form_spec = fj["model"]["form"].get("spec")
     nuisance = fj["model"]["form"].get("nuisance") or []
     theta_rows = None
@@ -529,14 +547,14 @@ def setup(crop: str, scale: str = "proportion") -> Setup:
         rows = corn.fit_rows()
 
         def model(r, _t):
-            return corn.published_model(r, form_spec, nuisance, gradients=False)
+            return corn.published_model(r, form_spec, nuisance, gradients=False, scale=scale)
 
         sp = corn.spec(response.form_from_spec(form_spec), nuisance)
     elif crop == "soybean":
         rows = soybean.fit_rows()
 
         def model(r, _t):
-            return soybean.published_model(r, form_spec, gradients=False)
+            return soybean.published_model(r, form_spec, gradients=False, scale=scale)
 
         sp = soybean.spec(response.form_from_spec(form_spec))
     elif crop == "alfalfa":
@@ -557,18 +575,17 @@ def setup(crop: str, scale: str = "proportion") -> Setup:
         if p.get("default_cost") is not None
     }
     trend = prepare.moderation(rows, scale="unit").trend is not None
-    if scale == "log":
-        rows = rows.assign(yield_benefit=np.log1p(rows["yield_benefit"].to_numpy(float)))
-        if theta_rows is not None and "yield_benefit" in theta_rows:
-            theta_rows = theta_rows.assign(
-                yield_benefit=np.log1p(theta_rows["yield_benefit"].to_numpy(float))
-            )
+    rows = prepare.on_scale(rows, scale)  # corn's and soybean's rows come on their own scale (D37)
+    if scale == "log" and theta_rows is not None and "yield_benefit" in theta_rows:
+        theta_rows = theta_rows.assign(
+            yield_benefit=np.log1p(theta_rows["yield_benefit"].to_numpy(float))
+        )
     return Setup(
         crop, rows.reset_index(drop=True), theta_rows, model, [p["name"] for p in params["programs"]], costs,
         revenue, tuple(sp.by), list(sp.cuts), list(sp.labels), trend, fj["model"]["form"]["expression"],
         published_field_var(params), params["version"],
         {t["name"]: float(t["field_variance"]) for t in params["form"]["terms"] if t.get("field_variance")},
-        scale,
+        scale, pub_scale,
     )  # fmt: skip
 
 
@@ -779,7 +796,7 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
         d["var_field_pf"] = st.field_var(d["severity_unit"].to_numpy(float)) + sum(
             v * d[f"x:{t}"].to_numpy(float) ** 2 for t, v in st.slope_var.items()
         )
-        if st.scale == "log":  # the published field SD is on the proportion scale: not comparable
+        if st.scale != st.published_scale:  # the published field SD is on the other scale: not comparable
             d["var_field_pf"] = d["var_field"]
         d["tau2_pf"] = d["var_coef"] + d["var_theta"] + d["var_field_pf"]
         # the proportion scale (the lognormal mean on the log scale)
@@ -855,6 +872,7 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
     )
     res["trial_scores"] = pd.concat(trial_scores, ignore_index=True).to_dict("records")
     res["scale"] = st.scale
+    res["published_scale"] = st.published_scale
     res["aic_ml"] = ml_aic(full, st.scale)
     res["calibration_heldout"] = heldout_calibration(long, st).to_dict("records")
     return res
@@ -869,7 +887,7 @@ def rank_table(pub: pm.Published, st: Setup) -> pd.DataFrame:
         return pd.DataFrame(columns=["program", "class", "net", "p_breakeven"])
     preds = pm.class_predictions(pub, progs)
     preds = preds[preds["class"].isin([pub.classes.labels[j] for j in keep])]
-    eco = pm.class_economics(preds, {p: st.costs[p] for p in progs}, st.revenue)
+    eco = pm.class_economics(preds, {p: st.costs[p] for p in progs}, st.revenue, st.scale)
     return eco[["program", "class", "benefit", "net", "p_breakeven"]].reset_index(drop=True)
 
 
@@ -881,7 +899,7 @@ def decision_table(pub: pm.Published, d: pd.DataFrame, st: Setup, year: int) -> 
     out = []
     for (p, j), g in d[d["published"].isin(st.costs)].groupby(["published", "class"]):
         lab = st.labels[int(j)]
-        tm = g.groupby("trial_id")["yield_benefit"].mean()
+        tm = g.groupby("trial_id")["obs_p" if "obs_p" in g else "yield_benefit"].mean()  # proportional
         obs_net = float(tm.mean()) * st.revenue - st.costs[p]
         key = (p, lab)
         out.append(
@@ -1469,11 +1487,12 @@ def figure(res: dict, path: Path) -> bool:
 def write(res: dict) -> Path:
     out = BUILD / res["crop"]
     out.mkdir(parents=True, exist_ok=True)
-    stem = "validation" if res.get("scale", "proportion") == "proportion" else f"validation_{res['scale']}"
+    scale, pub = res.get("scale", "proportion"), res.get("published_scale", "proportion")
+    stem = "validation" if scale == pub else f"validation_{scale}"
     has_fig = figure(res, out / f"{stem}_reliability.png")
     res = {k: v for k, v in res.items() if k != "_thr"}
     md = markdown(res)
-    if res.get("scale", "proportion") != "proportion":
+    if scale != "proportion":
         md = md.replace("\n**Verdict", f"\n**Scale: {res['scale']}.** {SCALE_NOTE}\n\n**Verdict", 1)
     if has_fig:
         md += f"\n![Reliability]({stem}_reliability.png)\n"
@@ -1512,24 +1531,31 @@ def main(argv: Sequence[str] | None = None) -> None:
     ap.add_argument(
         "--years", type=int, nargs="+", help="hold out only these years (one year, e.g. 2026: C5 as |z| ≤ 2)"
     )
-    ap.add_argument("--scale", choices=SCALES, default="proportion", help="the response scale (SCALE_NOTE)")
+    ap.add_argument(
+        "--scale", choices=SCALES, default=None,
+        help="the response scale (default the parameter file's `form.scale`; SCALE_NOTE)",
+    )  # fmt: skip
     ap.add_argument(
         "--compare-scales", action="store_true",
-        help="run both scales and compare the log scale (challenger) with the proportion scale (D35, R3)",
+        help="run both scales and compare the other scale (challenger) with the published one (D35, R3)",
     )  # fmt: skip
     args = ap.parse_args(argv)
     for crop in args.crops:
         if args.compare_scales:
-            inc = run_crop(crop, args.years, setup(crop, "proportion"))
-            ch = run_crop(crop, args.years, setup(crop, "log"))
+            inc_scale = published_scale(crop)
+            ch_scale = other_scale(inc_scale)
+            inc = run_crop(crop, args.years, setup(crop, inc_scale))
+            ch = run_crop(crop, args.years, setup(crop, ch_scale))
             write(inc)
             out = write(ch)
             cmp = compare_runs(inc, ch)
             verdict = form_verdict(cmp)
-            (out / "validation_compare_log.md").write_text(compare_markdown(crop, "the log response ratio", cmp,
-                                                                            verdict))  # fmt: skip
-            (out / "validation_compare_log.json").write_text(json.dumps(cmp, indent=1, default=str) + "\n")
-            print(f"{crop}: log against proportion: {cmp['gain']:+.1f} ± {cmp['gain_se']:.1f}; fixes "
+            name = {"log": "the log response ratio", "proportion": "the proportional benefit"}[ch_scale]
+            (out / f"validation_compare_{ch_scale}.md").write_text(compare_markdown(crop, name, cmp, verdict))
+            (out / f"validation_compare_{ch_scale}.json").write_text(
+                json.dumps(cmp, indent=1, default=str) + "\n"
+            )
+            print(f"{crop}: {ch_scale} against {inc_scale}: {cmp['gain']:+.1f} ± {cmp['gain_se']:.1f}; fixes "
                   f"{cmp['fixes']}, adds {cmp['adds']}; ΔAIC {cmp['d_aic_proportion_scale']:+.1f}; {verdict}")  # fmt: skip
             continue
         res = run_crop(crop, args.years, setup(crop, args.scale))

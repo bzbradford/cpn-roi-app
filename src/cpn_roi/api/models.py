@@ -194,9 +194,15 @@ class CropSpecOut(Out):
     yield_units: str
     probability_basis: ProbabilityBasis
     probability_note: str
+    response_scale: Literal["proportion", "log"] = Field(
+        description="The scale the model's coefficients and field SDs are on (D37): `proportion`, the "
+        "proportional yield benefit (treated / untreated − 1); `log`, the log response ratio "
+        "ln(treated / untreated), whose expected benefit is the lognormal mean. Benefits and dollars in the "
+        "results are in the yield's and the price's units either way."
+    )
     field_sd: FieldSdOut | None = Field(
-        description="SD of a new field's true proportional yield benefit around its program's mean: it grows "
-        "with the untreated severity."
+        description="SD of a new field's true yield benefit around its program's mean, on `response_scale` "
+        "(proportional benefit, or log response ratio): it grows with the untreated severity."
     )
     field_sd_basis: str
     model: str = Field(description="The response form in words.")
@@ -324,6 +330,7 @@ def crop_spec(crop: str) -> CropSpecOut:
         yield_units=p.inputs["yield"].unit,
         probability_basis=basis,
         probability_note=PROBABILITY_NOTES[basis],
+        response_scale=p.form.scale,
         field_sd=field_sd_out(p),
         field_sd_basis=p.field_sd_basis,
         model=p.form.expression,
@@ -514,9 +521,10 @@ class ProgramResultOut(Out):
         "0.00005."
     )
     field_sd: float | None = Field(
-        description="SD of a new field's true proportional benefit around this program's mean, as in its "
-        "chance to break even: the crop's field SD at the severity with the program's random slopes (D30) "
-        "(a pressure class: the root mean square over its trials' severities). Null: not available."
+        description="SD of a new field's true benefit around this program's mean, on the crop's "
+        "`response_scale` (proportional benefit, or log response ratio), as in its chance to break even: the "
+        "crop's field SD at the severity with the program's random slopes (D30) (a pressure class: the root "
+        "mean square over its trials' severities). Null: not available."
     )
     trials: int = Field(description="Trials behind this program's estimate.")
     thin: bool = Field(description="Fewer trials than the crop's threshold.")
@@ -605,10 +613,15 @@ class RoiResponse(Out):
     probability_basis: ProbabilityBasis
     probability_note: str
     field_sd: float | None = Field(
-        description="SD of a new field's true proportional benefit around a program's mean at the severity "
-        "used (a pressure class: the root mean square over its trials' severities), as in the chance to "
-        "break even: the root mean square over the programs in `results`, whose own values differ where the "
-        "model has random slopes (each result's `field_sd`)."
+        description="SD of a new field's true benefit around a program's mean at the severity used, on "
+        "`response_scale` (proportional benefit, or log response ratio; a pressure class: the root mean "
+        "square over its trials' severities), as in the chance to break even: the root mean square over the "
+        "programs in `results`, whose own values differ where the model has random slopes (each result's "
+        "`field_sd`)."
+    )
+    response_scale: Literal["proportion", "log"] = Field(
+        description="The scale `field_sd` and the crop's coefficients are on (the crop spec's "
+        "`response_scale`, D37)."
     )
     results: list[ProgramResultOut] = Field(description="Highest expected net benefit first.")
     left_out: list[LeftOutOut] = Field(description="Programs left out, with the reason.")
@@ -637,6 +650,7 @@ def roi_response(calc: Calculation) -> RoiResponse:
         probability_basis=calc.probability_basis,
         probability_note=PROBABILITY_NOTES[calc.probability_basis],
         field_sd=calc.field_sd,
+        response_scale=p.form.scale,
         results=[
             ProgramResultOut(
                 program_id=r.program_id,

@@ -70,6 +70,8 @@ class Spec:
     # random slopes on groupings, (grouping, fixed column) pairs (`meta.fit_meta`'s `slopes`; corn's disease
     # term by site, D30, published as the term's `field_variance`): fitted as "<grouping> × <column>"
     slopes: tuple[tuple[str, str], ...] = ()
+    # the response scale of the rows' `yield_benefit` (`prepare.on_scale`; D37): the reports price on it
+    scale: str = "proportion"
 
 
 @dataclass
@@ -403,21 +405,42 @@ def class_predictions(
     return pd.DataFrame(out)
 
 
-def class_economics(preds: pd.DataFrame, costs: dict[str, float], revenue: float) -> pd.DataFrame:
-    """`class_predictions` priced: net, its 95% interval, and the chance to break even as the mixture over
-    the class's severities (each node's normal tail, averaged)."""
-    from scipy.stats import norm
+def class_expected(preds: pd.DataFrame, scale: str = "proportion") -> pd.Series:
+    """Per row of `class_predictions` (program × class), the class's expected proportional benefit: its
+    `benefit`, or on the log `scale` the mean over the class's severities of each one's lognormal mean,
+    e^{η + sd²/2} − 1 with sd the node's predictive SD (as `cpn_roi.roi.expected_benefit`)."""
+    if scale != "log":
+        return preds["benefit"].astype(float)
+    v = [
+        float(np.mean(np.exp(np.asarray(m) + np.asarray(s) ** 2 / 2)) - 1)
+        for m, s in zip(preds["node_benefit"], preds["node_sd"], strict=True)
+    ]
+    return pd.Series(v, index=preds.index, name="expected")
 
-    z = 1.959963984540054
+
+def class_economics(
+    preds: pd.DataFrame, costs: dict[str, float], revenue: float, scale: str = "proportion"
+) -> pd.DataFrame:
+    """`class_predictions` priced as the API prices a class (`cpn_roi.roi.economics` through
+    `yield_model.priced`): the expected proportional benefit (`expected`; on the log `scale` the mean over
+    the class's severities of each one's lognormal mean), net, its 95% interval, and the chance to break
+    even as the mixture over the class's severities (each node's normal tail on the model's scale,
+    averaged; at ln(1 + cost / revenue) on the log scale). `benefit` stays on the model's scale."""
+    from pipeline.fit.yield_model import priced
+
     p = preds[preds["program"].isin(costs)].copy()
     p["total_cost"] = p["program"].map(costs)
-    p["net"] = revenue * p["benefit"] - p["total_cost"]
-    p["net_lo95"] = p["net"] - z * revenue * p["se"]
-    p["net_hi95"] = p["net"] + z * revenue * p["se"]
-    p["p_breakeven"] = [
-        float(norm.sf(c / revenue, m, s).mean())
-        for c, m, s in zip(p["total_cost"], p["node_benefit"], p["node_sd"], strict=True)
-    ]
+    e = pd.DataFrame(
+        [
+            priced(m, s, 0.0, c, revenue, scale, nodes=list(zip(nm, ns, strict=True)))
+            for m, s, c, nm, ns in zip(
+                p["benefit"], p["se"], p["total_cost"], p["node_benefit"], p["node_sd"], strict=True
+            )
+        ],
+        index=p.index,
+    )
+    for k in ("expected", "net", "net_lo95", "net_hi95", "p_breakeven"):
+        p[k] = e[k]
     return p.drop(columns=["node_benefit", "node_sd"])
 
 
@@ -472,7 +495,7 @@ def diagnostics(pub: Published, costs: dict[str, float], revenue: float) -> dict
             }
         )
         z2[name] = response.z2_by_class(lo, r, spec.cuts, spec.labels)
-        be[name] = response.breakeven_calibration(lo, r, costs, revenue, spec.cuts, spec.labels)
+        be[name] = response.breakeven_calibration(lo, r, costs, revenue, spec.cuts, spec.labels, spec.scale)
     preds = class_predictions(pub)
     first = pub.classes.labels[0]
     zero = preds[preds["class"] == first][["program", "benefit", "se"]].assign(

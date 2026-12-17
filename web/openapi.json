@@ -1138,6 +1138,15 @@
             "type": "string",
             "title": "Probability Note"
           },
+          "response_scale": {
+            "type": "string",
+            "enum": [
+              "proportion",
+              "log"
+            ],
+            "title": "Response Scale",
+            "description": "The scale the model's coefficients and field SDs are on (D37): `proportion`, the proportional yield benefit (treated / untreated \u2212 1); `log`, the log response ratio ln(treated / untreated), whose expected benefit is the lognormal mean. Benefits and dollars in the results are in the yield's and the price's units either way."
+          },
           "field_sd": {
             "anyOf": [
               {
@@ -1147,7 +1156,7 @@
                 "type": "null"
               }
             ],
-            "description": "SD of a new field's true proportional yield benefit around its program's mean: it grows with the untreated severity."
+            "description": "SD of a new field's true yield benefit around its program's mean, on `response_scale` (proportional benefit, or log response ratio): it grows with the untreated severity."
           },
           "field_sd_basis": {
             "type": "string",
@@ -1271,6 +1280,7 @@
           "yield_units",
           "probability_basis",
           "probability_note",
+          "response_scale",
           "field_sd",
           "field_sd_basis",
           "model",
@@ -2418,7 +2428,7 @@
               }
             ],
             "title": "Field Sd",
-            "description": "SD of a new field's true proportional benefit around this program's mean, as in its chance to break even: the crop's field SD at the severity with the program's random slopes (D30) (a pressure class: the root mean square over its trials' severities). Null: not available."
+            "description": "SD of a new field's true benefit around this program's mean, on the crop's `response_scale` (proportional benefit, or log response ratio), as in its chance to break even: the crop's field SD at the severity with the program's random slopes (D30) (a pressure class: the root mean square over its trials' severities). Null: not available."
           },
           "trials": {
             "type": "integer",
@@ -2721,7 +2731,16 @@
               }
             ],
             "title": "Field Sd",
-            "description": "SD of a new field's true proportional benefit around a program's mean at the severity used (a pressure class: the root mean square over its trials' severities), as in the chance to break even: the root mean square over the programs in `results`, whose own values differ where the model has random slopes (each result's `field_sd`)."
+            "description": "SD of a new field's true benefit around a program's mean at the severity used, on `response_scale` (proportional benefit, or log response ratio; a pressure class: the root mean square over its trials' severities), as in the chance to break even: the root mean square over the programs in `results`, whose own values differ where the model has random slopes (each result's `field_sd`)."
+          },
+          "response_scale": {
+            "type": "string",
+            "enum": [
+              "proportion",
+              "log"
+            ],
+            "title": "Response Scale",
+            "description": "The scale `field_sd` and the crop's coefficients are on (the crop spec's `response_scale`, D37)."
           },
           "results": {
             "items": {
@@ -2767,6 +2786,7 @@
           "probability_basis",
           "probability_note",
           "field_sd",
+          "response_scale",
           "results",
           "left_out",
           "by_pressure_class",

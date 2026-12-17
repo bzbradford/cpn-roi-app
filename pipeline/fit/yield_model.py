@@ -197,10 +197,11 @@ def api(theta: pd.Series):
     return response.Api(api_rows(theta), frame=frame)
 
 
-def form_block(form, unit: str, chosen_by: str) -> dict:
+def form_block(form, unit: str, chosen_by: str, scale: str = "proportion") -> dict:
     """fit.json's `model.form` for corn's and soybean's forms (`response.Form`): name, expression, terms
-    in order, terms fixed at 0, the severity input and unit, and `spec` (`response.form_spec`: what the
-    publish step and the Bayesian fit rebuild the form from)."""
+    in order, terms fixed at 0, the severity input and unit, the response `scale` (`prepare.SCALES`; the
+    parameter file's `form.scale`), and `spec` (`response.form_spec`: what the publish step and the
+    Bayesian fit rebuild the form from)."""
     from pipeline.fit import response
 
     spec = response.form_spec(form)
@@ -223,6 +224,8 @@ def form_block(form, unit: str, chosen_by: str) -> dict:
         terms, zero = ["intercept", "disease_diff"], []
     else:
         raise ValueError(f"form kind {spec['kind']!r} has no published terms")
+    if scale == "log":  # the log response ratio (D37): x · β is ln(1 + benefit)
+        expr = "ln(1 + benefit)" + expr.removeprefix("benefit")
     return {
         "name": {"linear": "linear_disease_diff", "origin": "linear_disease_diff"}.get(
             spec["kind"], f"{spec['kind']}_disease_diff"
@@ -232,6 +235,7 @@ def form_block(form, unit: str, chosen_by: str) -> dict:
         "fixed_at_zero": zero,
         "severity_input": "severity",
         "severity_unit": unit,
+        "scale": scale,
         "spec": spec,
         "chosen_by": chosen_by,
     }
@@ -351,19 +355,52 @@ def fmt(x, d: int = 3) -> str:
     return "—" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"{x:.{d}f}"
 
 
+def priced(
+    mean: float,
+    se: float,
+    field_sd: float,
+    cost: float,
+    revenue: float,
+    scale: str = "proportion",
+    nodes: list[tuple[float, float]] | None = None,
+) -> dict:
+    """A prediction on the model's `scale` (mean, its SE, a new field's SD) priced by the API's own
+    `cpn_roi.roi.economics` at `revenue` ($/acre) and a total `cost`: the expected proportional benefit
+    (`expected`: on the log scale the lognormal mean), net, its 95% interval, the chance to break even with
+    the field SD (D8) and with the coefficients' uncertainty only. `nodes`: a pressure class's (mean, total
+    predictive SD) per severity (D21): the expected benefit and the chances average over them."""
+    from cpn_roi.roi import Benefit, economics
+
+    if nodes:
+        b = Benefit(mean, se, None, tuple(Benefit(m, s, 0.0, scale=scale) for m, s in nodes), scale)
+        b0 = Benefit(mean, se, None, tuple(Benefit(m, se, 0.0, scale=scale) for m, _ in nodes), scale)
+    else:
+        b, b0 = Benefit(mean, se, field_sd, scale=scale), Benefit(mean, se, 0.0, scale=scale)
+    e = economics(b, crop_yield=revenue, price=1.0, total_cost=cost)
+    e0 = economics(b0, crop_yield=revenue, price=1.0, total_cost=cost)
+    return {
+        "expected": e.yield_benefit / revenue,
+        "net": e.net_benefit,
+        "net_lo95": e.net_benefit_low,
+        "net_hi95": e.net_benefit_high,
+        "p_breakeven": e.breakeven_probability,
+        "p_breakeven_mean": e0.breakeven_probability,
+    }
+
+
 def economics(
     f: LmmFit,
     design,
     costs: dict[str, float],
     revenue: float,
     points: dict[str, dict[str, float]],
+    scale: str = "proportion",
 ) -> pd.DataFrame:
     """Net benefit ($/acre) per program at each named input point, as `cpn_roi.roi.economics` computes it
-    (revenue · benefit − total cost), with the 95% interval of the mean and the chance to break even: with
-    the field SD (D8: coefficient uncertainty and a new field's deviation) and with coefficient uncertainty
-    only. `costs` are total costs (product + passes · application) by program; `design(program, inputs)`."""
-    from scipy.stats import norm
-
+    (revenue · expected benefit − total cost; `priced`, on the fit's response `scale`), with the 95%
+    interval and the chance to break even: with the field SD (D8: coefficient uncertainty and a new field's
+    deviation) and with coefficient uncertainty only. `benefit` and its interval are on the model's scale.
+    `costs` are total costs (product + passes · application) by program; `design(program, inputs)`."""
     out = []
     for p, cost in costs.items():
         if p not in f.programs:
@@ -376,7 +413,7 @@ def economics(
                 if hasattr(f, "field_sd_at") and "severity" in inputs
                 else f.field_sd
             )
-            sd = float(np.sqrt(se**2 + fsd**2))
+            e = priced(mean, se, fsd, cost, revenue, scale)
             out.append(
                 {
                     "program": p,
@@ -386,11 +423,12 @@ def economics(
                     "benefit": mean,
                     "benefit_lo95": mean - Z95 * se,
                     "benefit_hi95": mean + Z95 * se,
-                    "net": revenue * mean - cost,
-                    "net_lo95": revenue * (mean - Z95 * se) - cost,
-                    "net_hi95": revenue * (mean + Z95 * se) - cost,
-                    "p_breakeven_field": float(norm.sf(cost / revenue, mean, sd)),
-                    "p_breakeven_mean": float(norm.sf(cost / revenue, mean, se)),
+                    "expected": e["expected"],
+                    "net": e["net"],
+                    "net_lo95": e["net_lo95"],
+                    "net_hi95": e["net_hi95"],
+                    "p_breakeven_field": e["p_breakeven"],
+                    "p_breakeven_mean": e["p_breakeven_mean"],
                 }
             )
     return pd.DataFrame(out)

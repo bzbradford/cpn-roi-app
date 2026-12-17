@@ -552,6 +552,7 @@ class Crop:
     variance: str = "moderated"  # the MSE behind V₀
     severity_input: str = "severity"
     severity_max: float = 100.0  # the largest untreated severity in the rows (the field-variance grid's end)
+    scale: str = "proportion"  # the response scale of the rows (fit.json `model.form.scale`, D37)
 
 
 def fit_json(crop: str) -> dict:
@@ -591,7 +592,8 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
     from pipeline.fit import prepare
 
     fj = fit_json(name)
-    pub = module.published_model(gradients=False)
+    scale = fj["model"]["form"].get("scale", "proportion")
+    pub = module.published_model(gradients=False, scale=scale)
     rows = pub.rows
     fixed, random, terms = _published_model(fj)
     full = pub.spec.design(rows).reset_index(drop=True)
@@ -633,6 +635,7 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
             "(programs without one left out); points: the pressure classes' representative severities."
         ],
         severity_max=float(rows["severity_check"].max()),
+        scale=scale,
     )
 
 
@@ -953,13 +956,17 @@ def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
             )
     coefs = pd.DataFrame(coefs)
 
+    from pipeline.fit.response import on_scale
+    from pipeline.fit.yield_model import priced
+
     econ, means_named = [], {}
     R = crop.revenue
+    log = crop.scale == "log"
     for p, cost in crop.costs.items():
         draws = post.flat(coefficients(post, prob, p))
         for label, inputs in crop.points.items():
             x = crop.design[p](p, inputs)
-            thr = cost / R
+            thr = float(on_scale(cost / R, crop.scale))  # the break-even on the model's scale
             sev = float(inputs[crop.severity_input])
             fsd = post.field_sds(sev)
             if prob.slopes:  # D30: each draw's random slopes at the point's covariate
@@ -969,22 +976,37 @@ def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
             ms = draws @ x
             means_named[f"mean benefit: {p} @ {label}"] = (coefficients(post, prob, p) @ x)[..., None]
             pr = predictive(ms, fsd, thr)
+            if log:  # D37: the expected benefit is the lognormal mean; a field's quantiles transform exactly
+                fs = np.asarray(fsd, float).reshape(len(ms), -1)
+                fa = np.exp(ms) * np.exp(fs**2 / 2).mean(1) - 1  # each draw's field-averaged benefit
+                pe = priced(cf["mean"], cf["se"], float(np.sqrt(max(cf["sd"] ** 2 - cf["se"] ** 2, 0.0))),
+                            cost, R, "log")  # fmt: skip
+                reml = (pe["net"], pe["net_lo95"], pe["net_hi95"], R * np.expm1(cf["lo95"]) - cost,
+                        R * np.expm1(cf["hi95"]) - cost)  # fmt: skip
+                bay = (R * float(fa.mean()) - cost, R * float(np.quantile(fa, 0.025)) - cost,
+                       R * float(np.quantile(fa, 0.975)) - cost, R * float(np.expm1(pr["lo95"])) - cost,
+                       R * float(np.expm1(pr["hi95"])) - cost)  # fmt: skip
+            else:
+                reml = (R * cf["mean"] - cost, R * (cf["mean"] - Z95 * cf["se"]) - cost,
+                        R * (cf["mean"] + Z95 * cf["se"]) - cost, R * cf["lo95"] - cost, R * cf["hi95"] - cost)  # fmt: skip
+                bay = (R * float(ms.mean()) - cost, R * float(np.quantile(ms, 0.025)) - cost,
+                       R * float(np.quantile(ms, 0.975)) - cost, R * pr["lo95"] - cost, R * pr["hi95"] - cost)  # fmt: skip
             econ.append(
                 {
                     "program": p,
                     "point": label,
                     "cost": cost,
-                    "reml_net": R * cf["mean"] - cost,
-                    "reml_net_lo95": R * (cf["mean"] - Z95 * cf["se"]) - cost,
-                    "reml_net_hi95": R * (cf["mean"] + Z95 * cf["se"]) - cost,
-                    "reml_field_lo95": R * cf["lo95"] - cost,
-                    "reml_field_hi95": R * cf["hi95"] - cost,
+                    "reml_net": reml[0],
+                    "reml_net_lo95": reml[1],
+                    "reml_net_hi95": reml[2],
+                    "reml_field_lo95": reml[3],
+                    "reml_field_hi95": reml[4],
                     "reml_p": cf["p"],
-                    "bayes_net": R * float(ms.mean()) - cost,
-                    "bayes_net_lo95": R * float(np.quantile(ms, 0.025)) - cost,
-                    "bayes_net_hi95": R * float(np.quantile(ms, 0.975)) - cost,
-                    "bayes_field_lo95": R * pr["lo95"] - cost,
-                    "bayes_field_hi95": R * pr["hi95"] - cost,
+                    "bayes_net": bay[0],
+                    "bayes_net_lo95": bay[1],
+                    "bayes_net_hi95": bay[2],
+                    "bayes_field_lo95": bay[3],
+                    "bayes_field_hi95": bay[4],
                     "bayes_p": pr["p"],
                     "bayes_p_normal": pr["p_normal"],
                     # the REML mean with the posterior predictive's variance: a closed form the publish step

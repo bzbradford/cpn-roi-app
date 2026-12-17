@@ -326,8 +326,7 @@ NOTES = {
         "disease there is, so the benefit rises with severity and levels off (bounded by 10 · log(1/θ) / 100 "
         "times the slope). Chosen among smooth forms only (realism checks, then calibration in every pressure "
         "class and leave-trial-out score; D20, D21). Region × slope (South vs North) is not adopted and open "
-        "with the project lead (Q7); inoculated trials respond more but the term did not pass the moderator "
-        "rule (reported as a sensitivity).",
+        "with the project lead (Q7).",
         "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare."
         "benefit_sampling_cov, scale 'unit').",
         "The yield per point of disease averted varies by site (a random slope, D30), so a field's spread "
@@ -376,6 +375,31 @@ NOTES = {
         *COMMON_NOTES,
     ],
 }
+
+SCALE_NOTE = (
+    "Fitted on the log response ratio, ln(treated / untreated yield) (D37: it predicted the held-out years "
+    "better than the proportional benefit). The expected benefit is the mean over the coefficients' "
+    "uncertainty and a new field, e^(η + v/2) − 1, not e^η − 1 (the median); the chance to break even is "
+    "exact on the log scale. Coefficients, their covariance and the field SD are on the log scale."
+)
+INOCULATION_NOTE = (
+    "Inoculated trials respond more than naturally infected ones: they have their own intercept in the fit, "
+    "and every result is for natural infection, a grower's field (D37, Q19)."
+)
+
+
+def fit_notes(crop: str, fj: dict) -> list[str]:
+    """The notes that depend on the fit: its response scale (`SCALE_NOTE`) and corn's inoculation term."""
+    form = fj["model"]["form"]
+    out = [SCALE_NOTE] if form.get("scale", "proportion") == "log" else []
+    if crop == "corn":
+        out.append(
+            INOCULATION_NOTE
+            if "inoculated" in (form.get("nuisance") or [])
+            else "Inoculated trials respond more, but the term did not pass the adjustment rule (a sensitivity)."
+        )
+    return out
+
 
 SEVERITY_INPUT = {"corn": "severity", "soybean": "severity", "alfalfa": "defoliation"}
 SEVERITY_SCALE = {  # what the severity input measures, in words (for the UI and the chat agent)
@@ -974,7 +998,7 @@ def build(
             "citation": lprov["citation"],
             "doi": lprov["doi"],
             "references": REFERENCES,
-            "notes": NOTES[crop],
+            "notes": NOTES[crop] + fit_notes(crop, fj),
             "caution": caution(fj),
             "data": {
                 "system": src["export"]["system"],
@@ -1007,6 +1031,7 @@ def build(
             "terms": terms,
             "fixed_at_zero": form.get("fixed_at_zero", []),
             "chosen_by": form["chosen_by"],
+            "scale": form.get("scale", "proportion"),  # D37: the response scale of the fit's rows
         },
         "field_sd": {
             "input": sev,

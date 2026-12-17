@@ -142,6 +142,25 @@ def responses(df: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+# The response scales (D35, D37): `proportion`, the proportional benefit T / C − 1; `log`, the log response
+# ratio ln(T / C). Each crop's fit module names its own (`<crop>.SCALE`); the parameter file's `form.scale`.
+SCALES = ("proportion", "log")
+
+
+def on_scale(df: pd.DataFrame, scale: str) -> pd.DataFrame:
+    """The rows with `yield_benefit` on the response `scale` (`SCALES`) and the proportional benefit kept
+    beside it as `benefit_proportion`: ln(1 + benefit) on the log scale. Applied after `responses` and the
+    negative-control screen (which judges proportional benefits); idempotent, and `on_scale(rows,
+    'proportion')` undoes it. V₀ (`benefit_sampling_cov`) needs no change: the delta method's variance at
+    the unit's mean yield is the same for T / C − 1 and ln(T / C) (at a row's own means, the `row` weights
+    of the reports' comparison, it is not: there it is the proportional one)."""
+    if scale not in SCALES:
+        raise ValueError(f"scale {scale!r}: one of {SCALES}")
+    p = df["benefit_proportion"] if "benefit_proportion" in df.columns else df["yield_benefit"]
+    p = p.to_numpy(float)
+    return df.assign(benefit_proportion=p, yield_benefit=np.log1p(p) if scale == "log" else p)
+
+
 def benefit_sampling_var(df: pd.DataFrame) -> pd.Series:
     """Sampling variance of `yield_benefit` within its trial, by the delta method on treated / check:
     MSE / C² · (1 / n_T + T² / (C² n_C)): V₀'s diagonal (`benefit_sampling_cov`), and the weights of

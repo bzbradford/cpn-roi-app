@@ -79,6 +79,14 @@ def test_form_terms_from_the_spec() -> None:
     assert "saturation" not in publish.TERMS["linear_disease_diff"][1]  # the template is not changed
 
 
+def test_fit_notes_name_the_scale_and_corns_inoculation_term() -> None:
+    fj = {"model": {"form": {"scale": "log", "nuisance": ["inoculated"]}}}
+    assert publish.fit_notes("corn", fj) == [publish.SCALE_NOTE, publish.INOCULATION_NOTE]
+    assert publish.fit_notes("soybean", fj) == [publish.SCALE_NOTE]
+    assert publish.fit_notes("alfalfa", {"model": {"form": {}}}) == []
+    assert "did not pass" in publish.fit_notes("corn", {"model": {"form": {}}})[0]
+
+
 def test_costs_legacy_derived_and_missing() -> None:
     corn = import_legacy.load("corn")
     c = publish.cost("corn", "Trivapro (foliar)", corn)

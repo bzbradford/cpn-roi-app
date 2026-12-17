@@ -226,6 +226,40 @@ def test_class_economics_is_the_normal_tail():
     assert r["net_hi95"] - r["net"] == pytest.approx(1.959963984540054 * 9.0)
 
 
+def test_class_economics_on_the_log_scale_is_the_lognormal_mean():
+    preds = pd.DataFrame({"program": ["A"], "class": ["x"], "severity": [5.0], "benefit": [0.03],
+                          "se": [0.01], "field_sd": [0.03]})  # fmt: skip
+    r = response.class_economics(preds, {"A": 20.0}, 900.0, "log").iloc[0]
+    v = 0.01**2 + 0.03**2
+    assert r["benefit"] == 0.03  # the model's scale, kept
+    assert r["expected"] == pytest.approx(np.expm1(0.03 + v / 2))
+    assert r["net"] == pytest.approx(900 * np.expm1(0.03 + v / 2) - 20)
+    assert r["p_breakeven"] == pytest.approx(stats.norm.sf(np.log1p(20 / 900), 0.03, np.sqrt(v)))
+    # the interval: the field-averaged benefit as η ranges over its own (cpn_roi.roi.economics)
+    mean = np.expm1(0.03 + v / 2)
+    hi = (1 + mean) * np.exp(1.959963984540054 * 0.01 - 0.01**2 / 2) - 1
+    assert r["net_hi95"] == pytest.approx(900 * hi - 20)
+
+
+def test_on_scale_keeps_the_proportional_benefit_and_undoes_itself():
+    d = pd.DataFrame({"yield_benefit": [0.1, -0.05, 0.0]})
+    lg = prepare.on_scale(d, "log")
+    np.testing.assert_allclose(lg["yield_benefit"], np.log1p([0.1, -0.05, 0.0]))
+    np.testing.assert_allclose(lg["benefit_proportion"], [0.1, -0.05, 0.0])
+    pd.testing.assert_frame_equal(prepare.on_scale(lg, "log"), lg)  # idempotent
+    np.testing.assert_allclose(prepare.on_scale(lg, "proportion")["yield_benefit"], [0.1, -0.05, 0.0])
+    with pytest.raises(ValueError):
+        prepare.on_scale(d, "logit")
+
+
+def test_a_break_even_on_the_log_scale():
+    assert response.on_scale(0.02, "proportion") == 0.02
+    assert response.on_scale(0.02, "log") == pytest.approx(np.log1p(0.02))
+    assert response.on_scale(-1.0, "log") == -np.inf  # a cost of the whole crop or more is never repaid
+    assert response.expected(0.03, 0.01, "log") == pytest.approx(np.expm1(0.035))
+    assert response.expected(0.03, 0.01, "proportion") == 0.03
+
+
 def test_observed_ranges_per_program():
     d = pd.DataFrame({"published": ["A"] * 5 + ["B"], "trial_id": [*"abcde", "a"],
                       "severity_check": [0, 1, 2, 3, 40, 7.0]})  # fmt: skip
@@ -492,6 +526,25 @@ def test_materiality_none_and_shift():
     assert big.median_dnet == pytest.approx(3.6)
     assert big.material
     assert big.max_dchance > 0
+
+
+def test_materiality_on_the_log_scale_prices_the_lognormal_mean():
+    econ = response.Econ({"A": 30.0, "B": 40.0}, 900.0, 3.0, "log")
+    m = response.materiality(_preds(), _preds(0.004), econ)
+    # each cell's expected benefit e^{η + sd²/2} − 1 moves by e^{sd²/2} (e^{η + 0.004} − e^η)
+    dn = [900 * np.exp(0.04**2 / 2) * (np.exp(b + 0.004) - np.exp(b)) for b in (0.03, 0.05)]
+    assert m.median_dnet == pytest.approx(float(np.median(dn)))
+    assert response.materiality(_preds(), _preds(), econ).median_dnet == 0
+
+
+def test_econ_reads_the_files_scale():
+    params = {
+        "inputs": {"application_cost": {"default": 10}, "yield": {"default": 180}, "price": {"default": 5}},
+        "programs": [{"name": "A", "default_cost": 20.0, "applications": 1}],
+        "form": {"scale": "log"},
+    }
+    assert response.Econ.from_params(params).scale == "log"
+    assert response.Econ.from_params(params, "proportion").scale == "proportion"
 
 
 def test_materiality_flips_alone():

@@ -227,3 +227,36 @@ def test_field_sd_x_gives_one_value_per_row_without_random_slopes():
     one = f.field_sd_x(5.0, X.to_numpy()[:1])
     assert one.shape == (1,) and np.isclose(one[0], f.field_sd_at(5.0))
     assert f.field_sd_x(np.array([0.0, 5.0]), X.to_numpy()[:2]).shape == (2,)
+
+
+def test_class_economics_prices_a_class_as_the_api_does():
+    """A class is a mixture over its severities (D21): on the proportion scale the nodes' normal tails,
+    averaged; on the log scale (D37) the mean of each node's lognormal mean and the tails at ln(1 + c)."""
+    from scipy.stats import norm
+
+    from pipeline.fit import published as pm
+
+    nodes_m, nodes_sd = np.array([0.01, 0.03, 0.06]), np.array([0.03, 0.04, 0.05])
+    preds = pd.DataFrame({"program": ["A"], "class": ["x"], "severity": [5.0], "benefit": [nodes_m.mean()],
+                          "se": [0.01], "node_benefit": [nodes_m], "node_sd": [nodes_sd],
+                          "field_sd": [0.04]})  # fmt: skip
+    p = pm.class_economics(preds, {"A": 18.0}, 900.0).iloc[0]
+    assert p["net"] == pytest.approx(900 * nodes_m.mean() - 18)
+    assert p["p_breakeven"] == pytest.approx(norm.sf(0.02, nodes_m, nodes_sd).mean())
+    assert p["net_lo95"] == pytest.approx(900 * (nodes_m.mean() - 1.959963984540054 * 0.01) - 18)
+    lg = pm.class_economics(preds, {"A": 18.0}, 900.0, "log").iloc[0]
+    mean = float(np.mean(np.exp(nodes_m + nodes_sd**2 / 2)) - 1)
+    assert lg["expected"] == pytest.approx(mean)
+    assert lg["net"] == pytest.approx(900 * mean - 18)
+    assert lg["p_breakeven"] == pytest.approx(norm.sf(np.log1p(0.02), nodes_m, nodes_sd).mean())
+    assert pm.class_expected(preds, "log").iloc[0] == pytest.approx(mean)
+    assert pm.class_expected(preds).iloc[0] == pytest.approx(nodes_m.mean())
+
+
+def test_form_block_names_the_log_scale():
+    from pipeline.fit import response, yield_model
+
+    fb = yield_model.form_block(response.linear_form(), "%", "", "log")
+    assert fb["scale"] == "log"
+    assert fb["expression"].startswith("ln(1 + benefit) = b0 + b1")
+    assert yield_model.form_block(response.linear_form(), "%", "")["scale"] == "proportion"

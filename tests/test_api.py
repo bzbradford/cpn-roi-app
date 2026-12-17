@@ -37,6 +37,9 @@ def test_get_crop(client: TestClient) -> None:
     assert body["thin_below"] == 10 and body["class_thin_below"] == 5
     assert body["provenance"]["trials"] > 0 and body["provenance"]["rows"] > body["provenance"]["trials"]
     assert "rfq" not in body["inputs"]  # no RFQ term since D24
+    # the scale the coefficients and field SDs are on (D37), in the spec and with every result
+    assert body["response_scale"] == load_params("alfalfa").form.scale == "proportion"
+    assert client.post("/v1/roi/alfalfa", json={}).json()["response_scale"] == "proportion"
     # the crop-level caution (one site holds nearly all the trials), in the spec and with every result
     assert "one research station" in body["provenance"]["caution"]
     assert (

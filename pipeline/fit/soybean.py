@@ -76,7 +76,14 @@ CODE_NAMES = {"USF0728": "Delaro", "F9654-1": "Lucento"}  # DI13, unconfirmed (S
 SHORT_NAMES = {"fluazinam (Omega 500F or Lektivar)": "fluazinam (Omega/Lektivar)"}
 UNIT_TO_LABEL = {("oz/A", "lb/A"): 1 / 16, ("fl oz/A", "pt/A"): 1 / 16}
 NOT_APPLIED = "not applied"  # plot note (S9)
-RESPONSE = "yield_benefit = (treated − check) / check yield"
+# D37 (2026-12-17): the log response ratio, adopted under D35's rules (`validate.py --compare-scales`): every
+# fit row's `yield_benefit` is ln(treated / check), the proportional benefit kept as `benefit_proportion`
+# (`prepare.on_scale`, after the negative-control screen); the parameter file's `form.scale`.
+SCALE = "log"
+RESPONSE = (
+    "yield_benefit = ln(treated / check yield), the log response ratio (D37); benefit_proportion = "
+    "(treated − check) / check beside it"
+)
 Z95 = checks.Z95
 
 
@@ -347,6 +354,7 @@ def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
         api,
         spec=spec,
         econ=response.published_econ(CROP),
+        scale=SCALE,
     )
     trial_sev = rows.groupby("trial_id")["severity_check"].transform("mean")
     st.leverage = response.leverage(
@@ -487,34 +495,40 @@ def heavy_trials(rows: pd.DataFrame) -> pd.Series:
     )
 
 
-def spec(form: response.Form) -> pm.Spec:
+def spec(form: response.Form, scale: str = SCALE) -> pm.Spec:
     """Soybean's frozen rules for `pm.fit` (as corn's: θ from the rows, the API's covariate, `form`,
-    program deviations on its random terms, diagonal G, the pressure classes)."""
+    program deviations on its random terms, diagonal G, the pressure classes, the rows' response `scale`)."""
     fb = yield_model.form_block(form, "DIX", "")
     return pm.Spec(
         CROP, lambda r: {"severity": fit_theta(r, program="published")}, yield_model.api_covariates,
         form.columns, yield_model.api_frame, list(form.random), fb["terms"], CLASS_CUTS, CLASS_LABELS,
-        zero=fb["fixed_at_zero"], form=form, form_spec=response.form_spec(form),
+        zero=fb["fixed_at_zero"], form=form, form_spec=response.form_spec(form), scale=scale,
     )  # fmt: skip
 
 
-def fit_rows() -> pd.DataFrame:
-    """The fit's rows: D14's published programs, the screen applied (observed severities as recorded)."""
+def fit_rows(scale: str = SCALE) -> pd.DataFrame:
+    """The fit's rows: D14's published programs, the screen applied (observed severities as recorded), the
+    response on `scale` (`prepare.on_scale`)."""
     kept, _ = load_rows()
     kept = prepare.responses(kept)
     data = prepare.describe(kept, inputs=("severity_check", "yield_check", "disease_diff", "yield_benefit"))
-    return kept[kept["published"].isin(list(data.index[data["publish"]]))].reset_index(drop=True)
+    rows = kept[kept["published"].isin(list(data.index[data["publish"]]))].reset_index(drop=True)
+    return prepare.on_scale(rows, scale)
 
 
 def published_model(
-    rows: pd.DataFrame | None = None, form_spec: dict | None = None, gradients: bool = True
+    rows: pd.DataFrame | None = None,
+    form_spec: dict | None = None,
+    gradients: bool = True,
+    scale: str = SCALE,
 ) -> pm.Published:
-    """The published model on `rows` (default every fit row), in fit.json's form unless given."""
+    """The published model on `rows` (default every fit row, on `scale`), in fit.json's form unless given.
+    `scale`: the response scale `rows` are on."""
     if form_spec is None:
         fj = json.loads((ROOT / "pipeline" / "build" / CROP / "fit.json").read_text())
         form_spec = fj["model"]["form"]["spec"]
-    rows = fit_rows() if rows is None else rows
-    return pm.fit(spec(response.form_from_spec(form_spec)), rows, gradients=gradients)
+    rows = fit_rows(scale) if rows is None else rows
+    return pm.fit(spec(response.form_from_spec(form_spec), scale), rows, gradients=gradients)
 
 
 def program_table(fit: LmmFit, theta: ThetaFit, data: pd.DataFrame) -> pd.DataFrame:
@@ -561,7 +575,8 @@ def run() -> Path:
     inputs = ("severity_check", "yield_check", "disease_diff", "yield_benefit")
     data = prepare.describe(kept, inputs=inputs)
     published = list(data.index[data["publish"]])
-    rows = kept[kept["published"].isin(published)].reset_index(drop=True)
+    # the response on the crop's scale (D37), the proportional benefit kept as `benefit_proportion`
+    rows = prepare.on_scale(kept[kept["published"].isin(published)].reset_index(drop=True), SCALE)
     members = {p: sorted(g["program"].unique()) for p, g in kept.groupby("published")}
 
     th = fit_theta(rows, program="published")
@@ -575,11 +590,11 @@ def run() -> Path:
     # linear form's unstructured and diagonal fits and D14's unweighted fit beside it
     st = study(rows, theta)
     form = st.forms_by_name[st.chosen]
-    form_d = yield_model.form_block(form, "DIX (0–100, untreated)", response.RULE)
+    form_d = yield_model.form_block(form, "DIX (0–100, untreated)", response.RULE, SCALE)
     lin, cov, fit_un, fit_diag = _choose(rows, "meta", notes)
     if yield_model.boundary(lin):
         notes.append(f"Linear form at a boundary: {'; '.join(yield_model.boundary(lin))}.")
-    pub = pm.fit(spec(form), rows)
+    pub = pm.fit(spec(form, SCALE), rows)
     cov = "diagonal"
     fit = response.zero_terms(pub.fit, ["intercept"]) if form.kind == "origin" else pub.fit
     heavy = heavy_trials(rows)
@@ -600,6 +615,7 @@ def run() -> Path:
         CLASS_CUTS,
         CLASS_LABELS,
         floor=response.crop_calibration_floor(CROP),
+        scale=SCALE,
     )
 
     # checks
@@ -717,7 +733,10 @@ def run() -> Path:
             r = {"program": mine, "DIX": s, "legacy": lp["b0"] + lp["b1"] * x}
             if mine in fit.programs:
                 m, se = fit.predict(mine, design(mine, {"severity": s}))
-                r.update({"refit": m[0], "refit_lo95": m[0] - Z95 * se[0], "refit_hi95": m[0] + Z95 * se[0]})
+                lo, hi = m[0] - Z95 * se[0], m[0] + Z95 * se[0]
+                if SCALE == "log":  # the median benefit e^η − 1 and its interval (a monotone transform)
+                    m, lo, hi = np.expm1(m), np.expm1(lo), np.expm1(hi)
+                r.update({"refit": m[0], "refit_lo95": lo, "refit_hi95": hi})
             benefit_cmp.append(r)
     benefit_cmp = pd.DataFrame(benefit_cmp)
 
@@ -730,8 +749,8 @@ def run() -> Path:
         for lname, mine in LEGACY_APP.items()
     }
     points = {f"DIX {v:g}": {"severity": float(v)} for v in inp["severity"]["presets"].values()}
-    econ = yield_model.economics(fit, design, costs, revenue, points)
-    econ14 = yield_model.economics(d14, design, costs, revenue, points)
+    econ = yield_model.economics(fit, design, costs, revenue, points, SCALE)
+    econ14 = yield_model.economics(d14, design, costs, revenue, points, SCALE)
     econ = econ.merge(
         econ14[["program", "point", "net", "p_breakeven_field"]].rename(
             columns={"net": "net_d14", "p_breakeven_field": "p_breakeven_field_d14"}
@@ -741,7 +760,7 @@ def run() -> Path:
 
     # pressure classes and observed ranges (D16 step 2)
     preds_full = pm.class_predictions(pub)
-    class_econ = pm.class_economics(preds_full, costs, revenue)
+    class_econ = pm.class_economics(preds_full, costs, revenue, SCALE)
     preds = preds_full.drop(columns=["node_benefit", "node_sd"])
     diag = pm.diagnostics(pub, costs, revenue)
     plaus = response.plausibility(cal, class_econ, inp["yield"]["default"], revenue)
@@ -927,7 +946,12 @@ def _sections(
     se = np.sqrt(np.diag(lin.cov_beta.to_numpy()))
     fse = dict(zip(fit.fixed, np.sqrt(np.diag(fit.cov_beta.to_numpy())), strict=True))
     s["The model"] = (
-        f"yield_benefit = (treated − check) / check in the chosen form, **{form_d['expression']}** "
+        (
+            "the log response ratio ln(treated / check) = ln(1 + benefit) (D37) "
+            if SCALE == "log"
+            else "yield_benefit = (treated − check) / check "
+        )
+        + f"in the chosen form, **{form_d['expression']}** "
         "(disease_diff = (check − treated) DIX / 100 in the fit; D16 step 2 revisited, chosen by the rule in "
         "Response form below), program random deviations on "
         f"{', '.join(fit.random)}, {prepare.RANDOM_WORDS}, residual heterogeneity, each row with its known "

@@ -496,7 +496,7 @@ export interface components {
              * @description Diseases a request may name (`disease`): each program's control of that disease is used in place of its control over the trials' mix. Empty when the crop has no disease choice.
              */
             diseases?: components["schemas"]["DiseaseOut"][];
-            /** @description SD of a new field's true proportional yield benefit around its program's mean: it grows with the untreated severity. */
+            /** @description SD of a new field's true yield benefit around its program's mean, on `response_scale` (proportional benefit, or log response ratio): it grows with the untreated severity. */
             field_sd: components["schemas"]["FieldSdOut"] | null;
             /** Field Sd Basis */
             field_sd_basis: string;
@@ -531,6 +531,12 @@ export interface components {
             /** Programs */
             programs: components["schemas"]["ProgramOut"][];
             provenance: components["schemas"]["ProvenanceOut"];
+            /**
+             * Response Scale
+             * @description The scale the model's coefficients and field SDs are on (D37): `proportion`, the proportional yield benefit (treated / untreated − 1); `log`, the log response ratio ln(treated / untreated), whose expected benefit is the lognormal mean. Benefits and dollars in the results are in the yield's and the price's units either way.
+             * @enum {string}
+             */
+            response_scale: "proportion" | "log";
             /**
              * Severity Input
              * @description The input a pressure class sets.
@@ -1054,7 +1060,7 @@ export interface components {
             cost_source: "default" | "user";
             /**
              * Field Sd
-             * @description SD of a new field's true proportional benefit around this program's mean, as in its chance to break even: the crop's field SD at the severity with the program's random slopes (D30) (a pressure class: the root mean square over its trials' severities). Null: not available.
+             * @description SD of a new field's true benefit around this program's mean, on the crop's `response_scale` (proportional benefit, or log response ratio), as in its chance to break even: the crop's field SD at the severity with the program's random slopes (D30) (a pressure class: the root mean square over its trials' severities). Null: not available.
              */
             field_sd: number | null;
             /**
@@ -1176,7 +1182,7 @@ export interface components {
             disease?: components["schemas"]["DiseaseOut"] | null;
             /**
              * Field Sd
-             * @description SD of a new field's true proportional benefit around a program's mean at the severity used (a pressure class: the root mean square over its trials' severities), as in the chance to break even: the root mean square over the programs in `results`, whose own values differ where the model has random slopes (each result's `field_sd`).
+             * @description SD of a new field's true benefit around a program's mean at the severity used, on `response_scale` (proportional benefit, or log response ratio; a pressure class: the root mean square over its trials' severities), as in the chance to break even: the root mean square over the programs in `results`, whose own values differ where the model has random slopes (each result's `field_sd`).
              */
             field_sd: number | null;
             /**
@@ -1212,6 +1218,12 @@ export interface components {
             probability_basis: "field" | "mean_response";
             /** Probability Note */
             probability_note: string;
+            /**
+             * Response Scale
+             * @description The scale `field_sd` and the crop's coefficients are on (the crop spec's `response_scale`, D37).
+             * @enum {string}
+             */
+            response_scale: "proportion" | "log";
             /**
              * Results
              * @description Highest expected net benefit first.

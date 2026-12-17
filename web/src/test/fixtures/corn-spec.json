@@ -5,6 +5,7 @@
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
+  "response_scale": "proportion",
   "field_sd": {
     "expression": "\u221a(\u03c3(S)\u00b2 + \u03a3 v_t x_t\u00b2), \u03c3(S) = \u221aexp(c\u2080 + c\u2081 z + c\u2082 z\u00b2), z = log(1 + severity / 1), with v_t each term's field variance (disease_diff) and x_t its value for the program",
     "input": "severity",

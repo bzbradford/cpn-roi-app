@@ -99,7 +99,15 @@ TIMING_GROUPS = {
 UNIDENTIFIED = {"Revysol": "C5"}  # products named in the data that are no registered product
 FL_OZ = {"fl oz/A": 1.0, "pt/A": 16.0, "qt/A": 32.0, "gal/A": 128.0, "L/ha": 33.814 / 2.47105}
 RATE_TOL = 0.03
-RESPONSE = "yield_benefit = (treated − check) / check yield"
+# D37 (2026-12-17): the log response ratio, adopted under D35's rules (`validate.py --compare-scales`):
+# every fit row's `yield_benefit` is ln(treated / check), the proportional benefit kept as
+# `benefit_proportion` (`prepare.on_scale`, after the negative-control screen); the parameter file's
+# `form.scale`, served as the lognormal mean (`cpn_roi.roi`).
+SCALE = "log"
+RESPONSE = (
+    "yield_benefit = ln(treated / check yield), the log response ratio (D37); benefit_proportion = "
+    "(treated − check) / check beside it"
+)
 Z95 = checks.Z95
 TRIAL_KINDS = ("tank mix", "additive", "mycotoxin")
 # D16 step 2
@@ -643,11 +651,12 @@ def inoculation(
 # ── the published model on given rows (D21: callable on any subset, for validation) ──
 
 
-def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = ()) -> pm.Spec:
+def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = (), scale: str = SCALE) -> pm.Spec:
     """Corn's frozen rules for `pm.fit`: θ per program and disease from the efficacy fit, capped at 1
     (`efficacy_thetas`, D27, D29), each row's covariates the API's at its disease mix (`mix_covariates`),
     `form` with the `nuisance` columns (evaluated at 0 by the API), program deviations on the form's random
-    terms (diagonal G), the site slope on the disease term (`SLOPES`, D30), the pressure classes."""
+    terms (diagonal G), the site slope on the disease term (`SLOPES`, D30), the pressure classes, the rows'
+    response `scale` (`SCALE`)."""
     nuisance = list(nuisance)
 
     def design(r: pd.DataFrame) -> pd.DataFrame:
@@ -666,6 +675,7 @@ def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = ()) -> pm.
         CROP, efficacy_thetas, mix_covariates, design,
         frame, list(form.random), terms, CLASS_CUTS, CLASS_LABELS, nuisance=nuisance, zero=zero, form=form,
         form_spec=response.form_spec(form), slopes=tuple((g, c) for g, c in SLOPES if c in names),
+        scale=scale,
     )  # fmt: skip
 
 
@@ -677,14 +687,15 @@ def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = ()) -> pm.
 SLOPES: tuple[tuple[str, str], ...] = (("site", "disease_diff"),)
 
 
-def fit_rows() -> pd.DataFrame:
-    """The fit's rows: published programs (D14's minimum), the screen applied, moderators added; the
-    observed severities and disease difference as recorded (`pm.fit` replaces them)."""
+def fit_rows(scale: str = SCALE) -> pd.DataFrame:
+    """The fit's rows: published programs (D14's minimum), the screen applied, moderators added, the
+    response on `scale` (`prepare.on_scale`); the observed severities and disease difference as recorded
+    (`pm.fit` replaces them)."""
     kept, _, _ = load_rows()
     kept = prepare.responses(kept)
     data = prepare.describe(kept, inputs=("severity_check", "yield_check", "disease_diff", "yield_benefit"))
     rows = kept[kept["published"].isin(list(data.index[data["publish"]]))].reset_index(drop=True)
-    return disease_weights(add_moderators(rows, ingest.read_export(SYSTEM)[0]))
+    return prepare.on_scale(disease_weights(add_moderators(rows, ingest.read_export(SYSTEM)[0])), scale)
 
 
 def published_model(
@@ -692,15 +703,17 @@ def published_model(
     form_spec: dict | None = None,
     nuisance: list[str] | None = None,
     gradients: bool = True,
+    scale: str = SCALE,
 ) -> pm.Published:
-    """The published model on `rows` (default every fit row, `fit_rows`), with the form and nuisance terms
-    of fit.json (the rules as frozen by the last full run) unless given."""
+    """The published model on `rows` (default every fit row, `fit_rows`, on `scale`), with the form and
+    nuisance terms of fit.json (the rules as frozen by the last full run) unless given. `scale`: the
+    response scale `rows` are on."""
     if form_spec is None or nuisance is None:
         fj = json.loads((ROOT / "pipeline" / "build" / CROP / "fit.json").read_text())
         form_spec = form_spec or fj["model"]["form"]["spec"]
         nuisance = fj["model"]["form"].get("nuisance", []) if nuisance is None else nuisance
-    rows = fit_rows() if rows is None else rows
-    return pm.fit(spec(response.form_from_spec(form_spec), nuisance), rows, gradients=gradients)
+    rows = fit_rows(scale) if rows is None else rows
+    return pm.fit(spec(response.form_from_spec(form_spec), nuisance, scale), rows, gradients=gradients)
 
 
 def moderator_tests(rows: pd.DataFrame) -> dict[str, response.Test]:
@@ -819,7 +832,7 @@ def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
     forms.setdefault(FORM_CHOICE[0], (response.averted_form(10.0), 1))
     st = response.study(
         rows, forms, "linear in disease_diff", moderator_tests(rows), CLASS_CUTS, CLASS_LABELS, api,
-        fine_cuts=FINE_CUTS, spec=spec, choice=FORM_CHOICE, econ=response.published_econ(CROP),
+        fine_cuts=FINE_CUTS, spec=spec, choice=FORM_CHOICE, econ=response.published_econ(CROP), scale=SCALE,
     )  # fmt: skip
     trial_sev = rows.groupby("trial_id")["severity_check"].transform("mean")
     st.leverage = response.leverage(
@@ -891,18 +904,17 @@ def legacy_grouping(products: str) -> str:
 
 
 def economics(
-    f: LmmFit, theta: pd.Series, params: dict, severities=(0, 1, 5, 10, 20, 50), form=None
+    f: LmmFit, theta: pd.Series, params: dict, severities=(0, 1, 5, 10, 20, 50), form=None, scale=SCALE
 ) -> pd.DataFrame:
     """Net benefit ($/acre) at the app's default yield, price and application cost, with each legacy
-    program's default product cost and sprayer passes (roi.py: revenue · benefit − (cost + passes ·
-    application cost)); the chance to break even with field_sd (D8) and with coefficient uncertainty
-    only. Programs without a legacy cost are left out."""
+    program's default product cost and sprayer passes (roi.py: revenue · expected benefit − (cost + passes
+    · application cost), `yield_model.priced` on the fit's response `scale`); the chance to break even with
+    field_sd (D8) and with coefficient uncertainty only. Programs without a legacy cost are left out."""
     inp = params["inputs"]
     revenue = inp["yield"]["default"] * inp["price"]["default"]
     app_cost = inp["application_cost"]["default"]
     legacy = {p["name"]: p for p in params["programs"]}
     design = make_design(theta, form, f.fixed)
-    from scipy.stats import norm
 
     out = []
     for lname, mine in LEGACY_APP.items():
@@ -914,18 +926,18 @@ def economics(
             m, se = f.predict(mine, design(mine, {"severity": s}))
             mean, se = float(m[0]), float(se[0])
             fsd = float(f.field_sd_at(s)) if hasattr(f, "field_sd_at") else f.field_sd
-            sd = np.sqrt(se**2 + fsd**2)
+            e = yield_model.priced(mean, se, fsd, cost, revenue, scale)
             out.append(
                 {
                     "program": mine,
                     "severity": s,
                     "total_cost": cost,
-                    "benefit_bu": inp["yield"]["default"] * mean,
-                    "net": revenue * mean - cost,
-                    "net_lo95": revenue * (mean - Z95 * se) - cost,
-                    "net_hi95": revenue * (mean + Z95 * se) - cost,
-                    "p_breakeven_field": float(norm.sf(cost / revenue, mean, sd)),
-                    "p_breakeven_mean": float(norm.sf(cost / revenue, mean, se)),
+                    "benefit_bu": inp["yield"]["default"] * e["expected"],
+                    "net": e["net"],
+                    "net_lo95": e["net_lo95"],
+                    "net_hi95": e["net_hi95"],
+                    "p_breakeven_field": e["p_breakeven"],
+                    "p_breakeven_mean": e["p_breakeven_mean"],
                 }
             )
     return pd.DataFrame(out)
@@ -1056,7 +1068,8 @@ def run() -> Path:
     inputs = ("severity_check", "yield_check", "disease_diff", "yield_benefit")
     data = prepare.describe(kept, inputs=inputs)
     published = list(data.index[data["publish"]])
-    rows = kept[kept["published"].isin(published)].reset_index(drop=True)
+    # the response on the crop's scale (D37), the proportional benefit kept as `benefit_proportion`
+    rows = prepare.on_scale(kept[kept["published"].isin(published)].reset_index(drop=True), SCALE)
     members = {p: sorted(g["program"].unique()) for p, g in kept.groupby("published")}
     params = json.loads(PARAMS.read_text())
 
@@ -1078,13 +1091,13 @@ def run() -> Path:
     st = study(rows, theta)
     form = st.forms_by_name[st.chosen]
     inoc, nuisance = inoculation(rows, form, st.context)
-    form_d = yield_model.form_block(form, "% leaf area (untreated)", response.RULE)
+    form_d = yield_model.form_block(form, "% leaf area (untreated)", response.RULE, SCALE)
     form_d["nuisance"] = nuisance
 
     # the published model (D21, `pm.fit`): the chosen form (+ any nuisance term at 0), diagonal G,
     # heterogeneity a function of severity, θ's uncertainty carried; the unstructured and diagonal fits of
     # the form, the linear form and D14's unweighted fit beside it
-    pub = pm.fit(spec(form, nuisance), rows)
+    pub = pm.fit(spec(form, nuisance, SCALE), rows)
     main, cov = pub.fit, "diagonal"
     # review C, R5: the fixed part under nested random structures, and the lowest class by year
     structures = pm.random_structures(pub)
@@ -1104,6 +1117,7 @@ def run() -> Path:
         CLASS_LABELS,
         fine_cuts=FINE_CUTS,
         floor=response.crop_calibration_floor(CROP),
+        scale=SCALE,
     )
     inp = params["inputs"]
     revenue = inp["yield"]["default"] * inp["price"]["default"]
@@ -1114,21 +1128,22 @@ def run() -> Path:
         if mine in main.programs
     }
     preds_full = pm.class_predictions(pub)
-    class_econ = pm.class_economics(preds_full, costs, revenue)
+    class_econ = pm.class_economics(preds_full, costs, revenue, SCALE)
     preds = preds_full.drop(columns=["node_benefit", "node_sd"])
     diag = pm.diagnostics(pub, costs, revenue)
     # INOCULATION_RULE: the published model (its adjustment served at natural infection, if adopted) beside
     # the fit without the inoculated trials, as a sensitivity (no inoculation columns there: they would be 0)
     natural = rows[rows["inoculated"] == 0].reset_index(drop=True)
-    pub_nat = pm.fit(spec(form, []), natural, gradients=False)
-    pn = pm.class_predictions(pub_nat).groupby("class", sort=False)["benefit"].median()
-    pa = preds_full.groupby("class", sort=False)["benefit"].median()
+    pub_nat = pm.fit(spec(form, [], SCALE), natural, gradients=False)
+    preds_nat = pm.class_predictions(pub_nat)
+    pn = pm.class_expected(preds_nat, SCALE).groupby(preds_nat["class"], sort=False).median()
+    pa = pm.class_expected(preds_full, SCALE).groupby(preds_full["class"], sort=False).median()
     inoc_sens = pd.DataFrame(
         {
             "class": pa.index,
-            "median benefit, published (all trials" + (", served at natural infection)" if nuisance else ")"):
-                pa.to_numpy(),
-            "median benefit, naturally infected trials only": pn.reindex(pa.index).to_numpy(),
+            "median expected benefit, published (all trials"
+            + (", served at natural infection)" if nuisance else ")"): pa.to_numpy(),
+            "median expected benefit, naturally infected trials only": pn.reindex(pa.index).to_numpy(),
         }
     )  # fmt: skip
     plaus = response.plausibility(cal, class_econ, inp["yield"]["default"], revenue)
@@ -1342,7 +1357,10 @@ def run() -> Path:
             r = {"program": mine, "severity": s, "legacy": lp["b0"] + lp["b1"] * (1 - lp["theta"]) * s / 100}
             if mine in main.programs:
                 m, se = main.predict(mine, design(mine, {"severity": s}))
-                r.update({"refit": m[0], "refit_lo95": m[0] - Z95 * se[0], "refit_hi95": m[0] + Z95 * se[0]})
+                lo, hi = m[0] - Z95 * se[0], m[0] + Z95 * se[0]
+                if SCALE == "log":  # the median benefit e^η − 1 and its interval (a monotone transform)
+                    m, lo, hi = np.expm1(m), np.expm1(lo), np.expm1(hi)
+                r.update({"refit": m[0], "refit_lo95": lo, "refit_hi95": hi})
             benefit_cmp.append(r)
     benefit_cmp = pd.DataFrame(benefit_cmp)
     l9 = l9_table(main, ols_tbl, legacy, theta, form)
@@ -1681,7 +1699,12 @@ def _sections(v: dict) -> dict:
     tp = sens.loc["+ trial × program intercept"]
     bse = dict(zip(main.fixed, se, strict=True))
     s["The model"] = (
-        f"yield_benefit = (treated − check) / check in the chosen form, **{v['form_d']['expression']}** "
+        (
+            "the log response ratio ln(treated / check) = ln(1 + benefit) (D37) "
+            if SCALE == "log"
+            else "yield_benefit = (treated − check) / check "
+        )
+        + f"in the chosen form, **{v['form_d']['expression']}** "
         "(disease_diff = (check − treated severity) / 100 in the fit), "
         "program random intercept and disease slope, "
         + prepare.RANDOM_WORDS
