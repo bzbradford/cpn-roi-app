@@ -592,3 +592,17 @@ Leave-trial-out gains, reported only: +4.1 ± 3.2 and +11.8 ± 7.9. ΔAICc −8.
 - *Power* (R7):
   - white mold detects a leave-trial-out gain of 3.1 and a calibration gap of 3.8 points in its none-or-trace class;
   - alfalfa detects 4.2 and 2.8 points in its low class.
+
+## D37 carried into the published files: the log scale (2026-12-17, session 21)
+
+The pipeline's scale flag (`prepare.on_scale`, each crop's `SCALE`): corn's and white mold's fit rows carry `yield_benefit` = ln(treated / check) after the negative-control screen, with the proportional benefit beside it; fit.json's `model.form.scale` and the parameter file's `form.scale` record it. The reports price on it as the API does (`yield_model.priced` through `cpn_roi.roi.economics`: the lognormal mean, the chance at ln(1 + c)); materiality too (`Econ.scale`). In-sample calibration stays on the model's scale (`response.CALIBRATION_SCALE`). `validate.setup` reads the published scale; `--compare-scales` now runs the other scale as the challenger. The API's crop spec and results carry `response_scale`.
+
+**White mold refitted and republished** (`2026-12-17-52c76bb`, 25 trials, 2017–2025):
+- *Realism (RULE step 0) on the log scale:* (1)–(3) and (5) pass for every form; the only flag is (4), Cobra @ R1 (not published) above its own trials' largest benefit (0.108 against 0.058, log scale). The rule chooses the linear form again.
+- *Coefficients (REML):* intercept 0.0054, slope 1.262 (proportional fit: 0.0055, 1.451).
+- *Calibration:* passes; gaps by class −0.021 (0.014), −0.018 (0.057, not gated), −0.021 (0.027), log scale; joint p 0.25.
+- *Moderators:* state's pooled SD is 0; yield level −0.6 ± 0.7, material ($8.52) but not adopted.
+- *Served at the defaults* (moderate-or-high class): the expected nets rise by $2–9 (Endura @ R1 fb R3 $57.63 → $66.62), the intervals are right-skewed, the chances fall by up to 0.04; the same 6 of 8 programs pay, ranks nearly unchanged (Endura @ R1 fb R3 and Cobra @ V4/V5 swap).
+- *Publish checks:* all gates pass; posterior means within 0.22 REML SE.
+- *Leave-one-year-out* (`validation.md`, log, the published model): **PASS**. Against the proportional challenger: −4.0 ± 2.6, ΔAIC +6.6 (the session-20 comparison, mirrored).
+- *Analysis 8 (D35 package 6), high-class spread:* in the moderate-or-high class (9 held-out environments, 68 rows) 95% coverage 0.926 ± 0.057, 80% coverage 0.868 ± 0.066, z² 0.91 ± 0.33. Nothing says the high class's spread is understated; with 9 environments the check is weak.

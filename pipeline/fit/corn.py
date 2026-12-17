@@ -1499,28 +1499,20 @@ def _study_note(st: response.Study, rows: pd.DataFrame) -> str:
         trials=("mean_error", "size"), mean_error=("mean_error", "mean"), z2=("z2", "mean"))  # fmt: skip
     by.index = by.index.astype(str)
     m = st.moderator_detail.get("region (intercept and slope)")
-    lin = st.form_fits["linear in disease_diff"]
     reg = ""
-    if m is not None:
-        f = m["fit"]
-        b1n = f.beta["disease_diff"]
-        b1s = b1n + f.beta["region: South × dd"]
-        se = float(np.sqrt(f.cov_beta.loc["region: South × dd", "region: South × dd"]))
+    if m is not None:  # since D35 a partially pooled moderator: its SDs and BLUPs, not fixed shifts
         r = st.moderators.set_index("moderator").loc["region (intercept and slope)"]
+        sds = "; ".join(f"{k} {v[0]:.4f}" for k, v in m["estimates"].items() if k.endswith(" SD"))
+        blups = "; ".join(
+            f"{g}: " + ", ".join(f"{lv} {x:+.4f}" for lv, x in sorted(b.items()))
+            for g, b in m["blups"].items()
+        )
         reg = (
-            "**Region × disease slope, the strongest moderator.** With a southern intercept and slope shift "
-            f"(South: {', '.join(sorted(SOUTH))}), the slope is {b1n:.3f} in the North and {b1s:.3f} in the "
-            f"South (difference {b1s - b1n:+.3f}, SE {se:.3f}), against {lin.beta['disease_diff']:.3f} pooled: "
-            f"ΔAIC {r['d_aic']:.1f}, and it holds in AIC without the means-only trials, without the four high-severity "
-            "southern trials, without trials above 50% and without the southern-rust trials (ΔAIC −10 to −16 in "
-            "exploratory fits, the southern slope 0.05–0.10). The disease × slope test says the same in other "
-            "words (southern rust's slope shift −0.13). But out of sample it is weak: the leave-trial-out gain "
-            f"is {r['loto_gain']:.1f} ± {r['loto_gain_se']:.1f}, carried by a handful of trials (2020 MS Washington, 2020 ON Ridgetown for "
-            "it; 2022 ON Chatham-Kent 2 against). Not adopted by the rule. It matters: a southern grower at "
-            "high pressure would get roughly a third of the benefit the pooled slope gives, and it runs against "
-            "the extension view that fungicides pay under heavy southern rust. A measurement reading is as "
-            "likely as a biological one (southern trials rated later in the season, when severity is high but "
-            "yield is set). For the project lead and the trial teams before any adoption.\n\n"
+            "**Region (North, South), the moderator the project lead asked about (Q7).** Partially pooled under "
+            f"D35's tiered rule (South: {', '.join(sorted(SOUTH))}): SDs {sds or 'none'}; BLUPs {blups or 'none'}. "
+            f"Leave-site-out gain {r['loto_gain']:.1f} ± {r['loto_gain_se']:.1f}; {r['why']}. A measurement "
+            "reading (southern trials rated later in the season) is as likely as a biological one; for the "
+            "project lead and the southern trial teams before any adoption.\n\n"
         )
     return (
         "**Corn: the over-50% trials.** Each trial's mean benefit predicted by the linear form from the other "
