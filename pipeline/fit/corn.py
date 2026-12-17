@@ -620,7 +620,10 @@ def inoculation(
         name: response.Test({c: NUISANCE[c](rows) for c in cols}, kind="adjustment", family="inoculated")
         for name, cols in INOCULATION_TESTS.items()
     }
-    m, detail = response.moderators(rows, form, S, tests, context)
+    # on the published structure: the site slope on the disease term (D30), as `spec` fits it
+    labels = prepare.random_groups(rows, drop=False)
+    slopes = {pm.slope_name(g, c): (labels[g], c) for g, c in SLOPES}
+    m, detail = response.moderators(rows, form, S, tests, context, slopes=slopes)
     t = pd.DataFrame({
         "test": m["moderator"],
         "terms": [", ".join(INOCULATION_TESTS[k]) for k in m["moderator"]],
@@ -1093,7 +1096,13 @@ def run() -> Path:
     design = make_design(theta, form, main.fixed)
     api_cal = response.Api(yield_model.api_rows(theta), extra=lambda r: {c: NUISANCE[c](r) for c in nuisance})
     cal = response.calibration(
-        main, rows, api_cal.design(form, rows), CLASS_CUTS, CLASS_LABELS, fine_cuts=FINE_CUTS
+        main,
+        rows,
+        api_cal.design(form, rows),
+        CLASS_CUTS,
+        CLASS_LABELS,
+        fine_cuts=FINE_CUTS,
+        floor=response.crop_calibration_floor(CROP),
     )
     inp = params["inputs"]
     revenue = inp["yield"]["default"] * inp["price"]["default"]

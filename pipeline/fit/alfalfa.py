@@ -510,7 +510,8 @@ def run() -> dict:
     a = api(th_def.table["theta"])
     am = a.rows(m)
     X_api = design_matrix(am).assign(**a.extra(am))
-    cal = response.calibration(lmm, m, X_api, CLASS_CUTS, CLASS_LABELS, by=ENVIRONMENT)
+    cal = response.calibration(lmm, m, X_api, CLASS_CUTS, CLASS_LABELS, by=ENVIRONMENT,
+                               floor=response.crop_calibration_floor(CROP))  # fmt: skip
     preds = response.class_predictions(
         lmm, dsg, st.classes, programs=published, inputs=defaults, severity_input="defoliation"
     )

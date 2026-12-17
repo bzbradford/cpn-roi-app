@@ -594,7 +594,12 @@ def run() -> Path:
     d14, cov14, _, _ = _choose(rows, "lmm")
     design = make_design(theta, form, fit.fixed)
     cal = response.calibration(
-        fit, rows, response.Api(yield_model.api_rows(theta)).design(form, rows), CLASS_CUTS, CLASS_LABELS
+        fit,
+        rows,
+        response.Api(yield_model.api_rows(theta)).design(form, rows),
+        CLASS_CUTS,
+        CLASS_LABELS,
+        floor=response.crop_calibration_floor(CROP),
     )
 
     # checks

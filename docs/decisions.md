@@ -204,6 +204,17 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
      - *Intercept-and-slope variant:* also passes, more clearly. Slope +0.220 ± 0.050 (z 4.4), Wald p 2 × 10⁻⁷; $10.46/acre at high pressure, flips in 10% of cells.
      - *Which one:* `TIERED_RULE` prefers the variant with fewer terms, so the intercept. **Question for the maintainer (Q19):** with the slope term itself at z 4.4, should a nested adjustment's larger variant win when its added terms are themselves clear? That would serve corn about $10/acre lower at high pressure. This question arose after seeing the result, so any change to the rule would be recorded as such.
      - Not yet in the parameter file (corn's refit, with item 1).
+     - **Rerun on the published structure (2026-12-17, later the same day).** The tests above were fitted without corn's site slope (D30), unlike the published model: a correctness fix, now in `corn.inoculation`. On the published structure:
+       - *intercept:* +2.58 ± 0.79 points (Wald p 0.001), not material ($2.78 against $3.00);
+       - *intercept and slope:* slope +0.102 ± 0.066 (z 1.5); joint Wald p 0.001, carried by the intercept; material at $3.13.
+
+       So the rule as written now adopts the larger variant on the strength of its intercept. Served medians by class, none or trace / low / moderate / high (percent):
+       - no term: 1.36 / 2.14 / 3.59 / 5.62;
+       - intercept: 1.05 / 1.84 / 3.33 / 5.40;
+       - intercept and slope: 1.12 / 1.87 / 3.29 / 5.27;
+       - natural-infection trials only (193 of 221): 1.14 / 1.93 / 3.39 / 5.31.
+
+       The choices differ by at most 0.35 points ($3.15/acre at $900). Q19 decides.
   3. **State stays out of the design's groupings** (R10, `explore/state_design.py`, `STATE_RULE`):
      - A state intercept is estimated at 0.
      - A state slope (beside or in place of the site slope) takes the site slope's variance: REML 1.9 better, leave-one-year-out +0.2 ± 0.6 and −0.5 ± 0.7, leave-site-out +1.9 ± 1.6.
@@ -229,3 +240,5 @@ Questions from `PLAN.md` that have been answered, kept here with their answers. 
 - **Q15. Acting on review C (`docs/reviews/2026-12-13-statistical-review-c.md`): answered (the maintainer, 2026-12-13).** (a) The prior on the groupings' total SD stays for every crop, corn included: its back-tested 95% intervals cover 94.9% with the published spread, no chance moved by more than 0.04, and one rule for every crop is easier to defend (D23). (b) The field-SD gate's limit stays at 30% or half a point (D23). (c) Corn's skewed chance: not adopted now; frozen and tested on the 2026 trials (D25). (d) No soybean caveat in the app. (e) Alfalfa: the RFQ term dropped, a one-station caution in the API and the app, the served level left as it is until the trial team answers A8 (D24).
 
 - **Q18. Adjusting the adoption rules: answered by D35 (the maintainer, 2026-12-17).** The question as it stood: two independent reviews found the rules uneven (incumbents against challengers, the arbiter's level, nuisance against moderator, calibration's power, row-level AIC). Ten proposals R1–R10 in the review's §12; the maintainer adopted every recommendation (R1–R4, R6–R8; R5 in two steps; R9 deferred; R10 tested first).
+
+- **Q20. The calibration floor in $/acre (D35's R5, second step): answered (the maintainer, 2026-12-17), before the next refit of any crop.** The gate's floor is each crop's materiality threshold over its default revenue (`response.calibration_floor`, `crop_calibration_floor`), in place of 1 percentage point: corn $3.00 (0.33 points), white mold $5.13 (0.78), alfalfa $2.42 (1.61). A class fails when |gap| > 2 SE and > the floor. Corn's and white mold's gates tighten, alfalfa's loosens. It takes effect at each crop's next fit (fit.json's `calibration.passed`, which publishing reads).

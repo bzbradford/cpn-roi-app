@@ -1196,12 +1196,15 @@ def term_test(
 
     extra = kw.pop("extra", None) or {}
     groups = kw.pop("groups", None)
+    base_slopes = dict(kw.pop("slopes", None) or {})  # the incumbent's own random slopes (corn's site slope)
     if base is None:
+        kw["slopes"] = base_slopes or None
         base = Baseline(fit_form(rows, form, sampling, extra=extra, groups=groups, method="ML", **kw),
                         fit_form(rows, form, sampling, extra=extra, groups=groups, **kw))  # fmt: skip
+        kw.pop("slopes")
     g = dict(groups if groups is not None else prepare.random_groups(rows, kw.get("program", "published")))
     g |= test.groups
-    sl = dict(test.slopes)
+    sl = base_slopes | dict(test.slopes)
     ml = fit_form(
         rows, form, sampling, extra=extra | test.terms, groups=g, method="ML", slopes=sl or None, **kw
     )
@@ -1542,7 +1545,22 @@ def class_economics(preds: pd.DataFrame, costs: dict[str, float], revenue: float
 # ── calibration: the model's class predictions against the trials ──
 
 CALIBRATION_SE = 2.0
-CALIBRATION_MIN = 0.01  # a gap under 1 percentage point of benefit is immaterial
+CALIBRATION_MIN = 0.01  # the floor without a crop's economics: 1 percentage point of benefit
+# Q20 (the maintainer, 2026-12-17; D35's R5): a crop's floor is its materiality threshold in $/acre at the
+# default revenue (`calibration_floor`), set before the next refit of any crop.
+
+
+def calibration_floor(econ: Econ | None) -> float:
+    """A class's calibration gap below this is immaterial (Q20): the crop's materiality threshold over its
+    default revenue (corn $3.00 / $900 = 0.33 points), or `CALIBRATION_MIN` without economics."""
+    return CALIBRATION_MIN if econ is None else econ.threshold / econ.revenue
+
+
+def crop_calibration_floor(crop: str) -> float:
+    """`calibration_floor` of the crop's published defaults (`published_econ`)."""
+    return calibration_floor(published_econ(crop))
+
+
 CALIBRATION_P = 0.05
 CALIBRATION_RULE = (
     "per pressure class, each environment (trial; alfalfa trial × cut × interval) counted once: the gap is "
@@ -1550,7 +1568,8 @@ CALIBRATION_RULE = (
     "what the API would give for each row (its program's coefficients at the row's own untreated severity "
     "and the program's θ, other terms at the row's values), and its SE the SD of the environments' gaps "
     "over √(environments) (clustered by environment: it includes the sampling noise). A class fails when "
-    "|gap| > 2 SE and |gap| > 1 percentage point; the form fails when any class with at least 5 environments "
+    "|gap| > 2 SE and |gap| > the crop's floor (Q20: its materiality threshold in $/acre over the default "
+    "revenue, `calibration_floor`; 1 percentage point without economics); the form fails when any class with at least 5 environments "
     "fails, or the joint χ² of the classes' z (each class's environments are separate) has p < 0.05. Classes "
     "under 5 environments are reported, not gated. Finer severity bins are reported, not gated."
 )
@@ -1597,7 +1616,9 @@ def predict_rows(fit: MetaFit, X: pd.DataFrame, programs: Sequence[str]) -> np.n
     return (Xa * coef).sum(1)
 
 
-def _bins(env: pd.DataFrame, codes: np.ndarray, labels: Sequence[str], min_env: int) -> pd.DataFrame:
+def _bins(
+    env: pd.DataFrame, codes: np.ndarray, labels: Sequence[str], min_env: int, floor: float = CALIBRATION_MIN
+) -> pd.DataFrame:
     out = []
     for j, lab in enumerate(labels):
         e = env[codes == j]
@@ -1607,7 +1628,7 @@ def _bins(env: pd.DataFrame, codes: np.ndarray, labels: Sequence[str], min_env: 
         gap = float(e["gap"].mean()) if k else np.nan
         z = gap / se if k > 1 and se > 0 else np.nan
         gated = k >= min_env
-        fails = bool(gated and abs(gap) > CALIBRATION_SE * se and abs(gap) > CALIBRATION_MIN)
+        fails = bool(gated and abs(gap) > CALIBRATION_SE * se and abs(gap) > floor)
         out.append(
             {
                 "class": lab,
@@ -1643,6 +1664,7 @@ def calibration(
     min_env: int | None = None,
     response: str = "yield_benefit",
     program: str = "published",
+    floor: float = CALIBRATION_MIN,
 ) -> Calibration:
     """`fit`'s predictions for `rows` (`X_api`: each row's design as the API evaluates it) against the
     observed benefit, by pressure class of the environments' mean untreated severity (`cuts`, `labels`,
@@ -1666,7 +1688,7 @@ def calibration(
         check=("yield_check", "mean"), rows=(response, "size"),
     )  # fmt: skip
     sev = env["sev"].to_numpy()
-    classes = _bins(env, class_codes(sev, cuts), labels, min_env)
+    classes = _bins(env, class_codes(sev, cuts), labels, min_env, floor)
     if fine_cuts:
         fl = [f"under {fine_cuts[0]:g}"] + [f"{a:g}–{b:g}" for a, b in pairwise(fine_cuts)]
         fl += [f"{fine_cuts[-1]:g} or more"]
@@ -1858,6 +1880,7 @@ def weights_table(
     extra=None,
     api: Api | None = None,
     classes: tuple[Sequence[float], Sequence[str], Sequence[str]] | None = None,
+    floor: float = CALIBRATION_MIN,
     **kw,
 ) -> pd.DataFrame:
     """The `form` with V₀ from each unit's own MSE, the pooled CV, and the moderated MSE (at each row's own
@@ -1884,7 +1907,7 @@ def weights_table(
         }
         if api is not None and classes is not None:
             X = api.design(form, rows)
-            c = calibration(f, rows, X, classes[0], classes[1], by=classes[2])
+            c = calibration(f, rows, X, classes[0], classes[1], by=classes[2], floor=floor)
             r["calibrated"] = c.passed
             r["calibration_p"] = c.p
             r["class_gaps"] = "; ".join(
@@ -1909,6 +1932,7 @@ def precision(
     api: Api,
     form: Form,
     extra: dict[str, np.ndarray] | None = None,
+    floor: float = CALIBRATION_MIN,
     **kw,
 ) -> dict:
     """Does the trials' precision vary with disease pressure, and does the weighting bias the response?
@@ -1967,7 +1991,7 @@ def precision(
     for label, trend in (("one prior CV", False), ("prior CV trend in severity", True)):
         Sx = prepare.benefit_sampling_cov(rows, variance="moderated", trend=trend)
         f = fit_form(rows, form, Sx, extra=extra, **kw)
-        c = calibration(f, rows, api.design(form, rows), cuts, labels, by=by)
+        c = calibration(f, rows, api.design(form, rows), cuts, labels, by=by, floor=floor)
         effect[label] = {
             "calibration_p": c.p,
             "passed": c.passed,
@@ -2075,13 +2099,17 @@ def study(
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
     classes = pressure_classes(rows, cuts, labels, by=by)
     reps = dict(zip(classes.labels, classes.representative, strict=True))
-    weights = weights_table(rows, forms[ref][0], extra, api=api, classes=(cuts, labels, by), **kw)
+    floor = calibration_floor(econ)
+    weights = weights_table(
+        rows, forms[ref][0], extra, api=api, classes=(cuts, labels, by), floor=floor, **kw
+    )
     fits, cals, real = {}, {}, {}
     for name, (form, k) in forms.items():
         f = fit_form(rows, form, S, extra=extra, **kw)
         ml = fit_form(rows, form, S, extra=extra, method="ML", **kw)
         fits[name] = (f, ml, k)
-        cals[name] = calibration(f, rows, api.design(form, rows), cuts, labels, by=by, fine_cuts=fine_cuts)
+        cals[name] = calibration(f, rows, api.design(form, rows), cuts, labels, by=by, fine_cuts=fine_cuts,
+                                 floor=floor)  # fmt: skip
         if spec is not None and api.frame is not None:
             real[name] = spec.check(f, form, api, reps)
     table = compare(
@@ -2112,7 +2140,9 @@ def study(
         if tests
         else (pd.DataFrame(), {})
     )
-    prec = precision(rows, cuts, labels, by, fits[chosen][0], api, forms[chosen][0], extra=extra, **kw)
+    prec = precision(
+        rows, cuts, labels, by, fits[chosen][0], api, forms[chosen][0], extra=extra, floor=floor, **kw
+    )
     return Study(
         moderation=prepare.moderation(rows),
         weights=weights,
