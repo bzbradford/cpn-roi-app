@@ -4,42 +4,71 @@ Where things stand: the handoff, the open questions, what waits on others and th
 
 ## Handoff
 
-**2026-12-17, session 19: the soybean foliar statistics plan's ideas tested in every crop (D34); plot outlier flags; the framework's papers cited.**
+**2026-12-17, session 20: D35's adoption rules implemented; the 2026 corn tests registered (D36); first analyses under the rules (D37).**
 
-*Done.*
-- **The plan reviewed.** A trial coordinator and a graduate student wrote a statistics plan for soybean foliar diseases, with two papers (Willbur et al. 2019, Wise et al. 2019), in `tmp/~reference/statistical-methods/`. Most of it is our method. Its differences were tested on every crop where they apply, by six exploratory scripts in `pipeline/fit/explore/`: `theta_pressure.py`, `state_region.py`, `simex.py`, `log_ratio.py`, `soybean_older.py` and `time_drift.py`. Their reports are in `pipeline/build/<crop>/`; the results are in `docs/history/pipeline-log.md` (2026-12-17) and `docs/methods.md` *Approaches tried*.
-- **Nothing passes D17, D19 and D20,** so no model or parameter file changed:
-  - θ that changes with pressure;
-  - a state grouping;
-  - a region moderator, so no region input;
-  - SIMEX;
-  - a linear year trend.
-- **Still open:** the log response ratio (white mold +2.2 SE, on one site; the leading candidate for soybean foliar), and the 2009–16 white mold trials (kept out: the maintainer, 2026-12-17).
-- **Plot outlier flags** (`pipeline/outliers.py`, new step, flags only; `pipeline/README.md`; `ingest.py` refactored without changing its output: byte-identical files).
-- **References:** the two papers on the About page (*What is the economic model based on?*, *References*) and in `provenance.references` (`params.py`, `publish.py`), which reaches the parameter files at the next publish. Tests for the new scripts (`tests/test_outliers.py`, `test_explore_simex.py`, `test_state_region.py`, `test_theta_pressure.py`).
-- Committed on the branch `session-19-plan-review` (not pushed, not merged).
+*Done* (branch `session-20-adoption-rules`, off `session-19-plan-review`; not pushed, not merged):
+- **Package 0: D36**, the 2026 corn tests, registered and committed before anything else. On that day the corn export held 2019–2025 only.
+- **Package 1: the tiered rule** in `pipeline/fit/response.py`:
+  - `TIERED_RULE`: adjustment, moderator, reported;
+  - `MATERIAL_RULE` and `materiality`, with thresholds corn $3.00, white mold $5.13, alfalfa $2.42;
+  - `Test`, `term_test`, `verdict`, AICc, `detectable`.
+
+  Categorical moderators are partially pooled. Corn's inoculation test is an adjustment. Each crop's study gets `econ` from its published file.
+- **Package 2:** `response.arbiter_labels`, `score_at_level`.
+- **Package 3:** in `pipeline/validate.py`, `compare_runs` and `form_verdict` (`SYMMETRIC_RULE`), with per-trial held-out log density (`trial_log_density`), `INCUMBENT_EXCEPTIONS`, and `run_crop(…, st=)` for a challenger.
+- **Package 4:**
+  - a *Power* table in every fit report (`response.power_table`);
+  - calibration on the held-out predictions in `validation.md` §6b (`heldout_calibration`);
+  - the per-crop calibration floor proposed (Q20).
+- **Package 5:** the shared-definitions agreement for the plan's authors, `docs/plans/20261217-shared-definitions.md`. The maintainer sends it.
+- **The log scale's tools:**
+  - `validate.py --scale log` and `--compare-scales`;
+  - `roi.py` serves the log response ratio when a file's `form.scale` is `log`: the lognormal mean, its interval, and the chance at ln(1 + c), with tests.
+
+  No file uses it yet.
+- **Package 6, analyses 1–3 (D37):**
+  - **log scale adopted for corn and white mold**, alfalfa stays proportional;
+  - **corn's inoculation intercept adopted as an adjustment**, served at natural infection: +2.89 ± 0.86 points, material by $3.06 against $3.00;
+  - **state stays out** of the groupings: no variant fixes C3 or C4.
+
+  Results: `docs/history/pipeline-log.md` (*D35's first analyses*). `docs/methods.md` §5.2 is rewritten for the tiered rule.
+- Corn's full fit has **not** been rerun to completion with the new code. Its first run crashed in the natural-infection sensitivity once inoculation was adopted (fixed). `pipeline/build/corn/` still holds the published fit's files; `fit.json` was checked unchanged.
 
 *Next.*
 
-**Session 20: implement D35, the adoption rules** (the maintainer adopted the review's proposals). The work plan, in order, is `docs/plans/20261217-adoption-rules.md`:
-0. Pre-register the 2026 corn tests (D36), **before** the 2026 corn export is opened.
-1. The tiered rule, with AICc and materiality.
-2. The arbiter by level (`response.loto` with site or year labels).
-3. The symmetric challenger-against-incumbent comparison.
-4. Power statements, and calibration on leave-one-year-out predictions.
-5. The shared-definitions agreement for the plan's authors.
-6. The analyses under the new rules, in order: the log scale for corn and white mold (`validate.py` needs a scale option), state against C4 (R10), inoculation as an adjustment term, region (leave-site-out; corn by region × class), forward-chaining for corn, the plan's exact θ-pressure specification, the prior's Dirichlet sensitivity.
+**Session 21: carry D37 into the published files.**
+1. **The pipeline's scale flag.**
+   - A per-crop `SCALE` (corn and soybean `log`): the fit rows' `yield_benefit` becomes ln(1 + benefit) after the negative-control screen, with the proportional benefit kept beside it.
+   - fit.json's `model.form.scale`; `publish` writes `form.scale`.
+   - The reports' economics (`published.class_economics`, `response.class_economics`, plausibility) use the lognormal mean and the log threshold, as `roi.economics` does.
+   - `validate.setup` reads the published scale, and its challenger is the other scale.
+   - The Bayesian model needs nothing beyond its rows.
+   - Check what the API returns as `field_sd` on a log-scale crop: it is in log units; say so in its description.
+2. **Refit corn** (log scale, inoculation adjustment at 0) **and white mold** (log scale): `pipeline.fit.corn` takes about 40 minutes now, with the pooled moderator tests. Then:
+   - check realism (RULE step 0) on the log scale;
+   - read corn's moderator table under the tiered rule (its first run);
+   - run `pipeline.fit.bayes`, `pipeline.publish` from a clean commit, `pipeline.validate`, `bin/types`;
+   - update the About page's wording if the "expected benefit" text needs the log scale.
+3. **Q19 and Q20** (below) before the refit if the maintainer can answer: the inoculation variant, and the calibration floor.
+4. **Package 6, analyses 4–8:**
+   - region: soybean foliar leave-site-out; corn's calibration by region × class; region as a pooled moderator;
+   - forward-chaining for corn;
+   - the plan's exact θ-pressure specification;
+   - the prior's Dirichlet concentration;
+   - high-class coverage and z² for white mold and soybean foliar.
+5. Merge `session-19-plan-review` and this branch into `main` (the maintainer's call).
 
-First merge `session-19-plan-review` into `main` (the maintainer's call). Its commits are the review, D34, the outlier flags, the references, corn `2026-12-17-fcdd326`, and D35.
+Carried from session 19 (still open):
+- **Outlier lists to the trial teams** (`pipeline/build/<crop>/outliers.md`):
+  - corn 2023 DE Sussex plot 302, 2022 IN Tippecanoe 2 plot 403, 2022 KS Shawnee plot 112;
+  - alfalfa 2016 Arlington R2-T1-D30-V1;
+  - soybean foliar 2025 KY Princeton plot 17108, 2024 NE Harvard plot 310;
+  - white mold 2019 IA Kanawha plot 401.
 
-New from session 19:
-- **The 2009–16 white mold trials stay out** of the fit (the maintainer, 2026-12-17; `soybean.FIRST_YEAR` = 2017; D34). Revisit if S15 shows the rating differs by state or era.
-- **Corn refitted and republished** (done, 2026-12-17): efficacy `2026-12-17-2874b78`, corn `2026-12-17-fcdd326` on 221 trials and 1726 rows. Every gate passes; at moderate pressure Quadris +$10.65, chance 0.63 (before +$10.76, 0.63). The validation fails C3 (chances of 0.7–0.8 paid 0.55) and C4 (low class 0.32 against 0.16): D25's skew, frozen for the 2026 test. The About page's wording is updated. The Bayesian comparison was rerun: the closed form is within 0.021 of the posterior predictive. Left: deploy.
-- **The log response ratio:** a leave-one-year-out comparison for white mold and corn before deciding; build soybean foliar (Q17) on both scales. If adopted, for every crop: a scale flag in the parameter file, the lognormal mean e^{η + (xᵀCx + F²)/2} − 1 in `roi.py`, and the threshold ln(1 + c) for the chance.
-- **The outlier lists to the trial teams:** corn 2023 DE Sussex plot 302 (19.9 bu/A), 2022 IN Tippecanoe 2 plot 403 (422.9 bu/A), 2022 KS Shawnee plot 112; alfalfa 2016 Arlington R2-T1-D30-V1 (4.50 T/A); soybean foliar 2025 KY Princeton plot 17108, 2024 NE Harvard plot 310; white mold 2019 IA Kanawha plot 401 (`pipeline/build/<crop>/outliers.md`). Consider a flag threshold that depends on the unit's df: alfalfa's 2-df units flag by chance.
-- **To watch:** Xyway LFR's at-planting control eroding over 2019–22; soybean foliar's θ shifting by year (likely scales, F6); corn's intercept SE 1.6× too small by CR2 clustered by state.
-- **The review stress-tested (2026-12-17):** two independent reviews (one arguing the plan's side, one neutral on the rules) found errors and overclaims, now corrected in the review. The concave soybean foliar form wins by the form rule, not "short of D17". The prior shares variance, it doesn't add none. θ(S) is now judged under the form rule, with a power statement. The log scale wins 62% of corn's trials. Their objections and our answers: §11. The proposed rule changes: §12, adopted as D35.
-- **Reply to the plan's authors:** `docs/plans/20261217-statistics-plan-review.md` is the evidence record (the maintainer asked for it). Section 5 answers their replies (on the intercept and on year they are right for soybean foliar); §11 anticipates their objections; D35 adopts the rule changes. Two points change their numbers. Year belongs in their model: their α by year runs 0.7–6.0%. And their τ term double-counts with the predicted covariate.
+  Consider a df-dependent flag threshold.
+- **To watch:** Xyway LFR's at-planting control eroding over 2019–22; soybean foliar's θ shifting by year (F6). Corn's intercept SE is 1.58× too small by CR2 clustered by state, unchanged by a state grouping (D37).
+- **Reply to the plan's authors:** `docs/plans/20261217-statistics-plan-review.md` is the evidence record; with it, the shared-definitions draft.
+- **The 2009–16 white mold trials** stay out (D34); revisit with S15.
 
 Deploy and share:
 0. **Review the trial summaries book** (the maintainer, next; re-render it first: alfalfa's chapter now has 26 trials and the corrected programs): `bin/publish-summaries --preview` (http://localhost:8788). New since session 16: figures sized for the 700 px column (1400 px images, at most 1.5× as tall as wide), titles and subtitles on each figure, numbered figures; the About page's floating outline. New in session 16: the soybean foliar chapter, the maps, programs by year, within trials, region and irrigation, disease prevented, trial CV.
@@ -102,6 +131,18 @@ Standing practice: every republish runs from a clean commit, then `bin/types` (a
 ## Open questions
 
 Answered questions move to `docs/decisions.md`, keeping their ids.
+
+- **Q19. A nested adjustment's larger variant (new, D37).** `response.TIERED_RULE` adopts, among the passing variants of one adjustment, the one with fewer terms. For corn's inoculated trials both pass:
+  - the intercept: +2.89 ± 0.86 points, material by $3.06 against $3.00;
+  - the intercept and slope: slope +0.220 ± 0.050, z 4.4; $10.46/acre at high pressure.
+
+  Leaving a clear slope shift out leaves the pooled slope biased upward at natural infection. Should the larger variant win when its added terms are themselves clear (|z| > 2)? That would serve corn about $10/acre lower at high pressure. This was raised after seeing the result, so a change is recorded as such.
+- **Q20. The calibration floor in $/acre (D35's R5, second step).** The gate's floor is 1 point of benefit, which is corn $9.00, white mold $6.60 and alfalfa $1.50 at the defaults. Options, to decide before the next refit of any crop:
+  - (a) the materiality threshold: corn $3.00 (0.33 points), white mold $5.13 (0.78), alfalfa $2.42 (1.61);
+  - (b) half of it: $1.50, $2.57, $1.21;
+  - (c) keep 1 point.
+
+  With (a) or (b), corn's gate tightens and becomes mostly the 2-SE test. My reading is (a): one dollar figure per crop serves both rules.
 
 - **Q4. The UI direction (D11).** Does the redesign answer the right questions? Points to look at: the wording of the answer ("6 of 17 programs are expected to pay…", "Not certain: every 95% interval includes a loss"); "Chance to break even" instead of "breakeven probability" in the UI (the API keeps its names); the two-tone interval bands; cost vs. benefit as value of yield preserved against cost with a breakeven diagonal (the legacy chart plotted net benefit against cost); the what-if view (best 4 by default, colors that stay with a program). Settled: unchecked programs (products a grower doesn't have) stay in the results, grayed out below the checked ones; the answer covers the checked ones.
 - **Q5. Credits on the About page.** Contributors, funding and contacts per crop (in the documentation drafts) are left out for now. Names may now go in the repo case by case (CLAUDE.md), so the credits can live on the About page once the project lead confirms the list (the drafts have open questions about who contributed to which crop). The draft's "simulations" wording is replaced by the exact calculation (D9).

@@ -698,6 +698,8 @@ Two independent reviews of this note and of the adopted methods were run on 2026
 
 ## 12. Proposed changes to the adoption rules
 
+*Outcome:* adopted as D35, implemented on 2026-12-17 (session 20). The 2026 corn tests are registered as D36. The first analyses under the new rules are D37: the log response ratio for corn and white mold, corn's inoculation as an adjustment, state not added. Details: `docs/history/pipeline-log.md`, 2026-12-17, *D35's first analyses*.
+
 These are proposals for the maintainer, not decisions. They come from the neutral review and from the objections above. Each keeps the rules written down and set before the data they judge, which is what makes them defensible. Each also makes the rules more even-handed, more flexible where the data are few, and tied to what changes for a grower.
 
 | # | Proposal | Why | Risk, and how to contain it | Our recommendation |

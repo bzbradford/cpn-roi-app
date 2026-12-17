@@ -44,6 +44,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D34 | The soybean foliar statistics plan's ideas tested: none adopted; plot outlier flags; the framework's references |  |
 | D35 | Adoption rules made even-handed: a tiered rule, the arbiter by level, challenger against incumbent, materiality, power, pre-registration | being implemented (`docs/plans/20261217-adoption-rules.md`) |
 | D36 | The 2026 corn tests, registered before the 2026 corn export is opened | pending the 2026 trials |
+| D37 | Under D35's rules: the log response ratio for corn and white mold, corn's inoculation an adjustment, state stays out | adopted; not yet in the pipeline or the parameter files |
 
 ## Decisions
 
@@ -185,6 +186,31 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
   7. **Forward-chaining** (a diagnostic, not a decision). The frozen fit's 2026 bias by pressure class, beside 2024's and 2025's when each is predicted from the years before it. If the high class's bias has the same sign as 2024–25's and C1 fails, an era adjustment term (R1a) is the next analysis. It is not adopted by this record.
 
   Results are recorded under this decision, test by test, with the version of the parameter file that was the incumbent.
+
+- **D37 (2026-12-17, by D35's rules as committed before each analysis ran; work plan package 6). The first analyses under the new rules.** Details and tables: `docs/history/pipeline-log.md` (2026-12-17, *D35's first analyses*).
+  1. **The log response ratio is adopted for corn and white mold; alfalfa stays on the proportional benefit.** A scale is a form choice (`response.RULE`). The leave-one-year-out symmetric comparison (`validate.py --compare-scales`, every fold refitted on both scales):
+
+     | Crop | Held-out log density, log − proportion | Validation | Jacobian-adjusted ML ΔAIC | Leave-trial-out (review §4.5) | Verdict |
+     | --- | --- | --- | --- | --- | --- |
+     | Corn | +9.8 ± 15.1 (221 trials, 59% better) | fixes C3 (C4 still fails) | −14.7 | +7.8 ± 14.4 | log: a tie the fix and AIC both break |
+     | White mold | +4.0 ± 2.6 (22 trials) | both pass | −6.6 | **+3.6 ± 1.6** | log: 2.2 SE on the form rule's arbiter; AIC agrees |
+     | Alfalfa | +1.1 ± 3.5 | fixes C3, adds C2 (no credit) | +0.4 | −0.4 ± 2.8 | proportion: a tie, the lower AIC |
+
+     The adoption is subject to the realism check of `RULE` step 0 at the refit. The served expected benefit becomes the lognormal mean, and the chance is taken at ln(1 + c) (`roi.py`, done: `Form.scale`).
+     - **Not yet done:** the pipeline's scale flag (the fits' rows, fit.json, the publish step, the reports' economics, `validate.setup` reading the published scale), then corn's and white mold's refit and republish, and `bin/types`.
+     - D25's skew test on 2026 then runs against the log-scale model (D36 test 2).
+  2. **Corn's inoculated trials: an adjustment, adopted** (the intercept, served at natural infection).
+     - *Intercept variant:* +2.89 ± 0.86 points, Wald p 0.0008. It is material: median |Δ net| $3.06/acre in the none-or-trace class against corn's $3.00 threshold, and pays-or-not flips in 6% of cells.
+     - *Intercept-and-slope variant:* also passes, more clearly. Slope +0.220 ± 0.050 (z 4.4), Wald p 2 × 10⁻⁷; $10.46/acre at high pressure, flips in 10% of cells.
+     - *Which one:* `TIERED_RULE` prefers the variant with fewer terms, so the intercept. **Question for the maintainer (Q19):** with the slope term itself at z 4.4, should a nested adjustment's larger variant win when its added terms are themselves clear? That would serve corn about $10/acre lower at high pressure. This question arose after seeing the result, so any change to the rule would be recorded as such.
+     - Not yet in the parameter file (corn's refit, with item 1).
+  3. **State stays out of the design's groupings** (R10, `explore/state_design.py`, `STATE_RULE`):
+     - A state intercept is estimated at 0.
+     - A state slope (beside or in place of the site slope) takes the site slope's variance: REML 1.9 better, leave-one-year-out +0.2 ± 0.6 and −0.5 ± 0.7, leave-site-out +1.9 ± 1.6.
+     - No variant fixes C3 or C4. Corn's intercept is still 1.58× too small by CR2 clustered by state.
+  4. **Moderators under the tiered rule** (the fit reports' tables, partially pooled; first run on the 2026-12-17 export):
+     - none adopted for white mold (state at SD 0; yield level material, $7.73, but −0.5 ± 0.7) or for alfalfa (the cut, +0.0 ± 0.4, not material);
+     - corn's report is rewritten at its refit.
 
 ## Answered questions
 

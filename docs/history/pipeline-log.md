@@ -545,3 +545,50 @@ Corn's export had moved on since `2026-12-15-2c95060`: 221 trials and 1726 fit r
   - The served closed-form chance is within 0.021 of the posterior predictive (mean |Δ| 0.007).
   - The SD-prior sensitivity (× 0.5, × 2) moves the chance by at most 0.021.
   - The Student-t variant's degrees of freedom sit at their prior (posterior median about 15–18 against a prior median of 17): the data say little about heavier tails at the trial level. D25's skew test on the 2026 trials remains the test of the tail.
+
+## D35's first analyses: the scale, state, inoculation (2026-12-17, D37)
+
+The adoption rules of D35 were implemented and committed first (`response.TIERED_RULE`, `MATERIAL_RULE`, `validate.SYMMETRIC_RULE`, `explore/state_design.STATE_RULE`), then each analysis was run. Data: the 2026-12-17 exports (corn 221 trials, white mold 25, alfalfa 15).
+
+**The response scale** (`uv run python -m pipeline.validate <crop> --compare-scales`): each crop's published model refitted per fold on ln(1 + benefit), the same form, groupings, heterogeneity and V₀. Scored on the proportion scale (lognormal mean for C1, the Jacobian in the log density; the chance at ln(1 + c), so C3 and C4 judge the same events).
+
+| | Corn | White mold | Alfalfa |
+| --- | --- | --- | --- |
+| Held-out log density, log − proportion | +9.8 ± 15.1 (0.65 SE; 59% of 221 trials better) | +4.0 ± 2.6 (1.55 SE; 59% of 22) | +1.1 ± 3.5 |
+| Validation, proportion → log | fails C3, C4 → fails C4 | passes → passes | fails C3 → fails C2 |
+| Jacobian-adjusted ML ΔAIC | −14.7 | −6.6 | +0.4 |
+| Verdict (`RULE`, `form_verdict`) | **log** | **log** | proportion |
+
+- **Corn's classes on the log scale.** Held-out bias −0.6 to +1.0 points against −1.0 to +0.9. C3's 0.7–0.8 bin no longer misses. Brier skill 0.029 against 0.025.
+- **Corn's C4** in the low class: published 0.287 against implied 0.142, gap 0.146 (proportion scale 0.164). The log scale narrows the gap but does not close it (D25 and D36 test 2).
+- **Calibration on the held-out predictions** (R5, now in `validation.md` §6b), corn by class, $/acre at $900 revenue:
+  - proportion: +0.91, −1.76, +2.37, +4.78;
+  - log: +1.61, −0.70, +3.60, +5.42.
+
+  No gap exceeds 2 SE.
+
+**State in the design's groupings** (`explore/state_design.py`; `build/corn/state_design.md`):
+
+| Variant | ΔREML | State SD | LOYO gain | Leave-site-out | C1–C5 |
+| --- | --- | --- | --- | --- | --- |
+| A: state intercept | 0.00 | 0 | −0.01 ± 0.03 | 0.0 | fails C3, C4 |
+| B: + state and site slopes | −1.89 | 0.0024 (slope 0.52; site slope → 0) | +0.15 ± 0.65 | +1.9 ± 1.6 | fails C3, C4 |
+| C: state slope for site's | −1.89 | as B | −0.51 ± 0.75 | +1.9 ± 1.6 | fails C3, C4 |
+
+CR2/model SE by state stays 1.56–1.58 for the intercept. Not adopted.
+
+**Corn's inoculated trials as an adjustment** (`corn.inoculation`, served at natural infection):
+
+| Variant | Estimates | Wald p | Median \|Δ net\|, worst class | Flips | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Intercept | +0.0289 (0.0086) | 0.0008 | $3.06 (none or trace) | 6% | **adopted** (fewer terms) |
+| Intercept and slope | +0.0210 (0.0089); slope +0.220 (0.050) | 2 × 10⁻⁷ | $10.46 (high) | 10% | passes |
+
+Leave-trial-out gains, reported only: +4.1 ± 3.2 and +11.8 ± 7.9. ΔAICc −8.7 and −24.9.
+
+**Moderators in the fit reports** (partially pooled, each at its arbiter):
+- *White mold:* state SD 0, so state is the incumbent's fit. Yield level −0.5 ± 0.7, material at $7.73.
+- *Alfalfa:* the cut, +0.0 ± 0.4, $0.73.
+- *Power* (R7):
+  - white mold detects a leave-trial-out gain of 3.1 and a calibration gap of 3.8 points in its none-or-trace class;
+  - alfalfa detects 4.2 and 2.8 points in its low class.

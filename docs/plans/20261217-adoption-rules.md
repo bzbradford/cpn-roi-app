@@ -1,6 +1,19 @@
 # Adoption rules: implementing D35 (plan, 2026-12-17)
 
-**Status:** decided (D35), not started. This is the work plan for a fresh session. Read it with:
+**Status:** decided (D35). Session 20 (2026-12-17) did packages 0–5 and the first three analyses of package 6, and added the log scale to `roi.py`:
+- **Package 0:** D36.
+- **Packages 1–4:** `response.TIERED_RULE`, `validate.compare_runs`, the power tables, the held-out calibration.
+- **Package 5:** `docs/plans/20261217-shared-definitions.md`.
+- **Package 6, analyses 1–3:** D37.
+
+**Left:**
+- the pipeline's scale flag;
+- corn's and white mold's refit and republish (log scale; corn's inoculation adjustment);
+- package 6, analyses 4–8;
+- the calibration floor in $/acre (package 4, R5's second step: for the maintainer);
+- Q19.
+
+Read it with:
 - `docs/plans/20261217-statistics-plan-review.md` §11 (the objections) and §12 (the proposals R1–R10, with the reasons and risks);
 - `docs/methods.md` §5.2 (form selection and the moderator rule), §7.3 (gates), §9 (calibration, realism, validation);
 - D17, D19, D20, D22, D23, D25, D28, D30 and D34 in `docs/decisions.md`.

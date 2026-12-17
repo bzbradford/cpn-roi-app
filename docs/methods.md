@@ -67,7 +67,7 @@ Each crop's fit names the published program a row belongs to, or leaves it out w
 Data rules applied in the fits (D21; each set before its effect was seen unless noted):
 
 - **Negative-control screen** (`prepare.NEGATIVE_RULE`). A treatment whose products are all additives or foliar nutrients should yield about what the check does. Per trial, the GLS mean of such treatments' yield benefits, with each unit's sampling covariance; a trial with |z| > 3 is left out whole. It removes one trial, 2025 AL Escambia (additives +71% over its check; DI38, question C26).
-- **Inoculated corn trials** (`corn.INOCULATION_RULE`): tested as a moderator (intercept, or intercept and slope shift). The current fit finds ΔAIC −7.7 and −23.4 but leave-trial-out gains of 3.5 ± 3.0 and 10.5 ± 7.9, under 2 SE, so no term is adopted; the inoculated trials stay in, and the fit without them is a sensitivity in `report.md`.
+- **Inoculated corn trials** (`corn.INOCULATION_RULE`): an adjustment term under D35's tiered rule, served at natural infection (0). On the 2026-12-17 export the intercept shift is +2.89 ± 0.86 points (Wald p 0.0008) and material ($3.06/acre against $3.00), so it is adopted (D37). It enters the parameter file at corn's next refit. Until 2026-12-17 it was judged as a moderator and not adopted (leave-trial-out gains under 2 SE). The fit without the inoculated trials stays a sensitivity in `report.md`.
 - **Publishing minimum** (D14, `prepare.PUBLISH_MIN_TRIALS`, `PUBLISH_MIN_YEARS`): a program is published with at least 5 trials and 2 years; under 10 trials it is flagged thin (`THIN_TRIALS`; L20, L22).
 - **Soybean program rule** (`soybean.PROGRAM_RULE`): a soybean program is published only if at least 5 of its trials had DIX 20 or more in the untreated check, since a soybean program differs from the others only through its response under white mold. Set after seeing review B's counts for five programs (recorded). Cobra @ R1, Endura @ R1, Endura @ R2 and fluazinam @ R1 fb R3 stay in the fit (they inform the common response) but are not published.
 - **Thin flags per class and disease** (D21, D27): in the API a program is also flagged when it has under 5 trials in the pressure class used, or (corn) under 5 trials rating the disease named.
@@ -463,6 +463,16 @@ Pointers: D# are in `docs/decisions.md`; Q# are `PLAN.md`'s open questions (answ
 
 If adopted, the expected benefit needs the lognormal mean, e^{η + (xᵀCx + F²)/2} − 1, not e^B − 1. White mold waits on a leave-one-year-out comparison. Record: pipeline-log, 2026-12-17; `explore/log_ratio.py`.
 
+*Decided under D35's rules (D37, 2026-12-17): adopted for corn and white mold, not for alfalfa.* The leave-one-year-out comparison with every fold refitted on both scales (`validate.py --compare-scales`):
+
+| Crop | Gain, log − proportion | Validation | Jacobian ΔAIC | Verdict |
+| --- | --- | --- | --- | --- |
+| Corn | +9.8 ± 15.1 | fixes C3 | −14.7 | log |
+| White mold | +4.0 ± 2.6 | both pass | −6.6 | log (leave-trial-out 2.2 SE) |
+| Alfalfa | +1.1 ± 3.5 | fixes C3, adds C2 | +0.4 | proportion |
+
+`roi.py` serves the log scale (`Form.scale`). The pipeline's flag and the two crops' refits are still to do (`PLAN.md`).
+
 **Earlier form-selection rules** (*superseded*, D17 → D19 → D20 → D28). D17 chose by leave-trial-out score, ties within 2 SE broken by ML AIC (added after corn's origin form tied while 14 AIC worse), then simplicity. D19 put in-sample calibration first; D20 put admissibility before calibration; D28 retired zero at zero as a gate but left it in `response.ADMISSIBILITY`, to align at the next rule-chosen refit. Each change was made after seeing results and is recorded as such (review A, I3; review B, I5).
 
 **Soybean foliar: pressure-free or linear in the disease prevented** (*open*, Q17). A first fit found the programs indistinguishable (about 4% ± 0.8) and the linear form better by AIC (15) but tied out of sample, with an intercept of 2.8% that fails zero at zero and a slope on about 13 heavy-disease trials of unsettled severity scales. The recommendation is a pressure-free headline with the linear form as challenger, compared by leave-one-year-out once F6 settles the scales. Record: the statistics ideas, *Follow-ups*. *Revised (D34, 2026-12-17, on 2022–2026 data, 98 trials):* the linear form calibrates (p 0.63) and passes leave-one-year-out (coverage 0.958 and 0.851, lowest-class bias −0.11 ± 1.14). The pressure-free form fails calibration (p 0.036) and under-predicts the high class by 3.9 ± 1.3 points out of sample. The pressure-free headline is withdrawn: linear is the baseline, with a concave (log-damage) term as challenger (intercept 1.52 against 2.08, leave-trial-out +2.5 ± 1.7). Record: `docs/plans/20261217-statistics-plan-review.md` §5.8; `explore/soybean_foliar_intercept.py`.
@@ -491,6 +501,13 @@ No region input (it would have been optional, as corn's disease is). Record: pip
 
 **Other moderators** (*rejected*, D17). Corn trial type and data level; soybean state and year; alfalfa cut and year; soybean foliar irrigation and main disease (Q17's first fit). None passed. Inoculation is under *Data and weighting*.
 
+**D17's moderator rule** (*superseded*, D35 → the tiered rule, section 5.2). One bar served three questions:
+- a grower-supplied moderator;
+- a nuisance adjustment served at a reference level (inoculation);
+- a design question.
+
+Its arbiter, leave-trial-out, borrowed year and site effects for terms acting at those levels. Its conjunction with ML AIC on rows made it stricter than stated. On the 2026-12-17 export, the tiered rule's first run adopted corn's inoculation intercept as an adjustment, and nothing else (D37).
+
 ### Random structure
 
 **A trial intercept only** (*superseded*, D14 → D22; L24). D14's only grouping was the trial. The leave-one-year-out validation found corn's year means beyond the model (χ² p 0.0015, intervals on the expected return 2–4× too narrow). D22 added the design's groupings (site-year, year, site, program × year); corn's year test then passed (p 0.34). Record: pipeline-log, *Validation: leave one year out*, *The design's random effects*.
@@ -510,6 +527,8 @@ No region input (it would have been optional, as corn's disease is). Record: pip
 **Random disease slopes for soybean white mold** (*rejected; revisit with more trials*, 2026-12-14). The site slope is not identified (10 sites; REML −0.2); the trial slope is (REML −8.3) but gains 4.8 ± 3.6, 1.3 SE, short of D17's bar. Record: the statistics ideas, *Follow-ups*.
 
 **Alfalfa's trial × cut grouping** (*rejected for the harvest event*, D32). A trial's cuts are the same plots in different weather. On the 2026-12-14 data it improved REML by 6.5 and passed calibration (p 0.128) and all five validation criteria, but steepened the defoliation slope and raised the thin high class by 2.3 points; it was parked to be decided with Q9's form. On the 2026-12-16 data it fitted about as well as the harvest event (REML 0.65 worse, leave-trial-out 0.4 worse, calibration p 0.036 against 0.022) but merges a trial's 30- and 40-day cuttings with one cut number, different plots on different days: the 40-day effect moved into the defoliation slope (0.91 → 1.47) and the high class rose by 3 points. Record: `docs/plans/20261216-alfalfa-refit.md`; `explore/alfalfa_structure.py`.
+
+**State in the design's groupings, corn** (*rejected*, D35's R10 → D37). A state intercept, and a state slope beside or in place of D30's site slope, refitted per fold (`explore/state_design.py`, `STATE_RULE` set before the run). The intercept is at 0. The state slope takes the site slope's variance (REML 1.9 better; leave-one-year-out +0.2 ± 0.6 and −0.5 ± 0.7). None fixes C3 or C4. Record: pipeline-log, 2026-12-17 (*D35's first analyses*).
 
 **A state grouping** (*rejected*, D34). From the soybean foliar plan (state / site / trial). REML puts the state variance at 0 for corn and white mold, where site was already 0. For soybean foliar it adds nothing (REML −0.01), and site does not go to 0 under our groupings. Corn's intercept SE is 1.58× too small by CR2 clustered by state (11 df): a diagnostic to watch. Record: `explore/state_region.py`.
 
