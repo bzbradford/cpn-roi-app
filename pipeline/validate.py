@@ -559,7 +559,7 @@ def setup(crop: str, scale: str = "proportion") -> Setup:
     trend = prepare.moderation(rows, scale="unit").trend is not None
     if scale == "log":
         rows = rows.assign(yield_benefit=np.log1p(rows["yield_benefit"].to_numpy(float)))
-        if theta_rows is not None:
+        if theta_rows is not None and "yield_benefit" in theta_rows:
             theta_rows = theta_rows.assign(
                 yield_benefit=np.log1p(theta_rows["yield_benefit"].to_numpy(float))
             )
