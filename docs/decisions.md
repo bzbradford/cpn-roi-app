@@ -42,6 +42,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D32 | Alfalfa: a harvest-event grouping; the linear form stays (Q9) |  |
 | D33 | The trial summaries look at programs as components (descriptive) |  |
 | D34 | The soybean foliar statistics plan's ideas tested: none adopted; plot outlier flags; the framework's references |  |
+| D35 | Adoption rules made even-handed: a tiered rule, the arbiter by level, challenger against incumbent, materiality, power, pre-registration | not yet implemented (`docs/plans/20261217-adoption-rules.md`) |
 
 ## Decisions
 
@@ -104,6 +105,27 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
   - *Plot outlier flags* (`pipeline/outliers.py`): externally studentized residuals from value ~ treatment + rep per unit and measure; plots with |t| > 4 are listed for the curation team, with the unit's MSE without the plot and the count expected by chance. Never removed: removing trims real field variability and shrinks the error variances every weight depends on.
   - *References:* the two papers in the About page's methods and in each parameter file's `provenance.references` (from the next publish).
 
+- **D35 (2026-12-17, the maintainer; answers Q18). The adoption rules made even-handed.** Two independent reviews of the statistics plan review (`docs/plans/20261217-statistics-plan-review.md` §11) found the rules uneven:
+  - one test served three different questions;
+  - leave-trial-out was the arbiter for terms acting at year, site or region level;
+  - nuisance adjustments were judged as moderators;
+  - incumbents faced only the gates, challengers the gates plus the predictive bars;
+  - "not adopted" was never accompanied by what the test could detect.
+
+  The maintainer adopted the review's recommendations (§12):
+  - **R1:** a tiered rule. Adjustment terms served at a reference level are adopted on their estimate and materiality. Grower-supplied moderators are adopted on a paired predictive gain ≥ 2 SE at their level and materiality, with partial pooling. Forms, scales and covariate definitions follow `response.RULE`.
+  - **R2:** the arbiter matches the term's level: leave-one-year-out, leave-site-out or leave-trial-out.
+  - **R3:** challenger and incumbent are scored on the same folds, with the incumbent's failures and overrides listed.
+  - **R4:** materiality in $/acre and decision flips in every comparison.
+  - **R5:** calibration reported on leave-one-year-out predictions now; the floor in $/acre per crop decided before the next refit.
+  - **R6:** AICc with n = trials for moderators.
+  - **R7:** per-crop power statements.
+  - **R8:** the 2026 corn tests pre-registered before that export is opened (a decision record of their own, like D25).
+  - **R9** (stacking) is deferred. **R10** (state in the design groupings) is tested before it is decided.
+  - Also a written shared-definitions agreement with the plan's authors.
+
+  The rules stay written down and are set before the data they judge. The work plan is `docs/plans/20261217-adoption-rules.md`. Until it is implemented, D17, D19 and D22 apply as written.
+
 ## Answered questions
 
 Questions from `PLAN.md` that have been answered, kept here with their answers. Ids are never reused.
@@ -119,3 +141,5 @@ Questions from `PLAN.md` that have been answered, kept here with their answers. 
 - **Q14. Corn's response form with the design's random effects: answered (the maintainer, 2026-12-13).** With year, site, site-year and program × year in the model, corn's fixed intercept (the benefit without disease) rose from 0.8% to 1.2%, and the log-damage form (k = 10, published since D21) failed the realism check on Miravis Neo alone (+1.5% at zero disease, z 3.3 against the family-wise 3.01); no other smooth form passed, so the rule fell back to the linear form (17 programs above 0 at zero disease, over-predicting out of sample). The maintainer kept the log-damage form (`corn.FORM_CHOICE`, recorded in the report; `response.study(choice=…)`), judging the one violation tolerable. Published as `2026-12-13-a79fe8d`; on the published (posterior) parameters the realism gate passes (the posterior pulls Miravis Neo in), so `--allow-unrealistic` was passed but not needed, and the posterior-vs-REML check passes without the D21 override (max z 0.37). *The open part, answered (review C, R5; `published.random_structures`):* the intercept is 0.83% with the trial grouping alone, 1.10% with the year added and 1.19% with every grouping (SE 0.42). A year random effect moves the fixed part from an average over trials toward an average over years: among the 25 none-or-trace trials the mean over trials is 0.73% and the mean of the year means 1.10% (2019 and 2021 have one such trial each, at +6.3% and −3.9%; 2020 has six averaging −0.6%); the model predicts 1.39% at those trials. Out of sample the none-or-trace class is calibrated (0.263 predicted, 0.253 paid), so no change of form.
 
 - **Q15. Acting on review C (`docs/reviews/2026-12-13-statistical-review-c.md`): answered (the maintainer, 2026-12-13).** (a) The prior on the groupings' total SD stays for every crop, corn included: its back-tested 95% intervals cover 94.9% with the published spread, no chance moved by more than 0.04, and one rule for every crop is easier to defend (D23). (b) The field-SD gate's limit stays at 30% or half a point (D23). (c) Corn's skewed chance: not adopted now; frozen and tested on the 2026 trials (D25). (d) No soybean caveat in the app. (e) Alfalfa: the RFQ term dropped, a one-station caution in the API and the app, the served level left as it is until the trial team answers A8 (D24).
+
+- **Q18. Adjusting the adoption rules: answered by D35 (the maintainer, 2026-12-17).** The question as it stood: two independent reviews found the rules uneven (incumbents against challengers, the arbiter's level, nuisance against moderator, calibration's power, row-level AIC). Ten proposals R1–R10 in the review's §12; the maintainer adopted every recommendation (R1–R4, R6–R8; R5 in two steps; R9 deferred; R10 tested first).
