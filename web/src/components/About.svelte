@@ -200,6 +200,18 @@
         the chance to break even are calculated exactly from the normal distribution, without simulation, so
         the same inputs always give the same answer.
       </p>
+      <h3 class="text-lg font-bold">What is the economic model based on?</h3>
+      <p>
+        The calculator follows the framework of two CPN working-group meta-analyses, for white mold of soybean
+        (Willbur et al. 2019) and foliar diseases of corn (Wise et al. 2019): a program’s control is a share
+        of the disease it removes, its yield benefit grows with the disease it prevents, and its value is the
+        yield benefit times your yield and price, less its cost. From that come the expected return, the
+        disease pressure at which a program pays, and the chance that it pays for itself, judged from the
+        program’s average response and how much that response varies from field to field. The calculator
+        refits that framework with later trials and methods: it allows for how trials at the same site and in
+        the same year resemble each other, counts the uncertainty in the estimates as well as the
+        field-to-field spread in the chance to break even, and lets that spread grow with disease pressure.
+      </p>
       <h3 class="text-lg font-bold">What are the disease-pressure classes?</h3>
       <p>
         Ranges of the disease in untreated plots at the end of the season. Each class stands for the trials in
@@ -234,6 +246,35 @@
         The upcoming 2026 trial results will serve as our next real-world test using a locked version of this
         model.
       </p>
+      <h3 class="text-lg font-bold">References</h3>
+      <ul class="space-y-2 pl-5 -indent-5">
+        <li>
+          Willbur, J. F., Mitchell, P. D., Fall, M. L., et al. 2019. Meta-analytic and economic approaches for
+          evaluation of pesticide impact on Sclerotinia stem rot control and soybean yield in the North
+          Central United States. <em>Phytopathology</em> 109:1157–1170.
+          <a
+            class={link}
+            href="https://doi.org/10.1094/PHYTO-04-18-0124-R"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            doi:10.1094/PHYTO-04-18-0124-R
+          </a>
+        </li>
+        <li>
+          Wise, K. A., Smith, D., Freije, A., et al. 2019. Meta-analysis of yield response of foliar
+          fungicide-treated hybrid corn in the United States and Ontario, Canada. <em>PLoS ONE</em>
+          14:e0217510.
+          <a
+            class={link}
+            href="https://doi.org/10.1371/journal.pone.0217510"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            doi:10.1371/journal.pone.0217510
+          </a>
+        </li>
+      </ul>
       <h3 class="text-lg font-bold">The data behind each crop</h3>
       {#await facts}
         <p class="text-ink-muted">Loading…</p>

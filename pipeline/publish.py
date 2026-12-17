@@ -299,6 +299,15 @@ COMMON_NOTES = [
     "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the "
     "pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6).",
 ]
+# The framework the calculator refits (About page, *What is the economic model based on?*): every crop.
+REFERENCES = [
+    "Willbur, J. F., Mitchell, P. D., Fall, M. L., et al. 2019. Meta-analytic and economic approaches for "
+    "evaluation of pesticide impact on Sclerotinia stem rot control and soybean yield in the North Central "
+    "United States. Phytopathology 109:1157–1170. doi:10.1094/PHYTO-04-18-0124-R",
+    "Wise, K. A., Smith, D., Freije, A., et al. 2019. Meta-analysis of yield response of foliar "
+    "fungicide-treated hybrid corn in the United States and Ontario, Canada. PLoS ONE 14:e0217510. "
+    "doi:10.1371/journal.pone.0217510",
+]
 NOTES = {
     "corn": [
         "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with each trial's known "
@@ -964,6 +973,7 @@ def build(
             "default_cost_source (null: no default, the user gives the cost)",
             "citation": lprov["citation"],
             "doi": lprov["doi"],
+            "references": REFERENCES,
             "notes": NOTES[crop],
             "caution": caution(fj),
             "data": {

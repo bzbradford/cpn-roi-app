@@ -81,6 +81,11 @@ class Provenance(Strict):
     cost_source: str | None = Field(None, description="Where the default product costs came from.")
     citation: str | None = None
     doi: str | None = None
+    references: list[str] = Field(
+        default_factory=list,
+        description="The published work the model's framework follows (efficacy as a share of the disease "
+        "removed, the benefit from the disease prevented, the expected return, break-even and its chance).",
+    )
     notes: list[str] = Field(default_factory=list, description="Caveats, with audit IDs (L#, DI#).")
     caution: str | None = Field(
         None,

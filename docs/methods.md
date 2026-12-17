@@ -53,6 +53,7 @@ The ingest turns plots into one row per **trial × unit × treatment**:
   - Soybean: the white mold disease index (DIX, 0–100), from the class counts, or incidence × severity / 3 where the index itself is missing.
   - Alfalfa: defoliation (%) on each cut's total foliar row.
 - **Alfalfa: fungicides only** (D14). Insecticides are treated as absent: an insecticide-only treatment is a check, and a fungicide + insecticide treatment is pooled plot by plot with the same fungicide alone before means and MSE.
+- **Plot outlier flags** (`pipeline/outliers.py`, D34): from the same additive model per unit and measure, each plot's externally studentized residual; plots with |t| > 4 are listed in `build/<crop>/outliers.md` for the curation team, with the unit's MSE without the plot and the number of flags expected by chance (Student's t on the unit's df − 1; units with under 5 error df flag often by chance, alfalfa's 2019 strip-like units especially). Nothing is removed: a data error is fixed at the source in `trial-data/`.
 - **Corn by disease** (for the efficacy fit and the disease mix): `ingest_diseases` writes `build/corn/diseases.csv`, one row per unit × treatment × named disease rated, with treated and check means, plot counts, the unit's mean over all its plots and the MSE from the same model.
 
 #### 2.3 Programs and rows in the fits
@@ -419,6 +420,8 @@ Pointers: D# are in `docs/decisions.md`; Q# are `PLAN.md`'s open questions (answ
 
 **A diagonal fallback for a singular efficacy G** (*rejected*, D26). The efficacy fit's rules said a singular program × disease covariance would fall back to a diagonal one. After the first fit that rule was dropped (recorded in the module): the singular G (rank about 3) was REML 26.5 better. The diagonal G stays as a sensitivity fit, as do check thresholds of 1% and 5% and an offset of 0.5 (the offset moves 3 cells beyond half their interval). Record: pipeline-log, *Efficacy by disease*.
 
+**θ that changes with disease pressure** (*rejected for corn; open for soybean foliar*, D34). From the soybean foliar statistics plan: a log-ratio meta-regression on ln(check severity), with θ_p(S) in the yield covariate. No crop's slope survives a null simulation with its own trial structure. Raw slopes: corn −0.011, white mold +0.168, alfalfa +0.164, soybean foliar −0.08 (−0.135 on the plan's FLS + SBS). Each is within 1.4 SE of the slope sampling noise alone produces, whose sign depends on the crop. θ(S) gains under 2 SE in every yield model. The plan's hard cap with edge-holding fails realism (corn: 19 kinks), so a retest needs a smooth form. The ratio-of-sums against log-ratio gap (0.1–0.2) is the spread between trials (mean against median), not pressure. Record: pipeline-log, 2026-12-17; `explore/theta_pressure.py`.
+
 ### The yield response's form
 
 **A step in untreated severity** (*rejected*, D16 → D17; L30). The first look at corn read the response as a step: about 0.5% under 1% severity, then a flat 3–4%. Part of that came from a bug in `explore/corn_meta.py` (rows lost their shared-check covariance); corrected, the step was smaller and more gradual. A monotone step scored −44 ± 30 on the leave-trial-out score and +99 AIC against the linear form, which carries the within-trial contrast between programs; a step beside the disease difference was −3.4 ± 2.2. Steps were later inadmissible a priori (D20). Record: pipeline-log, *The meta-analytic refit*, *Shape, weights, moderators and pressure classes*; L30.
@@ -439,6 +442,14 @@ Pointers: D# are in `docs/decisions.md`; Q# are `PLAN.md`'s open questions (answ
 
 **The rule's linear fallback for corn under D22** (*rejected by the maintainer*, Q14). With the design's random effects corn's intercept rose and the log-damage form failed zero at zero on Miravis Neo alone (z 3.3 against 3.01). No smooth form passed, so the rule fell back to linear (17 realism violations), which over-predicted out of sample (C1, C3, C4 failed). The maintainer kept the log-damage form (`corn.FORM_CHOICE`). Record: PLAN Q14; pipeline-log, *The design's random effects*.
 
+**The log response ratio** (*open for white mold; the candidate for soybean foliar*, D34). ln(T/C) with the same V₀ (exact at the unit's mean), compared on the proportion scale with the Jacobian (log minus proportion):
+
+- corn +7.8 ± 14.4 and alfalfa −0.4 ± 2.8: ties;
+- white mold +3.6 ± 1.6 (2.2 SE), resting mostly on the WI Hancock trials;
+- soybean foliar +54 ± 48, and +6.5 ± 7.5 without the +134% Tallassee trial; it cuts the trial-residual skew from 3.2 to 1.1.
+
+If adopted, the expected benefit needs the lognormal mean, e^{η + (xᵀCx + F²)/2} − 1, not e^B − 1. White mold waits on a leave-one-year-out comparison. Record: pipeline-log, 2026-12-17; `explore/log_ratio.py`.
+
 **Earlier form-selection rules** (*superseded*, D17 → D19 → D20 → D28). D17 chose by leave-trial-out score, ties within 2 SE broken by ML AIC (added after corn's origin form tied while 14 AIC worse), then simplicity. D19 put in-sample calibration first; D20 put admissibility before calibration; D28 retired zero at zero as a gate but left it in `response.ADMISSIBILITY`, to align at the next rule-chosen refit. Each change was made after seeing results and is recorded as such (review A, I3; review B, I5).
 
 **Soybean foliar: pressure-free or linear in the disease prevented** (*open*, Q17). A first fit found the programs indistinguishable (about 4% ± 0.8) and the linear form better by AIC (15) but tied out of sample, with an intercept of 2.8% that fails zero at zero and a slope on about 13 heavy-disease trials of unsettled severity scales. The recommendation is a pressure-free headline with the linear form as challenger, compared by leave-one-year-out once F6 settles the scales. Record: the statistics ideas, *Follow-ups*.
@@ -454,6 +465,16 @@ Pointers: D# are in `docs/decisions.md`; Q# are `PLAN.md`'s open questions (answ
 **Foliar timing** (*rejected*, D17). VT–R1 best by 0.5–1.5 points (ΔAIC −6), with no out-of-sample gain. See the single-timing fit below.
 
 **Yield level** (*rejected*, D19). The log of the unit's mean yield, which the app could take from the grower: with unit-scale weights it explained nothing (corn −0.012 ± 0.017, ΔAIC +1.5); under equal weights it over-corrected the low class, and the check yield is partly the disease's own effect. Record: pipeline-log, *Calibration, weights and shape revisited*.
+
+**Region, three levels or North/South, for corn and soybean foliar** (*rejected*, D34). The soybean foliar plan's South/Mid/North intercept shift, and corn's North/South split, were tested as intercept and intercept × disease term, with and without a state grouping:
+
+- corn: ΔAIC +1.4 to +3.5, leave-trial-out negative;
+- soybean foliar, pressure-free form with the North/South split: ΔAIC −5.0 but leave-trial-out +1.9 ± 2.9; with DI46's two odd southern trials out, the shift is +0.2 ± 2.2;
+- white mold: its states are all north-central, so region is undefined.
+
+No region input (it would have been optional, as corn's disease is). Record: pipeline-log, 2026-12-17; `explore/state_region.py`.
+
+**A linear year trend** (*rejected*, D34). On the intercept and the disease term, with year still random: no crop passes D17. Where the latest years miss, they sit above the model (corn 2024–25 +2.6 ± 1.0 points), so the model under-predicts there. Xyway LFR's at-planting control erodes over 2019–22 (log θ +0.29 ± 0.10 a year): to watch. Record: `explore/time_drift.py`.
 
 **Other moderators** (*rejected*, D17). Corn trial type and data level; soybean state and year; alfalfa cut and year; soybean foliar irrigation and main disease (Q17's first fit). None passed. Inoculation is under *Data and weighting*.
 
@@ -476,6 +497,8 @@ Pointers: D# are in `docs/decisions.md`; Q# are `PLAN.md`'s open questions (answ
 **Random disease slopes for soybean white mold** (*rejected; revisit with more trials*, 2026-12-14). The site slope is not identified (10 sites; REML −0.2); the trial slope is (REML −8.3) but gains 4.8 ± 3.6, 1.3 SE, short of D17's bar. Record: the statistics ideas, *Follow-ups*.
 
 **Alfalfa's trial × cut grouping** (*rejected for the harvest event*, D32). A trial's cuts are the same plots in different weather. On the 2026-12-14 data it improved REML by 6.5 and passed calibration (p 0.128) and all five validation criteria, but steepened the defoliation slope and raised the thin high class by 2.3 points; it was parked to be decided with Q9's form. On the 2026-12-16 data it fitted about as well as the harvest event (REML 0.65 worse, leave-trial-out 0.4 worse, calibration p 0.036 against 0.022) but merges a trial's 30- and 40-day cuttings with one cut number, different plots on different days: the 40-day effect moved into the defoliation slope (0.91 → 1.47) and the high class rose by 3 points. Record: `docs/plans/20261216-alfalfa-refit.md`; `explore/alfalfa_structure.py`.
+
+**A state grouping** (*rejected*, D34). From the soybean foliar plan (state / site / trial). REML puts the state variance at 0 for corn and white mold, where site was already 0. For soybean foliar it adds nothing (REML −0.01), and site does not go to 0 under our groupings. Corn's intercept SE is 1.58× too small by CR2 clustered by state (11 df): a diagnostic to watch. Record: `explore/state_region.py`.
 
 **Student-t trial effects** (*diagnostic only*, D16 step 3). A Bayesian variant estimated ν ≈ 8 for corn and soybean, moving corn's chance by about 0.02. It stays in `bayes.md`; with several groupings it takes every mixing variable at the same quantile, exact only with one.
 
@@ -517,9 +540,15 @@ Pointers: D# are in `docs/decisions.md`; Q# are `PLAN.md`'s open questions (answ
 
 **Publishing every fitted soybean program** (*superseded*, D21; review B, C1). Cobra @ R1 ranked second at heavy white mold with a 0.86 chance while its own heavy-mold trials averaged −0.05%. Programs now publish only with 5 or more trials at DIX 20 or above (set after seeing review B's counts); 11 of 15 publish. Review B's other option, one pooled bloom-timed response, was not taken.
 
+### The 2009–2016 white mold trials
+
+**In the white mold fit** (*not included, the maintainer's decision; revisit with S15*, D34; DI53). They add 198 rows from 21 trials. Alone they give β₁ = 0.73 ± 0.25, Willbur et al. 2019's 0.71, against 1.45 for 2017+: heavier disease for the same benefit. An era term on the slope (−0.77 ± 0.27, ΔAIC −5.9, leave-trial-out +2.4 ± 3.5) fails D17. Trained on all years, prediction of 2017+ gets worse (moderate-or-high bias +2.8 against +1.4 points, 80% coverage 0.78 against 0.87), and C5 fails. θ for current products agrees across the eras (ratio 0.97). Kept out by `soybean.FIRST_YEAR`. Record: pipeline-log, 2026-12-17; `explore/soybean_older.py`.
+
 ### Diagnostics borrowed from the silage meta-analysis
 
 From a graduate student's corn silage meta-analysis, tried 2026-12-14 as exploratory scripts in `pipeline/fit/explore/`; none is a gate (D28). Record: the statistics ideas, *Results*.
+
+**SIMEX for measurement error in the check severity** (*diagnostic only*, D34). From the soybean foliar plan. The check severity's reliability is 0.95–0.99. On the covariate the API evaluates, the correction moves the disease slope by 0.02–0.30 REML SE and the intercept by at most 0.06 SE. The plan's large correction applies to the observed covariate we stopped using (D21). Record: `explore/simex.py`.
 
 **CR2 cluster-robust SEs** (*diagnostic only; led to D30*). A Python port matching clubSandwich to 1e-8. Corn's intercepts held, but its disease slope's model SE was 1.56× too small by trial (about 2× by year and site), which led to the random slope by site.
 
@@ -539,4 +568,4 @@ From a graduate student's corn silage meta-analysis, tried 2026-12-14 as explora
 
 ### Proposed, not tried
 
-Raised by the reviews or the plans and not taken up, listed so they are not mistaken for tried and rejected: θ estimated jointly with yield in the Bayesian model (review A, C2); model averaging over admissible forms or integrating over the forms' constants (review A, I3); calibration on leave-trial-out rather than in-sample predictions (review A, I4); the benefit in bu/acre rather than in proportion (review A, I4); measurement error in severity ratings and literature-informed priors (D16 step 3); chances shown in words rather than numbers (reviews A and B).
+Raised by the reviews or the plans and not taken up, listed so they are not mistaken for tried and rejected: θ estimated jointly with yield in the Bayesian model (review A, C2); model averaging over admissible forms or integrating over the forms' constants (review A, I3); calibration on leave-trial-out rather than in-sample predictions (review A, I4); the benefit in bu/acre rather than in proportion (review A, I4); literature-informed priors (D16 step 3); chances shown in words rather than numbers (reviews A and B).

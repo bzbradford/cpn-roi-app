@@ -2,6 +2,76 @@
 
 The handoffs `PLAN.md` carried at the end of each session, moved here verbatim when `PLAN.md` was reorganised (2026-12-14), newest first. Their open *Next* items were carried into `PLAN.md`'s current handoff; what is done is recorded here and in git history.
 
+## 2026-12-16, session 18: alfalfa's random structure and form settled (D32, Q9) and alfalfa republished; deployed
+
+*Done.*
+- **Forms × structures on the new data** (`explore/alfalfa_structure.py` extended: the form as a second dimension by patching `alfalfa.spec`, the harvest-event grouping, the strip studies left out, the Bayesian check on two alternatives; `pipeline/build/alfalfa/structure.md`). Write-up and the candidates: `docs/plans/20261216-alfalfa-refit.md`. Found on the way: under pandas 3, `NaN.astype(str)` is missing, so the first run's harvest-event labels were missing for the 107 rows without a labelled interval (each its own level); corrected, and the plan's tables are the corrected run.
+- **The maintainer chose C (D32):** the linear form (Q9 answered: the curve is not admissible under D22's structure and no better where it is) and a harvest-event grouping, trial × cut × cutting interval (`prepare.RANDOM_GROUPS`'s `harvest`; it drops out for corn and soybean, one harvest per trial). Against D22's structure: REML 8.5 better, leave-trial-out +3.7 ± 1.8, calibration p 0.006 → 0.022 (still failing, by override). Trial × cut was rejected: it merges a trial's 30- and 40-day cuttings with one cut number and moved the 40-day effect into the slope. Recorded as chosen after seeing results.
+- **`alfalfa.py`:** sensitivity fits with trial × cut in place of the harvest event and without the strip studies (`STRIP_STUDIES`). **`MetaFit.field_sd_x`** returned a scalar without random slopes (a D30 latent bug; alfalfa's Bayesian comparison failed on it): fixed, with a test.
+- **Published** `params/alfalfa.json` `2026-12-16-52195fb` (`--allow-miscalibration`), `bin/types`; the About page's test updated (13 of 15 trials at Arlington). What a grower sees (`docs/history/pipeline-log.md`): no program pays in any class; the default class moves by under $0.25/acre, the thin high class up about $1.8. The closed-form field variance is now within 0.8% of the posterior (loose end closed). Validation fails C3 and C5, as before.
+- **Docs:** D32, Q9 moved to the answered questions, `docs/methods.md` (§5.1, §6.3, §9.3, *Approaches tried*), the pipeline log. Session 17's curation committed on its own.
+- **Deployed (2026-12-16):** the trial summaries (`bin/publish-summaries`, built from 12e353c, alfalfa's chapter on the 26-trial export) and the calculator (`worker`: `pnpm run deploy`). The live API served the old alfalfa file until the running container stopped idle (about 15 minutes): a deploy that changes only the API image, not the Worker's code, didn't trigger the restart-on-new-image check (`docs/deploy.md`). Fixed in `worker/` since (per-request image check, `DEPLOY_ID` stamped by `pnpm run deploy`), not yet deployed: check the logs and `parameters_version` on the next image-changing deploy. It serves `2026-12-16-52195fb` now.
+
+*Next.*
+
+Deploy and share:
+0. **Review the trial summaries book** (the maintainer, next; re-render it first: alfalfa's chapter now has 26 trials and the corrected programs): `bin/publish-summaries --preview` (http://localhost:8788). New since session 16: figures sized for the 700 px column (1400 px images, at most 1.5× as tall as wide), titles and subtitles on each figure, numbered figures; the About page's floating outline. New in session 16: the soybean foliar chapter, the maps, programs by year, within trials, region and irrigation, disease prevented, trial CV.
+1. **Deploy.** The live app still serves 2026-12-13's corn parameters; the next deploy carries session 12's refit (`2026-12-14-ab96e51`), D30's (`2026-12-14-25c71e7`), session 16's on the corrected trial IDs (`2026-12-15-2c95060`) and the alarm-based idle stop (session 11). Afterwards: the Worker's logs show `container stopping: idle 15 min` and a cold start's `container healthy after … ms`; the iframe embed works on the deployed host. The trial summaries are their own site (D31): first `bin/publish-summaries` (`npx wrangler login` once) to https://trials.cpn-tools.workers.dev, then the calculator's deploy, whose About page links there. The `trial-summaries` branch's rendered-book commits are not to reach `main`: bring its code changes over without them. Rerun `bin/publish-summaries` after every new export, corn efficacy refit or summaries change (`docs/deploy.md`). Optional: the `CLOUDFLARE_API_TOKEN` secret for deploys from GitHub; try `lite` now that `basic`'s cold start is known (`docs/deploy.md`, Cost).
+2. **Share the link** with the project lead and a few trial-team members, for Q4–Q8 and the efficacy check.
+3. **The maintainer, in the dev server:** the disease select's placement and wording; the ‡ mark; whether the CSV carries the disease name or id; the green tab badge's contrast; the 90rem width; the corn costs tab's height (long Xyway rate lines). Then push `main`.
+4. **The About page:** D27, D30 and the validation results are in (session 15, edited by the maintainer); the rest of its wording is part of Q4.
+
+Data and the trial teams:
+
+5. **Send the questions:** F1–F14 to the soybean foliar trial team (F5, F6 and F10, product identity and severity scales, matter most for the fit; F9–F14 are the 2026 sheets'); C28–C30 and C25's update to the corn teams (`trial-data/questions.md`). Still unanswered from before: A8, C26, C27. New for the alfalfa team: A11–A14 (DI49), and what is left of A1–A5 and A7. Also DI47's station names used as the nearest town (AR Kerr, SD Felt Farm, PA Rock Springs, ND Prosper, MI Entrican, WI North and South Waupaca) and 2024 AR Pulaski's town.
+   New (2026-12-16): the soybean foliar 2022–25 sheet checked against the cooperators' workbooks (`trial-data` DI54): corrected from them (2023 WI's layout, 2024 MO's brown spot under frogeye, 2022 IL's frogeye ×10, NE's dry-matter yields …), 2022–23 MI Lansing and 2023 ND Oakes back in the export, 2023 MS Stoneville and 2024 LA Winnsboro withheld; F15–F21 for the soybean foliar team (F21: the workbooks still missing, all of 2025 among them). Imported here (soybean foliar only), the trial summaries redeployed.
+   New (2026-12-16): the 2009–2016 white mold trials (26, IL, IA, MI, WI; `trial-data` DI53) are curated and exported, with S12–S18 for the white mold teams (S15, how each state rated white mold, matters most). Imported (2026-12-16) so the trial summaries show them; the soybean fit leaves them out (`soybean.FIRST_YEAR` = 2017, its rows otherwise unchanged). **Decide** whether they enter it (older products, several industry screens, four trials without an index): then drop `FIRST_YEAR`, refit and publish. Corn's and alfalfa's `pipeline/data` are a product list behind the exports, nothing else.
+   **Programs as components in the trial summaries** (`docs/plans/20261216-program-components.md`): the thin programs in a collapsed table, and a model of the benefit on FRAC groups, timings and methods (`pipeline/summaries/components.py`). Done (D33, `docs/methods.md` §11): all four crops in the book. The book's table of contents now lists the h3 sections and marks the one being read in CPN green.
+6. **Check the efficacy numbers against the CPN corn fungicide efficacy table** (the Corn Disease Working Group) before anyone quotes them.
+
+Models:
+
+7. **Q17, soybean foliar diseases:** decide how the crop appears and its pressure input, then a fit. `pipeline.ingest` has its `Crop` and severity rule (session 16, for the trial summaries' new chapter; the exploratory script uses them). Revisit soybean's site slope with it (its CR2 leaned as corn's did; with 25 white mold trials a site slope is likely unidentified, `profiles.md`).
+8. **Crop price defaults from USDA (Q11):** the maintainer's three decisions, then about 1.5 days of work (`docs/plans/20261212-commodity-prices.md`).
+9. **At the next refit whose form the rule chooses:** align `response.ADMISSIBILITY`'s zero at zero with D28. It would have changed nothing for alfalfa's D32 refit (the origin form also fails (5), the curves (2)), so it was left for the next crop.
+10. **Alfalfa, after D32:** A8 (the served level rests on the 3 labelled trials) and Q16's rows are what's left; the strip studies stay in with their sensitivity fit. Small: `checks.realism` reports z = inf for a benefit and SE both 0 (0/0); the 2026-12-14 run's `trial + trial_cut_interval` rows (on the old data, not carried into the ideas note) had the same NaN-label bug.
+11. **When the 2026 trials arrive:** the frozen-model test (D25; D27's θ by disease leaks the held-out year in today's leave-one-year-out). Also from before: questions for the project lead (Q4–Q8, Q11); the Crop Risk Tool mapping (D21); a faster corn fit. Computing the ROI in the browser was discussed and not pursued: keep the server as the one implementation unless the deployed latency calls for it (warm calls about 0.1 s, a cold start 2.4 s).
+
+*Loose ends* (small, none blocking; sessions 9 and 10 and before. The trial teams' answers are *Next* item 5.)
+
+Web:
+- [ ] The ranking chart's wrapped Xyway labels overlap at phone width.
+
+Corn efficacy and θ by disease:
+- [ ] θ_p,mix's SE treats the diseases' estimates as independent.
+- [ ] Observed severity ranges per program are not split by disease.
+- [ ] The efficacy fit's offset (0.1) is the choice its sensitivity moves most (3 cells beyond half their interval at 0.5).
+- [ ] Curvularia's programs barely differ (SD 0.08).
+- [ ] Rare diseases (southern corn leaf blight, common rust) are not fitted.
+- [ ] Efficacy is pooled over V10–R3 timings and rates.
+
+Publishing:
+- [ ] Corn's and soybean's fit.json have no `sites` table, so `publish.caution` cannot fire for them (their trials span 50 and 10 sites; corn's was 53 before DI47's trial-ID fixes).
+
+Fit reports (at the next refit):
+- [ ] The fit reports' and `bayes.md`'s economics tables still use the legacy defaults (soybean 40 bu/acre); only the published file and `publish.md` use 55.
+- [ ] Corn's report and fit.json get the R5 tables.
+- [ ] The corn report's note on the maintainer's form choice shows its corrected wording.
+- [ ] The sensitivity fits labelled "no trial intercept" in the corn and alfalfa reports drop every grouping: relabel.
+- [ ] Fit scripts should emit a class's short name.
+
+Statistical notes:
+- [ ] The validation could refit the Bayesian model per fold (review C, R7's fuller option).
+- [ ] `bayes.md`'s Student-t variant takes every grouping's mixing variable at the same quantile, exact only with one grouping (a report-only variant).
+- [ ] `published.fit` re-runs the moderation trend's F test on whatever rows it gets (`validate.py` holds the all-data decision; `Spec` should carry it).
+- [ ] Corn's partially pooled slopes over-predicted some programs against their own high-class trials when last checked (2026-12-12, before D22 and D30: Quilt Xcel 6.1% against 1.1% in 8 trials; L30, and the validation report's *open concern*): recheck on the current model.
+- [ ] Leave-trial-out scores condition on a held-out trial's year- and site-mates (fine for comparing forms; the leave-one-year-out validation is the out-of-sample test).
+
+Data:
+- [ ] Soybean Cadet label-rate units.
+
+Standing practice: every republish runs from a clean commit, then `bin/types` (a corn publish takes about 8 minutes, `pipeline.fit.bayes corn` about 15).
+
 ## 2026-12-16, session 17: the alfalfa share curated (trial-data DI49); alfalfa refitted, not published
 
 *Done.*

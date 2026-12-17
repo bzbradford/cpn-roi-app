@@ -376,15 +376,21 @@ SEVERITY = {
 # ── statistics ──
 
 
-def anova_mse(values: np.ndarray, trts: np.ndarray, reps: np.ndarray) -> tuple[float | None, int]:
-    """Error mean square and its df of value ~ treatment + rep (rep dropped when it is missing or single)."""
-    cols = [np.ones(len(values))]
+def anova_design(n: int, trts: np.ndarray | None, reps: np.ndarray | None) -> np.ndarray:
+    """The design matrix of value ~ treatment + rep: intercept and treatment-coded factors, a factor
+    dropped when it is missing on any plot (a single level adds no column)."""
+    cols = [np.ones(n)]
     for f in (trts, reps):
         if f is None or pd.isna(f).any():
             continue
         levels = pd.unique(f)
         cols += [(f == lv).astype(float) for lv in levels[1:]]
-    x = np.column_stack(cols)
+    return np.column_stack(cols)
+
+
+def anova_mse(values: np.ndarray, trts: np.ndarray, reps: np.ndarray) -> tuple[float | None, int]:
+    """Error mean square and its df of value ~ treatment + rep (rep dropped when it is missing or single)."""
+    x = anova_design(len(values), trts, reps)
     rank = np.linalg.matrix_rank(x)
     df = len(values) - rank
     if df <= 0:
@@ -463,12 +469,12 @@ def _plot_values(plots: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
     return v.dropna(subset=["value"])
 
 
-def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any], Report]:
-    tables, meta = read_export(crop.system, data)
-    report = Report()
-    trials = tables["trials"].set_index("trial_id")
-    plots, progs, pooled = prepared_plots(crop, tables, report)
-    is_check = progs.set_index(["trial_id", "trt"])["check"]
+def measure_values(
+    crop: Crop, tables: dict[str, pd.DataFrame], plots: pd.DataFrame
+) -> tuple[dict[str, pd.DataFrame], pd.Series]:
+    """Per measure (yield, the extra harvest measures, severity), the plot values `summarise` reads: one row
+    per kept plot with a value (UNIT columns, plot, trt, rep, program, check, fungicide, value); and each
+    trial's severity source. Also read by `pipeline.outliers`."""
 
     def plot_values(df: pd.DataFrame) -> pd.DataFrame:
         return _plot_values(plots, df)
@@ -480,7 +486,16 @@ def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any],
         measures[name] = plot_values(h.assign(value=num(h["value"])))
     sev = SEVERITY[crop.crop](tables["ratings"], plots)
     measures["severity"] = plot_values(sev.drop(columns="source"))
-    source = sev.groupby("trial_id")["source"].first()
+    return measures, sev.groupby("trial_id")["source"].first()
+
+
+def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any], Report]:
+    tables, meta = read_export(crop.system, data)
+    report = Report()
+    trials = tables["trials"].set_index("trial_id")
+    plots, progs, pooled = prepared_plots(crop, tables, report)
+    is_check = progs.set_index(["trial_id", "trt"])["check"]
+    measures, source = measure_values(crop, tables, plots)
 
     merged = None
     for name, values in measures.items():

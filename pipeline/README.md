@@ -11,6 +11,7 @@ trial-data/exports/<system>/   (the curation project's hand-off, trial-data/READ
    ▼
 pipeline/data/<system>/
    │  pipeline/ingest.py        plots → one row per trial × unit × treatment
+   │  pipeline/outliers.py      beside it: plots for the curation team to check (outliers.csv, .md)
    ▼
 pipeline/build/<crop>/trials.csv, ingest.json
    │  pipeline/fit/efficacy.py  corn: θ by program × disease (efficacy.json, read by fit/corn.py; D26, D27)
@@ -38,6 +39,13 @@ The rules are in the module docstring. In brief:
   - Soybean foliar diseases (`soybean-foliar`, Q17): the main foliar disease's severity as recorded, scales not stated (DI44): the export converts the class scales it infers to % (trial-data DI51; `class_scale_trials` lists those trials), `SCALE_SUSPECT` the trials still in doubt. Diseases a trial didn't record are 0 in the export (trial-data DI50), so every trial has a severity; a trial with every severity 0 has the main disease `none found`. Ingested for the trial summaries and `fit/explore/soybean_foliar.py`; no fit or parameter file yet.
 - **Alfalfa only:** insecticides are treated as absent. Insecticide-only plots are checks, and a fungicide + insecticide plot pools with the fungicide alone (D14).
 - **Corn means-only trials:** none since the 2026-12-14 export: the 2021 uniform and 2021–22 Xyway trials (42), which entered from the coordinator's means (`data_level = means`, no df), now come from their plots (`trial-data/problems.md` DI1, DI39). Corn was refitted and republished on them on 2026-12-14 (`2026-12-14-ab96e51`, with D29's θ cap); results in `docs/history/pipeline-log.md` that mention means-only trials describe the fits before. The code still handles a means-only trial (`prepare.moderation` imputes its df). A trial's untreated checks are pooled (the 2021 uniform protocol has two, codes 1 and 7; the coordinator's analyses used code 1 only).
+
+## Plot outlier flags (`outliers.py`)
+
+`uv run python -m pipeline.outliers [crop ...]` (about 30 s for all four) → `build/<crop>/outliers.csv` and `outliers.md`: plots for the curation team to check against the raw data. **Flagged, never removed**: the ingest and the fits use every kept plot, and an error found is fixed at its source in `trial-data/`. The rules are in the module docstring. In brief:
+- **The same plots as the ingest:** it reads the export through the ingest's own functions (`prepared_plots`, `measure_values`), so the units, measures (yield, alfalfa RFQ, the severity), excluded plots and alfalfa's fungicide-only pooling match.
+- **The rule** (the soybean foliar statistics plan, §5.3): per unit and measure, each plot's externally studentized residual from the ingest's own model, value ~ treatment + rep (OLS); flagged at |t| > 4, counted at |t| > 3. Units without a check, or with residual df under 2, are skipped.
+- **Chance and weight:** the report gives the number of flags expected by chance (t on the unit's df − 1, so small units flag often: units with leave-one-out df under 5 are counted apart), and for each flagged plot the unit's MSE without it, the error variance the fits' weights rest on.
 
 ## Fits (`fit/`)
 
