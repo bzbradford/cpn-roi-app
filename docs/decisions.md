@@ -42,7 +42,8 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D32 | Alfalfa: a harvest-event grouping; the linear form stays (Q9) |  |
 | D33 | The trial summaries look at programs as components (descriptive) |  |
 | D34 | The soybean foliar statistics plan's ideas tested: none adopted; plot outlier flags; the framework's references |  |
-| D35 | Adoption rules made even-handed: a tiered rule, the arbiter by level, challenger against incumbent, materiality, power, pre-registration | not yet implemented (`docs/plans/20261217-adoption-rules.md`) |
+| D35 | Adoption rules made even-handed: a tiered rule, the arbiter by level, challenger against incumbent, materiality, power, pre-registration | being implemented (`docs/plans/20261217-adoption-rules.md`) |
+| D36 | The 2026 corn tests, registered before the 2026 corn export is opened | pending the 2026 trials |
 
 ## Decisions
 
@@ -125,6 +126,54 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
   - Also a written shared-definitions agreement with the plan's authors.
 
   The rules stay written down and are set before the data they judge. The work plan is `docs/plans/20261217-adoption-rules.md`. Until it is implemented, D17, D19 and D22 apply as written.
+
+- **D36 (2026-12-17, D35's R8). The 2026 corn tests, registered before the 2026 corn export is opened.** Set and committed before any 2026 corn row was seen. On that day, `trial-data/exports/corn-foliar/` (exported 2026-12-16, `trials.csv` sha256 `38fd49f9…`) and `pipeline/data/corn-foliar/` held 235 trials of 2019–2025 and none of 2026. Package 6 of the work plan may change corn's published model on the 2019–2025 trials before 2026 arrives. So every test below is stated against **the incumbent**, whatever corn's parameter file holds when the 2026 export is imported, and **the challenger**, the alternative named. Each test is symmetric (R3): the challenger and the incumbent are fitted and scored the same way, on the same rows.
+
+  *Common to every test.*
+  - **Held-out rows:** the 2026 corn trials that pass corn's fit rules as they stand (`corn.fit_rows`: the negative-control screen, D14's minimum). The rules are frozen, not their outcomes on 2019–2025.
+  - **The frozen fit:** each model fitted on 2019–2025 by `pipeline.validate` with `--years 2026` (every rule frozen as its docstring says), predicting 2026. Scored on C1–C5 (`validate.CRITERIA`, with one held-out year C5 is |z| ≤ 2), and by the log predictive density of each 2026 trial's benefits on the proportion scale (with the Jacobian for a log-scale model), summed over trials. A gain is paired by trial and stated with its SE.
+  - **The pooled check:** the same comparison by the arbiter of the change's level (R2) on 2019–2026, as package 2 of the work plan implements it.
+  - **Materiality (R4):** corn's threshold is $3.00/acre, the larger of $2 and 10% of the median default program cost ($30.00 in `2026-12-17-fcdd326`: product plus passes × $10). Computed as package 1 defines it.
+  - **Too few trials:** under 10 2026 trials passing the rules, every test is reported and none decides; they wait for 2027's trials.
+  - **Until the tests run:** curating the 2026 corn trials (trial-data DI checks) is allowed. Fitting, validating, rendering the trial summaries with them, or tabulating their benefits is not.
+  - **Decisions:** a decision taken on 2019–2025 in package 6 stands until its 2026 test runs. The 2026 decision then replaces it.
+  - **Order:** the tests are decided in the order below. Each later test's incumbent is the model the earlier ones leave.
+
+  *The tests.*
+  1. **The response scale** (a form: R1c, `response.RULE`). The proportional benefit and the log response ratio. The log scale is served as the lognormal mean e^{η + (xᵀCx + F²)/2} − 1, with the chance at ln(1 + c).
+     - *Calibration:* a scale that fails C1 on 2026 where the other passes is out.
+     - *Then:* the 2026 log score. A paired gain of 2 SE or more decides.
+     - *Within 2 SE:* the pooled leave-one-year-out log score over the eight years, paired by trial, by the same bar.
+     - *Still tied:* the Jacobian-adjusted ML AIC on 2019–2026 (equal parameters, so the form rule's last step).
+     - *If adopted:* a scale flag in the parameter file and `roi.py` (review §7), refit and republish.
+  2. **D25's skewed tail, as registered** (shape s = 0.44, the lower Brier score of the chance to break even on 2026 decides).
+     - If test 1 leaves the proportion scale, D25 runs exactly as written.
+     - If test 1 adopts the log scale, the log scale already skews the tail. D25's challenger is then adopted only if its 2026 Brier score is also lower than the log-scale model's.
+  3. **Smooth θ(S) against constant θ** (a covariate definition: R1c). The smooth form of `explore/theta_pressure.py` only (its `smooth` kind, constants as in that script on 2026-12-17). The hard cap is inadmissible (D20).
+     - *The rule:* the form rule on 2019–2026 leave-trial-out, plus the 2026 frozen log score reported.
+     - *On a tie:* parsimony keeps constant θ.
+     - *Also required:* the efficacy fit's common pressure slope must lie more than 2 SE from its null-simulation mean on 2019–2026 (§4.1 of the review).
+  4. **State in the design groupings** (R10: a design level). Two challengers: a state intercept added to `prepare.RANDOM_GROUPS`, scaled by severity like the others, and a state slope on the disease term beside D30's site slope.
+     - *Adopted if:* on 2026 it fixes a C3 or C4 failure of the incumbent without a new failure, or its 2026 log score is 2 paired SE better.
+     - *Also reported:* the pooled leave-site-out check.
+     - *If package 6 has already added state,* the test runs the other way round, with state out as the challenger.
+  5. **Region** (a grower-supplied moderator: R1b). Four variants, fixed now:
+     - the definitions: the plan's three regions (`explore/state_region.PLAN_SOUTH` and `PLAN_MID`, TX in the South) and corn's North/South (`corn.SOUTH`);
+     - the terms: a partially pooled region intercept, and intercept plus region × the disease term.
+
+     *Adopted if all three hold:*
+     - the pooled leave-site-out log score gains at least 2.5 paired SE (2 SE, Bonferroni-adjusted for the four variants);
+     - its 2026 frozen log score is not worse (gain ≥ 0);
+     - it is material.
+
+     The best variant that passes becomes the optional region input of review §7. Without one, there is no region input.
+  6. **Inoculation** (an adjustment term: R1a). The intercept, and the intercept and disease-slope variants of `corn.INOCULATION_TESTS`, served at natural infection (0).
+     - *Adopted if:* its |z| > 2 on 2019–2026 and it is material, served at 0 against the incumbent.
+     - Both variants are tested; the intercept-only variant is preferred when both pass.
+     - *Also reported:* the 2026 frozen prediction of the naturally infected trials with and without it.
+  7. **Forward-chaining** (a diagnostic, not a decision). The frozen fit's 2026 bias by pressure class, beside 2024's and 2025's when each is predicted from the years before it. If the high class's bias has the same sign as 2024–25's and C1 fails, an era adjustment term (R1a) is the next analysis. It is not adopted by this record.
+
+  Results are recorded under this decision, test by test, with the version of the parameter file that was the incumbent.
 
 ## Answered questions
 
