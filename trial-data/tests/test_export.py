@@ -8,6 +8,7 @@ import json
 from datetime import date
 from pathlib import Path
 
+import openpyxl
 import pytest
 
 from curation.adapters.common import CleanTrial, write
@@ -86,6 +87,41 @@ def test_tables(exported: tuple[Path, dict]) -> None:
     ]
     assert meta["tables"]["ratings.csv"]["rows"] == 3
     assert meta["sources"][0]["file"] == "corn-foliar/clean/2025_IA_Boone.xlsx"
+
+
+def test_workbook(exported: tuple[Path, dict]) -> None:
+    out, meta = exported
+    wb = openpyxl.load_workbook(out / "corn-foliar.xlsx")
+    assert wb.sheetnames == [
+        "Readme",
+        *("Trials", "Treatments", "Plots", "Harvests", "Ratings", "Trial means"),
+        *("Products", "Ingredients", "Label rates", "Dictionary"),
+    ]
+    assert "corn-foliar.xlsx" not in meta["tables"]  # for people; the CSVs are the contract
+    for sheet, table in (("Trials", "trials"), ("Harvests", "harvests"), ("Ratings", "ratings")):
+        rows = list(wb[sheet].iter_rows(values_only=True))
+        assert len(rows) - 1 == meta["tables"][f"{table}.csv"]["rows"]
+    harvests = wb["Harvests"]
+    assert [c.value for c in harvests[1]][:5] == [
+        "Trial ID",
+        "Plot",
+        "Harvest",
+        "Harvest date",
+        "Yield (bu/A)",
+    ]
+    assert harvests["E1"].comment.text.startswith("yield_bu_a")  # the CSV column id
+    assert [c.value for c in harvests[2]][:5] == [
+        "2025_IA_Boone",
+        "101",
+        1,
+        None,
+        200,
+    ]  # typed; missing blank
+    trials = wb["Trials"]
+    planting = [c.value for c in trials[1]].index("Planting date") + 1
+    assert trials.cell(2, planting).value.date() == date(2025, 5, 1)
+    assert trials.cell(2, planting).number_format == "yyyy-mm-dd"
+    assert [c.value for c in wb["Ratings"][2]][-3:] == ["ear", 12, None]
 
 
 def test_checksums_and_stable_date(exported: tuple[Path, dict], tmp_path: Path) -> None:

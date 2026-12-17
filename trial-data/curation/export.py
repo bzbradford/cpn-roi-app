@@ -1,6 +1,6 @@
 """Clean trial workbooks → one export per crop system: tidy CSV tables plus export.json.
 
-    uv run python -m curation.export [SYSTEM ...]
+    uv run python -m curation.export [SYSTEM ...] [--no-xlsx]
 
 Reads data/<system>/clean/*.xlsx through the validator (a workbook with errors stops the export) and
 writes exports/<system>/:
@@ -15,6 +15,8 @@ writes exports/<system>/:
 - export.json      what the export is: system, date, template version, a data dictionary, row counts and
                    the SHA-256 of every table and of every clean workbook it was built from; the trials
                    kept out (`WITHHELD`) and why
+- <system>.xlsx    the same tables in one workbook, a sheet each, styled as the data template
+                   (`curation.export_workbook`; for people, not part of the contract: no checksum)
 
 CSV: UTF-8, ISO dates, blank for missing, columns by id (the dictionary gives labels and units). Rows
 keep the workbooks' order, trials sorted by ID, so an unchanged input gives byte-identical tables; the
@@ -32,6 +34,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from curation import export_workbook
 from curation.adapters.common import DATA, ROOT
 from curation.schema import (
     PROVENANCE,
@@ -244,7 +247,9 @@ class Export:
         }
 
 
-def export(system: str, data_dir: Path = DATA, exports_dir: Path = EXPORTS) -> dict[str, Any]:
+def export(
+    system: str, data_dir: Path = DATA, exports_dir: Path = EXPORTS, workbook: bool = True
+) -> dict[str, Any]:
     spec = system_spec(system)
     files = sorted((data_dir / system / "clean").glob("*.xlsx"))
     ex = Export(spec)
@@ -298,21 +303,25 @@ def export(system: str, data_dir: Path = DATA, exports_dir: Path = EXPORTS) -> d
         }:
             meta["exported"] = old["exported"]  # nothing changed
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+    if workbook:
+        export_workbook.write(out / f"{system}.xlsx", ex.columns, ex.rows, meta)
     return meta
 
 
 def main(argv: list[str]) -> int:
-    for system in argv or systems():
+    workbook = "--no-xlsx" not in argv
+    for system in [a for a in argv if not a.startswith("--")] or systems():
         if not (DATA / system / "clean").is_dir():
             print(f"{system}: no clean data, skipped")
             continue
-        meta = export(system)
+        meta = export(system, workbook=workbook)
         counts = ", ".join(
             f"{k.removesuffix('.csv')} {v['rows']}"
             for k, v in meta["tables"].items()
             if k not in REFERENCE_TABLES
         )
-        print(f"{system}: {len(meta['sources'])} trials → exports/{system}/ ({counts})")
+        xlsx = f", {system}.xlsx" if workbook else ""
+        print(f"{system}: {len(meta['sources'])} trials → exports/{system}/ ({counts}{xlsx})")
     return 0
 
 

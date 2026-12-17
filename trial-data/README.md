@@ -17,7 +17,7 @@ data/<system>/raw/
 data/<system>/clean/<trial>.xlsx    one workbook per trial in the data template, validated
    │  curation/export.py            wide → long, all trials of a system
    ▼
-exports/<system>/                   the contract with consumers
+exports/<system>/                   the contract with consumers (CSV + export.json; plus <system>.xlsx, the same tables in one workbook)
    │  copied by the consumer (ROI: bin/import-trial-data)
    ▼
 consumer (ROI pipeline, database, …)
@@ -37,7 +37,7 @@ A system is a crop and the pest problem its trials target; each has its own rati
 
 | Path | In git | Contents |
 | --- | --- | --- |
-| `curation/` | yes | `collect.py`; `schema.py` (the template's definition) with `schema/` (products, aliases, protocols, growth stages, lists); `template.py` (generator); `validate.py` (curated files, those with a Provenance sheet, get warnings for required values the source never had; county and nearest town checked against the Census gazetteers by `places.py`, warnings only); `adapters/` (one per legacy format); `checks/` (parity with legacy datasets); `export.py` |
+| `curation/` | yes | `collect.py`; `schema.py` (the template's definition) with `schema/` (products, aliases, protocols, growth stages, lists); `template.py` (generator); `validate.py` (curated files, those with a Provenance sheet, get warnings for required values the source never had; county and nearest town checked against the Census gazetteers by `places.py`, warnings only); `adapters/` (one per legacy format); `checks/` (parity with legacy datasets); `export.py` (with `export_workbook.py`, the combined workbook) |
 | `docs/data-template.md` | yes | The data template: the one-workbook-per-trial format (draft) |
 | `problems.md` | yes | Every problem found in the data and the original analyses (DI#, never renumbered): what it affects, what we did, its status |
 | `questions.md` | yes | Questions for trial coordinators and cooperators, to send around, each tied to its problem; answered ones kept under Answered |
@@ -60,6 +60,7 @@ A system is a crop and the pest problem its trials target; each has its own rati
 | `trial_means.csv` | trial × treatment × measure, for the `means` trials: mean, plots behind it, the trial's MSE and p-value | `trial_id`, `trt`, `measure` |
 | `products.csv`, `ingredients.csv`, `label-rates.csv` | the product list the treatments name (copies of `curation/schema/`) | `product` |
 | `export.json` | the export | system, yield basis, template version, export date, a data dictionary (every column's label, type, range and vocabulary; every rating measure), each table's rows and SHA-256, and the SHA-256 of every clean workbook it was built from |
+| `<system>.xlsx` | the export, for people | every table above as a sheet (Trials, Treatments, Plots, Harvests, Ratings, Trial means, Products, Ingredients, Label rates), styled as the data template: its column labels in the green header (hover for the column id and description), real numbers and dates; a Readme sheet (the export's date, counts, withheld trials) and a Dictionary sheet. Not in `export.json`'s tables: the CSVs are the contract (`--no-xlsx` skips it) |
 
 Excluded plots stay in the tables with their flag: consumers decide. Whole trials known to be invalid are withheld from the export instead (`export.WITHHELD`, with the reason; `export.json` lists them; their clean workbooks stay): corn NC 2024–26 (DI52); and trials whose severity scale curation couldn't establish (Severity scale 'unknown', `export.WITHHOLD_UNKNOWN_SCALE`, DI51). The export is reproducible: unchanged workbooks give byte-identical tables, and the date in `export.json` moves only when a table changes. Only `export.json` is committed, so a diff shows when an export changed.
 
@@ -91,7 +92,7 @@ uv run python -m curation.adapters.soybean_wm_2009_2016  # soybean white mold 20
 uv run python -m curation.checks.soybean_wm_2009_2016_parity  # vs the original analyst's version of the same plots
 uv run python -m curation.adapters.soybean_foliar_uft    # soybean foliar 2022–25 uniform trials (one sheet, corrected from the cooperators' workbooks, DI54) → data/soybean-foliar/clean/
 uv run python -m curation.adapters.soybean_foliar_uft_2026  # soybean foliar 2026 uniform trials (a sheet per trial) → data/soybean-foliar/clean/
-uv run python -m curation.export         # clean workbooks → exports/<system>/ (then, in the ROI repo, bin/import-trial-data)
+uv run python -m curation.export         # clean workbooks → exports/<system>/: CSVs, export.json, <system>.xlsx (--no-xlsx skips it); then, in the ROI repo, bin/import-trial-data
 uv run pytest                            # tests
 uv run ruff format . && uv run ruff check --fix .
 ```
