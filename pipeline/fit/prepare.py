@@ -76,6 +76,8 @@ def random_groups(df: pd.DataFrame, program: str = "published", drop: bool = Tru
     s = site(d)
     p = d[program].astype(str)
     cand = {"trial": d["trial_id"].astype(str), "site": s}
+    # state: a candidate only if `RANDOM_GROUPS` names it (not in force: D35's R10 tests it first)
+    cand["state"] = d["state"].astype(str) if "state" in d.columns else s.str.split("_").str[0]
     if "year" in d.columns:  # (synthetic test data may have none)
         y = d["year"].astype(int).astype(str)
         cand |= {"site_year": y + "_" + s, "year": y, "program_year": p + "|" + y}

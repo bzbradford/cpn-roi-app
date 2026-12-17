@@ -167,7 +167,20 @@ A crop's form is chosen by `response.RULE` (D17, D19, D20), from candidates buil
 
 Corn's form is the maintainer's choice rather than the rule's (Q14, section 6.1). Zero at zero is still part of admissibility in `response.ADMISSIBILITY`, although D28 made it a diagnostic at publishing; to be aligned at the next refit whose form the rule chooses (`PLAN.md`, *Next*).
 
-A **moderator** (a covariate that shifts the response, e.g. region, timing, disease, yield level) is adopted only if a grower could supply it, its leave-trial-out log score improves by at least 2 paired SE and its ML AIC by at least 4 (`MODERATOR_RULE`, D17); year never (it is a random effect, D22). None is adopted for any crop.
+**Other terms: the tiered rule** (D35, `response.TIERED_RULE`; it replaced D17's moderator rule on 2026-12-17, before the analyses it decides). Each term tested beside the form has a kind, and each kind its own rule:
+
+- **Adjustment:** a term served at a reference level that defines what the calculator answers. Examples: inoculated corn trials served at natural infection (`corn.INOCULATION_RULE`); alfalfa's unlabelled cutting interval. Adopted when its estimate is clear (Wald p < 0.0455, which is |z| > 2 for one term) *and* serving it at the reference level is material. There is no predictive bar: the question is bias in the served answer.
+- **Moderator:** a term a grower supplies, such as disease, region, timing or yield level.
+  - *The bar:* a paired log-score gain of at least 2 SE at its level's arbiter, plus materiality. With several variants of one moderator the bar is Bonferroni-raised (`moderator_bar`: 2.28 SE for two, 2.53 for four).
+  - *The arbiter:* leave-trial-out for trial-level terms, leave-site-out for site, state and region terms, leave-year-out for year-level terms (`ARBITER`, `score_at_level`). Leaving a site out still borrows year effects, and vice versa.
+  - *Partial pooling:* a categorical moderator is fitted as a grouping, a random intercept plus a random slope for its slope variant, so a weak one shrinks to the pooled answer.
+  - Never year.
+- **Reported:** terms nobody could supply and with no reference level (year, trial type, data level). Estimated, never adopted.
+- **Materiality** (`MATERIAL_RULE`, `materiality`). Each program is evaluated at each environment of each class, as the API would, at the defaults, before and after. A change is material when the largest class's median over programs of the mean |Δ expected net| reaches the crop's threshold. The threshold is the larger of $2/acre and 10% of the median default program cost: corn $3.00, white mold $5.13, alfalfa $2.42. A change is also material when "pays or not" flips in 10% or more of the program × environment × yield × price cells (yield and price each at 0.8, 1 and 1.2 × the default). The change in each chance and in the top-ranked program are reported beside it.
+- **Beside every test** (R6, R7): ΔAICc with n = trials, and the effect the test could detect 80% of the time, (2 + 0.84) × SE. Each fit report has a *Power* table for the crop's tests, calibration classes and fixed terms.
+- **Challenger against incumbent** (R3, `validate.compare_runs`, `SYMMETRIC_RULE`). Both models are refitted on the same leave-one-year-out folds and scored on the same held-out trials: the paired per-trial log density, and C1–C5 for each. The incumbent's exceptions are listed (`INCUMBENT_EXCEPTIONS`). For a form, a challenger that fixes a criterion the incumbent fails, without failing a new one, wins a tie (within 2 paired SE) before AIC does. It never outweighs a clear loss.
+
+`RULE` keeps the row-level ML AIC as its tie-break. Moving it to AICc would re-decide published forms by a rule set after their results.
 
 ### 6. Per crop
 
