@@ -328,13 +328,17 @@ def heldout_calibration(d: pd.DataFrame, st: Setup) -> pd.DataFrame:
     """R5 (reporting): `response.calibration`'s class table on the held-out predictions (each environment
     once, its mean observed − predicted benefit, the SE over environments), pooled over the folds; with the
     gap in $/acre at the default revenue. Reported, not a criterion."""
+    obs = d["obs_p"] if "obs_p" in d else d["yield_benefit"]
+    pred = d["pred_p"] if "pred_p" in d else d["pred"]
     e = d.assign(
+        _obs=obs.to_numpy(float),
+        _pred=pred.to_numpy(float),
         _obs_u=(d["yield_treated"] - d["yield_check"]).to_numpy(float),
-        _pred_u=(d["pred"] * d["yield_check"]).to_numpy(float),
+        _pred_u=(pred * d["yield_check"]).to_numpy(float),
     )
     env = e.groupby(["fold", "env"], sort=False).agg(
-        obs=("yield_benefit", "mean"), pred=("pred", "mean"), check=("yield_check", "mean"),
-        obs_units=("_obs_u", "mean"), pred_units=("_pred_u", "mean"), rows=("yield_benefit", "size"),
+        obs=("_obs", "mean"), pred=("_pred", "mean"), check=("yield_check", "mean"),
+        obs_units=("_obs_u", "mean"), pred_units=("_pred_u", "mean"), rows=("_obs", "size"),
         cls=("class", "first"),
     )  # fmt: skip
     env["gap"] = env["obs"] - env["pred"]
@@ -343,6 +347,22 @@ def heldout_calibration(d: pd.DataFrame, st: Setup) -> pd.DataFrame:
     t["gap_dollars"] = t["gap"] * st.revenue
     t["se_dollars"] = t["se"] * st.revenue
     return t.drop(columns=["fails"]).rename(columns={"gated": "judged_if_gated"})
+
+
+def ml_aic(pub: pm.Published, scale: str = "proportion") -> dict:
+    """The published structure refitted by ML on all the rows (`pub.rows`): its AIC, and on the log scale
+    the AIC of the implied proportional benefit (the Jacobian: + 2 Σ ln(1 + y) = + 2 Σ of the log
+    responses), so the two scales compare on the same data (the form rule's last tie-break, `response.RULE`)."""
+    from pipeline.fit.meta import fit_meta
+
+    r, spec = pub.rows, pub.spec
+    S = prepare.benefit_sampling_cov(r, variance="moderated")
+    labels = prepare.random_groups(r, drop=False)
+    slopes = {pm.slope_name(g, c): (labels[g], c) for g, c in spec.slopes}
+    f = fit_meta(spec.design(r), r["yield_benefit"], r["published"], list(spec.random), S,
+                 prepare.random_groups(r), cov="diagonal", slopes=slopes, method="ML")  # fmt: skip
+    jac = 2 * float(r["yield_benefit"].sum()) if scale == "log" else 0.0
+    return {"aic": f.aic, "aic_proportion_scale": f.aic + jac, "rows": int(f.n), "params": int(f.n_params)}
 
 
 # ── challenger against incumbent (D35, R3) ──
@@ -399,6 +419,11 @@ def compare_runs(incumbent: dict, challenger: dict) -> dict:
         "adds": adds,
         "fixes_failure": bool(fixes and not adds),
         "incumbent_exceptions": INCUMBENT_EXCEPTIONS.get(incumbent["crop"], []),
+        "d_aic_proportion_scale": (
+            challenger["aic_ml"]["aic_proportion_scale"] - incumbent["aic_ml"]["aic_proportion_scale"]
+            if "aic_ml" in challenger and "aic_ml" in incumbent
+            else float("nan")
+        ),
     }
 
 
@@ -471,10 +496,29 @@ class Setup:
     version: str  # the parameter file's
     # the parameter file's random-slope variances (D30): term → variance of a field's coefficient on it
     slope_var: dict[str, float] = field(default_factory=dict)
+    # the response scale (`SCALES`): the proportional benefit, or the log response ratio (D35, package 6)
+    scale: str = "proportion"
 
 
-def setup(crop: str) -> Setup:
+SCALES = ("proportion", "log")
+SCALE_NOTE = (
+    "On the log scale (`--scale log`) the model is refitted on ln(1 + benefit) = ln(Y_t / Y_c), the same "
+    "form, groupings, heterogeneity and V₀ (the delta method's variance at the unit's mean yield is exact for "
+    "the log ratio). Scores are on the proportion scale where they compare with the incumbent: C1 and the "
+    "held-out calibration use the lognormal mean, e^{η + τ²/2} − 1 (τ² the coefficients', θ's and the field's "
+    "variance), against the observed benefit; the trial log density carries the Jacobian, −Σ ln(1 + y); the "
+    "chance to break even is P(ln(1 + B) > ln(1 + c)), exact, so C3 and C4 judge the same events on either "
+    "scale; C2 and C5 are judged on the model's own (log) scale. The decisions and ranking tables (section 4) "
+    "read the class predictions as proportions, an approximation on the log scale (ln(1 + x) ≈ x for small "
+    "x), and the published-field-SD diagnostic (section 7) is skipped."
+)
+
+
+def setup(crop: str, scale: str = "proportion") -> Setup:
     from pipeline.fit import alfalfa, corn, soybean
+
+    if scale not in SCALES:
+        raise ValueError(f"scale {scale!r}: one of {SCALES}")
 
     fj = json.loads((BUILD / crop / "fit.json").read_text())
     params = json.loads((PARAMS / f"{crop}.json").read_text())
@@ -513,11 +557,18 @@ def setup(crop: str) -> Setup:
         if p.get("default_cost") is not None
     }
     trend = prepare.moderation(rows, scale="unit").trend is not None
+    if scale == "log":
+        rows = rows.assign(yield_benefit=np.log1p(rows["yield_benefit"].to_numpy(float)))
+        if theta_rows is not None:
+            theta_rows = theta_rows.assign(
+                yield_benefit=np.log1p(theta_rows["yield_benefit"].to_numpy(float))
+            )
     return Setup(
         crop, rows.reset_index(drop=True), theta_rows, model, [p["name"] for p in params["programs"]], costs,
         revenue, tuple(sp.by), list(sp.cuts), list(sp.labels), trend, fj["model"]["form"]["expression"],
         published_field_var(params), params["version"],
         {t["name"]: float(t["field_variance"]) for t in params["form"]["terms"] if t.get("field_variance")},
+        scale,
     )  # fmt: skip
 
 
@@ -728,11 +779,24 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
         d["var_field_pf"] = st.field_var(d["severity_unit"].to_numpy(float)) + sum(
             v * d[f"x:{t}"].to_numpy(float) ** 2 for t, v in st.slope_var.items()
         )
+        if st.scale == "log":  # the published field SD is on the proportion scale: not comparable
+            d["var_field_pf"] = d["var_field"]
         d["tau2_pf"] = d["var_coef"] + d["var_theta"] + d["var_field_pf"]
+        # the proportion scale (the lognormal mean on the log scale)
+        if st.scale == "log":
+            d["obs_p"] = np.expm1(d["yield_benefit"])
+            d["pred_p"] = np.expm1(d["pred"] + d["tau2"] / 2)
+        else:
+            d["obs_p"], d["pred_p"] = d["yield_benefit"], d["pred"]
+        d["resid_p"] = d["obs_p"] - d["pred_p"]
         d["sd_obs_pf"] = np.sqrt(d["tau2_pf"] + d["var_sampling"])
         d = d[ok].reset_index(drop=True)
         Sigma = Sigma[np.ix_(ok, ok)]
-        trial_scores.append(trial_log_density(d, Sigma).assign(year=year))
+        ts = trial_log_density(d, Sigma).assign(year=year)
+        if st.scale == "log":  # the density of the proportional benefit: the Jacobian of y = e^x − 1
+            jac = d.groupby("trial_id", sort=False)["yield_benefit"].sum()
+            ts["log_density"] = ts["log_density"] - ts["trial_id"].map(jac).to_numpy()
+        trial_scores.append(ts)
         # the year's trial-weighted mean residual and its model SD
         w = 1 / d.groupby("trial_id")["trial_id"].transform("size").to_numpy() / d["trial_id"].nunique()
         years_out.append(
@@ -751,6 +815,8 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
         train_cls = cls_all[tr & rows["published"].isin(st.published).to_numpy()]
         for name, c in [("program cost", None), *[(f"{g:.0%} of value", g) for g in THRESHOLD_GRID]]:
             cc = d["published"].map(st.costs) / st.revenue if c is None else pd.Series(c, index=d.index)
+            if st.scale == "log":  # the same event on the log scale
+                cc = np.log1p(cc)
             sel = cc.notna().to_numpy()
             e = d[sel]
             cv = cc[sel].to_numpy(float)
@@ -788,6 +854,8 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
         st, long, thr, pd.concat(decisions), pd.concat(ranks), full_rank, years_out, checks, one_year
     )
     res["trial_scores"] = pd.concat(trial_scores, ignore_index=True).to_dict("records")
+    res["scale"] = st.scale
+    res["aic_ml"] = ml_aic(full, st.scale)
     res["calibration_heldout"] = heldout_calibration(long, st).to_dict("records")
     return res
 
@@ -1131,6 +1199,7 @@ def summarise(st, d, thr, dec, ranks, full_rank, years_out, checks, one_year: bo
     yt = year_test(yr["mean_resid"].to_numpy(), yr["model_sd"].to_numpy())
     yr["z"] = yt["z"]
     rk, tops = ranking_summary(ranks, full_rank, st)
+    dp = d.assign(resid=d["resid_p"], yield_benefit=d["obs_p"], pred=d["pred_p"]) if "resid_p" in d else d
     res = {
         "crop": st.crop,
         "criteria": CRITERIA,
@@ -1147,10 +1216,10 @@ def summarise(st, d, thr, dec, ranks, full_rank, years_out, checks, one_year: bo
         "defaults": {"revenue": st.revenue, "costs": st.costs, "threshold_grid": list(THRESHOLD_GRID)},
         "folds": yr,
         "checks": checks,
-        "point_all": point_table(d, st, None),
-        "point_by_class": point_table(d, st, "class"),
-        "point_by_year": point_table(d, st, "year"),
-        "point_by_year_class": point_table(d.assign(yc=d["year"].astype(str) + " · " + d["class"].map(lambda j: st.labels[j])), st, "yc"),
+        "point_all": point_table(dp, st, None),
+        "point_by_class": point_table(dp, st, "class"),
+        "point_by_year": point_table(dp, st, "year"),
+        "point_by_year_class": point_table(dp.assign(yc=dp["year"].astype(str) + " · " + dp["class"].map(lambda j: st.labels[j])), st, "yc"),
         "spread_all": spread_table(d, st, None),
         "spread_by_class": spread_table(d, st, "class"),
         "spread_by_year": spread_table(d, st, "year"),
@@ -1400,14 +1469,41 @@ def figure(res: dict, path: Path) -> bool:
 def write(res: dict) -> Path:
     out = BUILD / res["crop"]
     out.mkdir(parents=True, exist_ok=True)
-    has_fig = figure(res, out / "validation_reliability.png")
+    stem = "validation" if res.get("scale", "proportion") == "proportion" else f"validation_{res['scale']}"
+    has_fig = figure(res, out / f"{stem}_reliability.png")
     res = {k: v for k, v in res.items() if k != "_thr"}
     md = markdown(res)
+    if res.get("scale", "proportion") != "proportion":
+        md = md.replace("\n**Verdict", f"\n**Scale: {res['scale']}.** {SCALE_NOTE}\n\n**Verdict", 1)
     if has_fig:
-        md += "\n![Reliability](validation_reliability.png)\n"
-    (out / "validation.json").write_text(json.dumps(res, indent=1, allow_nan=False, default=str) + "\n")
-    (out / "validation.md").write_text(md)
+        md += f"\n![Reliability]({stem}_reliability.png)\n"
+    (out / f"{stem}.json").write_text(json.dumps(res, indent=1, allow_nan=False, default=str) + "\n")
+    (out / f"{stem}.md").write_text(md)
     return out
+
+
+def compare_markdown(crop: str, name: str, cmp: dict, verdict: str) -> str:
+    """The symmetric comparison's report (`compare_runs`, `form_verdict`)."""
+    crit = ("C1", "C2", "C3", "C4", "C5")
+    lines = [
+        f"# {crop.capitalize()}: {name} against the published model, leave-one-year-out\n",
+        "Generated by `pipeline/validate.py` (`compare_runs`). " + SYMMETRIC_RULE + "\n",
+        f"- Held-out trials paired: {cmp['trials']}",
+        f"- Log predictive density gain (challenger − incumbent, proportion scale): {cmp['gain']:+.1f} ± "
+        f"{cmp['gain_se']:.1f} ({cmp['gain_z']:+.2f} SE); the challenger better in {cmp['share_better']:.0%} "
+        f"of trials; detectable at 80%: {cmp['detectable']:.1f}",
+        f"- ML AIC on the proportion scale (Jacobian-adjusted), challenger − incumbent: "
+        f"{cmp['d_aic_proportion_scale']:+.1f}",
+        f"- Fixes: {', '.join(cmp['fixes']) or 'none'}; adds: {', '.join(cmp['adds']) or 'none'}",
+        f"- **Verdict for a form (`form_verdict`): {verdict}**\n",
+        "| | " + " | ".join(crit) + " |",
+        "| --- | " + " | ".join("---" for _ in crit) + " |",
+        "| incumbent | " + " | ".join("pass" if cmp["incumbent"][c] else "**fail**" for c in crit) + " |",
+        "| challenger | " + " | ".join("pass" if cmp["challenger"][c] else "**fail**" for c in crit) + " |",
+        "\nThe incumbent's recorded exceptions:\n",
+        *[f"- {e}" for e in cmp["incumbent_exceptions"]],
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -1416,9 +1512,27 @@ def main(argv: Sequence[str] | None = None) -> None:
     ap.add_argument(
         "--years", type=int, nargs="+", help="hold out only these years (one year, e.g. 2026: C5 as |z| ≤ 2)"
     )
+    ap.add_argument("--scale", choices=SCALES, default="proportion", help="the response scale (SCALE_NOTE)")
+    ap.add_argument(
+        "--compare-scales", action="store_true",
+        help="run both scales and compare the log scale (challenger) with the proportion scale (D35, R3)",
+    )  # fmt: skip
     args = ap.parse_args(argv)
     for crop in args.crops:
-        res = run_crop(crop, args.years)
+        if args.compare_scales:
+            inc = run_crop(crop, args.years, setup(crop, "proportion"))
+            ch = run_crop(crop, args.years, setup(crop, "log"))
+            write(inc)
+            out = write(ch)
+            cmp = compare_runs(inc, ch)
+            verdict = form_verdict(cmp)
+            (out / "validation_compare_log.md").write_text(compare_markdown(crop, "the log response ratio", cmp,
+                                                                            verdict))  # fmt: skip
+            (out / "validation_compare_log.json").write_text(json.dumps(cmp, indent=1, default=str) + "\n")
+            print(f"{crop}: log against proportion: {cmp['gain']:+.1f} ± {cmp['gain_se']:.1f}; fixes "
+                  f"{cmp['fixes']}, adds {cmp['adds']}; ΔAIC {cmp['d_aic_proportion_scale']:+.1f}; {verdict}")  # fmt: skip
+            continue
+        res = run_crop(crop, args.years, setup(crop, args.scale))
         out = write(res)
         j = res["judgement"]
         print(
