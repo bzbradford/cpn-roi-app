@@ -228,9 +228,9 @@
         <li>
           <strong>Corn:</strong> Expected yield benefits and their ranges closely matched the held-out trials, and
           the chance to break even was slightly more accurate than simply relying on historical averages for each
-          disease-pressure class. However, the model overestimates the chance to break even when disease pressure
-          is very low—predicting about a 14% chance at little to no disease (when trials suggest almost none) and
-          a 35% chance at low pressure (when trials suggest closer to 17%).
+          disease-pressure class. However, the model overestimates the chance to break even at low disease pressure—predicting
+          about a 32% chance where trials suggest closer to 16%—and where the chance is high: programs given a 70–80%
+          chance paid for themselves in about 55% of held-out trials. Treat high chances as optimistic.
         </li>
         <li>
           <strong>Soybean (white mold):</strong> Predictions held up well at little to no white mold, though there

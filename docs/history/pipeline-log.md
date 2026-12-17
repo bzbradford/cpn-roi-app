@@ -502,3 +502,43 @@ Alfalfa's flags (34 yield, 38 defoliation) come from units with 2 error df, as m
 - alfalfa 2016_WI_Arlington plot R2-T1-D30-V1: 4.50 T/A against 1.87, nearly all of its unit's MSE;
 - soybean foliar 2025_KY_Princeton plot 17108: 3.7 bu/A;
 - soybean foliar 2024_NE_Harvard plot 310: 1.7 bu/A.
+
+## Corn refitted and republished on the 2026-12-17 export (2026-12-17)
+
+Corn's export had moved on since `2026-12-15-2c95060`: 221 trials and 1726 fit rows, against 214 and 1669 in that file. Nothing in the model changed (form, structure, rules), and the efficacy fit was rerun first because corn's θ comes from it.
+
+- **Efficacy** `2026-12-17-2874b78`: 1578 rows from 154 trials (before 1590 from 157); 79 reported cells. Mean control by disease:
+
+  | | gray leaf spot | southern rust | northern corn leaf blight | tar spot | Curvularia |
+  | --- | --- | --- | --- | --- | --- |
+  | Control | 64% | 66% | 50% | 40% | 26% |
+  | Change | 0 | 0 | +1 | 0 | +2 |
+
+- **REML:**
+  - β₀ = 0.0126 (SE 0.0040), against 0.0142.
+  - β₁ = 0.723 (SE 0.146), against 0.682.
+  - Site slope σ_s 0.49; severity slope b 0.43.
+  - Calibration p 0.99, every class within 0.3 points.
+- **Published** `2026-12-17-fcdd326`:
+  - Program β₀ 0.007–0.017; β₁ 0.66–0.73.
+  - Field SD 0.012 at 0% to 0.055 at 40%.
+  - The none-or-trace class has 37 trials, against 27; most of the new trials are low-disease.
+  - Every gate passes: calibration, realism (max kink 1.91), the sampler (R-hat 1.0032, ESS 964) and the REML reproduction.
+  - It carries `provenance.references` (D34) for the first time.
+- **What a grower sees, at the defaults:**
+
+  | Class | Programs expected to pay | Best program, net $/acre (95% interval), chance | Before |
+  | --- | --- | --- | --- |
+  | None or trace | 0 of 19 | Tilt −2.91 (−12.20 to +6.39), 0.41 | −1.34, 0.46 |
+  | Low | 2 of 19 | Tilt +1.60, 0.53 | +2.58, 0.55 |
+  | Moderate | 13 of 19 | Quadris +10.65 (−1.02 to +22.32), 0.63 | +10.76, 0.63 |
+  | High | 19 of 19 | Revytek +31.70 (+7.86 to +55.55), 0.69 | +31.01, 0.69 |
+
+  The chance at no disease fell (0.46 → 0.41): the direction C4 asked for.
+- **Leave-one-year-out validation** (`pipeline.validate corn`): **fails C3 and C4**, as the published structure had on today's rows before the refit.
+  - C1 and C5 pass (C5 p 0.40). C2 passes: coverage 0.944 at 95%, 0.807 at 80%.
+  - C3: Brier skill 0.025 (passes), but the 0.7–0.8 bin misses: rows predicted 0.73 paid 0.55 (gap −0.18 ± 0.08, 54 trials; clustered by year ± 0.05).
+  - C4: the low class's published chance is 0.32 against 0.16 implied. The none-or-trace class, which failed before, is now within 0.06.
+  - Both are the normal tail overstating the chance in the middle-to-high range: the right skew of corn's field deviations. D25's shifted-lognormal challenger is frozen for the 2026 trials. The 2026-12-15 file failed C4 alone on 214 trials; the new low-disease trials sharpened C3's bin.
+  - Validation is a diagnostic, not a publishing gate (D28).
+- `bayes.md` (the Bayesian comparison report) is stale against the new fit.json. Rerun `pipeline.fit.bayes corn` when convenient: it is a report, not a gate.

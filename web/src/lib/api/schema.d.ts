@@ -386,7 +386,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 9.7.
+             * @description Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 9.6.
              */
             severity?: number | null;
             /**
@@ -418,7 +418,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 27 trials, median 0.2; `low`: Low (1–5%), 61 trials, median 2.6; `moderate`: Moderate (5–20%), 68 trials, median 9.7; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1–5%), 59 trials, median 2.6; `moderate`: Moderate (5–20%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
             /**
@@ -450,7 +450,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 27 trials, median 0.2; `low`: Low (1–5%), 61 trials, median 2.6; `moderate`: Moderate (5–20%), 68 trials, median 9.7; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1–5%), 59 trials, median 2.6; `moderate`: Moderate (5–20%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
             /**

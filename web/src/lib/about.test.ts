@@ -11,8 +11,8 @@ it('sums up each crop’s data for the About page', () => {
   expect(c).toMatchObject({
     name: 'Corn',
     years: '2019–2025',
-    trials: 214,
-    comparisons: 1669,
+    trials: 221,
+    comparisons: 1726,
     programs: 19,
     thin: 1,
     thinBelow: 10,

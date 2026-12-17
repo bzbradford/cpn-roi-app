@@ -95,6 +95,8 @@ Each subsection gives the proposal, what was run, the results, the verdict, and 
 | Alfalfa | 273 | 15 | 2011–20 | |
 | Soybean foliar (exploratory, not published) | | 98 | 2022–26 | |
 
+Corn was refitted and republished on these rows after the tests (`2026-12-17-fcdd326`; pipeline log, 2026-12-17). The tests ran against the published model structure on the same rows, so their conclusions are unaffected.
+
 ### 4.1 θ that changes with disease pressure
 
 **Proposal** (plan 10.2–10.7, Appendix A). θ is the fraction of disease left on treated plots. The plan fits a log-ratio meta-regression, d = ln((T + 0.1)/(X + 0.1)), on (ln X − c), where X is the check's severity. It found a slope of −0.20 (CR2 p 0.0016), meaning programs remove a larger share of disease at high pressure. A null simulation gave −0.05, so the plan takes the real slope to be about −0.15. It feeds θ_p(X) into the yield covariate, capped at 1, with the pressure term held at the data's edge. It also says the pressure dependence explains why the ratio-of-sums θ and the mean-of-log-ratios θ differ by 0.10–0.15.

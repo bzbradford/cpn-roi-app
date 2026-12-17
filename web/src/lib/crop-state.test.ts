@@ -112,7 +112,7 @@ describe('CropState disease pressure', () => {
     expect(s.pressureClass).toBe(spec.default_pressure_class)
     expect(s.request?.pressure_class).toBe('moderate')
     expect(s.request?.inputs).not.toHaveProperty('severity')
-    expect(s.values.severity).toBe(9.7) // the class's severity, for the charts' marks
+    expect(s.values.severity).toBe(9.6) // the class's severity, for the charts' marks
   })
 
   it('sets a class’s severity, and sends a custom value instead of a class', () => {
