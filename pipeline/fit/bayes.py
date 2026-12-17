@@ -981,13 +981,13 @@ def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
                 fa = np.exp(ms) * np.exp(fs**2 / 2).mean(1) - 1  # each draw's field-averaged benefit
                 pe = priced(cf["mean"], cf["se"], float(np.sqrt(max(cf["sd"] ** 2 - cf["se"] ** 2, 0.0))),
                             cost, R, "log")  # fmt: skip
-                reml = (pe["net"], pe["net_lo95"], pe["net_hi95"], R * np.expm1(cf["lo95"]) - cost,
+                fr = (pe["net"], pe["net_lo95"], pe["net_hi95"], R * np.expm1(cf["lo95"]) - cost,
                         R * np.expm1(cf["hi95"]) - cost)  # fmt: skip
                 bay = (R * float(fa.mean()) - cost, R * float(np.quantile(fa, 0.025)) - cost,
                        R * float(np.quantile(fa, 0.975)) - cost, R * float(np.expm1(pr["lo95"])) - cost,
                        R * float(np.expm1(pr["hi95"])) - cost)  # fmt: skip
             else:
-                reml = (R * cf["mean"] - cost, R * (cf["mean"] - Z95 * cf["se"]) - cost,
+                fr = (R * cf["mean"] - cost, R * (cf["mean"] - Z95 * cf["se"]) - cost,
                         R * (cf["mean"] + Z95 * cf["se"]) - cost, R * cf["lo95"] - cost, R * cf["hi95"] - cost)  # fmt: skip
                 bay = (R * float(ms.mean()) - cost, R * float(np.quantile(ms, 0.025)) - cost,
                        R * float(np.quantile(ms, 0.975)) - cost, R * pr["lo95"] - cost, R * pr["hi95"] - cost)  # fmt: skip
@@ -996,11 +996,11 @@ def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
                     "program": p,
                     "point": label,
                     "cost": cost,
-                    "reml_net": reml[0],
-                    "reml_net_lo95": reml[1],
-                    "reml_net_hi95": reml[2],
-                    "reml_field_lo95": reml[3],
-                    "reml_field_hi95": reml[4],
+                    "reml_net": fr[0],
+                    "reml_net_lo95": fr[1],
+                    "reml_net_hi95": fr[2],
+                    "reml_field_lo95": fr[3],
+                    "reml_field_hi95": fr[4],
                     "reml_p": cf["p"],
                     "bayes_net": bay[0],
                     "bayes_net_lo95": bay[1],
