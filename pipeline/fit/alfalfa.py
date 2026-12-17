@@ -352,7 +352,6 @@ def study(m: pd.DataFrame, th_def: pd.Series, published: list[str] | None = None
             ind(m["year"].astype(int).astype(str), "2015", "year: "),
             kind="reported",
             askable=False,
-            level="year",
         ),
     }
     st = response.study(m, forms, "linear in defoliation", tests, CLASS_CUTS, CLASS_LABELS,

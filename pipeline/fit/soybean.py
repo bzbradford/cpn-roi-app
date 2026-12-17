@@ -335,8 +335,7 @@ def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
             {"log_yield": ly}, build=lambda r: {"log_yield": r["log_yield_level"].to_numpy(float)},
             values={"log_yield_level": ly}),
         "year (intercept, reported only)": response.Test(
-            ind(rows["year"].astype(int).astype(str), "2017", "year: "), kind="reported", askable=False,
-            level="year"),
+            ind(rows["year"].astype(int).astype(str), "2017", "year: "), kind="reported", askable=False),
     }  # fmt: skip
     st = response.study(
         rows,

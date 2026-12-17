@@ -128,6 +128,9 @@ def loto(fit: MetaFit, trial: Sequence[str] | np.ndarray | None = None) -> Loto:
             }
         )
     pt = pd.DataFrame(out)
+    for c in ("mean_error", "mean_se", "z2"):  # every fold unscored (e.g. a fixed term per fold's level)
+        if c not in pt:
+            pt[c] = np.nan
     return Loto(
         log_score=float(pt["log_score"].sum()),  # over the trials scored
         per_trial=pt,

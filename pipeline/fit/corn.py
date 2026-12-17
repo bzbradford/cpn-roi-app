@@ -742,7 +742,6 @@ def moderator_tests(rows: pd.DataFrame) -> dict[str, response.Test]:
             response.indicators(rows["year"].astype(int).astype(str), "2019", "year: "),
             kind="reported",
             askable=False,
-            level="year",
         ),
     }
 
