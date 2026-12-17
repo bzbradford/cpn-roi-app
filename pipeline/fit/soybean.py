@@ -733,10 +733,10 @@ def run() -> Path:
             r = {"program": mine, "DIX": s, "legacy": lp["b0"] + lp["b1"] * x}
             if mine in fit.programs:
                 m, se = fit.predict(mine, design(mine, {"severity": s}))
-                lo, hi = m[0] - Z95 * se[0], m[0] + Z95 * se[0]
+                b_lo, b_hi = m[0] - Z95 * se[0], m[0] + Z95 * se[0]
                 if SCALE == "log":  # the median benefit e^η − 1 and its interval (a monotone transform)
-                    m, lo, hi = np.expm1(m), np.expm1(lo), np.expm1(hi)
-                r.update({"refit": m[0], "refit_lo95": lo, "refit_hi95": hi})
+                    m, b_lo, b_hi = np.expm1(m), np.expm1(b_lo), np.expm1(b_hi)
+                r.update({"refit": m[0], "refit_lo95": b_lo, "refit_hi95": b_hi})
             benefit_cmp.append(r)
     benefit_cmp = pd.DataFrame(benefit_cmp)
 
