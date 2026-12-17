@@ -1025,14 +1025,15 @@ def env_predictions(
     inputs: dict[str, float],
     severity_input: str = "severity",
     build: Callable[[pd.DataFrame], dict[str, np.ndarray]] | None = None,
-    pooled: Sequence[str] = (),
+    pooled: dict[str, str] | None = None,
 ) -> pd.DataFrame:
     """Each program's predicted benefit and predictive SD (coefficients and field) at each environment, as
     the API evaluates it (`Api.frame`, `Api.rows`, `Api.extra`) with the other inputs at `inputs`. `build`
     adds a test's fixed columns from the API rows (the environment's `envs` columns carried onto them); a
     fixed term the design lacks is 0 (an adjustment at its reference level). `pooled`: the groupings and
     random slopes of `fit` (a moderator's partially pooled levels) whose BLUP for the environment's level
-    is added (the intercept scaled by the heterogeneity function, as the fit's)."""
+    is added (the intercept scaled by the heterogeneity function, as the fit's): {fit grouping or slope
+    name: the `envs` column holding the environment's level}."""
     fixed = list(fit.fixed)
     n = len(envs)
     out = []
@@ -1053,11 +1054,11 @@ def env_predictions(
         Xa = X.reindex(columns=fixed).fillna(0.0).to_numpy(float)
         m, se = fit.predict(p, Xa)
         m = m.copy()
-        for g in pooled:
+        for g, col in (pooled or {}).items():
             eff = fit.group_effects.get(g)
             if eff is None:
                 continue
-            u = envs[g].astype(str).map(eff).fillna(0.0).to_numpy(float)
+            u = envs[col].astype(str).map(eff).fillna(0.0).to_numpy(float)
             if g in fit.slope_labels:
                 m += u * Xa[:, fixed.index(fit.slope_labels[g][1])]
             else:
@@ -1265,8 +1266,13 @@ def term_materiality(
     if test.kind == "adjustment":
         b = env_predictions(fit, form, context.api, envs, progs, context.inputs, context.severity_input)
     else:
+        cols = {**{g: g for g in test.groups}}
+        for name, (lab, _) in test.slopes.items():  # the env column carrying the slope's levels
+            cols[name] = next(
+                k for k, v in test.values.items() if np.array_equal(np.asarray(v), np.asarray(lab))
+            )
         b = env_predictions(fit, form, context.api, envs, progs, context.inputs, context.severity_input,
-                            build=test.build, pooled=[*test.groups, *test.slopes])  # fmt: skip
+                            build=test.build, pooled=cols)  # fmt: skip
     return materiality(a, b, context.econ)
 
 

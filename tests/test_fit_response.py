@@ -652,3 +652,15 @@ def test_score_at_level_pairs_by_the_arbiters_folds():
     assert site["arbiter"] == "leave-site-out" and site["folds"] == 13
     assert year["arbiter"] == "leave-year-out" and year["folds"] == 4
     assert site["detectable"] == pytest.approx(response.detectable(site["gain_se"]))
+
+
+def test_pooled_slope_materiality_finds_its_levels():
+    d = _with_nuisance(11, 0.0)
+    d["region"] = np.where(d["trial_id"].str[1:].astype(int) % 2 == 0, "N", "S")
+    d["yield_benefit"] += np.where(d["region"] == "S", 0.5 * d["disease_diff"], 0.0)
+    S = diag_v0(d)
+    test = response.pooled(d, "region", "disease_diff", level="region")
+    r = response.term_test(d, response.linear_form(), S, test, context=_context({"A": 30.0, "B": 30.0, "C": 30.0}),
+                           random=["intercept"])  # fmt: skip
+    assert "region × disease_diff" in r["blups"]
+    assert r["materiality"] is not None
