@@ -229,6 +229,13 @@ class Form(Strict):
         default_factory=list, description="Terms whose coefficient is exactly 0 with no variance."
     )
     chosen_by: str = Field("", description="How the form was chosen.")
+    scale: Literal["proportion", "log"] = Field(
+        "proportion",
+        description=(
+            "The response scale x · β is on: `proportion`, the proportional benefit Y_t / Y_c − 1; `log`, the "
+            "log response ratio ln(Y_t / Y_c), whose expected benefit is the lognormal mean (D35)."
+        ),
+    )
 
     @property
     def names(self) -> list[str]:

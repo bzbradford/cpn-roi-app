@@ -25,6 +25,12 @@ too, and every quantity has a closed form: no simulation (D9; legacy audit L2).
 - A pressure class stands for its trials' severities (D21): its expected benefit is the mean of the
   predictions over them (x̄ · β, with x̄ the mean design), and its chance to break even the mean of their
   normal tails (exact: given the severity, the benefit is normal). `class_benefit`.
+- **On the log scale** (`Form.scale` "log", D35): x · β is the log response ratio η = ln(1 + benefit), with
+  the same SE s and field SD F on that scale. The expected benefit is the lognormal mean,
+  e^{η + (s² + F²)/2} − 1, over the coefficients' uncertainty and a new field (for a class, the mean over its
+  nodes); its interval is that of the field-averaged benefit e^{η + F²/2} − 1 as η ranges over its interval,
+  i.e. the point times e^{±z s − s²/2}; the chance to break even is P(η + e > ln(1 + c)), e ~ N(0, s² + F²),
+  exact. `Benefit.mean` and `.se` stay on the model's scale; `economics` converts.
 """
 
 from __future__ import annotations
@@ -52,6 +58,7 @@ class Benefit:
     se: float  # the expected benefit's uncertainty: coefficients and θ
     field_sd: float | None = None  # a new field's SD around the mean (None: not available)
     nodes: tuple[Benefit, ...] = ()  # a pressure class: one per trial severity in it
+    scale: str = "proportion"  # `Form.scale`: mean, se and field_sd are on this scale
 
 
 @dataclass(frozen=True)
@@ -194,7 +201,7 @@ def benefit(
     d = theta_slopes(form, program, inputs, beta, x)
     var = b.se**2 + sum(d[k] ** 2 * program.theta_se[k] ** 2 for k in d)
     fsd = field_sd_at(form, program, inputs, field_sd, x)
-    return Benefit(mean=b.mean, se=math.sqrt(max(var, 0.0)), field_sd=fsd)
+    return Benefit(mean=b.mean, se=math.sqrt(max(var, 0.0)), field_sd=fsd, scale=form.scale)
 
 
 def class_benefit(
@@ -227,7 +234,9 @@ def class_benefit(
         if field_sd is not None
         else None
     )
-    return Benefit(mean=b.mean, se=math.sqrt(max(var, 0.0)), field_sd=fsd, nodes=tuple(nodes))
+    return Benefit(
+        mean=b.mean, se=math.sqrt(max(var, 0.0)), field_sd=fsd, nodes=tuple(nodes), scale=form.scale
+    )
 
 
 def _tail(threshold: float, mean: float, sd: float) -> float:
@@ -235,6 +244,20 @@ def _tail(threshold: float, mean: float, sd: float) -> float:
         # the upper tail by erfc, accurate when small (1 − Φ and Φ by erf both lose it below ~1e-8)
         return 0.5 * math.erfc((threshold - mean) / (sd * math.sqrt(2)))
     return 1.0 if mean > threshold else 0.0
+
+
+def expected_benefit(b: Benefit, field_sd: float | None = None) -> float:
+    """The expected proportional benefit: `b.mean` on the proportion scale; on the log scale the lognormal
+    mean over the coefficients and a new field, e^{η + (s² + F²)/2} − 1 (a class: the mean over its nodes;
+    F from each node, else `field_sd`, else 0)."""
+    if b.scale != "log":
+        return b.mean
+    nodes = b.nodes or (b,)
+    tot = 0.0
+    for nd in nodes:
+        f = nd.field_sd if nd.field_sd is not None else (field_sd or 0.0)
+        tot += math.exp(nd.mean + (nd.se**2 + f**2) / 2)
+    return tot / len(nodes) - 1.0
 
 
 def economics(
@@ -256,28 +279,43 @@ def economics(
         raise ValueError("level and inner_level must be between 0 and 1")
     revenue = crop_yield * price  # $/acre of the untreated crop
     z = STANDARD_NORMAL.inv_cdf(0.5 + level / 2)
-    low, high = b.mean - z * b.se, b.mean + z * b.se
     zi = STANDARD_NORMAL.inv_cdf(0.5 + inner_level / 2)
+    mean = expected_benefit(b, field_sd)
+    if b.scale == "log":  # the field-averaged benefit's interval as η ranges over its own
+
+        def bound(zz: float) -> float:
+            return (1.0 + mean) * math.exp(zz * b.se - b.se**2 / 2) - 1.0
+
+    else:
+
+        def bound(zz: float) -> float:
+            return b.mean + zz * b.se
+
+    low, high = bound(-z), bound(z)
 
     # P(revenue · (benefit + field deviation) > cost); for a class, averaged over its severities
     threshold = total_cost / revenue
     nodes = b.nodes or (b,)
     fields = [nd.field_sd if nd.field_sd is not None else field_sd for nd in nodes]
+    if b.scale == "log":  # P(ln(1 + B) > ln(1 + c)); a cost of the whole crop or more is never repaid
+        thr = math.log1p(threshold) if threshold > -1 else -math.inf
+    else:
+        thr = threshold
     prob = sum(
-        _tail(threshold, nd.mean, math.sqrt(nd.se**2 + (f or 0.0) ** 2))
+        _tail(thr, nd.mean, math.sqrt(nd.se**2 + (f or 0.0) ** 2))
         for nd, f in zip(nodes, fields, strict=True)
     ) / len(nodes)
 
     return Economics(
-        yield_benefit=crop_yield * b.mean,
+        yield_benefit=crop_yield * mean,
         yield_benefit_low=crop_yield * low,
         yield_benefit_high=crop_yield * high,
-        net_benefit=revenue * b.mean - total_cost,
+        net_benefit=revenue * mean - total_cost,
         net_benefit_low=revenue * low - total_cost,
         net_benefit_high=revenue * high - total_cost,
-        net_benefit_inner_low=revenue * (b.mean - zi * b.se) - total_cost,
-        net_benefit_inner_high=revenue * (b.mean + zi * b.se) - total_cost,
-        breakeven_cost=revenue * b.mean,
+        net_benefit_inner_low=revenue * bound(-zi) - total_cost,
+        net_benefit_inner_high=revenue * bound(zi) - total_cost,
+        breakeven_cost=revenue * mean,
         breakeven_probability=prob,
         probability_basis="mean_response" if any(f is None for f in fields) else "field",
     )

@@ -310,3 +310,55 @@ def test_a_class_with_slopes_averages_its_nodes() -> None:
     want = [math.sqrt(1e-4 * (1 + s) ** 0.5 + 0.04 * (0.4 * s * 0.01) ** 2) for s in sev]
     assert [n.field_sd for n in c.nodes] == pytest.approx(want)
     assert c.field_sd == pytest.approx(math.sqrt(sum(v * v for v in want) / 3))
+
+
+# ── the log response ratio (D35) ──
+
+
+def test_log_scale_economics_is_the_lognormal_mean_and_tail() -> None:
+    eta, s, f = 0.05, 0.02, 0.06
+    b = Benefit(mean=eta, se=s, field_sd=f, scale="log")
+    e = economics(b, crop_yield=60, price=12, total_cost=30)
+    revenue = 720.0
+    mean = math.exp(eta + (s * s + f * f) / 2) - 1
+    assert e.net_benefit == pytest.approx(revenue * mean - 30)
+    assert e.breakeven_cost == pytest.approx(revenue * mean)
+    # the interval: the field-averaged benefit e^{η + F²/2} − 1 at η ± z s
+    z = NormalDist().inv_cdf(0.975)
+    assert e.net_benefit_low == pytest.approx(revenue * (math.exp(eta - z * s + f * f / 2) - 1) - 30)
+    assert e.net_benefit_high == pytest.approx(revenue * (math.exp(eta + z * s + f * f / 2) - 1) - 30)
+    # the chance: P(η + e > ln(1 + c))
+    c = 30 / revenue
+    p = 1 - NormalDist(eta, math.hypot(s, f)).cdf(math.log1p(c))
+    assert e.breakeven_probability == pytest.approx(p)
+    assert e.probability_basis == "field"
+
+
+def test_log_scale_chance_matches_a_seeded_simulation() -> None:
+    eta, s, f = 0.03, 0.015, 0.08
+    e = economics(Benefit(mean=eta, se=s, field_sd=f, scale="log"), crop_yield=50, price=10, total_cost=20)
+    rng = random.Random(20261217)
+    n = 200_000
+    draws = [math.expm1(rng.gauss(eta, math.hypot(s, f))) for _ in range(n)]
+    assert e.breakeven_probability == pytest.approx(sum(d > 20 / 500 for d in draws) / n, abs=0.005)
+    assert e.net_benefit + 20 == pytest.approx(500 * sum(draws) / n, rel=0.05)
+
+
+def test_log_scale_class_averages_its_nodes() -> None:
+    nodes = (
+        Benefit(mean=0.01, se=0.01, field_sd=0.03, scale="log"),
+        Benefit(mean=0.08, se=0.02, field_sd=0.05, scale="log"),
+    )
+    b = Benefit(mean=0.045, se=0.012, field_sd=0.04, nodes=nodes, scale="log")
+    e = economics(b, crop_yield=60, price=12, total_cost=25)
+    mean = sum(math.exp(n.mean + (n.se**2 + n.field_sd**2) / 2) for n in nodes) / 2 - 1
+    assert e.net_benefit == pytest.approx(720 * mean - 25)
+    tails = [1 - NormalDist(n.mean, math.hypot(n.se, n.field_sd)).cdf(math.log1p(25 / 720)) for n in nodes]
+    assert e.breakeven_probability == pytest.approx(sum(tails) / 2)
+
+
+def test_the_form_carries_its_scale() -> None:
+    assert LINEAR.scale == "proportion"
+    assert LINEAR.model_copy(update={"scale": "log"}).scale == "log"
+    with pytest.raises(ValidationError):
+        Form.model_validate({**LINEAR.model_dump(), "scale": "logit"})
