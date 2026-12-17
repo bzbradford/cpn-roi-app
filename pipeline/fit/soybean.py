@@ -446,15 +446,23 @@ def negative_controls(df: pd.DataFrame | None = None, export: dict | None = None
     return prepare.negative_controls(df, types)
 
 
+# The 2009–2016 white mold trials (trial-data DI53) are in the export, so the trial summaries show them; whether
+# they enter the fit is undecided (PLAN.md): until then the fit starts at FIRST_YEAR, as before they came.
+FIRST_YEAR = 2017
+EARLY_REASON = "2009–2016 trial: not in the fit until it is decided whether those trials enter it (DI53)"
+
+
 def load_rows() -> tuple[pd.DataFrame, pd.DataFrame]:
     """(kept rows with `published`, left-out counts by reason); trials the negative-control screen flags are
-    left out whole (D21)."""
+    left out whole (D21), and trials before `FIRST_YEAR`."""
     df = ingest.load(CROP)
     export, _ = ingest.read_export(SYSTEM)
     nc = negative_controls(df, export)
     flagged = set(nc.loc[nc["flagged"], "trial_id"])
 
     def classify_screened(row: pd.Series) -> str | Skip:
+        if int(row["year"]) < FIRST_YEAR:
+            return Skip(EARLY_REASON)
         return Skip(NEGATIVE_REASON) if row["trial_id"] in flagged else classify(row)
 
     return prepare.assign(annotate(df, export), classify_screened)
