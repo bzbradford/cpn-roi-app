@@ -98,6 +98,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
   - **The log response ratio:** ties, except white mold at 2.2 SE, resting on one site. Left open for white mold, to be decided by leave-one-year-out; the leading candidate when soybean foliar is built.
   - **The 2009–2016 white mold trials:** recommended to stay out (`soybean.FIRST_YEAR` kept). Their slope is half of today's (0.73 against 1.45, Willbur's 0.71); an era term fails D17; including them worsens prediction of 2017+ and fails C5. Confirmed by the maintainer (2026-12-17): they stay out; revisit with S15.
   - **Time trends:** none passes D17 in any crop; where the latest years miss, the model under-predicts.
+  - **Soybean foliar's form (Q17):** testing the plan authors' reply on the intercept reversed our earlier recommendation. On 2022–2026 data the linear disease model calibrates and validates out of sample, and the pressure-free one under-predicts the high class by 4 points. Linear is the baseline when the crop is built (the review, §5.8).
 
   **Adopted:**
   - *Plot outlier flags* (`pipeline/outliers.py`): externally studentized residuals from value ~ treatment + rep per unit and measure; plots with |t| > 4 are listed for the curation team, with the unit's MSE without the plot and the count expected by chance. Never removed: removing trims real field variability and shrinks the error variances every weight depends on.
