@@ -978,7 +978,11 @@ def compare(crop: Crop, fit: MetaFit, post: Posterior) -> dict:
             pr = predictive(ms, fsd, thr)
             if log:  # D37: the expected benefit is the lognormal mean; a field's quantiles transform exactly
                 fs = np.asarray(fsd, float).reshape(len(ms), -1)
-                fa = np.exp(ms) * np.exp(fs**2 / 2).mean(1) - 1  # each draw's field-averaged benefit
+                # each draw's field-averaged benefit (under the Student-t variant's heavy mixing tails the
+                # lognormal mean does not exist: those draws are inf and the means NaN, reported as such)
+                with np.errstate(over="ignore", invalid="ignore"):
+                    fa = np.exp(ms) * np.exp(fs**2 / 2).mean(1) - 1
+                fa = np.where(np.isfinite(fa), fa, np.nan)
                 pe = priced(cf["mean"], cf["se"], float(np.sqrt(max(cf["sd"] ** 2 - cf["se"] ** 2, 0.0))),
                             cost, R, "log")  # fmt: skip
                 fr = (pe["net"], pe["net_lo95"], pe["net_hi95"], R * np.expm1(cf["lo95"]) - cost,
