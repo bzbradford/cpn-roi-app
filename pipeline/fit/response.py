@@ -772,6 +772,7 @@ MATERIAL_MIN = 2.0  # $/acre: the materiality threshold is at least this …
 MATERIAL_COST_SHARE = 0.10  # … and at least this share of the median default program cost
 MATERIAL_FLIP_SHARE = 0.10  # or "pays or not" flips in this share of the grid's cells
 MATERIAL_GRID = (0.8, 1.0, 1.2)  # yield and price, each × these factors of its default
+DEGENERATE_SE = 1e-4  # a paired SE below this: the term changed nothing (a pooled SD at 0)
 TIERED_RULE = {
     "form": (
         "a form, a response scale or a covariate definition (θ's model, the disease measure): `RULE` "
@@ -1284,6 +1285,8 @@ def verdict(name: str, test: Test, r: dict, variants: int = 1) -> tuple[bool, st
         est = f"Wald p {r['wald_p']:.3g} ({'clear' if clear else 'not clear'} at {ADJUSTMENT_P:.4f})"
         return ok, f"{est}; {mat_s}"
     bar = moderator_bar(variants)
+    if r["loto_gain_se"] <= DEGENERATE_SE:
+        return False, "its pooled SD is at 0: the fit is the incumbent's (no gain, no power to report)"
     gain_ok = bool(r["loto_gain"] >= bar * r["loto_gain_se"])
     ok = bool(test.askable and "year" not in name and gain_ok and mat is not None and mat.material)
     why = (
@@ -2132,7 +2135,8 @@ def power_table(st: Study) -> pd.DataFrame:
     out = []
     m = st.moderators
     if not m.empty and "loto_gain_se" in m:
-        for arb, g in m.groupby("arbiter" if "arbiter" in m else lambda _: "leave-trial-out"):
+        live = m[m["loto_gain_se"] > DEGENERATE_SE]  # a pooled term at SD 0 is the incumbent: no power
+        for arb, g in live.groupby("arbiter" if "arbiter" in live else lambda _: "leave-trial-out"):
             se = float(g["loto_gain_se"].median())
             out.append({"test": f"a term's log-score gain, {arb} (median SE over {len(g)} tests)", "se": se,
                         "detectable": detectable(se), "unit": "log score"})  # fmt: skip
