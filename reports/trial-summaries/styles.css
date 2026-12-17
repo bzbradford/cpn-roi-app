@@ -14,3 +14,7 @@ table td, table th { border-color: var(--cpn-line) !important; }
 /* Figures are drawn 1400 px wide (pipeline/summaries/figures.py) for the ~700 px column: show each at the
    column's width, so every figure has the same scale. */
 .quarto-figure img.figure-img { width: 100%; height: auto; }
+/* The table of contents: the section being read in CPN green and bold, with a green bar (Quarto's default is a
+   thin grey bar and the theme's blue, easy to miss). */
+#TOC .nav-link.active { color: var(--cpn-green) !important; font-weight: 700; border-left-color: var(--cpn-green) !important; border-left-width: 3px !important; }
+#TOC .nav-link:hover { color: var(--cpn-green-dark); }

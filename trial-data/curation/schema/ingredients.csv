@@ -7,38 +7,54 @@ Adastrio,flutriafol,FRAC,3,15.7
 Adastrio,fluindapyr,FRAC,7,10.5
 Affiance,azoxystrobin,FRAC,11,9.35
 Affiance,tetraconazole,FRAC,3,7.48
+Alto 100 SL,cyproconazole,FRAC,3,
+Andiamo,tetraconazole,FRAC,3,
+Andiamo Duo,thiophanate-methyl,FRAC,1,
+Andiamo Duo,tetraconazole,FRAC,3,
 Aproach,picoxystrobin,FRAC,11,22.5
 Aproach Prima,picoxystrobin,FRAC,11,17.94
 Aproach Prima,cyproconazole,FRAC,3,7.17
 azoxystrobin & propiconazole (generic),azoxystrobin,FRAC,11,
 azoxystrobin & propiconazole (generic),propiconazole,FRAC,3,
 azoxystrobin (generic),azoxystrobin,FRAC,11,
+Badge SC,copper oxychloride,FRAC,M01,
+Badge SC,copper hydroxide,FRAC,M01,
 Badge X2,copper oxychloride,FRAC,M01,23.82
 Badge X2,copper hydroxide,FRAC,M01,21.49
 Cadet,fluthiacet-methyl,HRAC,14,10.3
 Caramba,metconazole,FRAC,3,8.6
+Cercobin,thiophanate-methyl,FRAC,1,
 Cobra,lactofen,HRAC,14,24
 Contans WG,Coniothyrium minitans strain CON/M/91-08,FRAC,BM02,5.0
+Custodia,azoxystrobin,FRAC,11,
+Custodia,tebuconazole,FRAC,3,
 Delaro,prothioconazole,FRAC,3,16.00
 Delaro,trifloxystrobin,FRAC,11,13.70
 Delaro Complete,prothioconazole,FRAC,3,14.90
 Delaro Complete,trifloxystrobin,FRAC,11,13.10
 Delaro Complete,fluopyram,FRAC,7,10.90
 Domark,tetraconazole,FRAC,3,20.5
+Echo 720,chlorothalonil,FRAC,M05,
 Endura,boscalid,FRAC,7,70.0
 Ethos XB,bifenthrin,IRAC,3A,15.67
 Ethos XB,Bacillus amyloliquefaciens D747,FRAC,BM02,5.00
 fluazinam (Omega 500F or Lektivar),fluazinam,FRAC,29,40.0
 Folicur,tebuconazole,FRAC,3,38.7
 Fontelis,penthiopyrad,FRAC,7,20.4
+Fortix,fluoxastrobin,FRAC,11,
+Fortix,flutriafol,FRAC,3,
 Headline,pyraclostrobin,FRAC,11,23.6
 Headline AMP,pyraclostrobin,FRAC,11,13.64
 Headline AMP,metconazole,FRAC,3,5.14
+Headline SC,pyraclostrobin,FRAC,11,
 Heads Up,saponins of Chenopodium quinoa,FRAC,,61.3
+Incognito 4.5F,thiophanate-methyl,FRAC,1,
 Induce,"alkyl aryl polyoxyalkane ethers, alkanolamides, dimethyl siloxane and free fatty acids",,,90.0
 Kocide,copper hydroxide,FRAC,M01,46.1
 Lucento,bixafen,FRAC,7,15.55
 Lucento,flutriafol,FRAC,3,26.47
+Mazinga,tetraconazole,FRAC,3,
+Mazinga,chlorothalonil,FRAC,M05,
 Miravis Neo,pydiflumetofen,FRAC,7,7.0
 Miravis Neo,azoxystrobin,FRAC,11,9.3
 Miravis Neo,propiconazole,FRAC,3,11.6
@@ -46,6 +62,8 @@ Miravis Top,pydiflumetofen,FRAC,7,
 Miravis Top,difenoconazole,FRAC,3,
 Monty's Liquid Carbon,organic carbon,,,1
 Monty's Liquid Carbon,humic acid,,,2
+Omega 500F,fluazinam,FRAC,29,40.0
+Orius 3.6F,tebuconazole,FRAC,3,
 Oxidate 2.0,hydrogen peroxide,FRAC,,27.1
 Oxidate 2.0,peroxyacetic acid,FRAC,,2.0
 Oxidate 5.0,hydrogen peroxide,FRAC,,27.00
@@ -61,6 +79,8 @@ Propulse,fluopyram,FRAC,7,17.4
 Propulse,prothioconazole,FRAC,3,17.4
 QST 713 HICFU 150FS,Bacillus subtilis QST 713,FRAC,BM02,
 Quadris,azoxystrobin,FRAC,11,22.9
+Quadris Top,azoxystrobin,FRAC,11,
+Quadris Top,difenoconazole,FRAC,3,
 Quilt,azoxystrobin,FRAC,11,7.0
 Quilt,propiconazole,FRAC,3,11.7
 Quilt Xcel,azoxystrobin,FRAC,11,13.5
@@ -74,11 +94,15 @@ Sercadis,fluxapyroxad,FRAC,7,26.55
 Serenade,Bacillus subtilis QST 713,FRAC,BM02,
 Serenade ASO,Bacillus subtilis strain QST 713,FRAC,BM02,1.34
 Steward,indoxacarb,IRAC,22A,15.84
+Stratego,trifloxystrobin,FRAC,11,
+Stratego,propiconazole,FRAC,3,
 Stratego YLD,prothioconazole,FRAC,3,10.8
 Stratego YLD,trifloxystrobin,FRAC,11,32.3
 Tilt,propiconazole,FRAC,3,41.8
+Topguard,flutriafol,FRAC,3,
 Topguard EQ,flutriafol,FRAC,3,18.63
 Topguard EQ,azoxystrobin,FRAC,11,25.3
+Topsin 4.5 FL,thiophanate-methyl,FRAC,1,
 Topsin M,thiophanate-methyl,FRAC,1,70.0
 Trivapro,benzovindiflupyr,FRAC,7,2.9
 Trivapro,azoxystrobin,FRAC,11,10.5
@@ -91,3 +115,5 @@ Warrior,lambda-cyhalothrin,IRAC,3A,11.4
 Warrior II,lambda-cyhalothrin,IRAC,3A,22.8
 Xyway 3D,flutriafol,FRAC,3,26.4
 Xyway LFR,flutriafol,FRAC,3,20.9
+Zolera FX,tetraconazole,FRAC,3,
+Zolera FX,fluoxastrobin,FRAC,11,

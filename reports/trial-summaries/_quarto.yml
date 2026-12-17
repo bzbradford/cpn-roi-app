@@ -22,6 +22,7 @@ format:
     css: styles.css
     toc: true
     toc-depth: 3
+    toc-expand: true  # the h3 entries always shown, not only inside the section being read
     number-sections: false
     fig-responsive: true
     lang: en

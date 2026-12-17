@@ -22,6 +22,7 @@ import pandas as pd
 
 from pipeline import ingest
 from pipeline.fit.corn import SOUTH
+from pipeline.summaries import components as C
 from pipeline.summaries import data as D
 from pipeline.summaries import figures as F
 from pipeline.summaries import geo
@@ -102,6 +103,44 @@ def clip_range(values: pd.Series, step: float = 10) -> tuple[float, float]:
 
 
 # ── one chapter ──
+
+
+# Per crop, where the components section's generic wording doesn't fit (docs/plans/20261216-program-components.md).
+COMPONENT_TEXT: dict[str, dict[str, str]] = {
+    "corn": {
+        "parts": "the growth stage of each spray and, at planting, the placement (in-furrow or beside the row)",
+        "program": "its products, whatever the timing: what its parts don't explain, such as rate and "
+        "formulation",
+        "timing_note": "VT, VT/R1 and R1 count as one timing: the trials' protocols wrote the tasseling–silking "
+        "window three ways. V5–V8 and V9–V15 are kept apart (a spray with the herbicide pass, a pre-tassel "
+        "spray).",
+        "after_parts": "Every trial tested a DMI: its effect is that of adding one to a QoI (and the QoI's that "
+        "of adding one to a DMI), a second mode of action rather than a triazole on its own.",
+    },
+    "soybean-foliar": {
+        "after_parts": "Almost every program here is one spray at R3, most of them premixes of the same groups "
+        "(a DMI, a QoI and often an SDHI), so this is mostly a comparison of chemistry. Chlorothalonil came "
+        "almost only in the mix with tebuconazole and thiophanate-methyl: its effect is that mix against "
+        "thiophanate-methyl alone. The trials with disease are those whose main disease reached 5 on the "
+        "untreated plots as recorded, across different diseases and, in some trials, rating scales: a rough "
+        "cut. Percentages of the untreated yield magnify trials with low untreated yields (2025 Tallassee, "
+        "Alabama, about 20 bu/A, carries the peroxide and unidentified-fungicide effects on its own).",
+    },
+    "alfalfa": {
+        "intro": "Alfalfa's programs are a few fungicides sprayed before one or more cuts, and each comparison "
+        "is one cut. A cut's yield is coded on the spray before that cut: its fungicides' FRAC groups (a "
+        "QoI, an SDHI, or both) and the cut it was applied before. Earlier sprays are not counted: few "
+        "comparisons separate them from the spray before the cut.",
+        "confounding": "Priaxor pairs a QoI with an SDHI, the SDHIs came only from 2013, and the biologicals "
+        "and experimental codes only in a few trials",
+        "after_parts": "The SDHI's effect rests on one premix: against the same checks, Priaxor (a QoI with an SDHI) did "
+        "better than Headline (the QoI alone), while Fontelis added little to Aproach.",
+        "timing": "Cut: each comparison is one cut, so cuts are compared with the most common, {ref}. The cut "
+        "belongs to the untreated check, so this compares checks rather than programs within a check, and it "
+        "carries everything else that differs between cuts: the season's diseases and the sprays before "
+        "earlier cuts.",
+    },
+}
 
 
 class Chapter:
@@ -566,14 +605,11 @@ class Chapter:
                 rows,
             )
         )
-        small = g[g["trials"] < D.MIN_TRIALS].sort_values(["trials", "group"], ascending=[False, True])
+        small = g[g["trials"] < D.MIN_TRIALS]
         if len(small):
-            self.add(
-                f"{len(small)} more programs have fewer than {D.MIN_TRIALS} trials "
-                f"({int(small['comparisons'].sum())} comparisons): "
-                + "; ".join(f"{r.group} ({r.trials})" for r in small.itertuples())
-                + ".\n"
-            )
+            self.add(self.thin_programs(small))
+        if self.crop in C.CODINGS:
+            self.components_section()
         self.within_trials(plotted)
         self.program_years(plotted)
         self.by_year(clip)
@@ -804,6 +840,226 @@ class Chapter:
             d["trial_id"],
             why,
             self.d.dropna(subset=["benefit_pct"])["trial_id"],
+        )
+
+    def thin_programs(self, small: pd.DataFrame) -> str:
+        """The programs with fewer than MIN_TRIALS trials, as a table in a collapsed panel: their FRAC groups
+        first (the same chemistry at other rates or timings together), then trials."""
+        types, groups = C.product_parts(self.tables)
+        first = self.d.drop_duplicates("group").set_index("group")
+        small = small.assign(chemistry=[C.chemistry(first.loc[gr], types, groups) for gr in small["group"]])
+        small = small.assign(_k=small["chemistry"].map(C.chemistry_key)).sort_values(
+            ["_k", "trials", "group"], ascending=[True, False, True]
+        )
+        rows = [
+            [r.chemistry or "–", r.group, r.trials, r.comparisons, num(r.median)] for r in small.itertuples()
+        ]
+        body = (
+            f"{len(small)} programs ({int(small['comparisons'].sum())} comparisons) have fewer than "
+            f"{D.MIN_TRIALS} trials: too few to plot one by one. Sorted by their fungicides' FRAC groups "
+            "(1 MBC, 3 DMI, 7 SDHI, 11 QoI, 29 fluazinam, M01 copper, M05 chlorothalonil; 'other': a product "
+            "without a FRAC group), so the same chemistry at another rate or timing sits together."
+            + (
+                " The section below looks at them by their ingredients and timings."
+                if self.crop in C.CODINGS
+                else ""
+            )
+            + "\n\n"
+            + table(["FRAC groups", "Program", "Trials", "Comparisons", "Median (%)"], rows, "llrrr")
+        )
+        return (
+            f'::: {{.callout-note collapse="true"}}\n## {len(small)} more programs with fewer than '
+            f"{D.MIN_TRIALS} trials\n\n{body}\n:::\n"
+        )
+
+    def components_section(self) -> None:
+        """The program components' model (`components.fit`) on all trials and on trials with disease."""
+        d = self.d
+        cut = self.sys.cuts[1]
+        sick = d[d["severity_check"] >= cut]
+        a = C.fit(d, self.crop, self.tables)
+        b = C.fit(sick, self.crop, self.tables)
+        text = COMPONENT_TEXT.get(self.crop, {})
+        explained = (
+            max(0.0, 1 - (a.program_sd / a.program_sd_null) ** 2) if a.program_sd_null >= 0.1 else None
+        )
+        spread = (
+            f"The parts account for {pct(explained)} of the variance between programs (their SD "
+            f"{num(a.program_sd)} percentage points with the parts, {num(a.program_sd_null)} without).\n"
+            if explained is not None
+            else "The programs differ no more than the comparisons' own noise: even without the parts the "
+            "model finds no variance between programs, so there is none for the parts to account for, and "
+            "their effects are differences too small to show one program at a time.\n"
+        )
+        self.add(
+            "### By ingredient and timing\n",
+            text.get(
+                "intro",
+                "Most programs are tested in a handful of trials, but they are made of a few parts that recur: "
+                "their fungicides' FRAC groups (the mode of action: a QoI, a DMI, an SDHI …), other products "
+                f"sprayed with them, {text.get('parts', 'the growth stage of each spray and the nozzles')}.",
+            )
+            + " Fitting every comparison's benefit on those parts lets every program count, the thin ones "
+            "included. The model: benefit (% of the untreated yield) = a sum of the program's parts + a random "
+            "effect for the untreated check (so the parts are compared mostly within trials, where site and "
+            "season are shared) + a random effect for the program "
+            f"({text.get('program', "what its parts don't explain: rate, formulation")}), fitted by REML. Each "
+            "part's effect is the added benefit of a program having it, the other parts held equal, with an "
+            "approximate 95% interval (method: the project's `docs/plans/20261216-program-components.md`).\n",
+            "These trials were not designed as factorial experiments: "
+            + text.get(
+                "confounding",
+                "premixes pair a QoI with a DMI, and some products come only at some timings or in some years",
+            )
+            + ". Parts always found together can't be separated and are named below rather than estimated; "
+            "each effect is an average over the trials the part was tested in, so the fit is repeated on the "
+            f"trials with disease (untreated {self.sys.unit.split(',')[0]} {num(cut, 0)} or more: {b.trials} "
+            f"of {a.trials} trials). A negative effect means programs with the part gained less than otherwise "
+            "similar programs without it, not that the part cut yield. " + spread,
+        )
+        rows = []
+        for t in a.table.itertuples():
+            m = b.table[b.table["component"] == t.component]
+            rows.append(
+                {
+                    "label": t.component,
+                    "estimate": t.estimate,
+                    "lo": t.lo,
+                    "hi": t.hi,
+                    **(
+                        {
+                            "estimate_2": m["estimate"].iloc[0],
+                            "lo_2": m["lo"].iloc[0],
+                            "hi_2": m["hi"].iloc[0],
+                        }
+                        if len(m)
+                        else {"estimate_2": np.nan, "lo_2": np.nan, "hi_2": np.nan}
+                    ),
+                    "trials": t.trials,
+                    "kind": t.kind,
+                }
+            )
+        parts = pd.DataFrame(rows)
+        parts = parts[parts["kind"] != "timing"]
+        parts = parts.assign(
+            label=[f"{lab} ({n} trials)" for lab, n in zip(parts["label"], parts["trials"], strict=True)]
+        )
+        self.add(
+            figure(
+                F.effect_forest(
+                    parts,
+                    self.fig("component-parts"),
+                    xlabel="Added benefit (% points of the untreated yield)",
+                    head=self.head("Yield benefit by program part", "added benefit, other parts held equal"),
+                ),
+                "The added yield benefit of a program having each part, the other parts (and timing) held "
+                "equal: all trials and the trials with disease.",
+                f"Effect estimates with intervals for each program part, {self.crop}",
+            )
+        )
+        ref_phrase = (C.CODINGS[self.crop].pattern_label or C.stage_label)((a.reference,))
+        if "after_parts" in text:
+            self.add(text["after_parts"] + "\n")
+        pats = a.patterns.merge(
+            b.patterns[["pattern", "estimate", "lo", "hi"]], on="pattern", how="left", suffixes=("", "_2")
+        )
+        if len(pats):
+            pats = pats.assign(
+                label=[f"{p} ({n} trials)" for p, n in zip(pats["pattern"], pats["trials"], strict=True)]
+            )
+            self.add(
+                text.get(
+                    "timing",
+                    f"Timing: every program has one, so timings are compared with the most common, {ref_phrase}. "
+                    "A program spraying at two timings is the sum of its timings' effects plus a term for "
+                    "spraying twice; the figure shows the patterns tested in at least "
+                    f"{C.MIN_TRIALS} trials.",
+                ).format(ref=ref_phrase)
+                + (f" {text['timing_note']}" if "timing_note" in text else "")
+                + "\n",
+                figure(
+                    F.effect_forest(
+                        pats,
+                        self.fig("component-timing"),
+                        xlabel=f"Benefit compared with {ref_phrase} (% points of the untreated yield)",
+                        head=self.head(
+                            "Yield benefit by spray timing",
+                            f"compared with {ref_phrase}, the products held equal",
+                        ),
+                    ),
+                    f"Yield benefit of each timing pattern compared with {ref_phrase}, the products held "
+                    "equal: all trials and the trials with disease.",
+                    f"Effect estimates with intervals for timing patterns, {self.crop}",
+                ),
+            )
+        table_rows = [
+            [
+                t.component,
+                t.trials,
+                t.comparisons,
+                f"{num(t.estimate)} ({num(t.lo)} to {num(t.hi)})",
+                (
+                    f"{num(m.estimate.iloc[0])} ({num(m.lo.iloc[0])} to {num(m.hi.iloc[0])})"
+                    if len(m := b.table[b.table["component"] == t.component])
+                    else "–"
+                ),
+            ]
+            for t in a.table.itertuples()
+        ]
+        left = "; ".join(f"{c} ({why})" for c, why in a.left_out.items())
+        clear = [
+            t
+            for t in a.table.itertuples()
+            if t.kind != "timing"
+            and len(m := b.table[b.table["component"] == t.component])
+            and (t.lo > 0 or t.hi < 0)
+            and (m["lo"].iloc[0] > 0 or m["hi"].iloc[0] < 0)
+            and (t.estimate > 0) == (m["estimate"].iloc[0] > 0)
+        ]
+        pclear = (
+            [
+                p
+                for p in pats.itertuples()
+                if (p.lo > 0 or p.hi < 0) and pd.notna(p.lo_2) and (p.lo_2 > 0 or p.hi_2 < 0)
+            ]
+            if len(pats)
+            else []
+        )
+        found = [
+            f"{t.component} ({num(t.estimate, 1)} points in all trials, {num(float(m), 1)} with disease)"
+            for t in clear
+            for m in [b.table.loc[b.table["component"] == t.component, "estimate"].iloc[0]]
+        ] + [f"{p.pattern} ({num(p.estimate, 1)}, {num(p.estimate_2, 1)})" for p in pclear]
+        if found:
+            self.add(
+                "Effects whose 95% intervals stay on one side of zero in both fits: "
+                + "; ".join(found)
+                + ". "
+                "With this many parts, an interval or two clear of zero is expected by chance alone; read "
+                "them as leads to check against the programs behind them, not as findings.\n"
+            )
+        self.add(
+            f'::: {{.callout-note collapse="true"}}\n## The fitted parts\n\n'
+            f"Every part's coefficient (timings against {ref_phrase}), all trials ({a.rows} comparisons, "
+            f"{a.trials} trials) and trials with disease ({b.rows}, {b.trials}).\n\n"
+            + table(
+                ["Part", "Trials", "Comparisons", "All trials (95% interval)", "With disease (95% interval)"],
+                table_rows,
+                "lrrrr",
+            )
+            + (f"\nNot estimated, too few trials: {left}.\n" if left else "")
+            + (
+                "\nComparisons timed only at timings with too few trials are left out ("
+                + ", ".join(
+                    f"{n} in the fit {w}"
+                    for n, w in ((a.dropped, "on all trials"), (b.dropped, "with disease"))
+                    if n
+                )
+                + ").\n"
+                if a.dropped or b.dropped
+                else ""
+            )
+            + "\n:::\n"
         )
 
     def within_trials(self, big: pd.DataFrame) -> None:

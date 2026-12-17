@@ -700,3 +700,47 @@ def benefit_vs_prevented(
     if (~inside).any():
         note += f" {int((~inside).sum())} beyond the axis at its edge."
     return save(fig, path, note)
+
+
+def effect_forest(
+    t: pd.DataFrame,
+    path: Path,
+    *,
+    xlabel: str,
+    series: tuple[str, str] = ("all trials", "trials with disease"),
+    head: Head,
+) -> Fig:
+    """Effects with 95% intervals, one row per `t['label']`, in `t`'s order: the first series (`estimate`,
+    `lo`, `hi`) as a filled dot on a thick bar, the second (`estimate_2`, `lo_2`, `hi_2`; missing where it
+    wasn't estimated) as a hollow dot on a thin line just below it. A line at 0."""
+    labels = [wrap(str(x)) for x in t["label"]]
+    fixed = 0.95  # the x axis and the key
+    r = rows(labels, MAX_HEIGHT - band_height(head) - fixed, single=0.34)
+    fig, ax = start(fixed + row_plot_height(r), head)
+    y = r.centers
+    off = 0.11 * r.unit / 0.25
+    est, lo, hi = (t[c].to_numpy(float) for c in ("estimate", "lo", "hi"))
+    ax.hlines(y - off / 2, lo, hi, color=withalpha(BRAND, 0.45), linewidth=5, zorder=3)
+    ax.scatter(
+        est, y - off / 2, s=30, color=BRAND, edgecolors="white", linewidths=0.6, zorder=4, label=series[0]
+    )
+    if "estimate_2" in t:
+        e2, l2, h2 = (t[c].to_numpy(float) for c in ("estimate_2", "lo_2", "hi_2"))
+        ok = np.isfinite(e2)
+        ax.hlines(y[ok] + off / 2, l2[ok], h2[ok], color=MEANS, linewidth=1.2, zorder=3)
+        ax.scatter(
+            e2[ok],
+            y[ok] + off / 2,
+            s=30,
+            facecolors="white",
+            edgecolors=MEANS,
+            linewidths=1.4,
+            zorder=4,
+            label=series[1],
+        )
+    ax.axvline(0, color=INK, linewidth=0.8, zorder=1)
+    row_axis(ax, r, labels)
+    ax.set_xlabel(xlabel)
+    if "estimate_2" in t:
+        fig.legend(loc="outside lower center", ncol=2, frameon=False)
+    return save(fig, path, "Dot: estimate; bar or line: its 95% interval.")
