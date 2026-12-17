@@ -27,7 +27,7 @@ consumer (ROI pipeline, database, …)
 - **Exports** are generated from the clean workbooks only, and can be rebuilt at any time.
 - **Consumers** read exports only, never `data/`. Program names, aggregation to trial means and model fitting belong to them.
 
-**Rebuilding from scratch** (only if a raw file or an adapter changes): `curation.collect`, then the adapters in this order: `corn_upload`, `corn_uniform_2022`, `corn_uniform_2019_2020`, `corn_uniform_2021_2022`, `corn_trial_means` (it skips trials that have plots), `soybean_environments`, `soybean_foliar_uft`, `soybean_foliar_uft_2026`, `alfalfa_upload`; then `curation.export`. In the ROI repo, run `bin/import-trial-data` and then `uv run python -m pipeline.ingest`, and redeploy its trial summaries site (`bin/publish-summaries`: a separate deploy). With `--force`, the adapters overwrite clean workbooks. Once anyone has fixed a clean workbook by hand, stop rerunning the adapter for that source.
+**Rebuilding from scratch** (only if a raw file or an adapter changes): `curation.collect`, then the adapters in this order: `corn_upload`, `corn_uniform_2022`, `corn_uniform_2019_2020`, `corn_uniform_2021_2022`, `corn_trial_means` (it skips trials that have plots), `soybean_environments`, `soybean_wm_2009_2016`, `soybean_foliar_uft`, `soybean_foliar_uft_2026`, `alfalfa_upload`; then `curation.export`. In the ROI repo, run `bin/import-trial-data` and then `uv run python -m pipeline.ingest`, and redeploy its trial summaries site (`bin/publish-summaries`: a separate deploy). With `--force`, the adapters overwrite clean workbooks. Once anyone has fixed a clean workbook by hand, stop rerunning the adapter for that source.
 
 ## Crop systems
 
@@ -69,7 +69,7 @@ Consumers record the export's date and checksums with whatever they derive from 
 
 ```bash
 uv sync                                  # environment (from this folder)
-uv run python -m curation.collect        # copy legacy files into data/ (CPN_LEGACY_DIR: the legacy folder, default ../tmp)
+uv run python -m curation.collect        # copy legacy files into data/ (CPN_LEGACY_DIR: the legacy folder, default ../tmp, and its ~ingested/ and ~reference/)
 uv run python -m curation.template       # blank Excel templates → templates/<system>.xlsx
 uv run python -m curation.validate FILE  # check a trial workbook against the template
 uv run python -m curation.adapters.corn_upload   # corn upload-tool workbooks → data/corn-foliar/clean/ (--force to redo)
@@ -87,7 +87,9 @@ uv run python -m curation.checks.alfalfa_upload_parity
 uv run python -m curation.checks.alfalfa_originals_parity  # clean alfalfa yields vs the research station's own workbooks
 uv run python -m curation.adapters.soybean_environments  # soybean environment files → data/soybean-white-mold/clean/
 uv run python -m curation.checks.soybean_environments_parity
-uv run python -m curation.adapters.soybean_foliar_uft    # soybean foliar 2022–25 uniform trials (one sheet) → data/soybean-foliar/clean/
+uv run python -m curation.adapters.soybean_wm_2009_2016  # soybean white mold 2009–16 compiled dataset → data/soybean-white-mold/clean/ (each trial's white mold columns read per DI53)
+uv run python -m curation.checks.soybean_wm_2009_2016_parity  # vs the original analyst's version of the same plots
+uv run python -m curation.adapters.soybean_foliar_uft    # soybean foliar 2022–25 uniform trials (one sheet, corrected from the cooperators' workbooks, DI54) → data/soybean-foliar/clean/
 uv run python -m curation.adapters.soybean_foliar_uft_2026  # soybean foliar 2026 uniform trials (a sheet per trial) → data/soybean-foliar/clean/
 uv run python -m curation.export         # clean workbooks → exports/<system>/ (then, in the ROI repo, bin/import-trial-data)
 uv run pytest                            # tests

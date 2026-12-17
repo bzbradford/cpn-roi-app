@@ -22,8 +22,8 @@
       "sha256": "428760b09df2437509bdd4cf36f5b43a1e48e4d655adaf32de467e500a59a08e"
     },
     "products.csv": {
-      "rows": 87,
-      "sha256": "7f34849b824a1e5f1542660ceeb15c45a9925ca556e14370b2bf647fc1323c8b"
+      "rows": 124,
+      "sha256": "52d5b82cbcc2146fcbdef48772bfd77c5b2bfcda703b7bf0ee58f77874bc59d3"
     },
     "ratings.csv": {
       "rows": 4296,
@@ -39,7 +39,7 @@
     },
     "trials.csv": {
       "rows": 26,
-      "sha256": "c5b11101f79275c6cb72533a6e0b8c993d034e9ebecca8b180d10df5c274c491"
+      "sha256": "06472078f55f0e6b6f68ed0cd290b87ba27d4978ea752ce2ab69849266943b5c"
     }
   },
   "sources": [
@@ -369,6 +369,13 @@
         "id": "soil_type",
         "label": "Soil type",
         "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "severity_scale",
+        "label": "Severity scale",
+        "type": "text",
+        "description": "Filled in by curation: the scale the foliar severities were rated on where not % leaf area (they are converted to %)",
         "table": "trials"
       },
       {

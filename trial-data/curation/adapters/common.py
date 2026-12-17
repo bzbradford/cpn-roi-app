@@ -282,7 +282,9 @@ SCOUTED: dict[str, dict[str, tuple[str, ...]]] = {
 SEVERITY_MEASURES = {"soybean-foliar": ("severity_pct",), "corn-foliar": CORN_LEAVES}
 
 
-def zero_unrated(ct: CleanTrial, sheet: str = "Foliar disease") -> dict[str, int]:
+def zero_unrated(
+    ct: CleanTrial, sheet: str = "Foliar disease", keep_blank: dict[str, str] | None = None
+) -> dict[str, int]:
     """Read a disease not recorded at a rating as 0 on the plots rated then (DI50). Returns counts.
 
     A rating is one (date, growth stage) of `sheet`; the 2022–25 soybean sheet and most corn trials have one,
@@ -295,9 +297,13 @@ def zero_unrated(ct: CleanTrial, sheet: str = "Foliar disease") -> dict[str, int
     value (not there yet); elsewhere its absence says the team rated other diseases that day (a disease
     doesn't vanish), and an undated rating can't be placed. A rating of 'total foliar' alone separated no
     diseases: nothing is filled there. Blanks in a disease's column at a rating where it has values stay
-    blank: cells not filled in (lost plots, a rep not rated); they are counted here.
+    blank: cells not filled in (lost plots, a rep not rated); they are counted here. `keep_blank` names
+    diseases the trial rated in a form that can't be used (disease → why): never filled.
     """
-    scouted = SCOUTED[ct.system]
+    keep_blank = keep_blank or {}
+    scouted = {d: ms for d, ms in SCOUTED[ct.system].items() if d not in keep_blank}
+    for disease, why in keep_blank.items():
+        ct.note(f"{disease} left blank, not read as not found: {why}")
     allowed = {m for ms in scouted.values() for m in ms}
     rows = ct.ratings.get(sheet, [])
     recorded = [r for r in rows if any(r.get(m) is not None for m in allowed)]
@@ -397,6 +403,8 @@ def rate_scale(ct: CleanTrial, sheet: str = "Foliar disease") -> scales.Decision
     )
     if (doubt := scales.UNKNOWN_TRIALS.get(key)) is not None:
         decision = scales.Decision(scales.PERCENT, f"unknown: {doubt}", known=False)
+    if (stated := scales.STATED_TRIALS.get(key)) is not None:
+        decision = scales.Decision(stated[0], f"stated: {stated[1]}")
     n = scales.rescale(rows, decision, measures)
     if n:
         ct.trial["severity_scale"] = decision.scale.name

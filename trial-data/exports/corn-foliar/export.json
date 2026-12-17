@@ -22,8 +22,8 @@
       "sha256": "bd7efdcf72d3d16109d0b57b53cd693c60250b9d81fbb5ab9b95e5e1ae6c5174"
     },
     "products.csv": {
-      "rows": 87,
-      "sha256": "7f34849b824a1e5f1542660ceeb15c45a9925ca556e14370b2bf647fc1323c8b"
+      "rows": 124,
+      "sha256": "52d5b82cbcc2146fcbdef48772bfd77c5b2bfcda703b7bf0ee58f77874bc59d3"
     },
     "ratings.csv": {
       "rows": 163618,

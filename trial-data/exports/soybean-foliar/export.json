@@ -6,8 +6,8 @@
   "exported": "2026-12-16",
   "tables": {
     "harvests.csv": {
-      "rows": 4478,
-      "sha256": "37615aad056ceb2507b6a5ed944d1888936eab7312582cc143151f46b9f678e6"
+      "rows": 4526,
+      "sha256": "392287f2b03266f82e0a0b9913aba307f73e68327fedeb955245cb9ca801b367"
     },
     "ingredients.csv": {
       "rows": 92,
@@ -18,362 +18,366 @@
       "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
     },
     "plots.csv": {
-      "rows": 4478,
-      "sha256": "cbd3c418be0e97a613908707caf62cfcdb25841a8f5c4797a9c589a8691ddf8b"
+      "rows": 4526,
+      "sha256": "44bfb8d28a4aef07a000d981f80ade5ba1b7f9bff30940bf23fd31a8465560bd"
     },
     "products.csv": {
-      "rows": 87,
-      "sha256": "7f34849b824a1e5f1542660ceeb15c45a9925ca556e14370b2bf647fc1323c8b"
+      "rows": 124,
+      "sha256": "52d5b82cbcc2146fcbdef48772bfd77c5b2bfcda703b7bf0ee58f77874bc59d3"
     },
     "ratings.csv": {
-      "rows": 32693,
-      "sha256": "c8b4a521c2cebc7c69b8d1e56ee7ad1a449edfb93a7e94ce54bf7190ab81056d"
+      "rows": 32930,
+      "sha256": "8bd53fcf73924d6bf659dac215daef85fc114dfa0374da90b3b03aced1c8da25"
     },
     "treatments.csv": {
-      "rows": 1217,
-      "sha256": "736e94bc072957c5de9ccfae3e21e1762aee36582bff76a9f0a035b6e9019e3d"
+      "rows": 1227,
+      "sha256": "6250273a1220382d10a7f3ae1a1cc601140624aba8343f7dcb445f7545b3e888"
     },
     "trial_means.csv": {
       "rows": 0,
       "sha256": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b"
     },
     "trials.csv": {
-      "rows": 100,
-      "sha256": "1cf96d35d4feb3cedfc729a9f5e700f60fb815fc54b5277ac22edef8076ef55e"
+      "rows": 101,
+      "sha256": "86a80dacd56d9c92c042b49b8f1ba2f4d8b26ec738219dc7718f176ed690465f"
     }
   },
   "sources": [
     {
       "file": "soybean-foliar/clean/2022_AR_Kerr.xlsx",
-      "sha256": "38f731910d59ac20961a663e4c72ba260918e8d5aea6ca4ea04afdc4d3435ab7"
+      "sha256": "aefdbe28af7daa112a49621cedb7b0148fc93ea2fd05e81e12b9c39940c788da"
     },
     {
       "file": "soybean-foliar/clean/2022_IA_Ames.xlsx",
-      "sha256": "344159b9ac4b5b24ee764a5fdfba0627066131220eada8da0940253b14e5a620"
+      "sha256": "3f8abcd7f6a982312289569158c6e2631d25bd33796b733cf7f8079dc393baca"
     },
     {
       "file": "soybean-foliar/clean/2022_IL_Shawneetown.xlsx",
-      "sha256": "db6cfdc30c585c620d52faa491af687018a22c0df497fdf186466a68512436ef"
+      "sha256": "7382a3f828f17597eb5aa39e1cd14caf871ca79a0ee12fff18d00ff0779dd019"
     },
     {
       "file": "soybean-foliar/clean/2022_IN_Vincennes.xlsx",
-      "sha256": "dcd18838e805207403f23207ecaee859861c706cb05b2102b864b2e6df63af22"
+      "sha256": "fe1abfb16c923951a6c0837201ebd8f585771884e79096b568889fdf31dd2189"
     },
     {
       "file": "soybean-foliar/clean/2022_IN_West-Lafayette.xlsx",
-      "sha256": "88b7e17c7da9ae357d7139a05095d48f92200abf0369bbfe244ad43b6aeb0d0b"
+      "sha256": "d7f905b6592c02f763fc1f845831727fadae145f910d7114ebea5c3e5d8421e3"
     },
     {
       "file": "soybean-foliar/clean/2022_KY_Princeton.xlsx",
-      "sha256": "936a5443afb9900c0a323e021eda637011255726847b33420071c29c64e6cb42"
+      "sha256": "de75df8bc8a406e2f50877817b9baaf7ef11184c2de16022d2968818e8efe168"
     },
     {
       "file": "soybean-foliar/clean/2022_LA_Winnsboro.xlsx",
-      "sha256": "6451c02401963459cbb1e728cd0117e11e4894e2ef68cf75b377c9ba5025ab96"
+      "sha256": "764ef793769798d6f5dad0f8b4bc8d1abb825f3ebb341af6aaf750002cb039a4"
+    },
+    {
+      "file": "soybean-foliar/clean/2022_MI_Lansing.xlsx",
+      "sha256": "ace4da861d2d529415f20301fa3736a5740acd42c12c2e2418181461733e6738"
     },
     {
       "file": "soybean-foliar/clean/2022_MS_Stoneville.xlsx",
-      "sha256": "08f63e19969e84768770500067ad752c8c2f35baa5e3aa8c28e43c297573c26c"
+      "sha256": "d26023f57c895b5a5945a2789ac6f567935b4b8ceb973b35af67857efc498a22"
     },
     {
       "file": "soybean-foliar/clean/2022_SD_Felt-Farm.xlsx",
-      "sha256": "94d1d8d52d3f8af6d70601089c66ed554f4cefa94fa2d339a36a5d658484557f"
+      "sha256": "0b7c186870cc6c9c36dd933eeed7e344bfd21a5131b8e8c62fe96627af1e0764"
     },
     {
       "file": "soybean-foliar/clean/2022_WI_Arlington.xlsx",
-      "sha256": "959cbc362887fa50e726a8b3025a83b521cb9c91a06a51c0a32a6e4723f8c558"
+      "sha256": "803c15f9766aeef52b30564f0c52eb5b621d9c9b26d1cd3c30e0674420c9cd6d"
     },
     {
       "file": "soybean-foliar/clean/2023_AL_Shorter.xlsx",
-      "sha256": "fbb0d8145a7a0eb35a9e1c3785347a2132083ec631201c5f8fe2631d3aac9c0f"
+      "sha256": "461b105468eae2597a4845591599d1dd821f95985c596b3a7dcacaa97dd6f403"
     },
     {
       "file": "soybean-foliar/clean/2023_AR_Kerr.xlsx",
-      "sha256": "5d1b51ad22d0e8d5c344e3dd2e41706c99c78a0e987aca5822767795a990c9ee"
+      "sha256": "8a3ea64937876d6806524e7611d7a7c1d5f6952a885e00a9b629730ccd4b03aa"
     },
     {
       "file": "soybean-foliar/clean/2023_DE_Georgetown.xlsx",
-      "sha256": "8889a162c6b1e7bae82d621dd50d08382371f4e4c84d37c30bbd91908d990b3e"
+      "sha256": "1e15ed6cad13d30f96b042b3aba7674cd0e3fdace1471358a3e386d20eae53f0"
     },
     {
       "file": "soybean-foliar/clean/2023_IA_Ames.xlsx",
-      "sha256": "2969cc0d7b1bc09a90603367e16be9afcf316d2663acfdc9139f3dc1bd24867a"
+      "sha256": "136efd568a41276e493b90b1663f5fe4234594e9c7161c23650b6a88ad4328fd"
     },
     {
       "file": "soybean-foliar/clean/2023_IN_Vincennes.xlsx",
-      "sha256": "f0784670814c1c18a0c60fdb8679ca4a6a631f50d07a9a7688e9ded87aa150c9"
+      "sha256": "01811ee99305488c0e677b3987c5b81e82ee113d83fc78ecb2e387bb2b0a0eb1"
     },
     {
       "file": "soybean-foliar/clean/2023_IN_West-Lafayette.xlsx",
-      "sha256": "4bd0e6cd9eef840e2db53f3f6d02248c87e12273798eae8a4b6ac896a570265e"
+      "sha256": "56966bb9ee8589ec60fb4c6aaeef50eae368767ad21135b3f501bb5669ebb50c"
     },
     {
       "file": "soybean-foliar/clean/2023_KY_Bowling-Green.xlsx",
-      "sha256": "d2c6400da4e31a8d7bd879a1d4416c683bb7f784b2bc368aae5583587a246e03"
+      "sha256": "2ec887dcb506436ddbdbcf055df7f49927978d66f7e282aa451e042781957028"
     },
     {
       "file": "soybean-foliar/clean/2023_KY_Princeton.xlsx",
-      "sha256": "35ff507ec47f291964e2666ddb0202f46e5aab8a8e3be9ddbd0e0449f300064d"
+      "sha256": "500abe343085c540b0443f35bfc259818285f97d489c5a3f60827749c38b0808"
     },
     {
       "file": "soybean-foliar/clean/2023_LA_Winnsboro.xlsx",
-      "sha256": "c2494372c4053884e300fc07e6db112de01879d6b9e945a801b561fd140103c6"
+      "sha256": "280359a4bef6b638328db1633e51857b71c0b996518489d2a2f8f8c5fced5b97"
     },
     {
       "file": "soybean-foliar/clean/2023_LA_Winnsboro_2.xlsx",
-      "sha256": "7b0b55c311c36a52b6ea89585a103b4010282ec1f885f96991277e3f206ec2a8"
+      "sha256": "008fa095bdb5dfae200480a5f14b7c7cdb9d5e9072eafaa54b1d803c4be8c00c"
     },
     {
-      "file": "soybean-foliar/clean/2023_MS_Stoneville.xlsx",
-      "sha256": "5967ee110c276e994c902de5c56f8570d10479d8bce18d2c2761a2d24ddfdcd0"
+      "file": "soybean-foliar/clean/2023_MI_Lansing.xlsx",
+      "sha256": "8e52f193c19f4f54734177b515655c046abf621b360424e4157a074072547e3e"
     },
     {
       "file": "soybean-foliar/clean/2023_MS_Stoneville_2.xlsx",
-      "sha256": "4df27e433a2edf38a7561d207c13a22136dd716f2dba95f426a420b5de8fb181"
+      "sha256": "4e07c5c0a154e13720c9d728f315d4aea13ca0d6adaa1c5df43cf76b5d6351c8"
     },
     {
       "file": "soybean-foliar/clean/2023_MS_Stoneville_3.xlsx",
-      "sha256": "721dce97ebd029f5ef1851e8f04d2c333d2168701d301e39831e8a372cc3e580"
+      "sha256": "8817f154b083f15b97ac25b44cba37f1a82a3f55f35b2459f36f717574b84117"
     },
     {
       "file": "soybean-foliar/clean/2023_MS_Stoneville_4.xlsx",
-      "sha256": "d15c235116abec4357ccdc4df612deb04d83377250e709dc690e947f0950812a"
+      "sha256": "b409b5b7de29a9896e9a9f148b74bff031a4246be89fcadd053c1d2655981d20"
     },
     {
       "file": "soybean-foliar/clean/2023_NC_Rocky-Mount.xlsx",
-      "sha256": "e8852739a503c1ff3b9e86355d7ac450378511a3533f82b1bd2afb286f3117ed"
+      "sha256": "0917dca966a8b0e455816551539790fa07644387c1db910091dda3acd87108f8"
     },
     {
       "file": "soybean-foliar/clean/2023_ND_Fargo.xlsx",
-      "sha256": "4023d6a058756be05a98dcba5d99f124510cb4f122addb5fdb8a78ec9f89da3a"
+      "sha256": "fdbaa3ab4cb20f0dd0149443dbf9bbefb0f04a10389f198edc82c6220ce63b32"
+    },
+    {
+      "file": "soybean-foliar/clean/2023_ND_Oakes.xlsx",
+      "sha256": "b6c69b9c0737f5d55846ae8489f9a8c9a7f296f8959e65e99fa238461fd64019"
     },
     {
       "file": "soybean-foliar/clean/2023_NE_Concord.xlsx",
-      "sha256": "d33c2db694f802cd1512bd79245ed0ea718cb0fe67bd1679f03deba674cd24b9"
+      "sha256": "2a5e2ebd767fcdfb296a53ce1df83e9fa755d422b7bc21aeb5d5cac42225cdcc"
     },
     {
       "file": "soybean-foliar/clean/2023_NE_Harvard.xlsx",
-      "sha256": "d8e505942874cf033f4ad5ca9390d9e4e8d9330a7b26dee3d2367869b0b7e029"
+      "sha256": "a6bc3357d7ee2c33a398fe03ea7768db5dc79c3683fa97ce4099009b72a0241b"
     },
     {
       "file": "soybean-foliar/clean/2023_VA_Suffolk.xlsx",
-      "sha256": "87e6fe4d8f3c194cc7972694322c345e33e57322b80c9a2fe66c970ac3bfddee"
+      "sha256": "d73d49d85558f80b3ffa16ab3d862f2c5e7f9fd7576b64eaa2d1590e3b401b5a"
     },
     {
       "file": "soybean-foliar/clean/2023_WI_Arlington.xlsx",
-      "sha256": "616791f119cdef118cedfa3da79205317d1d31116ced892f4d731f5ccd3b9d63"
+      "sha256": "a880b16bc94fd9cc28969ab1ad5dcb16b8d5027ff14748f392312701ad552274"
     },
     {
       "file": "soybean-foliar/clean/2024_AL_Tallassee.xlsx",
-      "sha256": "bf715e264378d6bb72004aea63695883fef8f79e522661ccb0245aedfaff1076"
+      "sha256": "79bd0f50a7981851c77dcac89d72a7a4e3e3d8270881f97445ef29aff1cac8a1"
     },
     {
       "file": "soybean-foliar/clean/2024_AR_Pulaski.xlsx",
-      "sha256": "e4e8489a6aace00d068fca5760f8cb66260d35ca019f1d97b6d5ddcb28e7bc9f"
+      "sha256": "ccb7f311398fd99657b02066c80ca5453670d58ded1f34d20c1e0424d2db49d9"
     },
     {
       "file": "soybean-foliar/clean/2024_DE_Georgetown.xlsx",
-      "sha256": "2b68e1d86e8b0df721193096d0caa18555ddefcb32ffcadf16976292d7635a34"
+      "sha256": "6ddb4ae48ec03256dac55b6c174dbeafd71f47c32bfa1bf5730a8af9b44dd5b6"
     },
     {
       "file": "soybean-foliar/clean/2024_IA_Ames.xlsx",
-      "sha256": "22c52634f1ab8db05928f8f013ff47b1cd0687ca5299696bb2b46465e820ac5a"
+      "sha256": "e36d061adcf643538456369367cc93c957b53a794b52312fe060c1d7f3d9a916"
     },
     {
       "file": "soybean-foliar/clean/2024_IN_Vincennes.xlsx",
-      "sha256": "0bb4a52875cf0414223aaff66199a54dc105e443869ae8c3c6b7af205e30b548"
+      "sha256": "6472891e31e55d1896530c10c963dddcadc92c68174919e8b630207c4ab44835"
     },
     {
       "file": "soybean-foliar/clean/2024_IN_West-Lafayette.xlsx",
-      "sha256": "74e61b7ffd11935102f6387383e977e4149654bdb91660abe65588d71e12934c"
+      "sha256": "285f83259289b70ddef9b02818a874baab082c78df9cde7baa860a0697ad750d"
     },
     {
       "file": "soybean-foliar/clean/2024_KY_Princeton.xlsx",
-      "sha256": "be6443c3c8c41ce39848014daf70c8c0d3b03f41cb85f2b289524fc0b273321e"
-    },
-    {
-      "file": "soybean-foliar/clean/2024_LA_Winnsboro.xlsx",
-      "sha256": "2fbf941a7a34bb56e8b1454f6169756304819505e81918a02e99d03acd0218eb"
+      "sha256": "7fbbb7d24b465d23dde4b9a3c3d7cff778960ea0415406597c365ab2da698c83"
     },
     {
       "file": "soybean-foliar/clean/2024_MI_Lansing.xlsx",
-      "sha256": "e66f7836642ffcf2d52071bc59616d71523826082add62430a246095360b1cbe"
+      "sha256": "224025aea0d58714094d9a3b15b3258da6a3142f60ad0d139cd3dec328be3ca1"
     },
     {
       "file": "soybean-foliar/clean/2024_MO_Columbia.xlsx",
-      "sha256": "86b271c6225ed3cbf2736ffd562e67c22970d70e632a37d8f5e342adbb162945"
+      "sha256": "5d93fe82417414f4e2477558dfe8da770ca30cdba7a5c89a14c4c3f015211cd6"
     },
     {
       "file": "soybean-foliar/clean/2024_MS_Stoneville.xlsx",
-      "sha256": "a50d3b6662605dbc0b92732af80107c036e6adab29db234f36eb7d7604f68a45"
+      "sha256": "23b6eba0b2df1a45ed1c6c12b4810fc54a6cd7c952ff48edf3eeb28939bc2344"
     },
     {
       "file": "soybean-foliar/clean/2024_MS_Stoneville_2.xlsx",
-      "sha256": "9f0999a69df3bf29bac352432ea2c9a0a5bfebda68b685a3ff5000e610ea45e7"
+      "sha256": "d3f4027a57a4d0af4e2ca2bf052d08ae8acedbe4db45aac0f8c06846c733e785"
     },
     {
       "file": "soybean-foliar/clean/2024_NC_Lewiston-Woodville.xlsx",
-      "sha256": "eeecd1ec72a9a518aaa59829158b8982d3390dc37c10a5144df8ab0dce486fa7"
+      "sha256": "c813a81d02c6dbf605add10e81d08ff8aa87a7e48f51f9f5d8b9823ef08de040"
     },
     {
       "file": "soybean-foliar/clean/2024_NC_Rocky-Mount.xlsx",
-      "sha256": "434b89dfa2e46273ff8ca838a8602e97c7bbe20e3359914c07c775c767b2b95f"
+      "sha256": "3ecb9622a7681abacede30fdda424a06128b897abd7f497f71f07f75c03365d7"
     },
     {
       "file": "soybean-foliar/clean/2024_ND_Fargo.xlsx",
-      "sha256": "f4dfedf3dc432f8fa8ca2d57d8feb875fa95f7c64f62403b6e1a306f6f84c5b0"
+      "sha256": "760bca37dd1dd922b7976ef4ad7aa4a701d3e61e9978f80fd271fc92acfe810c"
     },
     {
       "file": "soybean-foliar/clean/2024_ND_Oakes.xlsx",
-      "sha256": "2e9b8a87032a6bc805e5754338d9c2a771688a1171a52c1ba9c4e2913cbde79f"
+      "sha256": "5a6e212851f0b4121cb2a831a8eaab5ffffd4d8469549cc80153ed9593e8546c"
     },
     {
       "file": "soybean-foliar/clean/2024_NE_Harvard.xlsx",
-      "sha256": "9cc567965314b6116d07ae616f218238b43e74559c4f1c5aa0df74a5752ea97d"
+      "sha256": "fdab80a8ee53597cd39e974bb18c58e7a0c56fb0bd773eba51a0fa4757c9cd47"
     },
     {
       "file": "soybean-foliar/clean/2024_OH_South-Charleston.xlsx",
-      "sha256": "b7a9f475bf34d974a7ba15de21e06dbe97f0a8f35d8adce8ef8425ca6d8b6231"
+      "sha256": "3acd506edddb0163fd79092a16503afb8c0a694f1afa9752e798108d20a8d2f0"
     },
     {
       "file": "soybean-foliar/clean/2024_OK_Bixby.xlsx",
-      "sha256": "99c24bce7df6d14788863330e28894d26220e721508081ea22e53100ecef2a6d"
+      "sha256": "f40772f2e83147423f432a0593d24fc4763c6e0963e2c7b9c557f72156529091"
     },
     {
       "file": "soybean-foliar/clean/2024_PA_Landisville.xlsx",
-      "sha256": "14ab286518dfee4f0426739219856629d78a8a406d9b6f16b26e9dd70143c45d"
+      "sha256": "626b6d799ed3ce7b62ba459bc0a41c4be7f3e4d5e7c942d456e98f7106549c79"
     },
     {
       "file": "soybean-foliar/clean/2024_PA_Rock-Springs.xlsx",
-      "sha256": "f5ef070abffc3b866ecc3b439466c39bae8db3160d908b99f277bf8359015b9c"
+      "sha256": "8d175ebadff8bdb93464d39f37ba4819d07d0c94f11e54168c5b6f0b75da7ef2"
     },
     {
       "file": "soybean-foliar/clean/2024_SD_Brookings.xlsx",
-      "sha256": "3b6d03a6081afb77fa44175cea96e6ae19f53f81f4ac99be85630f089b3f0a35"
+      "sha256": "0c4529825829095b1d496164dbb19913f057941a7e0e431dad93e90e23ddb558"
     },
     {
       "file": "soybean-foliar/clean/2024_TN_Milan.xlsx",
-      "sha256": "6164e82c39d0610cbeddac20beabc96b1cf46a14ea9ff50edc7e0d362f6293ea"
+      "sha256": "d40cb63290d7255bcf56f65f71d501f596001f786d2301849c65e8bbaf81ab6f"
     },
     {
       "file": "soybean-foliar/clean/2024_VA_Suffolk.xlsx",
-      "sha256": "b3492dd8702ca4188f1bbd0bc398699f7a5ffffba6bf3e715dbc6f93e2ca1f1b"
+      "sha256": "5ebe0941b345dd0acacd11789be926cc0fb9b4fc6c0e0b7e1f81ce9e0107c0b0"
     },
     {
       "file": "soybean-foliar/clean/2024_WI_Arlington.xlsx",
-      "sha256": "9b1e7d63ba9fe6a31ddc88279b27ffc3ac056721fc248cc38801cbed4ee12507"
+      "sha256": "0facd1ef720fba689badc3b32cf4f13dc4564170bf348c8bd2beaeda4cc811ed"
     },
     {
       "file": "soybean-foliar/clean/2025_AL_Tallassee.xlsx",
-      "sha256": "cc80a4f0a93b65b2b891301374154a5dc2edee49b682ee8919c010604b2e5103"
+      "sha256": "923a66caf30f1f9a3edcfa4fc23d58e30dcea514752e9b1b70fa72e735e0f69c"
     },
     {
       "file": "soybean-foliar/clean/2025_DE_Georgetown.xlsx",
-      "sha256": "882ebdff418fff93594b90d8271abbd901d2d7be9821ba1ccd68c6195cd0b5a5"
+      "sha256": "f9323384db36cc89e79efc9c5b1781f6e24a71183c12c52eaab35be59d8e071e"
     },
     {
       "file": "soybean-foliar/clean/2025_IA_Ames.xlsx",
-      "sha256": "8537f1dc42b21f0a9683e5873870674001437d6e5bc864ba45fbde88826d2dcd"
+      "sha256": "6d511c5a229b85e2f374adf2c390fd7ca614878d1168f9049ab6adb0c53de602"
     },
     {
       "file": "soybean-foliar/clean/2025_IL_Ewing.xlsx",
-      "sha256": "3635516a44444d963acb4e25a716cf2f5a7b2fd641a91ef55bc4d3facd747fc4"
+      "sha256": "d6250f77dd707976a1ae44b1866c9bf16f69ac7e518e6f007ab88011d25c2ddc"
     },
     {
       "file": "soybean-foliar/clean/2025_IN_Vincennes.xlsx",
-      "sha256": "4ac3b24fe3c274afd54b4a12c740eac724fe227e433f02f50724c0bdc3afed26"
+      "sha256": "2ae0bdbdf29e7714da8dc7f2491480c2429d6cc4cba44b5916ea0a8454c4ae12"
     },
     {
       "file": "soybean-foliar/clean/2025_IN_West-Lafayette.xlsx",
-      "sha256": "44d5c1c23c5bcb4e419a4c0910214561f2fe28d7ec78b25732cd3e1b8594433b"
+      "sha256": "14dadcdda3b2fbc4b45f8d25779f8a533c2e697ffae674485c082b3b4a8416ca"
     },
     {
       "file": "soybean-foliar/clean/2025_KY_Bowling-Green.xlsx",
-      "sha256": "5ba776d71f1b786b25819f91774d28208d5a6bf9610286379147f901b41331d8"
+      "sha256": "ec8b8aa641c48e9b341f69ea71285acea617c1baa6fefd6c6db8812ab8a888c9"
     },
     {
       "file": "soybean-foliar/clean/2025_KY_Princeton.xlsx",
-      "sha256": "14b6410f24952043cbfdb9a07cf90bb00ee4e92e308d749b2b6c61e42cbd5d23"
+      "sha256": "d5665563d5575895492747ea41145cdccfb00e562fb0cb4d813264e08e029f54"
     },
     {
       "file": "soybean-foliar/clean/2025_LA_Winnsboro.xlsx",
-      "sha256": "e861bede959c48ad4d2d5bd6484f9e4a2f6cace2b0ed570dd235a43f8c1d8a59"
+      "sha256": "cdfc9a715d8d70c8d49a60241956b055aead18050113283698f7f6152de363e7"
     },
     {
       "file": "soybean-foliar/clean/2025_MO_Columbia.xlsx",
-      "sha256": "1e1bd60974fcaa7e5c4ca2eda0560fb8f998e7b67716f509a382321fb6e18cdb"
+      "sha256": "3d0f2b9151ecc2fed63ff9b19b781cb65bace1bd25d12cf4f19603a604ad31a8"
     },
     {
       "file": "soybean-foliar/clean/2025_MS_Stoneville.xlsx",
-      "sha256": "388703a6acf0fd1a37f4b429d98d5d0ec5ddaa8ba7dd1e4773d54dc8a1c653a8"
+      "sha256": "0c83482b959a5ff3e48da90d5c931d3ec8aae76ba28d2dc3f2a232532c29167f"
     },
     {
       "file": "soybean-foliar/clean/2025_MS_Stoneville_2.xlsx",
-      "sha256": "59c22db01d4ccbd1fdbc8b46df77fbcce48f14a4c24ad331459a564b26bf6841"
+      "sha256": "d6ec51d5a9d7a52e86b42479f100a0b0b1d2e073c5083f7dac326e833a41e9a7"
     },
     {
       "file": "soybean-foliar/clean/2025_NC_Lewiston-Woodville.xlsx",
-      "sha256": "259ab005d06802585980faa383340ce9c4a36cd3f65dd94bafc24eb918185434"
+      "sha256": "a54144d33f28be66c2c218586853e9bd5dd2e15a0a53ebedb64bcb9edc6fc5dd"
     },
     {
       "file": "soybean-foliar/clean/2025_NC_Rocky-Mount.xlsx",
-      "sha256": "e5fad3c490b36a9545fde2501a0fbbbf63096b199ac8c0cd71329b061fb8e46a"
+      "sha256": "453c4973922d2d931c55381ab87f3c5fbfcba754fbe8415cd2c656dad4d6a816"
     },
     {
       "file": "soybean-foliar/clean/2025_ND_Fargo.xlsx",
-      "sha256": "4816f5abfabcf2c46030fc0a77a91aa5de986a7d482cd58cc81b9c8280729b1b"
+      "sha256": "be7351e2c1cf1e03d94f1784837ab92bf308a33c6f0bd35909a1738e609704c5"
     },
     {
       "file": "soybean-foliar/clean/2025_ND_Oakes.xlsx",
-      "sha256": "42c57166708bf04ab7e9d7904390833b8dcbfed83291320653e0a8e5119c62bd"
+      "sha256": "022a2e1a88f31e0fb297d2e712d0daf0135fc6080d743fdc113c2d6b857dfe42"
     },
     {
       "file": "soybean-foliar/clean/2025_ND_Oakes_2.xlsx",
-      "sha256": "20438e902d78c2f9a91fcd3f94aa41f46cfba70329771c73f5b0f3be9a4ecb61"
+      "sha256": "9b64f45a80011d2a0b99695eac7a0e244497a88b398ed04f84c53bb4bc81ccbb"
     },
     {
       "file": "soybean-foliar/clean/2025_ND_Prosper.xlsx",
-      "sha256": "7710713649fc5ef884e5ef71b856a425bd59e5ce861623dfe304889424841f43"
+      "sha256": "332683c40b735636fee2f83772d3d6c09aa14b063e899afce8fc7878f9c2bc32"
     },
     {
       "file": "soybean-foliar/clean/2025_NE_Concord.xlsx",
-      "sha256": "f9a4a45963f892c504d91d9877c14a78072c72563f7048e940e08925e738d129"
+      "sha256": "050a10b97b2e71101bd54525162b87f3d480f23af4dbc730eb5f4c24342911c1"
     },
     {
       "file": "soybean-foliar/clean/2025_NE_Mead.xlsx",
-      "sha256": "866dd1130ae70e8abef85ebe5bc65f688b7f712a2d859cf8b110afbbfbf93689"
+      "sha256": "58a8598a3e8f049ccdb5fec3da6f277d3795bb96d981877c9227ca17f1b53cc4"
     },
     {
       "file": "soybean-foliar/clean/2025_OH_South-Charleston.xlsx",
-      "sha256": "07307815a09f61c2beb8e34986ce1bac7eef4b130d9be655837bcb00bf4b6baa"
+      "sha256": "936240d6c4c05d2ce4490c47620e03207add2bf503c506bcf8bd8bf0ff24709d"
     },
     {
       "file": "soybean-foliar/clean/2025_OK_Perkins.xlsx",
-      "sha256": "e57a1c8774952ad5ffc2f119de0d629ba4e6810c259d1b7dc645dd8974e72906"
+      "sha256": "1df57e98a9a034693de5f3fb3ef5a96931164c690565001cee28849f7fea37c0"
     },
     {
       "file": "soybean-foliar/clean/2025_PA_Landisville.xlsx",
-      "sha256": "e54957a5621b6afea80808575754bee3a6ec675421d71336e5b7352bfb164763"
+      "sha256": "b082ad98fb953bda39e016d170ebc7a764f9db7aafd1b3e2977ddb53e56a81ee"
     },
     {
       "file": "soybean-foliar/clean/2025_PA_Rock-Springs.xlsx",
-      "sha256": "133f4f660eba57fe470e15667861671dee086cab4c026ed8bcf7c94e6e3bef48"
+      "sha256": "0d908ed0a7647b33923449340df8df552d39c596b7018435818df29427026819"
     },
     {
       "file": "soybean-foliar/clean/2025_SD_Beresford.xlsx",
-      "sha256": "2de9ee39b14f66f49c04023fa0013ff2a56c7f31b9c4f636c1aab56baca6abe3"
+      "sha256": "18e89a0cd2d876dd636543e6bc8f642a65c93753b499a758eac527c59d2cc2da"
     },
     {
       "file": "soybean-foliar/clean/2025_TN_Milan.xlsx",
-      "sha256": "11f3a95283df65b3473af1af4a03467a6b51573ac5375f09448e471ecca87baa"
+      "sha256": "ab8bd50b53f2e3d346bb01263aee02a8f680364cf76304a56f2219f4f728d537"
     },
     {
       "file": "soybean-foliar/clean/2025_VA_Suffolk.xlsx",
-      "sha256": "1d2aa8ca4bc49116d39dd1feb09b91ef5318d7ca0132cb07fbbbc784562b9d55"
+      "sha256": "873e915d0e93bd521dd71e8e3457e81a8f0c3965c0f605dc07dc62502efda5ae"
     },
     {
       "file": "soybean-foliar/clean/2025_WI_Arlington.xlsx",
-      "sha256": "4fdb6e9a5bbc99798530d8ecd374365e73f18fc3f6ccf00122da6bd16407fc14"
+      "sha256": "ce1fa6983d3e8494dd3948ef62b584534f7957cee29f03b27042c8c36315cb0d"
     },
     {
       "file": "soybean-foliar/clean/2026_AL_Tallassee.xlsx",
@@ -446,10 +450,6 @@
   ],
   "withheld": [
     {
-      "trial_id": "2022_MI_Lansing",
-      "reason": "severity scale unknown (DI51)"
-    },
-    {
       "trial_id": "2023_KS_Parsons",
       "reason": "severity scale unknown (DI51)"
     },
@@ -458,16 +458,16 @@
       "reason": "severity scale unknown (DI51)"
     },
     {
-      "trial_id": "2023_MI_Lansing",
-      "reason": "severity scale unknown (DI51)"
-    },
-    {
       "trial_id": "2023_MO_Columbia",
       "reason": "severity scale unknown (DI51)"
     },
     {
-      "trial_id": "2023_ND_Oakes",
-      "reason": "severity scale unknown (DI51)"
+      "trial_id": "2023_MS_Stoneville",
+      "reason": "the cooperator's harvest and rating sheets give different treatments for 29 of 40 plots, and 19 yields were computed at 0% moisture (DI54)"
+    },
+    {
+      "trial_id": "2024_LA_Winnsboro",
+      "reason": "not the trial in the 2024 Louisiana sheet or the older compilation; its own workbook not found (DI54)"
     },
     {
       "trial_id": "2025_AR_Kerr",

@@ -73,6 +73,28 @@ STATED_PERCENT = {"corn-foliar": "the sheets head the severities '(%)'"}
 UNKNOWN_TRIALS: dict[tuple[str, int, str, str], str] = {
     ("soybean-foliar", 2023, "MO", "Columbia"): "brown spot only 25, 50 or 75: % of canopy height? (DI44)",
 }
+# (system, year, state, location) → (scale, why): the trial's own workbook states the scale (DI54). Decides
+# before the rules (and over UNKNOWN_TRIALS); the location as the clean trial names it. A disease on a scale
+# of its own beside %-rated ones is converted by the adapter's corrections.
+STATED_TRIALS: dict[tuple[str, int, str, str], tuple[Scale, str]] = {
+    ("soybean-foliar", 2022, "IL", "Shawneetown"): (
+        PERCENT,
+        "% (the cooperator's workbook: Septoria in %; frogeye on a linear 0–9 scale, 1 = 10% of leaf area, "
+        "converted × 10 by adapters/soybean_foliar_corrections.py; DI54)",
+    ),
+    ("soybean-foliar", 2022, "MI", "Lansing"): (
+        PERCENT,
+        "% (the cooperator's workbook computes its disease index as (DS/100) × DI; DI54)",
+    ),
+    ("soybean-foliar", 2023, "MI", "Lansing"): (
+        PERCENT,
+        "% (the cooperator's workbook: 'a plot-wide estimate of disease severity and incidence (0-100)'; DI54)",
+    ),
+    ("soybean-foliar", 2023, "ND", "Oakes"): (
+        PERCENT,
+        "% (the cooperator's workbook heads each 'Sev%'; DI54)",
+    ),
+}
 UNKNOWN = "unknown"
 NOT_A_DISEASE = {"total foliar"}  # a sum or overall rating: no part in the decision
 

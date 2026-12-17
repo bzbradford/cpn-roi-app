@@ -58,6 +58,21 @@ WITHHELD: dict[str, dict[tuple[str, int, int], str]] = {
 }
 
 
+# Single trials kept out, by trial ID → why (DI54: the cooperators' workbooks contradict the compiled sheet in
+# a way only they can settle).
+WITHHELD_TRIALS: dict[str, dict[str, str]] = {
+    "soybean-foliar": {
+        "2023_MS_Stoneville": (
+            "the cooperator's harvest and rating sheets give different treatments for 29 of 40 plots, and 19 "
+            "yields were computed at 0% moisture (DI54)"
+        ),
+        "2024_LA_Winnsboro": (
+            "not the trial in the 2024 Louisiana sheet or the older compilation; its own workbook not found (DI54)"
+        ),
+    },
+}
+
+
 # Trials whose severity scale curation couldn't establish (Severity scale 'unknown', curation.scales, DI51) are
 # withheld: the maintainer's advice, 2026-12-16, is to drop a trial whose rating scheme isn't known. False
 # brings them back (as %).
@@ -68,6 +83,8 @@ def withheld(system: str, trial: dict[str, Any]) -> str | None:
     """Why a trial is kept out of the export, or None."""
     if WITHHOLD_UNKNOWN_SCALE and trial.get("severity_scale") == "unknown":
         return "severity scale unknown (DI51)"
+    if (why := WITHHELD_TRIALS.get(system, {}).get(trial.get("trial_id", ""))) is not None:
+        return why
     for (state, first, last), why in WITHHELD.get(system, {}).items():
         year = trial.get("year")
         if trial.get("state") == state and year is not None and first <= int(year) <= last:

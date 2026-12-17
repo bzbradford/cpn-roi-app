@@ -147,3 +147,31 @@ def test_export_withholds() -> None:
     assert withheld("soybean-foliar", {"severity_scale": "unknown"}) is not None
     assert withheld("soybean-foliar", {"severity_scale": "Mississippi 0–9"}) is None
     assert withheld("corn-foliar", {"state": "NC", "year": "2025"}) is not None
+
+
+def test_keep_blank_is_not_filled() -> None:
+    # A disease rated in a form that can't be used (DI54): left blank, not read as not found.
+    ct = trial("soybean-foliar")
+    ct.ratings["Foliar disease"] = [{"plot": "101", "disease": "frogeye leaf spot", "severity_pct": 4.0}]
+    zero_unrated(ct, keep_blank={"Cercospora leaf blight": "incidence classes"})
+    diseases = {r["disease"] for r in ct.ratings["Foliar disease"]}
+    assert "Cercospora leaf blight" not in diseases and "Septoria brown spot" in diseases
+    assert any("Cercospora leaf blight left blank" in p["description"] for p in ct.provenance)
+
+
+def test_stated_scale_over_the_rules() -> None:
+    # 2023 ND Oakes: small half scores would be 'unknown'; its workbook heads each 'Sev%' (DI54).
+    ct = trial("soybean-foliar", state="ND")
+    ct.trial |= {"year": 2023, "location": "Oakes"}
+    ct.ratings["Foliar disease"] = [{"plot": "101", "disease": "frogeye leaf spot", "severity_pct": 2.5}]
+    decision = rate_scale(ct)
+    assert decision is not None and decision.known and decision.scale.id == "percent"
+    assert ct.ratings["Foliar disease"][0]["severity_pct"] == 2.5
+    assert "severity_scale" not in ct.trial
+
+
+def test_export_withholds_single_trials() -> None:
+    from curation.export import withheld
+
+    assert withheld("soybean-foliar", {"trial_id": "2024_LA_Winnsboro"}) is not None
+    assert withheld("soybean-foliar", {"trial_id": "2025_LA_Winnsboro"}) is None

@@ -1,7 +1,9 @@
 """Copy the legacy trial data into `data/`, as an inventory with checksums.
 
 Run from `trial-data/` once per new share (it is idempotent): `uv run python -m curation.collect`.
-The legacy material is read from `CPN_LEGACY_DIR` (default: the ROI repo's `tmp/`, next to this folder).
+The legacy material is read from `CPN_LEGACY_DIR` (default: the ROI repo's `tmp/`, next to this folder), and from
+its `~ingested/` and `~reference/` folders, where the maintainer moves a share once it is collected (a rule's glob
+is looked up in all three; `sources.csv` records the path within whichever holds it).
 
 Each rule below maps files in the legacy folders (globs relative to the legacy folder) to a folder under `data/`,
 optionally renaming them. Originals are copied byte for byte. The script writes:
@@ -27,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent  # trial-data/
 TMP = Path(os.environ.get("CPN_LEGACY_DIR", ROOT.parent / "tmp"))
+LEGACY_ROOTS = (TMP, TMP / "~ingested", TMP / "~reference")  # new shares; collected ones; reference material
 DATA = ROOT / "data"
 
 CORN = "meta-analysis-corn-fungicides"
@@ -50,6 +53,44 @@ TOOLS = "cpn-roi-tools/documents"
 # Soybean foliar disease uniform trials 2022–2025 (2026-12-14): the original analyst's pipeline input, one
 # sheet of plots in the white mold environment files' layout, all 91 environments together.
 SOYF = "soybean-foliar"
+# The same folder, 2026-12-16: the cooperators' own 2022–23 workbooks (and Iowa's 2024), named here by the trial
+# they hold (their names carry people's names); the 2024 shared template with a sheet per state; and the
+# intermediate compilation the pipeline input was made from. Checked against the pipeline input (DI54).
+SOYF_ORIGINALS = {
+    "2022 MS UFT Data.xlsx": "2022_MS_Stoneville.xlsx",
+    "UFT Foliar Fungicides 2022 South Dakota.xlsx": "2022_SD_Felt-Farm.xlsx",
+    "UFT Fungicide Soybean 2022 Arkansas.xlsx": "2022_AR_Kerr.xlsx",
+    "UFT Fungicide Soybean 2022 Indiana.xlsx": "2022_IN_West-Lafayette.xlsx",
+    "UFT Fungicide Soybean 2022 Iowa.xlsx": "2022_IA_Ames.xlsx",
+    "UFT Fungicide Soybean 2022 Kentucky1.xlsx": "2022_KY_Princeton.xlsx",
+    "UFT Fungicide Soybean 2022 Michigan.xlsx": "2022_MI_Lansing.xlsx",
+    "UFT Fungicide Soybean 2022 Wisconsin.xlsx": "2022_WI_Arlington.xlsx",
+    "UFT fungicide SIUC 2022.xlsx": "2022_IL_Shawneetown.xlsx",
+    "UFT Foliar Fungicides 2023 Alabama.xlsx": "2023_AL_Shorter.xlsx",
+    "UFT Foliar Fungicides 2023 Delaware.xlsx": "2023_DE_Georgetown.xlsx",
+    "UFT Foliar Fungicides 2023 MSU.xlsx": "2023_MI_Lansing.xlsx",
+    "UFT Fungicide Soy 2023 Arkansas.xlsx": "2023_AR_Kerr.xlsx",
+    "UFT Fungicide Soybean 2023 Indiana.xlsx": "2023_IN_West-Lafayette.xlsx",
+    "UFT Fungicide Soybean 2023 Indiana 2.xlsx": "2023_IN_Vincennes.xlsx",
+    "UFT Fungicide Soybean 2023 Iowa.xlsx": "2023_IA_Ames.xlsx",
+    "UFT Fungicide Soybean 2023 Kentucky Bowling Green.xlsx": "2023_KY_Bowling-Green.xlsx",
+    "UFT Fungicide Soybean 2023 Kentucky Princeton.xlsx": "2023_KY_Princeton.xlsx",
+    "UFT Fungicide Soybean 2023 Louisiana.xlsx": "2023_LA_Winnsboro.xlsx",  # the file's name adds a person's name
+    "UFT Fungicide Soybean 2023 Mississippi-1.xlsx": "2023_MS_Stoneville.xlsx",
+    "UFT Fungicide Soybean 2023 Mississippi-2.xlsx": "2023_MS_Stoneville_2.xlsx",
+    "UFT Fungicide Soybean 2023 Missouri.xlsx": "2023_MO_Columbia.xlsx",
+    "UFT Fungicide Soybean 2023 Nebraska Clay Center.xlsx": "2023_NE_Harvard.xlsx",
+    "UFT Fungicide Soybean 2023 Nebraska Concord.xlsx": "2023_NE_Concord.xlsx",
+    "UFT Fungicide Soybean 2023 North Carolina.xlsx": "2023_NC_Rocky-Mount.xlsx",
+    "UFT Fungicide Soybean 2023 North Dakota 2.xlsx": "2023_ND_Fargo.xlsx",
+    "UFT Fungicide Soybean 2023 North Dakota1.xlsx": "2023_ND_Oakes.xlsx",
+    "UFT Fungicide Soybean 2023 Wisconsin.xlsx": "2023_WI_Arlington.xlsx",
+    "Soy_UFT 23_Parsons_Final_KS.xlsx": "2023_KS_Parsons_details.xlsx",
+    "Soy_UFT2023_Data_Parsons_Final_KS.xlsx": "2023_KS_Parsons_data.xlsx",
+    "Soy_UFT 23_Scandia_Final_KS.xlsx": "2023_KS_Scandia_details.xlsx",
+    "UFT2023_Data_Scandia_Final_KS.xlsx": "2023_KS_Scandia_data.xlsx",
+    "Iowa 4_0 NCSRP.xlsx": "2024_IA_Ames.xlsx",
+}
 # Alfalfa share (2026-12-15), three layers of the same trials (docs/data-inventory.md, DI49):
 # - 'Updated Final Meta Standardized Nov1-24': the upload-tool workbooks at full precision (the 105 collected
 #   from ALF are copies of these rounded to 1–2 decimals) and 30 more (2017 Arlington MBI106-12, 2017 and
@@ -88,6 +129,11 @@ def uft_soy(name: str) -> str:
     raise ValueError(f"unexpected soybean workbook name: {name}")
 
 
+def soyf_key(name: str) -> str:
+    """A soybean foliar workbook's name as `SOYF_ORIGINALS` knows it: Louisiana's without the person's name."""
+    return re.sub(r"^(UFT Fungicide Soybean 2023 Louisiana)_[^.]+(\.xlsx)$", r"\1\2", name)
+
+
 def strip_names(name: str) -> str:
     """`22_IA_Xyway from <person>.xlsx` → `22_IA_Xyway1.xlsx` (the only Iowa Xyway trial that year)."""
     return re.sub(r"^(\d\d_[A-Z]{2}_Xyway) from [^.]+(\.\w+)$", r"\g<1>1\g<2>", name)
@@ -100,6 +146,10 @@ class Rule:
     dest: str  # folder relative to data/
     rename: Callable[[str], str] | str | None = None  # new file name, or a function of the old one
     expect: int | None = None  # number of files the glob must match (guards against silent misses)
+    names: frozenset[str] | None = (
+        None  # only these file names among the glob's matches (as `key` gives them)
+    )
+    key: Callable[[str], str] = lambda name: name
 
 
 RULES: list[Rule] = [
@@ -411,6 +461,28 @@ RULES: list[Rule] = [
         "soybean-white-mold/raw/environments",
         expect=1,
     ),
+    # ── Soybean: the 2009–2016 white mold trials (IL, IA, MI, WI) ────────────────────────────────
+    # The compiled plot dataset with its treatment lists, brought by the maintainer 2026-12-16 as received
+    # (unchecked): the adapter's source (adapters/soybean_wm_2009_2016.py, DI53).
+    Rule(
+        "soy-wm-2009-2016",
+        "2009-16 Soybean White Mold Full Dataset.xlsx",
+        "soybean-white-mold/raw/2009-2016",
+        "2009-2016_full-dataset.xlsx",
+        expect=1,
+    ),
+    # The original analyst's version of the same plots, as analysed for the 2009–16 network meta-analysis
+    # (in the corn share, 2023-07-31): its corrections, the 2015 MN and NJ and 2016 MN trials the dataset above
+    # lacks, the trial means. Source of 2013 WI DS9_MANA's yields (DI53); the rest is for checking. Its SAS
+    # input ('…_withNTdata copy.txt') is this workbook's plots rounded to 0.1, and the network meta-analysis
+    # program carries its trial means: neither is collected.
+    Rule(
+        "soy-wm-2009-2016-analysed",
+        f"{COORD}/230731/2009-16 Full Dataset Primary ANOVA_FIXED_for Network Meta.xlsx",
+        "soybean-white-mold/raw/2009-2016",
+        "2009-2016_primary-anova_analysed.xlsx",
+        expect=1,
+    ),
     # ── Soybean: legacy derived datasets ─────────────────────────────────────────────────────────
     Rule(
         "soy-pipeline-250401",
@@ -491,6 +563,33 @@ RULES: list[Rule] = [
         "soybean-uft-2026/2026_UFT Soy.xlsx",
         "soybean-foliar/raw",
         "2026_uniform-trials.xlsx",
+        expect=1,
+    ),
+    # The cooperators' workbooks behind the 2022–25 pipeline input (2026-12-16): the source of DI54's corrections.
+    Rule(
+        "soyf-uft-originals",
+        f"{SOYF}/*.xlsx",
+        "soybean-foliar/raw/originals",
+        lambda name: SOYF_ORIGINALS[soyf_key(name)],
+        expect=len(SOYF_ORIGINALS),
+        names=frozenset(SOYF_ORIGINALS),
+        key=soyf_key,
+    ),
+    # The 2024 template the cooperators filled in, a sheet per state (and 2023 VA Suffolk as 'Virginia 2').
+    Rule(
+        "soyf-uft-2024-template",
+        f"{SOYF}/2024 Uniform soybean foliar fungicide trial .xlsx",
+        "soybean-foliar/raw",
+        "2024_uniform-trials_state-sheets.xlsx",
+        expect=1,
+    ),
+    # The intermediate compilation: the pipeline input's parent sheet ('2022-2025'), per-year sheets, an older
+    # compilation ('Old data - 2022-2024') and the treatment and state codes.
+    Rule(
+        "soyf-uft-combined",
+        f"{SOYF}/Soybean Combined data 2022 to 2025.xlsx",
+        "soybean-foliar/raw",
+        "2022-2025_uniform-trials_combined.xlsx",
         expect=1,
     ),
     # Superseded by alf-upload-2024-11 (the same rows at full precision); kept, as raw files never change.
@@ -590,12 +689,25 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def legacy_path(src: Path) -> str:
+    """A collected file's path within the legacy root that holds it."""
+    root = next(r for r in sorted(LEGACY_ROOTS, key=lambda r: -len(r.parts)) if src.is_relative_to(r))
+    return src.relative_to(root).as_posix()
+
+
 def plan() -> list[tuple[Rule, Path, Path]]:
     """Every (rule, source, destination), checked: counts as expected, no two sources to one destination."""
     out: list[tuple[Rule, Path, Path]] = []
     errors: list[str] = []
     for r in RULES:
-        matches = sorted(p for p in TMP.glob(r.glob) if p.is_file() and not p.name.startswith((".", "~$")))
+        matches = sorted(
+            p
+            for root in LEGACY_ROOTS
+            for p in root.glob(r.glob)
+            if p.is_file()
+            and not p.name.startswith((".", "~$"))
+            and (r.names is None or r.key(p.name) in r.names)
+        )
         if r.expect is not None and len(matches) != r.expect:
             errors.append(f"{r.rule}: expected {r.expect} files, found {len(matches)}")
         for src in matches:
@@ -605,7 +717,7 @@ def plan() -> list[tuple[Rule, Path, Path]]:
     for _, src, dst in out:
         if dst in seen:
             errors.append(
-                f"{seen[dst].relative_to(TMP)} and {src.relative_to(TMP)} both map to {dst.relative_to(DATA)}"
+                f"{legacy_path(seen[dst])} and {legacy_path(src)} both map to {dst.relative_to(DATA)}"
             )
         seen[dst] = src
     if errors:
@@ -628,7 +740,7 @@ def main() -> None:
             copied += 1
         rel = dst.relative_to(DATA).as_posix()
         manifest.append({"path": rel, "bytes": src.stat().st_size, "sha256": digest, "rule": r.rule})
-        sources.append({"path": rel, "source": src.relative_to(TMP).as_posix(), "sha256": digest})
+        sources.append({"path": rel, "source": legacy_path(src), "sha256": digest})
     manifest.sort(key=lambda row: row["path"])
     sources.sort(key=lambda row: row["path"])
     for name, rows in (("manifest.csv", manifest), ("sources.csv", sources)):

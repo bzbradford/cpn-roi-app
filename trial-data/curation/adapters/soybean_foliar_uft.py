@@ -8,6 +8,10 @@ one sheet, one row per plot, 91 environments (trials), in the layout of the whit
 own treatment number, the analyst's program label and ID (formulas), one column per disease rated, yield,
 and trial details repeated on every row. No rating dates, growth stages at rating, or harvest moisture.
 
+First, the errors the cooperators' workbooks show are corrected in the source rows (`soybean_foliar_corrections`,
+DI54: 2023 WI's layout, diseases in the wrong column or from the wrong rating, NE's dry-matter yields …); each
+change is in the trial's Provenance, the value replaced in Source extras, the workbook among its sources.
+
 What the conversion does, recorded in each file's Provenance sheet (problems: DI41–DI46):
 - trials: one per environment; location as the town (underscores to spaces, the `_1`, `_2` that number
   several trials at a site dropped; the trial ID numbers them instead); five rows whose location and county
@@ -24,7 +28,8 @@ What the conversion does, recorded in each file's Provenance sheet (problems: DI
   the recorded number kept in Source extras (DI42);
 - ratings: each disease column → Foliar disease rows (FLS, SBS, CLB, rust, target spot as Severity (%),
   SDS as Disease index), without rating dates (not in the source); the scales are as the file gives them,
-  inferred per trial and class scores converted to % (`common.rate_scale`, DI51); a disease without a value on any plot is 0 on every plot
+  inferred per trial (or as the trial's workbook states it, DI54) and class scores converted to % (`common.rate_scale`,
+  DI51); a disease without a value on any plot is 0 on every plot (but those rated in a form we can't use, DI54)
   (`common.zero_unrated`, DI50: the teams scout for every disease and leave the ones not found blank), a trial
   with no rating 0 for every disease; blanks in a disease's column stay blank;
 - the analyst's program label and ID per plot to Source extras.
@@ -53,6 +58,7 @@ from curation.adapters.common import (
     zero_unrated,
 )
 from curation.adapters.soybean_environments import num, read
+from curation.adapters.soybean_foliar_corrections import KEEP_BLANK, correct
 from curation.schema import products, system_spec
 from curation.validate import validate
 
@@ -220,6 +226,9 @@ def convert(env: int, rows: list[Row]) -> CleanTrial:
     first = rows[0]
     year, state = int(num(first["Year"])), str(first["State"])
     written = str(first["Location"])
+    env_key = (year, state, written)
+    # Corrections from the cooperators' workbooks, before anything is read (DI54).
+    corrected, originals = correct(env_key, rows)
     town, county, fixed = location_of(year, state, written, first.get("County"))
     trial: Row = {
         "year": year,
@@ -242,6 +251,26 @@ def convert(env: int, rows: list[Row]) -> CleanTrial:
     ct = CleanTrial(SYSTEM, trial)
     collected(ct, SOURCE, TOOL)
     ct.note(f"environment {env} of the source sheet, rows {rows[0]['_row']}–{rows[-1]['_row']}")
+    for path in originals:
+        collected(ct, path, TOOL)
+        ct.provenance[-1]["step"] = "corrected"
+        ct.provenance[-1]["description"] = (
+            "values corrected from this file (DI54; adapters/soybean_foliar_corrections.py)"
+        )
+    if corrected:
+        by_why: dict[str, list[str]] = {}
+        for change, old in corrected:
+            by_why.setdefault(change.why, []).append(change.column)
+            ct.extras.append(
+                {
+                    "source_row": change.row["_row"],
+                    "column": change.column,
+                    "value": "(blank)" if old is None else str(old),
+                }
+            )
+        for why, cols in by_why.items():
+            ct.note(f"{len(cols)} values corrected ({', '.join(sorted(set(cols)))}): {why}", "corrected")
+        ct.note("each corrected value's source value in Source extras ('(blank)' where the source had none)")
     if fixed:
         ct.note(
             f"location '{written}', county '{first.get('County')}' as written: read as {town}, {county} County "
@@ -377,7 +406,7 @@ def convert(env: int, rows: list[Row]) -> CleanTrial:
             "file gives them (DI44)"
         )
     rate_scale(ct)  # before the 0s for unrated diseases: those are not scores
-    zero_unrated(ct)
+    zero_unrated(ct, keep_blank=KEEP_BLANK.get(env_key))
     bad = [
         r["_row"]
         for r in rows

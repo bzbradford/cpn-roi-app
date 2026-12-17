@@ -3,11 +3,11 @@
   "title": "Soybean white mold fungicide trial",
   "yield_basis": "Grain yield adjusted to 13% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-14",
+  "exported": "2026-12-16",
   "tables": {
     "harvests.csv": {
-      "rows": 1693,
-      "sha256": "3b730aaac1bf5eddd6049ad9167706d061df243c544ae525bc74268df054391c"
+      "rows": 3825,
+      "sha256": "36b10ccbfa91ac9a14fe679699e566d1b2f5edb7334ef29aa6324256da9a3185"
     },
     "ingredients.csv": {
       "rows": 92,
@@ -18,31 +18,135 @@
       "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
     },
     "plots.csv": {
-      "rows": 1693,
-      "sha256": "3cf2ae32bed33aa8a7a3f529727b0ea4ed573020fde4e04760facf52c4c4e87f"
+      "rows": 3872,
+      "sha256": "c190e8d477cf197b7858110d0033126c46fc3a9ae2d286b236db21f2966c8bb5"
     },
     "products.csv": {
-      "rows": 83,
-      "sha256": "5a3a5db1172a33e4f328b9bdc03cb8cf1ae6f8bbf5772049c58a487edcd7397a"
+      "rows": 124,
+      "sha256": "52d5b82cbcc2146fcbdef48772bfd77c5b2bfcda703b7bf0ee58f77874bc59d3"
     },
     "ratings.csv": {
-      "rows": 4329,
-      "sha256": "30ce5a2751696ec1f63746114f36f2fcd28eef52c499bf38314e08614689e0b0"
+      "rows": 9312,
+      "sha256": "8e42bd3f438d6e6c54429614c844f81aa41878b94ff84068ad9ee50698bcdfec"
     },
     "treatments.csv": {
-      "rows": 573,
-      "sha256": "6cd39eb515f13e80f0a7e0773a13be6e72773acb03278c85c4f2b08c36b94a3b"
+      "rows": 1549,
+      "sha256": "1be02bf3684c5300e085438dee9e5d4fa88478364bf94dc0d21de39974f40976"
     },
     "trial_means.csv": {
       "rows": 0,
       "sha256": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b"
     },
     "trials.csv": {
-      "rows": 32,
-      "sha256": "2665f58ba0c1fb5cd5eeb110ec54d7a9a6ccc7854d76000584fef9df4e97afac"
+      "rows": 58,
+      "sha256": "09c784c1eed9d5a0c63a1fbd3172b30ae6f7b0eb931a683f0afb5019d92443d4"
     }
   },
   "sources": [
+    {
+      "file": "soybean-white-mold/clean/2009_IL_DeKalb.xlsx",
+      "sha256": "0f851a7a79106470697c31614e0e242cfb6fd8e28bffae1cb427af427341fb22"
+    },
+    {
+      "file": "soybean-white-mold/clean/2010_IL_DeKalb.xlsx",
+      "sha256": "80acfe8b0cec0183a16ad11245e850da578ba5c7582aea09078b26f9a5e0b968"
+    },
+    {
+      "file": "soybean-white-mold/clean/2011_IL_DeKalb.xlsx",
+      "sha256": "b5cca67212d3e0540f574d1cd5955beac8e07b132bd194442af6742715a10d3d"
+    },
+    {
+      "file": "soybean-white-mold/clean/2013_IL_DeKalb.xlsx",
+      "sha256": "0ff7835fadae55fdc4d969647dc4430235f80aa73bcd8f1cb0b6c9ba09cc052c"
+    },
+    {
+      "file": "soybean-white-mold/clean/2013_MI_Montcalm.xlsx",
+      "sha256": "06967e8c0682bfb50d88235eb0efd83d017c41bb0dcb149448de1df6e0a7f091"
+    },
+    {
+      "file": "soybean-white-mold/clean/2013_WI_DS2-4.xlsx",
+      "sha256": "5a3a0242f0f76a38f9dd8c2401f608b6dfa612f3a6f4732b2191c5da09e12cfb"
+    },
+    {
+      "file": "soybean-white-mold/clean/2013_WI_DS9-MANA.xlsx",
+      "sha256": "10b3f1006a88d32f75a25d42af7884951a918ed078b909bc8699106a6491282a"
+    },
+    {
+      "file": "soybean-white-mold/clean/2014_IA_unknown.xlsx",
+      "sha256": "0c91b3aea3e8fc7dec7bbc69c0c205847326116b08da1ec007fddcde7f4f6fdf"
+    },
+    {
+      "file": "soybean-white-mold/clean/2014_IL_DeKalb.xlsx",
+      "sha256": "dffc1859b523ef281632f12ec1fd1c329c25ad2feca8116834c32b40899c1e46"
+    },
+    {
+      "file": "soybean-white-mold/clean/2014_MI_unknown.xlsx",
+      "sha256": "98f07d2193ab3037cf63e73facaa951d533b7441e0b3ef2b9abd0bd28b518c79"
+    },
+    {
+      "file": "soybean-white-mold/clean/2014_WI_14208.xlsx",
+      "sha256": "b74c798939c9dba159f7b33ba6e7e9b5c59fb88f2bac325a9e399c06aa5c4641"
+    },
+    {
+      "file": "soybean-white-mold/clean/2015_IA_ADAMA.xlsx",
+      "sha256": "e36378eebf26c44d9b92e129f1fe3bf932c9bdd2416ecadcb9994099e76aa77e"
+    },
+    {
+      "file": "soybean-white-mold/clean/2015_IA_Manilla.xlsx",
+      "sha256": "7c7b74aed462f7886d8a5f6fcd9a3168d53f84e6fb2bb2e397c7ac534248ac36"
+    },
+    {
+      "file": "soybean-white-mold/clean/2015_IA_Nashua.xlsx",
+      "sha256": "3183dc99ba65fcdb8b0195d7a6c45a363713469ba88407605f70df830df6bdf2"
+    },
+    {
+      "file": "soybean-white-mold/clean/2015_MI_unknown.xlsx",
+      "sha256": "7d3f3932016a7931be3509292ff79701a7faa4a86d34e0fb3cba89d762e4b7b0"
+    },
+    {
+      "file": "soybean-white-mold/clean/2015_WI_15208.xlsx",
+      "sha256": "744b74a75dbc61cf5b9a54133f3118dd8766c9cd2021d63207b1bbb468eca196"
+    },
+    {
+      "file": "soybean-white-mold/clean/2015_WI_15209.xlsx",
+      "sha256": "847755f169caa5aee32c3bf31f391488b46d35087768ae4ee85f287aa19f41f1"
+    },
+    {
+      "file": "soybean-white-mold/clean/2015_WI_15226.xlsx",
+      "sha256": "0b3165534d5ff5cabd1454104eaf0fce30c7c6f140d98e2a18fbfb18549bee33"
+    },
+    {
+      "file": "soybean-white-mold/clean/2015_WI_15231.xlsx",
+      "sha256": "8866e73bd79bf0e2eb342c4d85e44fac07e31ad77559838d769c8d851649fbfe"
+    },
+    {
+      "file": "soybean-white-mold/clean/2016_IA_Manilla.xlsx",
+      "sha256": "564a3f6a10167bc0f045dc9b8fa5fd02ee7589a88b1826805296b30170fa9824"
+    },
+    {
+      "file": "soybean-white-mold/clean/2016_MI_unknown.xlsx",
+      "sha256": "8838c5ea730656c4c2f0f2b28e5b08a0b8898570bf8324b4f41b675c3ce1373b"
+    },
+    {
+      "file": "soybean-white-mold/clean/2016_MI_unknown_2.xlsx",
+      "sha256": "cfc41f611dbcafcf16539e5b5ecc29db16e80b7f45fcc92cebb42a30740faa1e"
+    },
+    {
+      "file": "soybean-white-mold/clean/2016_WI_16224.xlsx",
+      "sha256": "0a21d5c3fe3770be60caa8370c10af2668444601ef9a29d812f1c1c8213d2a47"
+    },
+    {
+      "file": "soybean-white-mold/clean/2016_WI_16227.xlsx",
+      "sha256": "3a1efb1393f6303750e8fd63b26e1e009873db1c5ce4ca28e9f1e0420bbed01f"
+    },
+    {
+      "file": "soybean-white-mold/clean/2016_WI_16229.xlsx",
+      "sha256": "d6029ed208490c4c933adbced7d3f5b1e52e338e8ba5b36c81c3283d2eb3117c"
+    },
+    {
+      "file": "soybean-white-mold/clean/2016_WI_16230.xlsx",
+      "sha256": "6c817998de9d8a22d83d731c474f29bf670fedb170378510195019336e9d42b3"
+    },
     {
       "file": "soybean-white-mold/clean/2017_WI_Hancock.xlsx",
       "sha256": "8ffec1c6df6226362ffeee4c657948a5d9d5037472ed7d25c9165c9626532df6"
@@ -393,6 +497,13 @@
         "id": "soil_type",
         "label": "Soil type",
         "type": "text",
+        "table": "trials"
+      },
+      {
+        "id": "severity_scale",
+        "label": "Severity scale",
+        "type": "text",
+        "description": "Filled in by curation: the scale the foliar severities were rated on where not % leaf area (they are converted to %)",
         "table": "trials"
       },
       {
@@ -789,6 +900,7 @@
         "gal/A",
         "L/ha",
         "% v/v",
+        "fl oz/100 gal",
         "fl oz/cwt seed",
         "g/cwt seed"
       ],
@@ -890,6 +1002,7 @@
         "R4",
         "R5",
         "R6",
+        "R6.5",
         "R7",
         "R8"
       ]
