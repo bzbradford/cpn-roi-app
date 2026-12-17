@@ -198,7 +198,9 @@
         The model was fitted in a Bayesian way, and the calculator uses a summary of it: each program’s
         average response with its uncertainty, and the field-to-field spread. From those, the intervals and
         the chance to break even are calculated exactly from the normal distribution, without simulation, so
-        the same inputs always give the same answer.
+        the same inputs always give the same answer. For corn and soybean the model works on the ratio of
+        treated to untreated yield, on a log scale, which predicted held-out years better; the expected
+        benefit shown is the average over that ratio’s uncertainty and over fields, not its middle value.
       </p>
       <h3 class="text-lg font-bold">What is the economic model based on?</h3>
       <p>
