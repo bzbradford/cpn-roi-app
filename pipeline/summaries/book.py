@@ -123,6 +123,9 @@ class Chapter:
             data_level=("data_level", "first"),
         )
         self.lines: list[str] = []
+        self.figure_min_trials = (
+            D.MIN_TRIALS
+        )  # the program figures' cut (response(): raised where they'd be too tall)
 
     def fig(self, stem: str) -> Path:
         return self.figdir / f"{self.slug}-{stem}.png"
@@ -158,7 +161,7 @@ class Chapter:
         return {
             t: "fewer than 3 treatments against any of its checks"
             if n < 3
-            else f"only programs tested in fewer than {D.MIN_TRIALS} trials"
+            else f"only programs tested in fewer than {self.figure_min_trials} trials"
             for t, n in most.items()
         }
 
@@ -478,37 +481,63 @@ class Chapter:
         big = g[g["trials"] >= D.MIN_TRIALS].sort_values("median")
         clip = clip_range(d["benefit_pct"])
         shown = d[d["group"].isin(big["group"])]
-        self.add(
-            "### By program\n",
-            f"Programs grouped {self.group_words()}, with at least {D.MIN_TRIALS} trials. "
-            "Each dot is one comparison (a trial can have several: hybrids, rates, timings"
-            + (", cuts" if self.crop == "alfalfa" else "")
-            + ").\n",
-            figure(
-                F.strip(
-                    shown,
+        # The figure takes as many programs as fit its height: where more have MIN_TRIALS trials, the cut rises
+        # for the figure (the table below still lists them all).
+        k = D.MIN_TRIALS
+        while True:
+            plotted = big[big["trials"] >= k]
+            try:
+                fig = F.strip(
+                    d[d["group"].isin(plotted["group"])],
                     "group",
                     "benefit_pct",
                     self.fig("benefit-by-program"),
                     head=self.head(
                         "Yield benefit by program",
-                        f"one dot per comparison; programs with {D.MIN_TRIALS}+ trials, lowest median first",
+                        f"one dot per comparison; programs with {k}+ trials, lowest median first",
                     ),
-                    order=list(big["group"]),
+                    order=list(plotted["group"]),
                     xlabel="Yield benefit (% of untreated)",
                     clip=clip,
                     zero=True,
-                ),
+                )
+                break
+            except F.FigureTooTall:
+                k += 1
+        self.figure_min_trials = k
+        more = (
+            f" The figure shows the {len(plotted)} with at least {k} trials, as many as it has room for; the "
+            f"table lists all {len(big)}."
+            if k > D.MIN_TRIALS
+            else ""
+        )
+        self.add(
+            "### By program\n",
+            f"Programs grouped {self.group_words()}, with at least {D.MIN_TRIALS} trials.{more} "
+            "Each dot is one comparison (a trial can have several: hybrids, rates, timings"
+            + (", cuts" if self.crop == "alfalfa" else "")
+            + ").\n",
+            figure(
+                fig,
                 "Observed yield benefit by program, lowest median first.",
                 f"Strip chart of yield benefit per comparison, by program, {self.crop}",
             ),
         )
         self.warn_left_out(
-            "the by-program figure and table and the program charts below",
+            "the by-program figure and table and the program charts below"
+            if k == D.MIN_TRIALS
+            else "the by-program table",
             shown.dropna(subset=["benefit_pct"])["trial_id"],
             f"only programs tested in fewer than {D.MIN_TRIALS} trials",
             d.dropna(subset=["benefit_pct"])["trial_id"],
         )
+        if k > D.MIN_TRIALS:
+            self.warn_left_out(
+                "the by-program figure and the program charts below",
+                d[d["group"].isin(plotted["group"])].dropna(subset=["benefit_pct"])["trial_id"],
+                f"only programs tested in fewer than {k} trials",
+                d.dropna(subset=["benefit_pct"])["trial_id"],
+            )
         rows = [
             [
                 r.group,
@@ -545,8 +574,8 @@ class Chapter:
                 + "; ".join(f"{r.group} ({r.trials})" for r in small.itertuples())
                 + ".\n"
             )
-        self.within_trials(big)
-        self.program_years(big)
+        self.within_trials(plotted)
+        self.program_years(plotted)
         self.by_year(clip)
         self.by_conditions(clip)
         self.by_disease(clip)
