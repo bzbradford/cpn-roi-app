@@ -375,9 +375,13 @@ def inoculation_note(crop: str, build: Path = ingest.BUILD) -> str:
     fixed, cov = model.get("fixed", list(beta)), model.get("cov_beta")
     se = cov[fixed.index("inoculated")][fixed.index("inoculated")] if cov and "inoculated" in fixed else None
     est = f"{100 * beta['inoculated']:.1f}" + (f" ± {100 * se**0.5:.1f}" if se else "")
+    if model.get("form", {}).get("scale") == "log":  # the term multiplies treated / check (D37)
+        gained = f"a treated-to-untreated yield ratio about {est}% higher (on the log scale)"
+    else:
+        gained = f"{est} points more"
     return (
         f" The yield model carries the difference as an adjustment term (D37): at the same disease pressure, "
-        f"inoculated trials gained {est} points more. The calculator answers for natural infection, so it "
+        f"inoculated trials gained {gained}. The calculator answers for natural infection, so it "
         "serves the model with that term at zero."
     )
 
