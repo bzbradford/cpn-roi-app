@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "version": "2026-12-17-fcdd326",
+  "version": "2026-12-17-0626648",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019–2025",
@@ -17,7 +17,7 @@
       "Full coefficient covariance, b0–b1 included (L1); the chance to break even includes field-to-field variation (D8, L3).",
       "Disease-aware (D27): each trial's θ is its mix of diseases, with each program's control of each disease from the efficacy fit (D26, params/efficacy/corn.json's model); one yield response for every disease (a disease-specific one failed the moderator rule). Without a disease named, θ is the program's control over the trials' mix; naming one uses its control of that disease.",
       "Programs pooled across label rates and V10–R3 timings, with partial pooling between programs (L9, D14); the 2025 tank-mix, additive and generic-product treatments left out (L20); 2025 AL Escambia left out by the negative-control screen (its additive treatments gain +71% over its check; DI38, C26).",
-      "The benefit is an intercept plus the disease the program averts on a log damage scale, 10 · [log(1 + S/10) − log(1 + θ · S/10)] / 100: each point of severity costs less yield the more disease there is, so the benefit rises with severity and levels off (bounded by 10 · log(1/θ) / 100 times the slope). Chosen among smooth forms only (realism checks, then calibration in every pressure class and leave-trial-out score; D20, D21). Region × slope (South vs North) is not adopted and open with the project lead (Q7); inoculated trials respond more but the term did not pass the moderator rule (reported as a sensitivity).",
+      "The benefit is an intercept plus the disease the program averts on a log damage scale, 10 · [log(1 + S/10) − log(1 + θ · S/10)] / 100: each point of severity costs less yield the more disease there is, so the benefit rises with severity and levels off (bounded by 10 · log(1/θ) / 100 times the slope). Chosen among smooth forms only (realism checks, then calibration in every pressure class and leave-trial-out score; D20, D21). Region × slope (South vs North) is not adopted and open with the project lead (Q7).",
       "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare.benefit_sampling_cov, scale 'unit').",
       "The yield per point of disease averted varies by site (a random slope, D30), so a field's spread grows with the disease its program prevents (the disease term's `field_variance`).",
       "Fitted on the covariate the API evaluates, the disease averted on the log damage scale with each trial's disease-mix θ (D27, capped at 1, D29), not each trial's observed check − treated difference (D21).",
@@ -26,7 +26,9 @@
       "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing reports it beside the REML estimate at every pressure class and how far it moves when the priors' scales are halved and doubled (diagnostics, D28; provenance.fit.checks).",
       "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by the delta method (θ independent of the yield data given it; D21).",
       "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
-      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6).",
+      "Fitted on the log response ratio, ln(treated / untreated yield) (D37: it predicted the held-out years better than the proportional benefit). The expected benefit is the mean over the coefficients' uncertainty and a new field, e^(η + v/2) − 1, not e^η − 1 (the median); the chance to break even is exact on the log scale. Coefficients, their covariance and the field SD are on the log scale.",
+      "Inoculated trials respond more than naturally infected ones: they have their own intercept in the fit, and every result is for natural infection, a grower's field (D37, Q19)."
     ],
     "caution": null,
     "data": {
@@ -56,22 +58,23 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
       "fitted": "2026-12-17",
       "published": "2026-12-17",
-      "pipeline_commit": "74b9bec431896e16d183f17af72cc886b3bcb1fa",
+      "pipeline_commit": "d49fadc9fbdaaea5cef6f985208e087252d00bee",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
         "warmup": 2000,
         "draws": 2000,
         "target_accept": 0.99,
-        "max_rhat": 1.0032,
-        "min_ess": 964,
+        "max_rhat": 1.0047,
+        "min_ess": 1041,
         "divergences": 0
       },
       "priors": {
         "group_effects": "normal",
         "beta_normal_sd": {
           "intercept": 0.1,
-          "disease_diff": 6.337640926697702
+          "disease_diff": 6.337640926697702,
+          "inoculated": 0.1
         },
         "program_sd_halfnormal": {
           "intercept": 0.05,
@@ -96,7 +99,7 @@
         {
           "name": "calibration by pressure class (response.CALIBRATION_RULE)",
           "result": "passed",
-          "detail": "None or trace (under 1%): observed 0.015, predicted 0.014, gap +0.001 (SE 0.009, 37 environments); Low (1–5%): observed 0.020, predicted 0.021, gap -0.001 (SE 0.006, 59 environments); Moderate (5–20%): observed 0.039, predicted 0.036, gap +0.003 (SE 0.006, 67 environments); High (20% or more): observed 0.059, predicted 0.056, gap +0.003 (SE 0.011, 58 environments); joint χ² p = 0.988"
+          "detail": "None or trace (under 1%): observed 0.013, predicted 0.011, gap +0.002 (SE 0.009, 37 environments); Low (1–5%): observed 0.019, predicted 0.022, gap -0.003 (SE 0.005, 59 environments); Moderate (5–20%): observed 0.036, predicted 0.031, gap +0.005 (SE 0.006, 67 environments); High (20% or more): observed 0.053, predicted 0.055, gap -0.002 (SE 0.010, 58 environments); joint χ² p = 0.884"
         },
         {
           "name": "the Bayesian model is the published REML model",
@@ -106,17 +109,17 @@
         {
           "name": "posterior means beside REML (a diagnostic, D28)",
           "result": "info",
-          "detail": "max |posterior mean − REML| / REML SE = 0.41 over 38 program terms; 0 over 0.5"
+          "detail": "max |posterior mean − REML| / REML SE = 0.46 over 38 program terms; 0 over 0.5"
         },
         {
           "name": "sampler convergence",
           "result": "passed",
-          "detail": "max split R-hat 1.0032 (≤ 1.01), min ESS 964 (≥ 400), divergences 0"
+          "detail": "max split R-hat 1.0047 (≤ 1.01), min ESS 1041 (≥ 400), divergences 0"
         },
         {
           "name": "the field variance's closed form against the posterior (D21)",
           "result": "passed",
-          "detail": "log E[σ²(S)] quadratic in log(1 + S/k): largest relative error 0.0012 over S 0–87.875 (limit 0.02)"
+          "detail": "log E[σ²(S)] quadratic in log(1 + S/k): largest relative error 0.005 over S 0–87.875 (limit 0.02)"
         },
         {
           "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -131,22 +134,22 @@
         {
           "name": "rank changes across each input",
           "result": "info",
-          "detail": "12 programs change rank: Aproach Prima (foliar), Delaro (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Proline (foliar), Quadris (foliar), Quilt Xcel (foliar), Topguard EQ (foliar), Trivapro (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Trivapro (foliar)"
+          "detail": "13 programs change rank: Aproach Prima (foliar), Delaro (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Proline (foliar), Quadris (foliar), Quilt Xcel (foliar), Topguard EQ (foliar), Trivapro (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Topguard EQ (foliar), Xyway LFR (at planting) fb Trivapro (foliar)"
         },
         {
           "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
           "result": "info",
-          "detail": "none-or-trace (0.1): published 0.0121, REML 0.0112; low (2.6): published 0.0195, REML 0.0187; moderate (9.6): published 0.0307, REML 0.0298; high (36.6): published 0.0530, REML 0.0514"
+          "detail": "none-or-trace (0.1): published 0.0092, REML 0.0084; low (2.6): published 0.0152, REML 0.0147; moderate (9.6): published 0.0248, REML 0.0245; high (36.6): published 0.0453, REML 0.0445"
         },
         {
           "name": "realism of shape (checks.REALISM_RULE (1), (2), (5)): smooth, monotone in severity, intervals that never collapse, over every input's published range, without a disease named and with each disease",
           "result": "passed",
-          "detail": "114 sweeps, largest kink index 1.91 (limit 2)"
+          "detail": "114 sweeps, largest kink index 1.87 (limit 2)"
         },
         {
           "name": "zero at zero and bounded by the data (checks.REALISM_RULE (3), (4); diagnostics, D28)",
           "result": "info",
-          "detail": "Miravis Neo (foliar), severity (defaults): benefit at severity 0 is +0.0171 (z 3.2 > 3.01), not 0 (every case)"
+          "detail": "no program off zero at no disease or above its data"
         },
         {
           "name": "pays nowhere or everywhere (L26) over severity 0–50 % at the defaults",
@@ -156,14 +159,14 @@
         {
           "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
           "result": "info",
-          "detail": "field SD at the default severity (9.6): 0.0305 / 0.0307 / 0.0308 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 13 of 19 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.003, expected net by at most $0.14, 0 of 19 programs change rank, 13 expected to pay; × 2: chance to break even by at most 0.004, expected net by at most $0.38, 2 of 19 programs change rank, 13 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.002, expected net by at most $0.14, 0 of 19 programs change rank, 13 expected to pay; × 2: chance to break even by at most 0.003, expected net by at most $0.24, 2 of 19 programs change rank, 13 expected to pay."
+          "detail": "field SD at the default severity (9.6): 0.0246 / 0.0248 / 0.0247 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 10 of 19 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.003, expected net by at most $0.18, 0 of 19 programs change rank, 10 expected to pay; × 2: chance to break even by at most 0.003, expected net by at most $0.26, 0 of 19 programs change rank, 10 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.002, expected net by at most $0.15, 0 of 19 programs change rank, 10 expected to pay; × 2: chance to break even by at most 0.001, expected net by at most $0.14, 0 of 19 programs change rank, 10 expected to pay."
         }
       ]
     }
   },
   "form": {
     "name": "averted_disease_diff",
-    "expression": "benefit = b0 + b1 · 10 · [log(1 + S / 10) − log(1 + θ · S / 10)] / 100 (the disease averted on a log damage scale), S the untreated severity (% leaf area (untreated))",
+    "expression": "ln(1 + benefit) = b0 + b1 · 10 · [log(1 + S / 10) − log(1 + θ · S / 10)] / 100 (the disease averted on a log damage scale), S the untreated severity (% leaf area (untreated))",
     "terms": [
       {
         "name": "intercept",
@@ -182,22 +185,23 @@
           "kind": "log",
           "k": 10.0
         },
-        "field_variance": 0.28635362443138296
+        "field_variance": 0.2242739204796482
       }
     ],
     "fixed_at_zero": [],
-    "chosen_by": "Chosen by the maintainer (the rule picks it too): disease_diff on a log damage scale, k = 10 (the maintainer's choice, Q14). The form published since D21; with the D22 random effects it fails zero-at-zero on a few programs (Miravis Neo alone when chosen, z 3.3 against the family-wise 3.01), which the maintainer judged tolerable (Q14); zero at zero is a diagnostic at publishing since D28. The rule it overrides: 0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE` (1)–(3), (5): smooth, monotone in severity, 0 at 0 within its interval, no collapsed interval; (4), no benefit above the largest observed, is about a program's data and is reported, not counted against a form) is out; 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart."
+    "chosen_by": "Chosen by the maintainer (the rule picks it too): disease_diff on a log damage scale, k = 10 (the maintainer's choice, Q14). The form published since D21; with the D22 random effects it fails zero-at-zero on a few programs (Miravis Neo alone when chosen, z 3.3 against the family-wise 3.01), which the maintainer judged tolerable (Q14); zero at zero is a diagnostic at publishing since D28. The rule it overrides: 0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE` (1)–(3), (5): smooth, monotone in severity, 0 at 0 within its interval, no collapsed interval; (4), no benefit above the largest observed, is about a program's data and is reported, not counted against a form) is out; 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart.",
+    "scale": "log"
   },
   "field_sd": {
     "input": "severity",
     "k": 1.0,
     "log_variance": [
-      -8.908876614926836,
-      0.7972207533741253,
-      0.010906334144119456
+      -9.46195654563966,
+      0.8212629302108727,
+      0.022489654167537343
     ]
   },
-  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program × year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b · log(1 + S/k)), b estimated (REML 0.430), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S/1), fitted to the posterior over S from 0 to 87.875 (largest relative error 0.0012), so that xᵀCx + σ(S)² is the posterior predictive variance. Field SD 0.0116 at 0, 0.0154 at 1, 0.0242 at 5, 0.0412 at 20, 0.0551 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors). Besides it, a random slope by site on disease_diff (variance 0.2864) (D30): a new site's response per unit of that term departs from its program's, so a field's variance gains the term's `field_variance` × its value at the inputs², which grows with the disease the program prevents; not included in the SDs above.",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program × year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b · log(1 + S/k)), b estimated (REML 0.473), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S/1), fitted to the posterior over S from 0 to 87.875 (largest relative error 0.005), so that xᵀCx + σ(S)² is the posterior predictive variance. Field SD 0.0088 at 0, 0.0118 at 1, 0.0191 at 5, 0.0342 at 20, 0.0473 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors). Besides it, a random slope by site on disease_diff (variance 0.2243) (D30): a new site's response per unit of that term departs from its program's, so a field's variance gains the term's `field_variance` × its value at the inputs², which grows with the disease the program prevents; not included in the SDs above.",
   "severity_input": "severity",
   "severity_scale": "% of ear-leaf area with disease",
   "pressure_classes": [
@@ -548,42 +552,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.001167140003558928,
-          -0.010228233738307502
+          0.001294292744950451,
+          -0.009668254599137782
         ],
         "severity:gray-leaf-spot": [
-          0.0013424349545529402,
-          0.03024679822105636
+          0.0014553238534935342,
+          0.029277838398678036
         ],
         "severity:southern-rust": [
-          0.005083586551747621,
-          -0.015235042397643284
+          0.005874168951145939,
+          -0.02483909337103185
         ],
         "severity:northern-corn-leaf-blight": [
-          0.002157015810229021,
-          0.04043460826164136
+          0.0022824124543997792,
+          0.03813270262165158
         ],
         "severity:tar-spot": [
-          0.001700629845037549,
-          -0.02717091737991506
+          0.001611025402178945,
+          -0.019327339148000888
         ],
         "severity:curvularia-leaf-spot": [
-          0.0006288795897143457,
-          -0.03819518638370489
+          0.0008635126214507488,
+          -0.039761710016184004
         ]
       },
       "coefficients": {
-        "intercept": 0.014498214718646306,
-        "disease_diff": 0.7318849481349731
+        "intercept": 0.010638631623126846,
+        "disease_diff": 0.695345536907778
       },
       "covariance": [
         [
-          2.7713555301672104e-05,
-          -0.00023337656902860953
+          2.5857140247465232e-05,
+          -0.0002362271273074944
         ],
         [
-          -0.00023337656902860953,
-          0.031698211059443364
+          -0.0002362271273074944,
+          0.027317836261582098
         ]
       ],
       "observed_ranges": {
@@ -660,42 +664,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0006744475648887832,
-          0.033245090471090144
+          0.0007751673547322369,
+          0.029105316028954498
         ],
         "severity:gray-leaf-spot": [
-          0.0017350052071429811,
-          0.07531984415498627
+          0.00198768608073753,
+          0.064633350094212
         ],
         "severity:southern-rust": [
-          0.002429875036857182,
-          -0.01822449494814915
+          0.0027449370318226307,
+          -0.02128333338402566
         ],
         "severity:northern-corn-leaf-blight": [
-          0.00240026424148769,
-          0.013398019891863733
+          0.002509140385057243,
+          0.014854222760707358
         ],
         "severity:tar-spot": [
-          0.0019840734895651413,
-          -0.1206828540506466
+          0.0019854361549449806,
+          -0.10305186876669037
         ],
         "severity:curvularia-leaf-spot": [
-          0.0002842167559635733,
-          -0.009643980151130549
+          0.00041073128695043315,
+          -0.010269614474922584
         ]
       },
       "coefficients": {
-        "intercept": 0.012735641348069784,
-        "disease_diff": 0.6854101473579454
+        "intercept": 0.008749140548130611,
+        "disease_diff": 0.6514879056339585
       },
       "covariance": [
         [
-          2.6137882023412604e-05,
-          -0.0001888677966687547
+          2.42109676773077e-05,
+          -0.00015463641716243842
         ],
         [
-          -0.0001888677966687547,
-          0.0346848720559138
+          -0.00015463641716243842,
+          0.029195111919594986
         ]
       ],
       "observed_ranges": {
@@ -771,42 +775,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0019076354290659125,
-          -0.09632005326998261
+          0.00223230074930178,
+          -0.09280926093202524
         ],
         "severity:gray-leaf-spot": [
-          0.003921780143091233,
-          -0.13773354143875594
+          0.004191576068145186,
+          -0.12300167240686388
         ],
         "severity:southern-rust": [
-          0.003462079520904701,
-          -0.0637360061755965
+          0.00411759701110688,
+          -0.06554398421343421
         ],
         "severity:northern-corn-leaf-blight": [
-          0.0029231389395666108,
-          -0.07006838780965197
+          0.0032233263852921717,
+          -0.06352094112593853
         ],
         "severity:tar-spot": [
-          0.0007526041264672989,
-          -0.008810049589857982
+          0.0007660717295590591,
+          -0.007920738980815578
         ],
         "severity:curvularia-leaf-spot": [
-          0.00013054505433249264,
-          0.0076246242236566175
+          0.00018684419612197134,
+          0.006226765495997988
         ]
       },
       "coefficients": {
-        "intercept": 0.014661753718183465,
-        "disease_diff": 0.7192726737445488
+        "intercept": 0.010393657208453278,
+        "disease_diff": 0.6814022821254205
       },
       "covariance": [
         [
-          2.784899663355358e-05,
-          -0.00018117074262251933
+          2.3527599102872682e-05,
+          -0.0001802511394880044
         ],
         [
-          -0.00018117074262251933,
-          0.03332220465778825
+          -0.0001802511394880044,
+          0.028375458869332397
         ]
       ],
       "observed_ranges": {
@@ -886,42 +890,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0005275964048544884,
-          0.008437634405611405
+          0.0005642001721980344,
+          0.006426352629484988
         ],
         "severity:gray-leaf-spot": [
-          0.0041264651211726094,
-          -0.05256775079620635
+          0.004499820149507158,
+          -0.04634412165638313
         ],
         "severity:southern-rust": [
-          0.0029265749537481234,
-          0.08939478160718828
+          0.003227555577887259,
+          0.08571643405674845
         ],
         "severity:northern-corn-leaf-blight": [
-          0.0029950731117358437,
-          -0.049231853112563506
+          0.002755447197052077,
+          -0.04048292794545105
         ],
         "severity:tar-spot": [
-          0.003260090837521254,
-          0.09334224634172106
+          0.0032355783575067215,
+          0.09126736480069564
         ],
         "severity:curvularia-leaf-spot": [
-          0.0001945824409758934,
-          -0.007841240430850327
+          0.00028153339304802516,
+          -0.010950877453175245
         ]
       },
       "coefficients": {
-        "intercept": 0.012473290380980011,
-        "disease_diff": 0.6954425547717763
+        "intercept": 0.008392044053374048,
+        "disease_diff": 0.6562872634053805
       },
       "covariance": [
         [
-          2.1222013080015296e-05,
-          -0.00018502532450875094
+          1.9081628726559333e-05,
+          -0.00017458737131224175
         ],
         [
-          -0.00018502532450875094,
-          0.03125664504470749
+          -0.00017458737131224175,
+          0.02658315344412884
         ]
       ],
       "observed_ranges": {
@@ -1004,42 +1008,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.001483424697966071,
-          -0.0481455516126994
+          0.0015711057037206405,
+          -0.0372799988496153
         ],
         "severity:gray-leaf-spot": [
-          0.0023077879535583073,
-          0.2779235943106695
+          0.0026432975947562193,
+          0.25919767833726404
         ],
         "severity:southern-rust": [
-          0.005859053600039757,
-          -0.14222520733797595
+          0.00649226714756479,
+          -0.13458683467193477
         ],
         "severity:northern-corn-leaf-blight": [
-          0.00494914976589475,
-          -0.24138899799464042
+          0.004547635536087877,
+          -0.2224577901877023
         ],
         "severity:tar-spot": [
-          0.0031217200934310907,
-          0.009389213053156986
+          0.003136804288409248,
+          0.002959408994529511
         ],
         "severity:curvularia-leaf-spot": [
-          0.00035695399268342864,
-          0.039675943592776264
+          0.0003675962275198619,
+          0.04229309270242787
         ]
       },
       "coefficients": {
-        "intercept": 0.013546148465226697,
-        "disease_diff": 0.6976338182538618
+        "intercept": 0.009642903759292052,
+        "disease_diff": 0.6600108459431263
       },
       "covariance": [
         [
-          2.040612239715197e-05,
-          -0.00017138001700948524
+          1.8499261956499946e-05,
+          -0.00018097979624686865
         ],
         [
-          -0.00017138001700948524,
-          0.031106044828198297
+          -0.00018097979624686865,
+          0.0267300702055743
         ]
       ],
       "observed_ranges": {
@@ -1127,42 +1131,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0007541209865510184,
-          0.05272713581472299
+          0.0009129113596887187,
+          0.04342772812693241
         ],
         "severity:gray-leaf-spot": [
-          0.0029808774692011153,
-          0.12866953881585097
+          0.0037630787912091776,
+          0.10349055439951016
         ],
         "severity:southern-rust": [
-          0.004621831018814318,
-          -0.12474156331099273
+          0.005195456472982182,
+          -0.11858468211001227
         ],
         "severity:northern-corn-leaf-blight": [
-          0.003360834319506706,
-          0.2565090187189867
+          0.004161514733295839,
+          0.24180384484540074
         ],
         "severity:tar-spot": [
-          0.0023440568248326438,
-          0.04029505281166745
+          0.0026183298576553174,
+          0.03383270121615212
         ],
         "severity:curvularia-leaf-spot": [
-          0.00031822900313158153,
-          -0.01474375844912057
+          0.0003520191222024238,
+          -0.013191956969582641
         ]
       },
       "coefficients": {
-        "intercept": 0.011626613123417732,
-        "disease_diff": 0.6685515534372427
+        "intercept": 0.007447909008282209,
+        "disease_diff": 0.6326720562365127
       },
       "covariance": [
         [
-          2.0976264891099222e-05,
-          -0.00018122533886957783
+          1.9292589296109856e-05,
+          -0.00017117177131805006
         ],
         [
-          -0.00018122533886957783,
-          0.031657812826999095
+          -0.00017117177131805006,
+          0.026808127208865024
         ]
       ],
       "observed_ranges": {
@@ -1246,42 +1250,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0005494181361080652,
-          0.15054620364329807
+          0.0006399230272069456,
+          0.13549780802590838
         ],
         "severity:gray-leaf-spot": [
-          0.005192867848623911,
-          -0.06050059657869422
+          0.005836559662164217,
+          -0.05016608657426591
         ],
         "severity:southern-rust": [
-          0.005260720666484808,
-          -0.09961165781446901
+          0.005748534871626021,
+          -0.08334498052098294
         ],
         "severity:northern-corn-leaf-blight": [
-          0.00436227690274113,
-          -0.02733687644029814
+          0.004398282263951003,
+          -0.024579554580572704
         ],
         "severity:tar-spot": [
-          0.003541808985003253,
-          0.039219482250718585
+          0.0035792568003900627,
+          0.0328679842942492
         ],
         "severity:curvularia-leaf-spot": [
-          0.00040909779794665035,
-          -0.027331728924551157
+          0.0005393200879985627,
+          -0.027172699890165575
         ]
       },
       "coefficients": {
-        "intercept": 0.01711569383561102,
-        "disease_diff": 0.7258159014226131
+        "intercept": 0.013129473063101308,
+        "disease_diff": 0.6893298751572875
       },
       "covariance": [
         [
-          2.8369456559637395e-05,
-          -0.00027925416321420636
+          2.5623482972471463e-05,
+          -0.00028564030041964265
         ],
         [
-          -0.00027925416321420636,
-          0.03096023173354977
+          -0.00028564030041964265,
+          0.026808239265005175
         ]
       ],
       "observed_ranges": {
@@ -1362,42 +1366,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0006968816422796981,
-          0.03622597280705797
+          0.0007570708856433767,
+          0.033769860262600204
         ],
         "severity:gray-leaf-spot": [
-          0.002440817195494688,
-          -0.034788386049644515
+          0.002845162227933795,
+          -0.031240975335022902
         ],
         "severity:southern-rust": [
-          0.0028383594372766163,
-          0.02221611908437282
+          0.0032093348638351227,
+          0.01859370285073325
         ],
         "severity:northern-corn-leaf-blight": [
-          0.0012910528432701768,
-          -0.03507343903197402
+          0.0013235137696649552,
+          -0.03253783282586298
         ],
         "severity:tar-spot": [
-          0.0015521011188790457,
-          0.02477185675864302
+          0.0015464572690818135,
+          0.023409941478647056
         ],
         "severity:curvularia-leaf-spot": [
-          0.00025782976868955754,
-          -0.014877073665209295
+          0.0003783357825377226,
+          -0.015895481064176487
         ]
       },
       "coefficients": {
-        "intercept": 0.01274766274059654,
-        "disease_diff": 0.6859170644095465
+        "intercept": 0.008795563610728132,
+        "disease_diff": 0.6493244016197158
       },
       "covariance": [
         [
-          2.5723101670699845e-05,
-          -0.00017765247101568643
+          2.3152330972018402e-05,
+          -0.00016147985862011822
         ],
         [
-          -0.00017765247101568643,
-          0.03474934523004858
+          -0.00016147985862011822,
+          0.029212439328108408
         ]
       ],
       "observed_ranges": {
@@ -1472,42 +1476,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0009678816554128944,
-          -0.02211717294808846
+          0.0010482767157527634,
+          -0.020899674343377583
         ],
         "severity:gray-leaf-spot": [
-          0.0016563191200177907,
-          0.0178123097910321
+          0.0018954959619000428,
+          0.014390585361123698
         ],
         "severity:southern-rust": [
-          0.002154621048409619,
-          -0.0199871332579038
+          0.0024356957531706386,
+          -0.021674338611110677
         ],
         "severity:northern-corn-leaf-blight": [
-          0.001894736165143282,
-          -0.030235762182861947
+          0.0019324385217098922,
+          -0.027699745674958365
         ],
         "severity:tar-spot": [
-          0.0009213312150788827,
-          -0.005073047636972028
+          0.0008889676234892507,
+          -0.004706996999392921
         ],
         "severity:curvularia-leaf-spot": [
-          0.0002795497805897079,
-          0.004952663112400835
+          0.0003912680738779595,
+          0.004149715298051859
         ]
       },
       "coefficients": {
-        "intercept": 0.012762726216393855,
-        "disease_diff": 0.7049670932294085
+        "intercept": 0.00885696519380758,
+        "disease_diff": 0.6687783623454335
       },
       "covariance": [
         [
-          2.7001590109967565e-05,
-          -0.00018124508334660947
+          2.514523428075276e-05,
+          -0.00016463408483688614
         ],
         [
-          -0.00018124508334660947,
-          0.033420158634184835
+          -0.00016463408483688614,
+          0.02862017038313986
         ]
       ],
       "observed_ranges": {
@@ -1583,42 +1587,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0013426298903218559,
-          -0.07545035144940204
+          0.001462105018034017,
+          -0.0597299577570487
         ],
         "severity:gray-leaf-spot": [
-          0.004783876017379687,
-          -0.03171123164169565
+          0.005691887125084706,
+          -0.04182188159840283
         ],
         "severity:southern-rust": [
-          0.0034700883943649535,
-          0.011651777706012112
+          0.004039772714880749,
+          0.009572290771142633
         ],
         "severity:northern-corn-leaf-blight": [
-          0.0011503302919935177,
-          -0.03391868097224471
+          0.0014412926959556094,
+          -0.038955032654608424
         ],
         "severity:tar-spot": [
-          0.0006391910419185909,
-          1.325844656285824e-05
+          0.0006630276518614087,
+          -0.000378625168995228
         ],
         "severity:curvularia-leaf-spot": [
-          0.00010212859610954361,
-          -0.0025215850846249666
+          0.0001751526675043344,
+          -0.005547651633075468
         ]
       },
       "coefficients": {
-        "intercept": 0.01159640607623966,
-        "disease_diff": 0.7141328997166416
+        "intercept": 0.00742272571649723,
+        "disease_diff": 0.6776561699009415
       },
       "covariance": [
         [
-          2.560267172706887e-05,
-          -0.00018930739396737472
+          2.3409674266425885e-05,
+          -0.00015554910384470676
         ],
         [
-          -0.00018930739396737472,
-          0.032216342971142904
+          -0.00015554910384470676,
+          0.026814455098264623
         ]
       ],
       "observed_ranges": {
@@ -1698,42 +1702,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.00044133744931187935,
-          0.08418978280022582
+          0.0005848514455369935,
+          0.07458016533012923
         ],
         "severity:gray-leaf-spot": [
-          0.005356310266626391,
-          -0.1899434368995978
+          0.0057010551315385405,
+          -0.16730222025418406
         ],
         "severity:southern-rust": [
-          0.006111625767647386,
-          0.17462980889948465
+          0.007153473333540092,
+          0.15491098067588194
         ],
         "severity:northern-corn-leaf-blight": [
-          0.0017124429202951263,
-          0.18128946693729553
+          0.0020785684767214013,
+          0.16052064642835262
         ],
         "severity:tar-spot": [
-          0.0014249358711200533,
-          -0.03729670976115873
+          0.0014877591316287547,
+          -0.03408537723459393
         ],
         "severity:curvularia-leaf-spot": [
-          0.0005065237867682426,
-          -0.01565980212059337
+          0.0006284707559141983,
+          -0.013622900064125254
         ]
       },
       "coefficients": {
-        "intercept": 0.015747038440130593,
-        "disease_diff": 0.7173717730296956
+        "intercept": 0.011976787274759173,
+        "disease_diff": 0.6833081572357287
       },
       "covariance": [
         [
-          3.110947383242494e-05,
-          -0.0002708492806579511
+          2.9674004223386632e-05,
+          -0.00028409536277677417
         ],
         [
-          -0.0002708492806579511,
-          0.030221929943572014
+          -0.00028409536277677417,
+          0.0255918414359456
         ]
       ],
       "observed_ranges": {
@@ -1811,42 +1815,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0006148127886830557,
-          0.031345719686548534
+          0.0006973247510498604,
+          0.029601175085547382
         ],
         "severity:gray-leaf-spot": [
-          0.0017510947748246297,
-          -0.03812664825908474
+          0.001955171019035404,
+          -0.03557434090473155
         ],
         "severity:southern-rust": [
-          0.002112560653086751,
-          -0.004930473833653082
+          0.0023539500959698575,
+          -0.004350748085135692
         ],
         "severity:northern-corn-leaf-blight": [
-          0.0030671055990891954,
-          -0.03791053928281496
+          0.0032485920088785175,
+          -0.03391775915295714
         ],
         "severity:tar-spot": [
-          0.0007672436056014448,
-          0.028302893674281293
+          0.0008104335469253168,
+          0.026344432332292556
         ],
         "severity:curvularia-leaf-spot": [
-          0.00038745222299615967,
-          0.033852853206783884
+          0.0004727321045771074,
+          0.03455310686295565
         ]
       },
       "coefficients": {
-        "intercept": 0.01075714966686647,
-        "disease_diff": 0.6833558881582348
+        "intercept": 0.006559784953965217,
+        "disease_diff": 0.6447216876596944
       },
       "covariance": [
         [
-          2.77335547827023e-05,
-          -0.0001309751631868773
+          2.5043765042616684e-05,
+          -0.00011400561540973289
         ],
         [
-          -0.0001309751631868773,
-          0.035634853238318984
+          -0.00011400561540973289,
+          0.030384742531407695
         ]
       ],
       "observed_ranges": {
@@ -1921,42 +1925,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.00010167753403990398,
-          0.0059757587211883845
+          0.00011788332043155547,
+          0.0033888363909495567
         ],
         "severity:gray-leaf-spot": [
-          0.0010872148992809721,
-          0.14067322749222733
+          0.0012809593104073577,
+          0.14131794148941612
         ],
         "severity:southern-rust": [
-          0.001125927560820944,
-          -0.03508496540627348
+          0.00129646058635597,
+          -0.028761010560374167
         ],
         "severity:northern-corn-leaf-blight": [
-          0.0005531436114876442,
-          0.01944034387357796
+          0.0005461417973157828,
+          0.019021897276205735
         ],
         "severity:tar-spot": [
-          0.003426112556974975,
-          0.11325372591630689
+          0.003970394515970081,
+          0.09907388463237243
         ],
         "severity:curvularia-leaf-spot": [
-          0.00011117373080286874,
-          -0.012318493549101639
+          0.0001588448785960067,
+          -0.011502446660149879
         ]
       },
       "coefficients": {
-        "intercept": 0.011552872142870128,
-        "disease_diff": 0.6848301510045349
+        "intercept": 0.007327511785066975,
+        "disease_diff": 0.6461563608360112
       },
       "covariance": [
         [
-          2.6888100540348247e-05,
-          -0.00016464097705788243
+          2.530768315095269e-05,
+          -0.0001454117393217555
         ],
         [
-          -0.00016464097705788243,
-          0.03300917461698582
+          -0.0001454117393217555,
+          0.02765076836009145
         ]
       ],
       "observed_ranges": {
@@ -2035,42 +2039,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0009841369010173129,
-          0.037014491846010245
+          0.0010833460088125607,
+          0.03254413694642189
         ],
         "severity:gray-leaf-spot": [
-          0.004543858875428325,
-          0.02159124262268719
+          0.005229134119382958,
+          0.011747597198352722
         ],
         "severity:southern-rust": [
-          0.00319598178352698,
-          0.35893960829369576
+          0.002783342557821644,
+          0.39336702650272226
         ],
         "severity:northern-corn-leaf-blight": [
-          0.005191692627340774,
-          -0.21229626647523148
+          0.005022847939352773,
+          -0.19133251314640276
         ],
         "severity:tar-spot": [
-          0.003921503008135624,
-          -0.12686997210575868
+          0.004061577776161632,
+          -0.12289541537258142
         ],
         "severity:curvularia-leaf-spot": [
-          0.00043675165090420465,
-          -0.0026949710191237486
+          0.0004962936424497688,
+          0.0014453529090241446
         ]
       },
       "coefficients": {
-        "intercept": 0.012424406101795083,
-        "disease_diff": 0.7122985736800399
+        "intercept": 0.008492907305920309,
+        "disease_diff": 0.6719205936892537
       },
       "covariance": [
         [
-          2.0375047707096578e-05,
-          -0.00018057934358504786
+          1.797639535983577e-05,
+          -0.00016016183838653606
         ],
         [
-          -0.00018057934358504786,
-          0.028081668222909275
+          -0.00016016183838653606,
+          0.02327129550553783
         ]
       ],
       "observed_ranges": {
@@ -2157,42 +2161,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.0018649602805901472,
-          -0.06222081779583277
+          0.0019312981456263978,
+          -0.059972252873241594
         ],
         "severity:gray-leaf-spot": [
-          0.0036359197520471898,
-          0.07300520789343956
+          0.0038923759274576974,
+          0.0847824280802989
         ],
         "severity:southern-rust": [
-          0.0034242457042088503,
-          0.14825888418668054
+          0.003562909810898851,
+          0.13691091014955692
         ],
         "severity:northern-corn-leaf-blight": [
-          0.0011608227086772754,
-          0.36468195880934307
+          0.002419522399958393,
+          0.3461266458681944
         ],
         "severity:tar-spot": [
-          0.0017751461825216835,
-          0.14852485045957486
+          0.001896002607085917,
+          0.14528402865698897
         ],
         "severity:curvularia-leaf-spot": [
-          0.00032992607069959323,
-          -0.005187311936660777
+          0.00046720089085655614,
+          -0.00885973654884964
         ]
       },
       "coefficients": {
-        "intercept": 0.012642878349235389,
-        "disease_diff": 0.7283164387453752
+        "intercept": 0.008637085159635152,
+        "disease_diff": 0.6881699313834642
       },
       "covariance": [
         [
-          2.021248290793593e-05,
-          -0.0002049712589082197
+          1.823253566495684e-05,
+          -0.0001920204708586573
         ],
         [
-          -0.0002049712589082197,
-          0.027804154755435566
+          -0.0001920204708586573,
+          0.023066122278955725
         ]
       ],
       "observed_ranges": {
@@ -2278,42 +2282,42 @@
       },
       "theta_gradient": {
         "severity": [
-          0.00011397604125686772,
-          -0.0040315604254992365
+          0.00017901304227591758,
+          -0.004996426730685677
         ],
         "severity:gray-leaf-spot": [
-          0.0027541832152075396,
-          0.0065346478178573975
+          0.0035106149215207924,
+          -0.013314592546276316
         ],
         "severity:southern-rust": [
-          0.0008698802286735002,
-          -0.051941716273651295
+          0.0010875873559428387,
+          -0.05627891630166637
         ],
         "severity:northern-corn-leaf-blight": [
-          0.001188274791432721,
-          0.06789769580406446
+          0.0012444393475636098,
+          0.0694625448954822
         ],
         "severity:tar-spot": [
-          0.004050933115752435,
-          -0.21832708572866455
+          0.00460685063151476,
+          -0.20351276472874158
         ],
         "severity:curvularia-leaf-spot": [
-          0.00014119188973364671,
-          0.02172746219941679
+          0.0001613638963855052,
+          0.019368448584411446
         ]
       },
       "coefficients": {
-        "intercept": 0.007211433419354303,
-        "disease_diff": 0.6822736800197066
+        "intercept": 0.0029126738070747323,
+        "disease_diff": 0.6477759011709152
       },
       "covariance": [
         [
-          3.217954721967402e-05,
-          -8.919212871137661e-05
+          2.9307411097989772e-05,
+          -6.061542437960079e-05
         ],
         [
-          -8.919212871137661e-05,
-          0.03480001773739229
+          -6.061542437960079e-05,
+          0.028846982507838233
         ]
       ],
       "observed_ranges": {
@@ -2398,42 +2402,42 @@
       },
       "theta_gradient": {
         "severity": [
-          4.764325354372767e-05,
-          -0.003468961242703017
+          5.4401925880798174e-05,
+          -0.0032514270664751876
         ],
         "severity:gray-leaf-spot": [
-          0.0010520496695077403,
-          0.08674368486116801
+          0.0013003884050555997,
+          0.08436309784087825
         ],
         "severity:southern-rust": [
-          0.00026285568810978377,
-          0.03386161271989874
+          0.00021933020682637916,
+          0.040278914717473135
         ],
         "severity:northern-corn-leaf-blight": [
-          0.000857973865469111,
-          0.023486312981102486
+          0.0009542300102340084,
+          0.023264743434503465
         ],
         "severity:tar-spot": [
-          0.004567030867305699,
-          0.06374062551273152
+          0.00534179700422896,
+          0.059261232271401454
         ],
         "severity:curvularia-leaf-spot": [
-          0.00013499782541837035,
-          -0.006562255780440118
+          0.00017790224714382685,
+          -0.007488613767425711
         ]
       },
       "coefficients": {
-        "intercept": 0.012685873338642208,
-        "disease_diff": 0.6764828485018916
+        "intercept": 0.008462821693794748,
+        "disease_diff": 0.6384095988974143
       },
       "covariance": [
         [
-          2.687814264681869e-05,
-          -0.00019170993333615807
+          2.491829496612334e-05,
+          -0.00017328213983431928
         ],
         [
-          -0.00019170993333615807,
-          0.03401705625829944
+          -0.00017328213983431928,
+          0.029213108996424875
         ]
       ],
       "observed_ranges": {
@@ -2517,24 +2521,24 @@
       },
       "theta_gradient": {
         "severity": [
-          -8.913183533257318e-05,
-          0.02218198242920355
+          -6.019669654671461e-05,
+          0.020437405177653467
         ],
         "severity:gray-leaf-spot": [
-          -0.0002962814083917048,
-          0.059165048734710624
+          -0.0001601654711549244,
+          0.0505609446860289
         ],
         "severity:southern-rust": [
-          0.0007704875584681886,
-          0.05072654433835311
+          0.0009036640636608459,
+          0.05137527888721127
         ],
         "severity:northern-corn-leaf-blight": [
-          7.944031016338116e-05,
-          0.03375394945437371
+          4.425275383548172e-05,
+          0.03213907408039507
         ],
         "severity:tar-spot": [
-          3.492707918890947e-05,
-          0.003539357088522266
+          3.9774487271479475e-05,
+          0.0029906651644040494
         ],
         "severity:curvularia-leaf-spot": [
           0.0,
@@ -2542,17 +2546,17 @@
         ]
       },
       "coefficients": {
-        "intercept": 0.009262639739305259,
-        "disease_diff": 0.6628681906480781
+        "intercept": 0.005155894760239405,
+        "disease_diff": 0.6252590877408256
       },
       "covariance": [
         [
-          4.03899493607666e-05,
-          -0.00014604403367107354
+          3.8209508641260634e-05,
+          -0.00010634303376033831
         ],
         [
-          -0.00014604403367107354,
-          0.03649323628095427
+          -0.00010634303376033831,
+          0.030737394650069735
         ]
       ],
       "observed_ranges": {
@@ -2630,42 +2634,42 @@
       },
       "theta_gradient": {
         "severity": [
-          5.688814846277479e-05,
-          -0.00043270489247237975
+          7.002267051782474e-05,
+          -0.0004629840300029997
         ],
         "severity:gray-leaf-spot": [
           0.0,
           0.0
         ],
         "severity:southern-rust": [
-          0.00010739593067285447,
-          0.035863723875650955
+          0.00013452936017781247,
+          0.030328181001570975
         ],
         "severity:northern-corn-leaf-blight": [
-          0.0007559031149542011,
-          -0.03359437790506625
+          0.0009138466386393596,
+          -0.030719089942343736
         ],
         "severity:tar-spot": [
-          0.0016103699846878317,
-          0.05565505495463974
+          0.0020331320369111616,
+          0.04987246513932231
         ],
         "severity:curvularia-leaf-spot": [
-          9.955425957566821e-05,
-          -0.0007572335464223201
+          0.0001225396733649936,
+          -0.0008102220461214671
         ]
       },
       "coefficients": {
-        "intercept": 0.01262922074207051,
-        "disease_diff": 0.6981127233447199
+        "intercept": 0.00863318115420744,
+        "disease_diff": 0.6618852152691653
       },
       "covariance": [
         [
-          3.362549850519378e-05,
-          -0.00016179304689133462
+          3.331982540559327e-05,
+          -0.00016325877086020404
         ],
         [
-          -0.00016179304689133462,
-          0.033291715821483985
+          -0.00016325877086020404,
+          0.02799112018981062
         ]
       ],
       "observed_ranges": {
