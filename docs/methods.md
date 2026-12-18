@@ -474,7 +474,7 @@ If adopted, the expected benefit needs the lognormal mean, e^{η + (xᵀCx + F²
 | White mold | +4.0 ± 2.6 | both pass | −6.6 | log (leave-trial-out 2.2 SE) |
 | Alfalfa | +1.1 ± 3.5 | fixes C3, adds C2 | +0.4 | proportion |
 
-`roi.py` serves the log scale (`Form.scale`). The pipeline's flag and the two crops' refits are still to do (`PLAN.md`).
+`roi.py` serves the log scale (`Form.scale`); the pipeline carries it (`prepare.on_scale`, `<crop>.SCALE`), and corn and white mold were republished on it on 2026-12-17 (section 3; pipeline-log, *D37 carried into the published files*).
 
 **Earlier form-selection rules** (*superseded*, D17 → D19 → D20 → D28). D17 chose by leave-trial-out score, ties within 2 SE broken by ML AIC (added after corn's origin form tied while 14 AIC worse), then simplicity. D19 put in-sample calibration first; D20 put admissibility before calibration; D28 retired zero at zero as a gate but left it in `response.ADMISSIBILITY`, to align at the next rule-chosen refit. Each change was made after seeing results and is recorded as such (review A, I3; review B, I5).
 

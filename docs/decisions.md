@@ -44,7 +44,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D34 | The soybean foliar statistics plan's ideas tested: none adopted; plot outlier flags; the framework's references |  |
 | D35 | Adoption rules made even-handed: a tiered rule, the arbiter by level, challenger against incumbent, materiality, power, pre-registration | being implemented (`docs/plans/20261217-adoption-rules.md`) |
 | D36 | The 2026 corn tests, registered before the 2026 corn export is opened | pending the 2026 trials |
-| D37 | Under D35's rules: the log response ratio for corn and white mold, corn's inoculation an adjustment, state stays out | adopted; adjustment rule amended by Q19; not yet in the pipeline or the parameter files |
+| D37 | Under D35's rules: the log response ratio for corn and white mold, corn's inoculation an adjustment, state stays out | adopted; adjustment rule amended by Q19; published 2026-12-17 (corn `0626648`, white mold `52c76bb`) |
 
 ## Decisions
 
@@ -197,13 +197,13 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
      | Alfalfa | +1.1 ± 3.5 | fixes C3, adds C2 (no credit) | +0.4 | −0.4 ± 2.8 | proportion: a tie, the lower AIC |
 
      The adoption is subject to the realism check of `RULE` step 0 at the refit. The served expected benefit becomes the lognormal mean, and the chance is taken at ln(1 + c) (`roi.py`, done: `Form.scale`).
-     - **Not yet done:** the pipeline's scale flag (the fits' rows, fit.json, the publish step, the reports' economics, `validate.setup` reading the published scale), then corn's and white mold's refit and republish, and `bin/types`.
+     - **Done (session 21, 2026-12-17):** the pipeline's scale flag (`prepare.on_scale`, each crop's `SCALE`, fit.json's and the parameter file's `form.scale`, the reports priced through `cpn_roi.roi.economics`, `validate.setup` reading the published scale, the API's `response_scale`); the realism check (step 0) passes on the log scale for both crops; white mold republished (`2026-12-17-52c76bb`, leave-one-year-out PASS) and corn (`2026-12-17-0626648`, with item 2's adjustment; leave-one-year-out fails C4 alone, the low class's chance, 0.33 against 0.13; the proportional challenger adds C1); `bin/types`. Results: `docs/history/pipeline-log.md`, *D37 carried into the published files*.
      - D25's skew test on 2026 then runs against the log-scale model (D36 test 2).
   2. **Corn's inoculated trials: an adjustment, adopted** (the intercept, served at natural infection).
      - *Intercept variant:* +2.89 ± 0.86 points, Wald p 0.0008. It is material: median |Δ net| $3.06/acre in the none-or-trace class against corn's $3.00 threshold, and pays-or-not flips in 6% of cells.
      - *Intercept-and-slope variant:* also passes, more clearly. Slope +0.220 ± 0.050 (z 4.4), Wald p 2 × 10⁻⁷; $10.46/acre at high pressure, flips in 10% of cells.
      - *Which one:* `TIERED_RULE` prefers the variant with fewer terms, so the intercept. **Question for the maintainer (Q19):** with the slope term itself at z 4.4, should a nested adjustment's larger variant win when its added terms are themselves clear? That would serve corn about $10/acre lower at high pressure. This question arose after seeing the result, so any change to the rule would be recorded as such.
-     - Not yet in the parameter file (corn's refit, with item 1).
+     - In the parameter file since corn's refit on the log scale (session 21): the intercept term, +0.0252 ± 0.0075 on the log scale (Wald p 0.0008; the slope variant's added term z 0.85, not clear on its own), served at 0.
      - **Rerun on the published structure (2026-12-17, later the same day).** The tests above were fitted without corn's site slope (D30), unlike the published model: a correctness fix, now in `corn.inoculation`. On the published structure:
        - *intercept:* +2.58 ± 0.79 points (Wald p 0.001), not material ($2.78 against $3.00);
        - *intercept and slope:* slope +0.102 ± 0.066 (z 1.5); joint Wald p 0.001, carried by the intercept; material at $3.13.
