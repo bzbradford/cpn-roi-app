@@ -577,9 +577,7 @@ def setup(crop: str, scale: str | None = None) -> Setup:
     trend = prepare.moderation(rows, scale="unit").trend is not None
     rows = prepare.on_scale(rows, scale)  # corn's and soybean's rows come on their own scale (D37)
     if scale == "log" and theta_rows is not None and "yield_benefit" in theta_rows:
-        theta_rows = theta_rows.assign(
-            yield_benefit=np.log1p(theta_rows["yield_benefit"].to_numpy(float))
-        )
+        theta_rows = theta_rows.assign(yield_benefit=np.log1p(theta_rows["yield_benefit"].to_numpy(float)))
     return Setup(
         crop, rows.reset_index(drop=True), theta_rows, model, [p["name"] for p in params["programs"]], costs,
         revenue, tuple(sp.by), list(sp.cuts), list(sp.labels), trend, fj["model"]["form"]["expression"],

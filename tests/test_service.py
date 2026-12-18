@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import math
+from dataclasses import replace
 
 import pytest
 
 from cpn_roi import service
 from cpn_roi.params import PARAMS_DIR, load_params, parse_params
-from cpn_roi.roi import benefit, economics
+from cpn_roi.roi import benefit, economics, expected_benefit
 from cpn_roi.service import InputError, calculate, sweep, sweep_values
 
 
@@ -80,8 +82,12 @@ def test_a_pressure_class_averages_over_its_trials() -> None:
     p = next(x for x in params.programs if x.id == r.program_id)
     base = dict(by_class.inputs)
     nodes = [benefit(params.form, p, {**base, "severity": s}, params.field_sd) for s in c.severities]
-    assert r.economics.yield_benefit == pytest.approx(base["yield"] * sum(n.mean for n in nodes) / len(nodes))
+    # the expected benefit per node: its mean, or on the log scale its lognormal mean (D37)
+    mean = sum(expected_benefit(n) for n in nodes) / len(nodes)
+    assert r.economics.yield_benefit == pytest.approx(base["yield"] * mean)
     threshold = r.total_cost / (base["yield"] * base["price"])
+    if params.form.scale == "log":  # the same event on the log scale
+        threshold = math.log1p(threshold)
     chance = sum(
         1 - NormalDist(n.mean, (n.se**2 + n.field_sd**2) ** 0.5).cdf(threshold) for n in nodes
     ) / len(nodes)
@@ -413,9 +419,16 @@ def test_a_random_slope_widens_each_programs_field_sd(edited) -> None:
         assert r.field_sd == pytest.approx((sigma**2 + 0.5 * x**2) ** 0.5)
         b = benefit(params.form, p, inputs, params.field_sd)
         sd = (b.se**2 + r.field_sd**2) ** 0.5
-        chance = 1 - NormalDist(b.mean, sd).cdf(r.total_cost / (200 * 4.5))
+        thr = r.total_cost / (200 * 4.5)
+        log = params.form.scale == "log"
+        chance = 1 - NormalDist(b.mean, sd).cdf(math.log1p(thr) if log else thr)
         assert r.economics.breakeven_probability == pytest.approx(chance, abs=1e-12)
-        assert r.economics.yield_benefit == by[r.program_id].economics.yield_benefit
+        # the expected benefit: unchanged by the slope on the proportion scale; on the log scale the lognormal
+        # mean carries the wider field variance (D37)
+        want = expected_benefit(replace(b, field_sd=r.field_sd)) * 200
+        assert r.economics.yield_benefit == pytest.approx(want, rel=1e-12)
+        if not log:
+            assert r.economics.yield_benefit == by[r.program_id].economics.yield_benefit
         assert by[r.program_id].field_sd == pytest.approx(sigma)
     assert sloped.field_sd == pytest.approx(
         (sum(r.field_sd**2 for r in sloped.results) / len(sloped.results)) ** 0.5

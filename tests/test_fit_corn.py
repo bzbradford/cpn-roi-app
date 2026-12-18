@@ -210,7 +210,8 @@ def test_smoke_on_build():
         pytest.skip("no corn fit built")
     out = json.loads(fj.read_text())
     assert out["crop"] == "corn"
-    assert out["model"]["fixed"] == out["model"]["form"]["terms"]
+    form = out["model"]["form"]
+    assert out["model"]["fixed"] == form["terms"] + form.get("nuisance", [])  # inoculated (D37), served at 0
     assert {"intercept", "disease_diff"} <= set(out["model"]["fixed"])
     assert out["model"]["calibration"]["passed"]
     m = out["model"]

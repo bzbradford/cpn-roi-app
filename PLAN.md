@@ -4,60 +4,41 @@ Where things stand: the handoff, the open questions, what waits on others and th
 
 ## Handoff
 
-**2026-12-17, session 20: D35's adoption rules implemented; the 2026 corn tests registered (D36); first analyses under the rules (D37).**
+**2026-12-17, session 21: D37 carried into the published files. Corn and white mold are republished on the log scale, and corn's inoculation adjustment is in.**
 
-*Done* (branch `session-20-adoption-rules`, off `session-19-plan-review`; not pushed, not merged):
-- **Package 0: D36**, the 2026 corn tests, registered and committed before anything else. On that day the corn export held 2019–2025 only.
-- **Package 1: the tiered rule** in `pipeline/fit/response.py`:
-  - `TIERED_RULE`: adjustment, moderator, reported;
-  - `MATERIAL_RULE` and `materiality`, with thresholds corn $3.00, white mold $5.13, alfalfa $2.42;
-  - `Test`, `term_test`, `verdict`, AICc, `detectable`.
-
-  Categorical moderators are partially pooled. Corn's inoculation test is an adjustment. Each crop's study gets `econ` from its published file.
-- **Package 2:** `response.arbiter_labels`, `score_at_level`.
-- **Package 3:** in `pipeline/validate.py`, `compare_runs` and `form_verdict` (`SYMMETRIC_RULE`), with per-trial held-out log density (`trial_log_density`), `INCUMBENT_EXCEPTIONS`, and `run_crop(…, st=)` for a challenger.
-- **Package 4:**
-  - a *Power* table in every fit report (`response.power_table`);
-  - calibration on the held-out predictions in `validation.md` §6b (`heldout_calibration`);
-  - the per-crop calibration floor: Q20, answered (the materiality threshold over the default revenue; `response.calibration_floor`).
-- **Package 5:** the shared-definitions agreement for the plan's authors, `docs/plans/20261217-shared-definitions.md`. The maintainer sends it.
-- **The log scale's tools:**
-  - `validate.py --scale log` and `--compare-scales`;
-  - `roi.py` serves the log response ratio when a file's `form.scale` is `log`: the lognormal mean, its interval, and the chance at ln(1 + c), with tests.
-
-  No file uses it yet.
-- **Package 6, analyses 1–3 (D37):**
-  - **log scale adopted for corn and white mold**, alfalfa stays proportional;
-  - **corn's inoculation intercept adopted as an adjustment**, served at natural infection: +2.89 ± 0.86 points, material by $3.06 against $3.00;
-  - **state stays out** of the groupings: no variant fixes C3 or C4.
-
-  Results: `docs/history/pipeline-log.md` (*D35's first analyses*). `docs/methods.md` §5.2 is rewritten for the tiered rule.
-- Corn's full fit has **not** been rerun to completion with the new code. Its first run crashed in the natural-infection sensitivity once inoculation was adopted (fixed). `pipeline/build/corn/` still holds the published fit's files; `fit.json` was checked unchanged.
+*Done* (branch `session-20-adoption-rules`, not pushed, not merged):
+- **The pipeline's scale flag.** `prepare.on_scale` and each crop's `SCALE` (corn and soybean `log`): the fit rows' `yield_benefit` is ln(T/C) after the negative-control screen, with `benefit_proportion` beside it. `model.form.scale` is in fit.json; `publish` writes `form.scale`, a scale note and corn's inoculation note (`publish.fit_notes`).
+- **The reports price as the API does.** `yield_model.priced` goes through `cpn_roi.roi.economics` and is used by `published.class_economics`, `response.class_economics`, `yield_model.economics`, `corn.economics`, plausibility, materiality (`Econ.scale`), `breakeven_calibration` and `bayes.compare`. In-sample calibration stays on the model's scale (`response.CALIBRATION_SCALE`).
+- **Validation reads the published scale.** `validate.setup` takes `form.scale`, and `--compare-scales` runs the other scale as the challenger (`validation_compare_<scale>.md`).
+- **The API.** `response_scale` is in the crop spec and every ROI response, and the `field_sd` descriptions say which scale they are on. `bin/types` has been run.
+- **White mold republished** (`2026-12-17-52c76bb`). Leave-one-year-out passes. Expected nets at the default class rose by $2–9; the same 6 of 8 programs pay.
+- **Corn republished** (`2026-12-17-0626648`), on the log scale with the inoculation intercept served at natural infection:
+  - leave-one-year-out fails C4 alone (low class, 0.33 against 0.13); the proportional challenger adds C1;
+  - expected nets at the moderate class fell by about $4; 10 of 19 programs pay, against 13;
+  - the moderator table's first run under the tiered rule adopts nothing (foliar timing +5.1 ± 3.6, material).
+- **Analysis 8, white mold:** the high class's 95% coverage is 0.93 ± 0.06 and z² 0.91 ± 0.33, so the spread is not understated (weak: 9 environments).
+- **Fixes found on the way:**
+  - corn's report expected region as a fixed South × slope term (the cause of session 20's crash);
+  - a variable shadowed the losses table;
+  - the calibration table gained a NaN in the held-out case.
+- **The About page** says corn and soybean are modelled on the log yield ratio, with the mean shown, not the median. The trial summaries' inoculation sentence reads the fit's scale.
+- Records: `docs/history/pipeline-log.md` (*D37 carried into the published files*), D37 in `docs/decisions.md`, `docs/methods.md` §3, §8 item 10 and §9.1.
 
 *Next.*
 
-**Session 21: carry D37 into the published files.**
-1. **The pipeline's scale flag.**
-   - A per-crop `SCALE` (corn and soybean `log`): the fit rows' `yield_benefit` becomes ln(1 + benefit) after the negative-control screen, with the proportional benefit kept beside it.
-   - fit.json's `model.form.scale`; `publish` writes `form.scale`.
-   - The reports' economics (`published.class_economics`, `response.class_economics`, plausibility) use the lognormal mean and the log threshold, as `roi.economics` does.
-   - `validate.setup` reads the published scale, and its challenger is the other scale.
-   - The Bayesian model needs nothing beyond its rows.
-   - Check what the API returns as `field_sd` on a log-scale crop: it is in log units; say so in its description.
-2. **Refit corn** (log scale, inoculation adjustment at 0) **and white mold** (log scale): `pipeline.fit.corn` takes about 40 minutes now, with the pooled moderator tests. Then:
-   - check realism (RULE step 0) on the log scale;
-   - read corn's moderator table under the tiered rule (its first run);
-   - run `pipeline.fit.bayes`, `pipeline.publish` from a clean commit, `pipeline.validate`, `bin/types`;
-   - update the About page's wording if the "expected benefit" text needs the log scale.
-3. Q19 and Q20 are answered and implemented: corn's refit carries the inoculation intercept at natural infection (`corn.INOCULATION_RULE`, the amended `TIERED_RULE`), and every crop's calibration floor is its materiality threshold.
-4. **Package 6, analyses 4–8:**
-   - region: soybean foliar leave-site-out; corn's calibration by region × class; region as a pooled moderator;
+1. **Package 6, analyses 4–7** (`docs/plans/20261217-adoption-rules.md`):
+   - region: soybean foliar leave-site-out; corn's calibration by region × class. Region as a pooled moderator is now in corn's report: not adopted;
    - forward-chaining for corn;
    - the plan's exact θ-pressure specification;
-   - the prior's Dirichlet concentration;
-   - high-class coverage and z² for white mold and soybean foliar.
-5. Merge `session-19-plan-review` and this branch into `main` (the maintainer's call).
-6. **Redeploy the trial summaries** (`bin/publish-summaries`): they now have an *Inoculated and naturally infected trials* section (corn, soybean foliar, white mold). Once corn is refitted, the corn chapter's text quotes the adjustment from its fit.json.
+   - the prior's Dirichlet concentration.
+
+   Analysis 8 for soybean foliar waits on Q17's fit.
+2. **Look at corn's foliar timing moderator.** Its pooled term gains +5.1 ± 3.6 leave-trial-out and is material, but it is below the 2.28 SE bar. Report only; no change.
+3. **Merge `session-19-plan-review` and this branch into `main`** (the maintainer's call), then deploy. The deploy carries corn `0626648` and white mold `52c76bb`.
+4. **Redeploy the trial summaries** (`bin/publish-summaries`): the corn chapter now quotes the inoculation adjustment from the refit.
+5. **Small, statistical:**
+   - `validate.heldout_calibration` on the log scale compares the observed proportional mean with e^{η + τ²/2} − 1 without the plot noise's own Jensen term (about +0.1 point for corn). Report-only, but worth one line in §6b or a fix.
+   - The fit reports' legacy-parity tables mix scales: coefficients on the log scale beside the legacy proportional ones (≈ for small benefits). The benefit comparison is converted (e^η − 1, the median).
 
 Carried from session 19 (still open):
 - **Outlier lists to the trial teams** (`pipeline/build/<crop>/outliers.md`):
@@ -73,7 +54,7 @@ Carried from session 19 (still open):
 
 Deploy and share:
 0. **Review the trial summaries book** (the maintainer, next; re-render it first: alfalfa's chapter now has 26 trials and the corrected programs): `bin/publish-summaries --preview` (http://localhost:8788). New since session 16: figures sized for the 700 px column (1400 px images, at most 1.5× as tall as wide), titles and subtitles on each figure, numbered figures; the About page's floating outline. New in session 16: the soybean foliar chapter, the maps, programs by year, within trials, region and irrigation, disease prevented, trial CV.
-1. **Deploy.** The live app still serves 2026-12-13's corn parameters; the next deploy carries 2026-12-17's (`2026-12-17-fcdd326`, after session 19's branch is merged), and before it session 12's refit (`2026-12-14-ab96e51`), D30's (`2026-12-14-25c71e7`), session 16's on the corrected trial IDs (`2026-12-15-2c95060`) and the alarm-based idle stop (session 11). Afterwards: the Worker's logs show `container stopping: idle 15 min` and a cold start's `container healthy after … ms`; the iframe embed works on the deployed host. The trial summaries are their own site (D31): first `bin/publish-summaries` (`npx wrangler login` once) to https://trials.cpn-tools.workers.dev, then the calculator's deploy, whose About page links there. The `trial-summaries` branch's rendered-book commits are not to reach `main`: bring its code changes over without them. Rerun `bin/publish-summaries` after every new export, corn efficacy refit or summaries change (`docs/deploy.md`). Optional: the `CLOUDFLARE_API_TOKEN` secret for deploys from GitHub; try `lite` now that `basic`'s cold start is known (`docs/deploy.md`, Cost).
+1. **Deploy.** The live app still serves 2026-12-13's corn parameters; the next deploy carries corn `2026-12-17-0626648` and white mold `2026-12-17-52c76bb` (session 21, log scale; after sessions 19–21's branches are merged), and before it session 12's refit (`2026-12-14-ab96e51`), D30's (`2026-12-14-25c71e7`), session 16's on the corrected trial IDs (`2026-12-15-2c95060`) and the alarm-based idle stop (session 11). Afterwards: the Worker's logs show `container stopping: idle 15 min` and a cold start's `container healthy after … ms`; the iframe embed works on the deployed host. The trial summaries are their own site (D31): first `bin/publish-summaries` (`npx wrangler login` once) to https://trials.cpn-tools.workers.dev, then the calculator's deploy, whose About page links there. The `trial-summaries` branch's rendered-book commits are not to reach `main`: bring its code changes over without them. Rerun `bin/publish-summaries` after every new export, corn efficacy refit or summaries change (`docs/deploy.md`). Optional: the `CLOUDFLARE_API_TOKEN` secret for deploys from GitHub; try `lite` now that `basic`'s cold start is known (`docs/deploy.md`, Cost).
 2. **Share the link** with the project lead and a few trial-team members, for Q4–Q8 and the efficacy check.
 3. **The maintainer, in the dev server:** the disease select's placement and wording; the ‡ mark; whether the CSV carries the disease name or id; the green tab badge's contrast; the 90rem width; the corn costs tab's height (long Xyway rate lines). Then push `main`.
 4. **The About page:** D27, D30 and the validation results are in (session 15, edited by the maintainer); the rest of its wording is part of Q4.
