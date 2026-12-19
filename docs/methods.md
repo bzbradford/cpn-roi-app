@@ -167,7 +167,7 @@ A crop's form is chosen by `response.RULE` (D17, D19, D20), from candidates buil
 2. The best **leave-trial-out log predictive density** (`response.loto`, exact given the variance components); forms within 2 paired SE tie; among ties, those more than 4 ML AIC units above the lowest drop out, then those whose calibration χ² is more than 2 above the lowest.
 3. The fewest fixed parameters (a profiled constant counts), then the lower AIC.
 
-Corn's form is the maintainer's choice rather than the rule's (Q14, section 6.1). Zero at zero was still part of admissibility in `response.ADMISSIBILITY` after D28 made it a diagnostic at publishing; aligned on 2026-12-18, before the soybean foliar fit: it is reported in the forms table (`zero_at_zero`), not counted against a form. Corn's rule choice is unchanged (the linear form, now admissible, is 4.4 ML AIC worse within the leave-trial-out tie).
+Corn's form is the maintainer's choice rather than the rule's (Q14, section 6.1). Zero at zero was still part of admissibility in `response.ADMISSIBILITY` after D28 made it a diagnostic at publishing; aligned on 2026-12-18, before the soybean foliar fit: it is reported in the forms table (`zero_at_zero`), not counted against a form. Corn's published form is unaffected (the maintainer's choice); smooth candidates that failed only on zero at zero become admissible, so the rule's own pick for corn is seen at its next refit.
 
 **Other terms: the tiered rule** (D35, `response.TIERED_RULE`; it replaced D17's moderator rule on 2026-12-17, before the analyses it decides). Each term tested beside the form has a kind, and each kind its own rule:
 
