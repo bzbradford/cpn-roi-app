@@ -41,6 +41,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 ## Rules
 
 - **Evaluate ported code and data critically.** Most of the legacy work predates careful review. Before porting a calculation, a parameter or a default, check it against its source (the original analysis code, the papers, the cost surveys), then keep, fix or replace it, and record the finding in `docs/legacy-audit.md`. A parity test against the legacy R output tells us where we differ and why; it is not a requirement to match.
+- **Check new trial data against its protocol first.** When incoming data has a treatment protocol, or one already exists for that year, cross-reference every trial's treatment codes against it (product, rate, timing) to find inconsistencies before writing or changing the adapter (`trial-data/README.md`). A cooperator's code decides what a treatment is; without one, the product stays as written. Generics are grouped by active ingredients, apart from the brand they copy.
 - **One implementation.** REST, MCP and the web app all go through `service.calculate`; the API layer only translates. A new input or crop belongs in the parameter files, not in the API code.
 - **Every number is traceable.** Parameters carry their source, data years, model version and citation; API responses echo the inputs used, the defaults applied and the parameter version.
 - **Statistical terms mean what they say.** An interval labelled 95% is a 95% interval; a probability states what uncertainty it includes. Prefer exact calculations to unseeded simulation.
