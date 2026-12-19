@@ -23,6 +23,7 @@ exports/<system>/                   the contract with consumers (CSV + export.js
 consumer (ROI pipeline, database, …)
 ```
 
+- **Check against the protocol before writing an adapter.** When new data comes with a treatment protocol, or a protocol already exists for its year, cross-reference every trial's treatments against it (the cooperator's code → the protocol's product, rate and timing) to find substitutions, renumberings, name variants and slips before coding the adapter, and keep the check runnable (soybean foliar: `curation.checks.soybean_foliar_protocol`, report in `docs/soybean-foliar-protocol-check.md`; the classes and the rule in `curation/protocol.py`). The rule (DI55): where a cooperator recorded the protocol's code, a product written there with the protocol product's active ingredients is the protocol's product; other active ingredients are a substitution, kept as written; without a code, as written.
 - **Curation** brings data up to the template. Adapters run once; afterwards the clean workbook is the source of truth and is fixed in place (with a provenance entry), not regenerated. Raw files never change.
 - **Exports** are generated from the clean workbooks only, and can be rebuilt at any time.
 - **Consumers** read exports only, never `data/`. Program names, aggregation to trial means and model fitting belong to them.
@@ -37,7 +38,7 @@ A system is a crop and the pest problem its trials target; each has its own rati
 
 | Path | In git | Contents |
 | --- | --- | --- |
-| `curation/` | yes | `collect.py`; `schema.py` (the template's definition) with `schema/` (products, aliases, protocols, growth stages, lists); `template.py` (generator); `validate.py` (curated files, those with a Provenance sheet, get warnings for required values the source never had; county and nearest town checked against the Census gazetteers by `places.py`, warnings only); `adapters/` (one per legacy format); `checks/` (parity with legacy datasets); `export.py` (with `export_workbook.py`, the combined workbook) |
+| `curation/` | yes | `collect.py`; `schema.py` (the template's definition) with `schema/` (products, aliases, protocols, growth stages, lists); `template.py` (generator); `validate.py` (curated files, those with a Provenance sheet, get warnings for required values the source never had; county and nearest town checked against the Census gazetteers by `places.py`, warnings only); `protocol.py` (a plot's treatment against its protocol code, and the code rule); `adapters/` (one per legacy format); `checks/` (parity with legacy datasets; trials against their protocols); `export.py` (with `export_workbook.py`, the combined workbook) |
 | `docs/data-template.md` | yes | The data template: the one-workbook-per-trial format (draft) |
 | `problems.md` | yes | Every problem found in the data and the original analyses (DI#, never renumbered): what it affects, what we did, its status |
 | `questions.md` | yes | Questions for trial coordinators and cooperators, to send around, each tied to its problem; answered ones kept under Answered |
@@ -91,7 +92,8 @@ uv run python -m curation.checks.soybean_environments_parity
 uv run python -m curation.adapters.soybean_wm_2009_2016  # soybean white mold 2009–16 compiled dataset → data/soybean-white-mold/clean/ (each trial's white mold columns read per DI53)
 uv run python -m curation.checks.soybean_wm_2009_2016_parity  # vs the original analyst's version of the same plots
 uv run python -m curation.adapters.soybean_foliar_uft    # soybean foliar 2022–25 uniform trials (one sheet, corrected from the cooperators' workbooks and the 2024–25 templates, DI54) → data/soybean-foliar/clean/ (trial IDs: write only those)
-uv run python -m curation.adapters.soybean_foliar_uft_2026  # soybean foliar 2026 uniform trials (a sheet per trial) → data/soybean-foliar/clean/
+uv run python -m curation.adapters.soybean_foliar_uft_2026  # soybean foliar 2026 uniform trials (a sheet per trial) → data/soybean-foliar/clean/ (trial IDs: write only those)
+uv run python -m curation.checks.soybean_foliar_protocol  # every 2024–26 plot's code against its year's protocol, and the cooperators' codes against the compiled sheet → docs/soybean-foliar-protocol-check.md (DI55)
 uv run python -m curation.export         # clean workbooks → exports/<system>/: CSVs, export.json, <system>.xlsx (--no-xlsx skips it); then, in the ROI repo, bin/import-trial-data
 uv run pytest                            # tests
 uv run ruff format . && uv run ruff check --fix .

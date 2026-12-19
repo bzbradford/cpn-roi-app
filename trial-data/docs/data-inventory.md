@@ -49,7 +49,7 @@ Reference: the upstream pipeline's output (`soybean_250401_pipeline.xlsx`, 316 r
 | 2025 uniform trials, the template the cooperators filled in, a sheet per state | `raw/2025_uniform-trials_state-sheets.xlsx` | plot | 24 of 2025's 30 trials (none for IA, MI, OK, PA ×2, VA), the protocol's codes; every yield as compiled; the source of DI54's 2025 corrections and additions (KY's dated ratings); brought 2026-12-18 |
 | 2026 uniform foliar fungicide trials, the cooperators' sheets in one workbook | `raw/2026_uniform-trials.xlsx` | plot | 19 trials in 14 states, 908 plots, a sheet per trial and the protocol's treatment codes; brought by the maintainer 2026-12-15 |
 
-No legacy analysis of these trials. The pipeline input was checked against the cooperators' workbooks and the intermediate compilation (2026-12-16, DI54) and the 2025 template (2026-12-18): corrected from them in `adapters/soybean_foliar_corrections.py`. Without a workbook still: six 2025 trials and a few 2022–24 trials (F21).
+No legacy analysis of these trials. The pipeline input was checked against the cooperators' workbooks and the intermediate compilation (2026-12-16, DI54) and the 2025 template (2026-12-18): corrected from them in `adapters/soybean_foliar_corrections.py`. Every 2024–26 plot is cross-referenced against its year's protocol (`checks/soybean_foliar_protocol.py` → `docs/soybean-foliar-protocol-check.md`, DI55), and the cooperators' codes decide a treatment's product where they give the code's product, a name of it or its active ingredients (the code rule). Without a workbook still: six 2025 trials and a few 2022–24 trials (F21).
 
 **Share of 2026-12-18 (`soy-foliar-20261218`, 32 files):** only the 2025 template is new. Not collected: 20 files identical to collected ones; ten with the same data re-saved (the 2022 IA, IL, KY and MI and 2023 MI, MS Stoneville_2 and ND workbooks, the 2024 template, the 2026 workbook: same cells, or the same plots re-sorted or with columns swapped); two slide decks of the coordinator's yearly updates (pooled 2022 and 2023 treatment means, not trial data). The 2026 sheets are the cooperators' own, each edited differently (DI48); one (2026 NY Geneva) rated white mold, curated on the system's White mold sheet.
 
@@ -98,4 +98,4 @@ Parity with the legacy datasets (`curation/checks/`): corn upload-tool trials 89
 
 ## Problems
 
-The problems found in the data and in the original analyses (DI1–DI54: what each affects, what we did, its status) are in `../problems.md`; the questions they raise for the trial teams, in `../questions.md`.
+The problems found in the data and in the original analyses (DI1–DI55: what each affects, what we did, its status) are in `../problems.md`; the questions they raise for the trial teams, in `../questions.md`.

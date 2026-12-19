@@ -465,7 +465,8 @@ MS_TA_NOTES = (
 )
 AR_NOTES = (
     "The cooperator: the protocol's change of Delaro Complete for Miravis Top did not reach the technicians "
-    "(Delaro Complete applied); the Quilt applied was Quilt Xcel."
+    "(Delaro Complete applied); Quilt and Quilt Xcel differ, and the product used was a Quilt Xcel ('QX'; the "
+    "sheet writes 'Generic Quilt Xcel' at the generic Quilt's codes 6 and 9: the generic, DI55)."
 )
 AL_NOTES = (
     "The cooperator cannot explain the low yields of the check plots: perhaps a plant health effect during a "
@@ -501,6 +502,150 @@ SUPPLEMENTS: dict[Key, list[tuple[Path, Callable[[], Supplement]]]] = {
     (2025, "AR", "Kerr"): [(TEMPLATE_2025, trial_note(AR_NOTES, "the cooperator's notes"))],
     (2025, "AL", "Tallassee"): [(TEMPLATE_2025, trial_note(AL_NOTES, "the cooperator's note"))],
 }
+
+
+# ── The 2024 and 2025 templates' treatment codes and protocols (DI55) ───────────────────────────────────────
+
+COMBINED = DATA / "soybean-foliar/raw/2022-2025_uniform-trials_combined.xlsx"
+TEMPLATES = {2024: DATA / "soybean-foliar/raw/2024_uniform-trials_state-sheets.xlsx", 2025: TEMPLATE_2025}
+PROTOCOL_SHEET = "Trt List and Codes"
+STATE_NAMES = {"kentucky": "KY", "north carolina": "NC"}
+
+
+@dataclass(frozen=True)
+class CodedPlot:
+    """A plot of a template's state sheet: the cooperator's treatment code and what they wrote for it."""
+
+    sheet: str
+    row: int
+    year: int
+    state: str
+    location: str | None
+    plot: int | None
+    code: int | None
+    code_written: Any  # the cell as written ('.' where TN 2024 gives none)
+    fungicide: Any
+    rate: Any
+    timing: Any
+    yield_bu_a: float | None
+
+
+def protocol_rows(path: Path) -> list[tuple[int, Any, Any, Any]]:
+    """A template's treatment list ('Trt List and Codes'): (code, fungicide, rate, timing) as written."""
+    return [
+        (int(r[0]), r[1], r[2], r[3])
+        for r in sheet_values(path, PROTOCOL_SHEET)[1:]
+        if isinstance(r[0], int | float)
+    ]
+
+
+def master_rows() -> list[tuple[int, Any, Any, Any]]:
+    """The original analyst's code list for 2022–25 (the combined file's 'Trt and State Codes', 'Treatment
+    Codes': 1–36, assigned from the products' names): (code, name, rate, timing) as written."""
+    rows = sheet_values(COMBINED, "Trt and State Codes")
+    start = next(i for i, r in enumerate(rows) if r[0] == "Trt" and r[1] == "Trt Name") + 1
+    out = []
+    for r in rows[start:]:
+        if not isinstance(r[0], int | float):
+            break
+        out.append((int(r[0]), r[1], r[2], r[3]))
+    return out
+
+
+def sheet_values(path: Path, sheet: str) -> list[list[Any]]:
+    wb = load_workbook(path, data_only=True, read_only=True)
+    rows = [list(r) for r in wb[sheet].iter_rows(values_only=True)]
+    wb.close()
+    return rows
+
+
+def _column(header: list[str], *starts: str) -> int | None:
+    return next((j for j, h in enumerate(header) if h.lower().startswith(starts)), None)
+
+
+def _number(v: Any) -> float | None:
+    v = clean_value(v)
+    if isinstance(v, int | float):
+        return float(v)
+    try:
+        return float(str(v)) if v is not None else None
+    except ValueError:
+        return None
+
+
+def coded_plots(year: int) -> list[CodedPlot]:
+    """Every plot of the year's template state sheets ('Template', a sample sheet, left out), with the code the
+    cooperator recorded, and its location (the county where a sheet has no location column); the year the template's (OH's year column is a fill-down series), but for a sheet of an
+    earlier trial (2024's 2023 VA Suffolk). Where a sheet's code and product columns are swapped (2024 MO and others: the product
+    under the code heading), they are read the right way round; SD 2024's rows repeat per rating: once a plot."""
+    path = TEMPLATES[year]
+    wb = load_workbook(path, data_only=True, read_only=True)
+    out: list[CodedPlot] = []
+    for name in wb.sheetnames:
+        if name in (PROTOCOL_SHEET, "Template"):
+            continue
+        rows = [list(r) for r in wb[name].iter_rows(values_only=True)]
+        header = [str(h).strip() if h is not None else "" for h in rows[0]]
+        col = {
+            "code": _column(header, "treatment code", "treatment #"),
+            "fungicide": _column(header, "fungicide"),
+            "rate": _column(header, "rate", "fungicide application rate"),
+            "timing": _column(header, "application timing", "fungicide application tim"),
+            "plot": _column(header, "plot"),
+            "year": _column(header, "year"),
+            "state": _column(header, "state"),
+            "location": _column(header, "location"),
+            "county": _column(header, "county"),
+            "yield": _column(header, "yield"),
+        }
+        if header[col["fungicide"] or 0].lower().startswith("fungicide application"):
+            col["fungicide"] = header.index("Fungicide")
+        seen: set[tuple[Any, ...]] = set()
+        location, state = None, ""
+        for i, r in enumerate(rows[1:], start=2):
+
+            def get(k: str, r: list[Any] = r, col: dict[str, int | None] = col) -> Any:
+                j = col[k]
+                return r[j] if j is not None and j < len(r) else None
+
+            plot = _number(get("plot"))
+            if plot is None or not plot.is_integer() or (get("code") is None and get("fungicide") is None):
+                continue
+            place = get("location") if col["location"] is not None else get("county")
+            location = str(place).strip() if clean_value(place) is not None else location
+            same = (location, plot, get("code"), get("fungicide"), get("timing"), get("yield"))
+            if same in seen:  # SD 2024: a row per plot and rating
+                continue
+            seen.add(same)
+            code, fungicide = get("code"), get("fungicide")
+            if isinstance(code, str) and _number(code) is None and _number(fungicide) is not None:
+                code, fungicide = fungicide, code  # the two columns swapped
+            state = str(get("state")).strip() if clean_value(get("state")) is not None else state
+            if state.lower() in STATE_NAMES:
+                state = STATE_NAMES[state.lower()]
+            elif (m := re.match(r"[A-Z]{2}\b", state)) is not None:
+                state = m[0]
+            number = _number(code)
+            out.append(
+                CodedPlot(
+                    name,
+                    i,
+                    # The template's year; a sheet of an earlier year's trial says so (2024's 2023 VA Suffolk).
+                    # OH's year column runs 2024, 2025, 2026 … down the rows (a fill-down series).
+                    int(y) if (y := _number(get("year"))) is not None and y < year else year,
+                    state,
+                    location,
+                    int(plot),
+                    int(number) if number is not None and number.is_integer() else None,
+                    code,
+                    fungicide,
+                    get("rate"),
+                    get("timing"),
+                    _number(get("yield")),
+                )
+            )
+    wb.close()
+    return out
 
 
 PIVOT = "pivot track through the plot (highlighted in the cooperator's sheet)"

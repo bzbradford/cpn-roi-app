@@ -1,6 +1,8 @@
 """Soybean foliar disease uniform fungicide trials, 2026 → data template.
 
-    uv run python -m curation.adapters.soybean_foliar_uft_2026 [--force]
+    uv run python -m curation.adapters.soybean_foliar_uft_2026 [--force] [TRIAL_ID ...]
+
+With trial IDs, only those trials' workbooks are written.
 
 Source: data/soybean-foliar/raw/2026_uniform-trials.xlsx, the cooperators' sheets gathered into one workbook:
 a 'Treatment Codes' sheet (the protocol: 12 programs by code, rates in fl oz) and one sheet per trial (19),
@@ -34,7 +36,8 @@ What the conversion does, recorded in each file's Provenance sheet (problems: DI
   new numbers; plots whose note says they were sprayed otherwise than planned are a treatment of their own
   (AR); a timing or rate missing on every plot is the protocol's for that product; unnumbered treatments
   (OH's OxiDate, MO's and WI's Stratego YLD) get the next number after the protocol's codes; MI has no
-  numbers and gets the protocol's codes (its Quilt Xcel in the generic Quilt's places, 17 and 20);
+  numbers and gets the protocol's codes (its Quilt Xcel, by inference, in the generic Quilt's places 17 and 20,
+  the product as written: without a code the code rule doesn't apply, DI55);
 - application dates: from MI's column, from IA's and IL's note ('R3 (7-28-2026), R5 (8-10-2026)') and NE's
   notes below the plots, by growth stage;
 - plots, harvests: plot numbers as recorded; yields '.' and 'NA' blank; plot notes to the plot;
@@ -51,6 +54,7 @@ from __future__ import annotations
 import re
 import sys
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -145,9 +149,15 @@ SHIFTED = {
         "application 1 - growth stage": None,
     }
 }
-# Treatments without numbers that the protocol's codes can't name by their products (MI).
+# Treatments without numbers that the protocol's codes can't name by their products (MI). The number is an
+# inference from the program (the generic Quilt's rate and timing, its active ingredients); with no code to say
+# so, the product stays Quilt Xcel as written (the code rule, DI55).
 NUMBERS = {
-    ("MI", f"Quilt Xcel 12 fl oz/A @ {s}"): (c, "in the protocol's place for the generic Quilt")
+    ("MI", f"Quilt Xcel 12 fl oz/A @ {s}"): (
+        c,
+        "numbered as the protocol's generic Quilt at its rate and timing, an inference: the sheet has no "
+        "numbers, so the product stays Quilt Xcel as written (DI55)",
+    )
     for s, c in (("R3", 17), ("R5", 20))
 }
 
@@ -305,9 +315,10 @@ def product_of(written: str) -> tuple[str, str | None]:
     if key == "quilt":  # the protocol's 'Generic Quilt' (the maintainer, 2026-12-18)
         return GENERIC_QUILT, (
             f"'{name}' → '{GENERIC_QUILT}': written in the protocol's places for the generic Quilt (MS numbers "
-            "its treatments in the protocol's order: its 6 and 11 are the protocol's codes 17 and 20, the generic "
-            "Quilt at R3 and R5), as 2025 MS wrote 'Quilt' beside codes 17 and 20; the old Quilt is not sold "
-            "since Quilt Xcel replaced it in 2010 (the maintainer, 2026-12-18)"
+            "its treatments by their places in the protocol's list, as the protocol check finds: its 6 and 11 are "
+            "the protocol's codes 17 and 20, the generic Quilt at R3 and R5), as 2025 MS wrote 'Quilt' at the "
+            "generic's codes; a product with the generic's active ingredients at its code is the generic (the code "
+            "rule, DI55); the old Quilt is not sold since Quilt Xcel replaced it in 2010 (the maintainer, 2026-12-18)"
         )
     if key in ("badge", "badge sc"):
         return (
@@ -379,8 +390,15 @@ class Plot:
     values: dict[str, Any]
 
 
-def applications(r: dict[str, Any], protocol: dict[int, Program], notes: set[str]) -> tuple[Program, bool]:
-    """One plot's applications as recorded, cleaned (module docstring); and whether it is the check."""
+def applications(
+    r: dict[str, Any],
+    protocol: dict[int, Program],
+    notes: set[str],
+    resolve: Callable[[str], tuple[str, str | None]] | None = None,
+) -> tuple[Program, bool]:
+    """One plot's applications as recorded, cleaned (module docstring); and whether it is the check. `resolve`
+    reads a product name (default `product_of`; the protocol check passes one that keeps the name as written)."""
+    resolve = resolve or product_of
     slots = []
     for k in (1, 2):
         p, rate, stage = (clean_value(r.get(f"{c}{k}")) for c in ("p", "r", "s"))
@@ -420,7 +438,7 @@ def applications(r: dict[str, Any], protocol: dict[int, Program], notes: set[str
         stage_in_name = None
         if m := re.match(r"^(.*?)\s*\(?\b(R\d(?:\.\d)?)\)?$", written.strip()):  # NE: 'Delaro Complete R5'
             written, stage_in_name = m[1], m[2]
-        name, note = product_of(written)
+        name, note = resolve(written)
         if note:
             notes.add(note)
         stage = str(stage).strip() if stage is not None else None
@@ -643,9 +661,10 @@ def coordinate(text: Any) -> float | None:
     return float(m[1]) * (-1 if m[2] in "SW" else 1)
 
 
-def convert(sheet: Sheet, protocol: dict[int, Program]) -> CleanTrial:
-    key = sheet.key
-    shifted = SHIFTED.get(key[:2], {})
+def plot_rows(sheet: Sheet) -> tuple[list[str | Rating | None], list[dict[str, Any]]]:
+    """Each column's field (HEADINGS, SHIFTED, a Rating, or None for Source extras), and the plot rows as dicts
+    by field ('_row' the sheet row)."""
+    shifted = SHIFTED.get(sheet.key[:2], {})
     fields: list[str | Rating | None] = []
     dates_row = next((r for _, r in sheet.below if norm(r[0]) == "date obj"), None)
     for j, h in enumerate(sheet.header):
@@ -663,6 +682,12 @@ def convert(sheet: Sheet, protocol: dict[int, Program]) -> CleanTrial:
             if isinstance(f, str) and f not in r:
                 r[f] = v
         rows.append(r)
+    return fields, rows
+
+
+def convert(sheet: Sheet, protocol: dict[int, Program]) -> CleanTrial:
+    key = sheet.key
+    fields, rows = plot_rows(sheet)
 
     first = rows[0]
     state = STATES.get(norm(first["state"]), str(first["state"]).strip())
@@ -934,9 +959,15 @@ def trials() -> list[CleanTrial]:
 
 def main(argv: list[str]) -> int:
     force = "--force" in argv
+    only = {a for a in argv if not a.startswith("--")}  # trial IDs: write only these
     totals: Counter[str] = Counter()
     made = trials()
+    if unknown := only - {t.trial["trial_id"] for t in made}:
+        print(f"no such trials: {sorted(unknown)}")
+        return 1
     for t in made:
+        if only and t.trial["trial_id"] not in only:
+            continue
         out = OUT / f"{t.trial['trial_id']}.xlsx"
         if out.exists() and not force:
             totals["exists"] += 1
