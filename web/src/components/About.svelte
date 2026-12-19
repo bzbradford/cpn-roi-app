@@ -256,12 +256,14 @@
           chance paid for themselves in about 55% of held-out trials. Treat high chances as optimistic.
         </li>
         <li>
-          <strong>Soybean (white mold):</strong> Predictions held up well at little to no white mold, though there
+          <strong>Soybean: white mold:</strong> Predictions held up well at little to no white mold, though there
           were too few trials with heavy white mold to test its accuracy under high pressure.
         </li>
         <li>
-          <strong>Soybean (foliar diseases):</strong> This crop is new, and its held-out-year test has not been
-          run yet; its results will be reported here.
+          <strong>Soybean: foliar diseases:</strong> Held out one year at a time (2022–2026), expected yield benefits
+          held up in every pressure class, and the 95% intervals covered 94% of held-out trials. At low disease
+          pressure (1–5%) the predicted chance to break even ran low (about 20%, where the held-out trials suggest
+          closer to 50%, a gap driven largely by one or two unusual trials), so treat it as a rough estimate there.
         </li>
         <li>
           <strong>Alfalfa:</strong> Expected yield benefits held up well, though one anomalous year skewed the results.
@@ -270,8 +272,9 @@
         </li>
       </ul>
       <p>
-        The upcoming 2026 trial results will serve as our next real-world test using a locked version of this
-        model.
+        For corn, white mold and alfalfa, the upcoming 2026 trial results will serve as our next real-world
+        test using a locked version of these models. The soybean foliar trials already include 2026, so their
+        next test is the 2027 season.
       </p>
       <h3 class="text-lg font-bold">References</h3>
       <ul class="space-y-2 pl-5 -indent-5">

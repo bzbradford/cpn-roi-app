@@ -12,7 +12,13 @@
 - Before phase 1, done: form selection no longer counts zero at zero against a form (D28 aligned); a crop not yet published prices materiality and its calibration floor at its intended defaults (`response.Econ.from_defaults`); the held-out calibration's plot-noise term on the log scale; analysis 6 (the plan's θ-pressure specification): inconclusive, so θ is constant per program.
 - **Phase 1 done** (`pipeline/fit/soybean_foliar.py`, rules `e97721b`; refitted on the final data): 892 rows, 23 programs, 97 trials; the log damage form, k = 10, on the log ratio; calibration p 0.72; no moderator, site slope or adjustment adopted. Section 3's choices are still provisional (Q17).
 - Analysis 7 done: the prior's concentration 0.5 stays.
-- **Next: phase 2** needs a parameter file (`validate.setup` reads `params/soybean-foliar.json`): publish a first version, or let `setup` read fit.json for an unpublished crop. Phase 3: `bayes.py` and `publish.py` need the crop (no legacy costs: null until the price list comes back).
+- **Phase 2 done** (2026-12-19, `pipeline/validate.py`, no code change; pipeline-log *Soybean foliar: leave-one-year-out validation*):
+  - [x] leave-one-year-out: C1, C2, C3, C5 pass; **C4 fails** in the low class (published chance 0.196, implied 0.499; −0.12 without 2024 MS Stoneville, DI46); analysis 8: the high class covers 0.952 / 0.867, z² 0.74;
+  - [x] the scale (D35): the proportional challenger −7.0 ± 12.9, ΔAIC +9.1: a tie AIC breaks, the log ratio stays;
+  - [x] region leave-site-out: done in phase 1's fit (analysis 4: no region term gains or is material);
+  - [x] θ by year (`explore/theta_by_year.py`): no program's 2026 θ beyond its SE; nothing for the parameter file's notes;
+  - the moderate class's spread: trial-mean z² 2.41 held out, carried by three 2026 trials already asked about (F14: NE Concord, AL Tallassee, OH South Charleston); 1.13 without them.
+- Phases 3 and 4 done (2026-12-19): published `2026-12-19-f4af054`, served by the API (pipeline-log).
 
 **Readers:** the maintainer, and whoever builds this next. It follows the corn foliar path end to end: ingest, fit, validation, the Bayesian publish, then the API and the web app. It reuses what D16–D37 already settled rather than reopening it.
 
