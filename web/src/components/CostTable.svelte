@@ -46,11 +46,12 @@
   })
 </script>
 
-<!-- The cost tab's content (CropPanel holds the tabs and the reset). Each program takes two rows: its name
-     across the full width (long combination names fit), then its rate, cost box and total under the
-     column headings. Between sm and lg (the panel above the results) the programs run in two tables side
-     by side, each half with its headings; elsewhere the second half's headings are only for screen
-     readers, so the two read as one list -->
+<!-- The cost tab's content (CropPanel holds the tabs and the reset). Each program takes three rows: its
+     name across the full width (long combination names fit), its rate and notes across the full width (a
+     missing default cost says so on the same line), then its cost box and total under the column
+     headings, so text and boxes never share a row. Between sm and lg (the panel above the results) the
+     programs run in two tables side by side, each half with its headings; elsewhere the second half's
+     headings are only for screen readers, so the two read as one list -->
 <div class="space-y-4">
   {#if appl}
     <NumberField
@@ -110,9 +111,12 @@
           {@const errorId = `${id}-error`}
           {@const basis = program.default_cost_basis}
           {@const passes = passesNote(program)}
+          {@const detail = [program.rate, passes, basis === 'derived' ? 'derived cost' : '']
+            .filter(Boolean)
+            .join(' · ')}
           <tbody class={['border-b border-line/60', !on && 'text-ink-muted']}>
             <tr>
-              <td rowspan="2" class="pt-2 pr-2 align-top">
+              <td rowspan="3" class="pt-2 pr-2 align-top">
                 <input
                   type="checkbox"
                   class="size-4 rounded-sm border-control text-brand-600 focus:ring-brand-600"
@@ -128,15 +132,17 @@
               </th>
             </tr>
             <tr>
-              <td class="pr-2 pb-1.5 align-top text-xs text-ink-muted">
-                {program.rate}{passes ? ` · ${passes}` : ''}{basis === 'derived' ? ' · derived cost' : ''}
-                {#if basis === null}
-                  <span id={`${id}-none`} class="block font-semibold text-brand-700">
+              <td colspan="3" class="pb-1 text-xs/snug text-ink-muted">
+                {detail}{#if basis === null}
+                  · <span id={`${id}-none`} class="font-semibold text-brand-700">
                     No default cost: enter yours
                   </span>
                 {/if}
               </td>
-              <td class="pr-2 pb-1.5 text-right align-top">
+            </tr>
+            <tr>
+              <td class="pb-2"></td>
+              <td class="pr-2 pb-2 text-right align-top">
                 <input
                   {id}
                   type="text"
@@ -158,7 +164,7 @@
                   <p id={errorId} class="mt-0.5 text-xs text-loss">{crop.costErrors[program.id]}</p>
                 {/if}
               </td>
-              <td class="pt-1 pb-1.5 text-right align-top whitespace-nowrap tabular-nums">
+              <td class="pt-1 pb-2 text-right align-top whitespace-nowrap tabular-nums">
                 {#if cost == null || crop.values[APPLICATION_COST] == null || crop.errors[APPLICATION_COST]}
                   <span class="text-ink-muted">–</span>
                 {:else}

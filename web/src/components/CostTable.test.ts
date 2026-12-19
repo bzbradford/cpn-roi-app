@@ -46,7 +46,7 @@ it('takes a typed cost, flags a bad one, and leaves a program out when cleared',
   expect(crop.costs[first.id]).toBeNull() // a blank cost leaves the program out
 })
 
-it('puts each program’s name on its own row, above its rate, cost box and total', () => {
+it('puts each program’s name and its rate on rows of their own, above its cost box and total', () => {
   const crop = new CropState(spec)
   renderInApp(CostTable, { crop })
   const long = spec.programs.find((p) => p.name.includes(' fb '))!
@@ -56,6 +56,11 @@ it('puts each program’s name on its own row, above its rate, cost box and tota
   const box = screen.getByRole('textbox', { name: long.name })
   expect(nameCell.closest('tr')!.contains(box)).toBe(false)
   expect(nameCell.closest('tbody')!.contains(box)).toBe(true)
+  const rows = nameCell.closest('tbody')!.querySelectorAll('tr')
+  expect(rows).toHaveLength(3)
+  expect(rows[1]!.textContent).toContain(long.rate) // the rate's row holds no box
+  expect(rows[1]!.querySelector('input')).toBeNull()
+  expect(rows[2]!.contains(box)).toBe(true)
 })
 
 it('ties the no-default-cost note to its cost box', () => {
