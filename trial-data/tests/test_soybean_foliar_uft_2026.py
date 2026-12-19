@@ -170,3 +170,10 @@ def test_missing_values_filled_from_plots_then_protocol() -> None:
     ]
     programs = number_treatments("SD", plots, PROTOCOL, ct)
     assert programs[12] == (App("Viatude", 16.0, "fl oz/A", "R3"),)
+
+
+def test_quilt_is_quilt_xcel() -> None:
+    """The old Quilt has not been sold since Quilt Xcel replaced it in 2010 (the maintainer, 2026-12-18)."""
+    product, note = product_of("Quilt")
+    assert product == "Quilt Xcel" and "2010" in note
+    assert product_of("Quilt Xcel")[0] == "Quilt Xcel"
