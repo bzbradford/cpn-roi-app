@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
-  "name": "Soybean (white mold)",
-  "parameters_version": "2026-12-17-52c76bb",
+  "name": "Soybean: white mold",
+  "parameters_version": "2026-12-19-10f1dfd",
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -50,8 +50,8 @@
     "trials": 25,
     "rows": 157,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
-    "data_export": "soybean-white-mold, exported 2026-12-16",
-    "pipeline_commit": "5b50713d26d31b4607070d850b5ad1beed6239e9",
+    "data_export": "soybean-white-mold, exported 2026-12-19",
+    "pipeline_commit": "14703c4765e04cafb15827b4ef0e12855830df0e",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -200,7 +200,7 @@
       "unit": "bu/acre",
       "default": 55.0,
       "min": 1.0,
-      "max": 80.0,
+      "max": 100.0,
       "step": 1.0,
       "description": "The yield you expect without a fungicide.",
       "presets": {},

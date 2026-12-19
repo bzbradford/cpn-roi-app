@@ -1390,7 +1390,7 @@ export interface components {
         };
         /**
          * SoybeanInputs
-         * @description Soybean (white mold) inputs. Leave any out to use its default; the response lists defaults applied.
+         * @description Soybean: white mold inputs. Leave any out to use its default; the response lists defaults applied.
          */
         SoybeanInputs: {
             /**

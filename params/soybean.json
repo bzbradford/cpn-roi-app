@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
-  "name": "Soybean (white mold)",
-  "version": "2026-12-17-52c76bb",
+  "name": "Soybean: white mold",
+  "version": "2026-12-19-10f1dfd",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019–2024",
@@ -31,19 +31,19 @@
     "caution": null,
     "data": {
       "system": "soybean-white-mold",
-      "exported": "2026-12-16",
+      "exported": "2026-12-19",
       "tables": {
         "harvests.csv": "36b10ccbfa91ac9a14fe679699e566d1b2f5edb7334ef29aa6324256da9a3185",
-        "ingredients.csv": "834ca15fe02fb15f6cf2b46817ead2879d65b0efcfa9e348d4218acbcc67a33e",
-        "label-rates.csv": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8",
+        "ingredients.csv": "1dfaaa801075843595ddf24e58ebbc7fed9cb388c6792a2fb307e3be88e50b40",
+        "label-rates.csv": "a24d9499b657f059d18e4f4f654eeede3b0efb32cf42b616dc0e3219bf078872",
         "plots.csv": "c190e8d477cf197b7858110d0033126c46fc3a9ae2d286b236db21f2966c8bb5",
-        "products.csv": "52d5b82cbcc2146fcbdef48772bfd77c5b2bfcda703b7bf0ee58f77874bc59d3",
+        "products.csv": "c28b59f250db068581e5823c8dd742e231714e11b3b12b855e6283215a226b78",
         "ratings.csv": "8e42bd3f438d6e6c54429614c844f81aa41878b94ff84068ad9ee50698bcdfec",
-        "treatments.csv": "1be02bf3684c5300e085438dee9e5d4fa88478364bf94dc0d21de39974f40976",
+        "treatments.csv": "f62a66656d132ac20027550065abf79e787b343f42cf0cd91756db4fff56d803",
         "trial_means.csv": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b",
         "trials.csv": "09c784c1eed9d5a0c63a1fbd3172b30ae6f7b0eb931a683f0afb5019d92443d4"
       },
-      "ingest_sha256": "b1a3a79c3a7e8159914f53a18e6545ce31e7ce89f606f93d39d9c630a58c8a0f",
+      "ingest_sha256": "98a174a62f8a1d8196cba28617d7cf347228f6758ecc8252436c66e25f1e6376",
       "rows": 850,
       "trials": 57
     },
@@ -54,9 +54,9 @@
       "model_version": "pipeline.fit.bayes 3",
       "reml_model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity) (pipeline.fit.meta 1)",
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); the prior CV a smooth trend in the unit's untreated severity (limma-trend: plot CV varies with disease pressure here, F test p = 0.020)",
-      "fitted": "2026-12-17",
-      "published": "2026-12-17",
-      "pipeline_commit": "5b50713d26d31b4607070d850b5ad1beed6239e9",
+      "fitted": "2026-12-19",
+      "published": "2026-12-19",
+      "pipeline_commit": "14703c4765e04cafb15827b4ef0e12855830df0e",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -177,7 +177,7 @@
       }
     ],
     "fixed_at_zero": [],
-    "chosen_by": "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE` (1)–(3), (5): smooth, monotone in severity, 0 at 0 within its interval, no collapsed interval; (4), no benefit above the largest observed, is about a program's data and is reported, not counted against a form) is out; 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart.",
+    "chosen_by": "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE` (1), (2), (5): smooth, monotone in severity, no collapsed interval) is out; (3), 0 at 0 within its interval, and (4), no benefit above the largest observed, are reported, not counted against a form (D28; (3) counted until 2026-12-18); 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart.",
     "scale": "log"
   },
   "field_sd": {
@@ -270,7 +270,7 @@
       "unit": "bu/acre",
       "default": 55,
       "min": 1,
-      "max": 80,
+      "max": 100,
       "step": 1,
       "description": "The yield you expect without a fungicide."
     },

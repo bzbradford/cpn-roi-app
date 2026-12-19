@@ -1,6 +1,6 @@
 {
   "crop": "soybean",
-  "parameters_version": "2026-12-17-52c76bb",
+  "parameters_version": "2026-12-19-10f1dfd",
   "inputs": {
     "yield": 55.0,
     "price": 12.0,

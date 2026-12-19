@@ -3170,7 +3170,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 80.0,
+                "maximum": 100.0,
                 "minimum": 1.0
               },
               {
@@ -3226,7 +3226,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SoybeanInputs",
-        "description": "Soybean (white mold) inputs. Leave any out to use its default; the response lists defaults applied."
+        "description": "Soybean: white mold inputs. Leave any out to use its default; the response lists defaults applied."
       },
       "SoybeanRoiRequest": {
         "properties": {
