@@ -70,9 +70,9 @@ def test_classify_programs(kw, expected):
         ({"yield_treated": np.nan}, "no yield"),
         ({"severity_check": np.nan}, "no foliar severity"),
         ({"severity_treated": np.nan}, "no foliar severity"),
-        ({"products": "azoxystrobin (generic)"}, "generic"),
-        ({"products": "Lucento + azoxystrobin (generic)"}, "generic"),
+        ({"products": "(generic)"}, "without its active ingredients"),
         ({"products": "Impact SIX + azoxystrobin & propiconazole (generic)"}, "additive"),
+        ({"products": "Monty's Liquid Carbon + azoxystrobin & propiconazole (generic)"}, "additive"),
         ({"products": "Monty's Liquid Carbon"}, "additive"),
         ({"products": "VJR90"}, "experimental"),
         ({"products": "Xyway LFR fb VJR90", "timing": "planting [2x2] fb R1"}, "experimental"),
@@ -88,6 +88,25 @@ def test_classify_programs(kw, expected):
 def test_classify_skips(kw, reason):
     out = corn.classify(row(**kw))
     assert isinstance(out, Skip) and reason in out.reason
+
+
+@pytest.mark.parametrize(
+    ("products", "expected"),
+    [
+        ("azoxystrobin & propiconazole (generic)", "Generic (azoxystrobin + propiconazole) (foliar)"),
+        ("azoxystrobin (generic)", "Generic (azoxystrobin) (foliar)"),
+        ("Lucento + azoxystrobin (generic)", "Lucento + Generic (azoxystrobin) (foliar)"),
+        ("Priaxor + propiconazole (generic)", "Priaxor + Generic (propiconazole) (foliar)"),
+        ("azoxystrobin (generic) + propiconazole (generic)", "Generic (azoxystrobin) + Generic (propiconazole) (foliar)"),
+        ("azoxystrobin & propiconazole (generic) + Induce", "Generic (azoxystrobin + propiconazole) (foliar)"),
+        ("Quilt Xcel", "Quilt Xcel (foliar)"),
+    ],
+)  # fmt: skip
+def test_classify_generics(products, expected):
+    """The maintainer, 2026-12-18: generics grouped by their ingredients (`pipeline.fit.products`, as soybean
+    foliar's), apart from the branded product; a tank mix with a brand is its own program; with an additive,
+    out (`test_classify_skips`)."""
+    assert corn.classify(row(products=products, timing="VT/R1", rate_status="unchecked")) == expected
 
 
 def test_timing_group():

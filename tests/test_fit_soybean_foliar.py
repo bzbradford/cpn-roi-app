@@ -73,7 +73,13 @@ def test_the_azoxystrobin_propiconazole_generics_are_one_program():
     assert g == "Generic (azoxystrobin + propiconazole) @ R3"
     assert sf.classify(row("Quilt Xcel", "R3")) == "Quilt Xcel @ R3"
     assert sf.classify(row("Quilt", "R3")) == "Quilt @ R3"
-    assert isinstance(sf.classify(row("tebuconazole (generic)", "R3")), Skip)  # other generics still out
+    # every generic with its ingredients is grouped the same way (the shared rule, `pipeline.fit.products`);
+    # one the product list doesn't have is left out as unidentified, one without ingredients stays out
+    assert sf.classify(row("tebuconazole (generic)", "R3")) == "Generic (tebuconazole) @ R3"
+    assert isinstance(
+        sf.classify(row("tebuconazole (generic)", "R3", unidentified="tebuconazole (generic)")), Skip
+    )
+    assert isinstance(sf.classify(row("(generic)", "R3")), Skip)
 
 
 def test_left_out_products_and_rows():

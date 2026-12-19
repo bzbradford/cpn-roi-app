@@ -675,3 +675,21 @@ Held-out log density against the published 0.5, summed over trials ± paired SE.
 **Plot outlier flags** (`pipeline.outliers`, rerun on this export): 8 yield and 20 severity plots at |t| > 4 in the fit's trials, among them single plots at 1–4 bu/A in otherwise normal plots (2024 NE Harvard Revytek 1.7, 2025 KY Princeton 3.7, 2025 VA Suffolk 0.9 bu/A) and 2025 DE Georgetown's check plot 301 (severity 12.8 against 4.3, t 23.6): for the curation team. Flagged, not removed (D34).
 
 **Validation** (`validate soybean-foliar`) needs the parameter file (`validate.setup` reads `params/<crop>.json`): phase 2 runs after phase 3's publish, or `setup` learns to run from fit.json alone.
+
+## Generics grouped by active ingredients, corn and soybean foliar (2026-12-18)
+
+The maintainer, 2026-12-18: generics under different brand names are one product per set of active ingredients, published as `Generic (azoxystrobin + propiconazole)`, kept apart from the branded product they copy. The naming moved into `pipeline/fit/products.py` (`generic_name`, `GENERICS_RULE`), used by both fits; soybean foliar's own `GENERICS` table is gone, its names unchanged (old and new `classify` agree on all 969 soybean foliar rows of the current import). Corn left every generic out until now (D14's "generic-product trials"); it now treats a generic as a product like any other: alone, its own program; tank-mixed with a fungicide or another generic, a tank mix, its own program; with an additive (Impact SIX, Monty's Liquid Carbon), still out under the additive rule. Generics have no corn label range: their rates are kept and counted as unchecked.
+
+Set before the 2026 corn export was opened: `pipeline/data/corn-foliar/` and `trial-data/exports/corn-foliar/` held 235 trials of 2019–2025, none of 2026. A rule change after corn's last published fit (`2026-12-17-0626648`).
+
+**Effect on corn** (`pipeline.fit.corn` run before and after on the same import). Every corn generic is from 2025, so none meets D14's two-year minimum:
+
+| Program | Rows | Trials | Years | Published |
+| --- | --- | --- | --- | --- |
+| Generic (azoxystrobin + propiconazole) (foliar) | 21 | 21 | 1 | no |
+| Priaxor + Generic (propiconazole) (foliar) | 18 | 18 | 1 | no |
+| Generic (azoxystrobin) (foliar) | 16 | 16 | 1 | no |
+| Lucento + Generic (azoxystrobin) (foliar) | 16 | 16 | 1 | no |
+| Generic (azoxystrobin) + Generic (propiconazole) (foliar) | 3 | 3 | 1 | no |
+
+Kept rows 1787 → 1861 (left out 206 → 132); the generic tank mixes with an additive stay out (20 rows, 10 trials, and 2 in the screened 2025 AL Escambia); one Lucento + generic row moved to "rate outside the corn label range" (Lucento's rate) and one to "foliar timing not recorded". The fit's rows (1726, 221 trials), its 19 programs, the fixed effects, variance components, θ, classes, checks, sensitivity fits and parity are identical before and after; only `excluded` and the 2025 table (now with each treatment's outcome) changed. Nothing to republish. The generic programs reach D14's minimum only with a second year of trials (2026 onward).

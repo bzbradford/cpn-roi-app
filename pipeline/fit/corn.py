@@ -16,16 +16,29 @@ Programs (docs/decisions.md D14): products × placement, label rates pooled.
   `Trivapro (foliar)`, `Xyway LFR (at planting)`, `Xyway LFR (at planting) fb Topguard EQ (foliar)`,
   `Trivapro (foliar) fb Trivapro (foliar)`. A tank mix of two products is its own program
   (`Headline AMP + Proline (foliar)`). Adjuvants are dropped from the name.
+- **Generics** (`GENERICS_RULE`, `pipeline.fit.products`, shared with soybean foliar): grouped by their
+  active ingredients and named like a branded product, kept apart from the product they copy:
+  `azoxystrobin & propiconazole (generic)` alone is `Generic (azoxystrobin + propiconazole) (foliar)`, not
+  Quilt Xcel. A generic tank-mixed with a fungicide is a tank mix like any other, its own program
+  (`Lucento + Generic (azoxystrobin) (foliar)`, `Priaxor + Generic (propiconazole) (foliar)`), and so is a
+  tank mix of two generics (`Generic (azoxystrobin) + Generic (propiconazole) (foliar)`, not the premix
+  generic). Generics have no corn label range: their rates are kept and counted as unchecked, a partner's
+  rate is still checked. A generic tank-mixed with an additive stays out under the additive rule. A generic
+  whose name gives no ingredients would stay out. **Changed 2026-12-18** (the maintainer), after corn's last
+  published fit (`2026-12-17-0626648`), which left every generic out (D14's 'generic-product trials'); set
+  before the 2026 corn export was opened (`pipeline/data/corn-foliar/` and `trial-data/exports/corn-foliar/`
+  held 235 trials of 2019–2025, none of 2026), so it is one of the rules D36's tests freeze. Every corn
+  generic is from 2025, so on the 2019–2025 trials none meets D14's two-year minimum and the published
+  programs do not change.
 - **Rates.** Each product's rate is checked against its corn label range (label-rates.csv), volumes
   converted (fl oz, pt, qt, gal per acre; L/ha at 13.684 fl oz/A per L/ha): a treatment with any rate
   outside the range is left out. Rates within 3% of a bound count as on the label (rates written rounded:
   Trivapro and Miravis Neo '14' for 13.7, Propulse 14 for 13.6) and are counted. Rates not recorded, or
   without a corn label range, are kept and counted.
-- **Products left out.** Generic products (azoxystrobin, propiconazole, and their mixes with branded
-  products) and additives (Impact SIX, Monty's Liquid Carbon): the 2025 tank-mix and additive trials'
-  treatments (D14, L20); the branded products alone in those trials are programs like any other.
-  Experimental or unidentified products (VJR90, C10; 'Revysol', C5). Code names pool with a product only
-  once a trial team confirms it (none have).
+- **Products left out.** Additives (Impact SIX, Monty's Liquid Carbon, alone or with a generic): the 2025
+  additive trials' treatments (D14, L20); the branded products alone in those trials are programs like any
+  other. Experimental or unidentified products (VJR90, C10; 'Revysol', C5). Code names pool with a product
+  only once a trial team confirms it (none have). (Until 2026-12-18 the generics were left out too: above.)
 - **Rows.** Rows without a foliar severity in the trial (or for the treatment) are left out: the model
   needs the disease difference. The ingest's pooled double checks stay. Since the 2026-12-14 export every
   corn trial comes from plot data (DI1, DI39); the code still takes means-only trials (`data_level` =
@@ -76,6 +89,8 @@ from pipeline.fit import checks, prepare, report, response, yield_model
 from pipeline.fit import published as pm
 from pipeline.fit.lmm import LmmFit
 from pipeline.fit.prepare import Skip
+from pipeline.fit.products import GENERICS_RULE as SHARED_GENERICS_RULE
+from pipeline.fit.products import generic_name, is_generic, published_name
 from pipeline.fit.report import md_table
 from pipeline.fit.theta import ThetaFit, fit_theta, mean_of_ratios
 
@@ -97,6 +112,13 @@ TIMING_GROUPS = {
     "R3": "R2–R3",
 }
 UNIDENTIFIED = {"Revysol": "C5"}  # products named in the data that are no registered product
+GENERICS_RULE = (
+    f"{SHARED_GENERICS_RULE}. In corn (2025 only): a generic alone is its own program, a generic "
+    "tank-mixed with a fungicide (Lucento, Priaxor) or with another generic is a tank mix, its own program; "
+    "a generic with an additive (Impact SIX, Monty's Liquid Carbon) stays out under the additive rule. "
+    "Changed on 2026-12-18 after corn's last published fit (2026-12-17-0626648, every generic out), before "
+    "the 2026 corn export was opened."
+)
 FL_OZ = {"fl oz/A": 1.0, "pt/A": 16.0, "qt/A": 32.0, "gal/A": 128.0, "L/ha": 33.814 / 2.47105}
 RATE_TOL = 0.03
 # D37 (2026-12-17): the log response ratio, adopted under D35's rules (`validate.py --compare-scales`):
@@ -272,8 +294,8 @@ def classify(row: pd.Series) -> str | Skip:
     names = [p.strip() for a in str(row["products"]).split(" fb ") for p in a.split(" + ")]
     if any(p in _split(row.get("additives")) for p in names):
         return Skip("additive (Impact SIX, Monty's Liquid Carbon: 2025 additive trials, D14)")
-    if any("(generic)" in p for p in names):
-        return Skip("generic product, alone or tank-mixed (2025 tank-mix trials, D14)")
+    if any(is_generic(p) and generic_name(p) is None for p in names):
+        return Skip("generic product without its active ingredients (GENERICS_RULE)")
     if any(p in _split(row.get("experimental")) or p in UNIDENTIFIED for p in names):
         return Skip("experimental or unidentified product (VJR90 C10, Revysol C5)")
     apps = applications(row)
@@ -284,7 +306,9 @@ def classify(row: pd.Series) -> str | Skip:
     adjuvants = _split(row.get("adjuvants"))
     parts = []
     for products, placement, _ in apps:
-        named = " + ".join(p.strip() for p in products.split(" + ") if p.strip() not in adjuvants)
+        named = " + ".join(
+            published_name(p.strip()) for p in products.split(" + ") if p.strip() not in adjuvants
+        )
         if not named:
             return Skip("adjuvant only")
         parts.append(f"{named} ({placement})")
@@ -1365,10 +1389,11 @@ def run() -> Path:
     benefit_cmp = pd.DataFrame(benefit_cmp)
     l9 = l9_table(main, ols_tbl, legacy, theta, form)
 
-    # left-out 2025 treatments, described (D14)
-    out25 = every_r[(every_r["year"] == 2025) & every_r["outcome"].str.contains("generic|additive")]
+    # the 2025 additive and generic treatments, described with their outcome (D14; generics since 2026-12-18)
+    generic = every_r["products"].astype(str).str.contains("(generic)", regex=False)
+    out25 = every_r[(every_r["year"] == 2025) & (every_r["outcome"].str.contains("additive") | generic)]
     out25 = (
-        out25.groupby(["trial_kind", "products"])
+        out25.groupby(["trial_kind", "products", "outcome"])
         .agg(rows=("trt", "size"), trials=("trial_id", "nunique"), mean_benefit=("yield_benefit", "mean"),
              mean_disease_diff=("disease_diff", "mean"), mean_check_severity=("severity_check", "mean"))
         .reset_index()
@@ -1642,9 +1667,9 @@ def _sections(v: dict) -> dict:
         f"{int((rows['data_level'] == 'means').sum())} rows), {int(rows['year'].min())}–"
         f"{int(rows['year'].max())}, {rows['state'].nunique()} states.\n\n"
         "Rules (module docstring): products × placement; at planting = in-furrow, 2x2 and 2x0 together; foliar "
-        "V10–R3 pooled, timing kept per row; label rates pooled, off-label rates out; generics, additives "
-        "and experimental or unidentified products out; tank mixes of two branded products their own program; "
-        "no code names pooled.\n\n"
+        "V10–R3 pooled, timing kept per row; label rates pooled, off-label rates out; additives and "
+        "experimental or unidentified products out; tank mixes of two products their own program; no code "
+        f"names pooled. Generics: {GENERICS_RULE}\n\n"
         f"Rates of the kept rows against the corn label: {rate.get('on', 0)} within, {rate.get('rounded', 0)} "
         f"within 3% (rates written rounded), {rate.get('unknown', 0)} not recorded, {rate.get('unchecked', 0)} "
         "without a corn label range (kept: nothing says they're off-label):\n\n"
@@ -1660,15 +1685,20 @@ def _sections(v: dict) -> dict:
         "(Headline AMP, Proline, Miravis Neo, Delaro Complete, Headline AMP + Proline). D14 leaves the "
         "tank-mix, additive and generic treatments out; I read that as the treatments, not the trials, so "
         "the branded products applied alone in those trials (and the mycotoxin trials, which D14 doesn't "
-        "name) enter like any other trial. Rows they add to the fit:\n\n"
+        "name) enter like any other trial. Since 2026-12-18 (the maintainer) the generic treatments are "
+        "programs like any other (grouped by ingredients; a tank mix is its own program); all are from "
+        "2025, so none meets D14's two-year minimum and none enters the fit yet. Rows the 2025 trial kinds add to the fit:\n\n"
         + md(v["kinds"])
         + "\nLeaving the whole tank-mix and additive trials out instead is a sensitivity fit below (b1 "
         f"{sens.loc['without the 2025 tank-mix and additive trials', 'b1']:.3f}, b0 "
-        f"{sens.loc['without the 2025 tank-mix and additive trials', 'b0']:.3f}). The left-out 2025 "
-        "treatments, described (row means; disease_diff and benefit as in the model):\n\n"
+        f"{sens.loc['without the 2025 tank-mix and additive trials', 'b0']:.3f}). The 2025 additive and "
+        "generic treatments, described with their outcome (row means; disease_diff and benefit as in the "
+        "model):\n\n"
         + md(v["out25"])
-        + "\nThe additives alone (Impact SIX, Monty's) control no disease (disease_diff ≈ 0) yet show a mean "
-        "benefit of 4–8%: these trials' yields vary a lot, which is one reason to keep them apart.\n"
+        + "\nThe additives alone (Impact SIX, Monty's) control no disease (disease_diff ≈ 0). Their mean benefit "
+        "is about zero in the trials the negative-control screen keeps; the large benefits are 2025 AL "
+        "Escambia's, the trial it leaves out (DI38). Pooled, as this table showed until 2026-12-18, they "
+        "averaged 4–8%.\n"
     )
     s["Programs"] = (
         "Published (≥5 trials and ≥2 years; `thin` under 10 trials; `means_rows`: rows from means-only "

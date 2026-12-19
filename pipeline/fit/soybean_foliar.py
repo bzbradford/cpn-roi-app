@@ -12,7 +12,7 @@ severity measure, pooled θ), with corn's candidate forms, its D30 site-slope te
 is marked *provisional* where it is set below: the crop id `soybean-foliar` (its own crop, "Soybean: foliar
 diseases"); the pressure input, the main foliar disease's untreated severity (%; `ingest.soybean_foliar_severity`,
 corn's rule); the class cuts (`CLASS_CUTS`, corn's); the programs (D14's minimum after phase 0's product
-names; phase 0 item 2 applied: 2025's Badge is Badge SC, the generics grouped by `GENERICS`); no hand exclusions beyond the export's; the
+names; phase 0 item 2 applied: 2025's Badge is Badge SC, the generics grouped, `GENERICS_RULE`); no hand exclusions beyond the export's; the
 defaults (yield 60 bu/A, $12/bu, $10/acre per application; no product prices yet); the default class
 (moderate, set by the publish step).
 
@@ -29,13 +29,15 @@ Programs (D14): products × growth stage per application, rates within the label
   fl oz ↔ pt converted) with 1% tolerance, as white mold's: a treatment with any rate outside the range is
   left out. Rates not recorded, without a unit, or of products with no soybean label range are kept and
   counted (`rate_status`).
-- **Products.** Adjuvants are dropped from the name (they pool with the product alone). The generic
-  azoxystrobin + propiconazole (the protocol's 'generic Quilt', 2025–26: Tigris Azoxyprop, AzoxyProp, Trevo P
-  or unnamed) is one program, `Generic (azoxystrobin + propiconazole)` (`GENERICS`): the maintainer,
-  2026-12-18, after the first run (a rule change after seeing a result): Tigris Azoxyprop is a generic of
-  Quilt Xcel, and every generic is grouped together; branded Quilt Xcel and the old Quilt (discontinued, a
-  different formulation with half Quilt Xcel's azoxystrobin) stay apart. Until then every generic was left
-  out, as corn's. Other generic products are still left out (`GENERIC`). Left out too: experimental
+- **Products.** Adjuvants are dropped from the name (they pool with the product alone). Generics are
+  grouped by their active ingredients (`pipeline.fit.products`, shared with corn; `GENERICS_RULE`): the
+  generic azoxystrobin + propiconazole (the protocol's 'generic Quilt', 2025–26: Tigris Azoxyprop, AzoxyProp,
+  Trevo P or unnamed) is one product, `Generic (azoxystrobin + propiconazole)`: the maintainer, 2026-12-18,
+  after the first run (a rule change after seeing a result): Tigris Azoxyprop is a generic of Quilt Xcel, and
+  every generic is grouped together; branded Quilt Xcel and the old Quilt (discontinued, a different
+  formulation with half Quilt Xcel's azoxystrobin) stay apart. Until then every generic was left out, as
+  corn's. It is the only generic in these trials; a generic whose name gives no ingredients would stay out,
+  and one the product list doesn't have is left out as unidentified (below). Left out too: experimental
   codes and products the product list doesn't identify (`products.csv` type `experimental` or no entry: on
   the 2026-12-18 export with phase 0 item 2 applied, Revylok, Fortuna 75 WDG and SYG-1001; DI43, F5), and
   treatments whose products were not recorded (F9).
@@ -116,6 +118,8 @@ from pipeline import ingest
 from pipeline.fit import checks, prepare, report, response, robust, yield_model
 from pipeline.fit import published as pm
 from pipeline.fit.prepare import Skip
+from pipeline.fit.products import GENERICS_RULE as SHARED_GENERICS_RULE
+from pipeline.fit.products import generic_name, is_generic, published_name
 from pipeline.fit.report import md_table
 from pipeline.fit.theta import ThetaFit, fit_theta
 
@@ -153,14 +157,14 @@ UNIT_TO_LABEL = {
     ("fl oz/A", "qt/A"): 1 / 32,
 }
 RATE_TOL = 0.01  # white mold's: a rate within 1% of a bound is on the label
-GENERIC = "(generic)"  # the product list's generic products (no brand recorded): left out, as corn's …
-# … but these, grouped under one published name (the maintainer, 2026-12-18, after the first run)
-GENERICS = {"azoxystrobin & propiconazole (generic)": "Generic (azoxystrobin + propiconazole)"}
+# Generics grouped by their active ingredients (`pipeline.fit.products`, shared with corn): the maintainer,
+# 2026-12-18, after the first run had left every generic out (a rule change after a result).
 GENERICS_RULE = (
-    "every generic azoxystrobin + propiconazole (the protocol's 'generic Quilt': Tigris Azoxyprop, a generic of "
-    "Quilt Xcel, AzoxyProp, Trevo P or unnamed) is one program, 'Generic (azoxystrobin + propiconazole)'; "
-    "branded Quilt Xcel and the old Quilt (discontinued; half Quilt Xcel's azoxystrobin) stay apart. The "
-    "maintainer, 2026-12-18, after the first run had left every generic out (a rule change after a result)."
+    f"{SHARED_GENERICS_RULE}. Here: every generic azoxystrobin + propiconazole (the protocol's 'generic "
+    "Quilt': Tigris Azoxyprop, a generic of Quilt Xcel, AzoxyProp, Trevo P or unnamed) is 'Generic "
+    "(azoxystrobin + propiconazole)'; branded Quilt Xcel and the old Quilt (discontinued; half Quilt Xcel's "
+    "azoxystrobin) stay apart. Set after the first run had left every generic out (a rule change after a "
+    "result)."
 )
 LEFT_OUT_TYPES = frozenset({"experimental"})  # and products the list does not have
 CHLOROTHALONIL_720 = "chlorothalonil 720 (Echo/Equus)"
@@ -329,9 +333,10 @@ def _split_stage(timing: str) -> tuple[str, str]:
 
 
 def _products(app: str, adjuvants: set[str]) -> str:
-    """One application's products as published: adjuvants dropped, equivalent generics pooled."""
+    """One application's products as published: adjuvants dropped, generics grouped by their ingredients,
+    equivalent generics pooled."""
     parts = [p.strip() for p in app.split(" + ")]
-    return " + ".join(GENERICS.get(p, EQUIVALENTS.get(p, p)) for p in parts if p not in adjuvants)
+    return " + ".join(published_name(EQUIVALENTS.get(p, p)) for p in parts if p not in adjuvants)
 
 
 def classify(row: pd.Series) -> str | Skip:
@@ -341,10 +346,11 @@ def classify(row: pd.Series) -> str | Skip:
     if pd.isna(row["severity_treated"]) or pd.isna(row["severity_check"]):
         return Skip("no foliar severity in the trial (or for this treatment)")
     products = str(row["products"]).split(" fb ")
-    if any(p.strip() == NOT_RECORDED for app in products for p in app.split(" + ")):
+    listed = [p.strip() for app in products for p in app.split(" + ")]
+    if NOT_RECORDED in listed:
         return Skip("products not recorded (F9)")
-    if any(GENERIC in p and p.strip() not in GENERICS for app in products for p in app.split(" + ")):
-        return Skip("generic product, brand not recorded (GENERIC, left out as corn's)")
+    if any(is_generic(p) and generic_name(p) is None for p in listed):
+        return Skip("generic product without its active ingredients (GENERICS_RULE)")
     if str(row.get("unidentified", "") or ""):
         return Skip(
             f"product experimental or not identified in the product list (DI43, F5): {row['unidentified']}"
@@ -989,7 +995,7 @@ PROVISIONAL = {
     "crop_id": CROP,
     "pressure_input": "the main foliar disease's untreated severity (%), corn's rule (ingest.soybean_foliar_severity)",
     "class_cuts": CLASS_CUTS,
-    "programs": "D14's minimum after phase 0's product names (item 2 applied: Badge is Badge SC; the generic Quilt out)",
+    "programs": "D14's minimum after phase 0's product names (item 2 applied: Badge is Badge SC; the generics grouped)",
     "odd_trials": "no hand exclusions beyond the export's (Q17 d)",
     "defaults": DEFAULTS_ECON,
     "costs": "none: the price request is out (every product cost null)",
@@ -1002,7 +1008,7 @@ def _provisional_text() -> str:
         "**Provisional, pending the maintainer** (`docs/plans/20261218-soybean-foliar-crop.md` §3, Q17): the "
         f"crop id `{CROP}`; the pressure input, the main foliar disease's untreated severity (%); the classes "
         f"(corn's cuts {CLASS_CUTS}); the programs (D14's minimum after phase 0's names, item 2 applied: Badge is "
-        "Badge SC, the generics grouped by `GENERICS`, after the first run); no hand exclusions beyond the export's; the defaults (60 bu/A, $12/bu, "
+        "Badge SC, the generics grouped (`GENERICS_RULE`), after the first run); no hand exclusions beyond the export's; the defaults (60 bu/A, $12/bu, "
         "$10/acre per application); no product prices.\n\n"
         f"**Rules set before the run** (D35's pre-registration): {RULES_SET}. The module docstring has every "
         "rule: the candidate forms and `response.RULE`; the scale (log, the incumbent; the proportional "
