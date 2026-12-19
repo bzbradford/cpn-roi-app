@@ -1,10 +1,10 @@
 # Soybean foliar diseases as a crop in the calculator (2026-12-18)
 
-**Status:** draft for the maintainer. Nothing here is decided. The choices are Q17 (a)–(d) in `PLAN.md`, plus the ones this note adds. Each one has a recommendation; section 3 lists them.
+**Status:** decided by D39 (2026-12-19; Q17 answered, every recommendation in section 3 accepted, the default yield 55 bu/A). Phases 0–5 done: published `2026-12-19-f4af054` and served by the API; phase 5's web tab waits on the maintainer's dev-server review before its tests are tightened. Phase 6 (a disease choice) later. The adopted method is `docs/methods.md` §6.4.
 
 **Why now:** the maintainer has been asked to add the soybean foliar trials to the ROI app.
 
-**Progress (2026-12-18, session 22, later):**
+**Progress (sessions 22–23, 2026-12-18 to 2026-12-19):**
 - Phase 0 item 1 done (trial-data DI43, F5): Topguard EQ, Echo 720 / Equus 720 SST and Topsin 4.5 FL in fl oz/A, 2022–26 (2024–26 inferred, pending F5); re-exported (100 trials), imported, ingested (969 rows, 99 trials, 57 programs; seven program names changed one for one).
 - Item 3 done: 2025's OxiDate is 128 fl oz/100 gal (a concentration, no per-acre rate), as 2026's.
 - Item 4 done: `docs/plans/20261218-product-prices.xlsx` (and `.csv`, `.md`), 35 products over all four crops, the one to send. It found corn's Quilt Xcel default cost is its rate (legacy audit L34).
@@ -18,7 +18,12 @@
   - [x] region leave-site-out: done in phase 1's fit (analysis 4: no region term gains or is material);
   - [x] θ by year (`explore/theta_by_year.py`): no program's 2026 θ beyond its SE; nothing for the parameter file's notes;
   - the moderate class's spread: trial-mean z² 2.41 held out, carried by three 2026 trials already asked about (F14: NE Concord, AL Tallassee, OH South Charleston); 1.13 without them.
-- Phases 3 and 4 done (2026-12-19): published `2026-12-19-f4af054`, served by the API (pipeline-log).
+- **D39** (2026-12-19): section 3 accepted; the fit rerun on it (55 bu/A; nothing in the model moved); OxiDate 2.0 / 5.0 spelled as the brand (trial-data DI43).
+- **Cost-survey ingest** (`pipeline/costs.py`, 2026-12-19): the 2024–25 U.S. cost summary's medians, basis `survey`; 18 programs priced, 5 null (Viatude, Badge SC, the chlorothalonil mix, Topsin 4.5 FL, OxiDate 2.0).
+- **Phases 3 and 4 done** (2026-12-19): published `2026-12-19-f4af054` (D28's gates pass; 4 of 18 priced programs pay at moderate pressure, most single sprays near breakeven, so the interim costs decide most ranks), served by the API (`roi_soybean_foliar`, `sweep_soybean_foliar`; pipeline-log).
+- **Phase 5 done, pending the maintainer's review** (2026-12-19): the web tab (`catalog.ts`), white mold relabelled "Soybean: white mold" in the app, tabs wrap as pills below md, the About page's text and validation results, tips for programs without a default cost. Open from it: the pressure line reads "…main foliar disease, late in the season in an untreated field" (drop ", late in the season" from `publish`'s `severity_scale` at the next publish); white mold's parameter file still says "Soybean (white mold)" until its next publish.
+- **Records** (section 5): `docs/methods.md` §6.4, `pipeline/README.md`, D39 and Q17, the pipeline log, the About page, `PLAN.md` done (2026-12-19).
+- Still to come: the republish on the maintainer's prices; F14 and DI46 with the trial teams, then validation rerun; phase 6.
 
 **Readers:** the maintainer, and whoever builds this next. It follows the corn foliar path end to end: ingest, fit, validation, the Bayesian publish, then the API and the web app. It reuses what D16–D37 already settled rather than reopening it.
 
@@ -184,7 +189,7 @@ Only after the first release, and only if a grower-facing disease choice is want
 ## 5. Records to update as it lands
 
 - `docs/methods.md` §6.4 (now a placeholder);
-- a decision (D38) for the choices in section 3;
+- a decision (D39, as it turned out) for the choices in section 3;
 - Q17 moved to answered;
 - `pipeline/README.md` (the crop's steps and modules);
 - `docs/history/pipeline-log.md` (the fit's dated results);

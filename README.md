@@ -1,6 +1,6 @@
 # CPN Fungicide ROI
 
-A calculator for whether a foliar fungicide pays in corn, soybean (white mold) and alfalfa, for the [Crop Protection Network](https://cropprotectionnetwork.org). For a field's expected yield, crop price, disease pressure and costs, it gives each fungicide program's expected return per acre, an interval on it and the chance it pays for itself. The numbers come from multi-state, multi-year university fungicide trials, refitted from the trials' plot data.
+A calculator for whether a foliar fungicide pays in corn, soybean (white mold, and foliar diseases: two models) and alfalfa, for the [Crop Protection Network](https://cropprotectionnetwork.org). For a field's expected yield, crop price, disease pressure and costs, it gives each fungicide program's expected return per acre, an interval on it and the chance it pays for itself. The numbers come from multi-state, multi-year university fungicide trials, refitted from the trials' plot data.
 
 This rebuilds the Crop Protection Network's Fungicide ROI Calculator, an R Shiny app (`bzbradford/cpn-roi-tools`), as three parts:
 
