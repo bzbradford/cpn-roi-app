@@ -4,37 +4,28 @@ Where things stand: the handoff, the open questions, what waits on others and th
 
 ## Handoff
 
-**2026-12-18, session 22: the 2025 soybean foliar template curated (trial-data DI54); 2025 AL Tallassee withheld; the plan for soybean foliar as a crop in the app.**
+**2026-12-18, session 22 (later): phase 0 of soybean foliar done but the generic Quilt's brand; the rules settled before its fit (D28 aligned, analyses 6 and 7); phase 1, the first soybean foliar fit.**
 
 *Done* (branch `session-22-soybean-foliar-2025`, not pushed, not merged):
-- **A new soybean foliar share** (`tmp/soy-foliar-20261218`, 32 files) checked file by file against what we hold. Only the 2025 template is new: collected as `trial-data/data/soybean-foliar/raw/2025_uniform-trials_state-sheets.xlsx` (24 of 2025's 30 trials). The rest are copies or re-saves of collected files, and two slide decks (`trial-data/docs/data-inventory.md`).
-- **Checked against the pipeline input:** every yield as compiled. Corrected from it (`soybean_foliar_corrections.py`, trial-data DI54):
-  - 2025 KY Princeton and Bowling Green: frogeye was one reading of three at the last rating; now three dated ratings, each the mean of its readings, with incidence (the adapter's new `SUPPLEMENTS`);
-  - 2025 NC Rocky Mount: rows 30 in, not 36 (F20). Its '.' for disease is read as nothing found (DI50; the maintainer, after first blanking it);
-  - 2025 LA Winnsboro: Trivapro at R5, not R3; planted 2025-03-26, harvested 2025-07-29.
+- **Product price list** (phase 0 item 4): `docs/plans/20261218-product-prices.xlsx` (the one to send; `.csv`, `.md`), 35 products over the four crops. No price anywhere for Viatude, the chlorothalonil 720, Badge SC, Zorina, Maxentis. Found: corn's Quilt Xcel default cost is its rate ($10.50; the survey median $14.27) and white mold's defaults have rate and quote problems (legacy audit **L34**).
+- **Product identities** (phase 0 items 1–3, trial-data DI43, F5, F10): Topguard EQ, Echo 720 / Equus 720 SST, Topsin 4.5 FL in fl oz/A, 2022–26 (2024–26 inferred). By the 2025 protocol's treatment list (the maintainer: one protocol within a year): 2025's Badge is Badge SC, Oxidate is OxiDate 2.0 (128 fl oz/100 gal, no per-acre rate), the generic Quilt is 12 fl oz/A. Re-exported (100 trials, treatments only), imported, ingested.
+- **Rules before the fit:** form selection counts realism (1), (2), (5) only; zero at zero is reported (D28 aligned; no published form changes, corn's rule choice shows at its next refit). `response.Econ.from_defaults` for a crop not yet published. `validate.heldout_calibration` on the log scale includes the plot noise's Jensen term.
+- **Analysis 6** (`explore/theta_pressure_plan.py`, rule first): the plan's θ-pressure specification is inconclusive on both measures (net slope −0.05 and −0.08, detectable only at 0.23–0.30); θ stays constant.
+- **Analysis 7** (`explore/prior_concentration.py`, rule first): the Dirichlet concentration 0.5 stays (no challenger gains 2 SE; served nets move ≤ $2.13). Side finding: the posterior out-predicts the REML fold fits validate scores (corn +6.5 ± 2.8).
+- **Phase 1, the soybean foliar fit** (`pipeline/fit/soybean_foliar.py`, rules `e97721b` before the run; `pipeline/build/soybean-foliar/report.md`): 816 rows, 97 trials, 21 programs (Badge SC @ R3 now in: 43 trials). The rule chose corn's log-damage form, k = 10, on the log ratio: intercept 0.0108 (−0.001 to 0.023), disease term 1.14 ± 0.22; calibration passes (p 0.75); realism passes. Programs differ only through θ (0.49 Lucento … 0.78 Quadris). Site slope, state, region leave-site-out (analysis 4's soybean foliar part), irrigation, yield level, inoculation: none adopted. Sensitivity fits move the benefit by at most 0.4 points. Section 3's choices are provisional.
 
-  Phyto ratings, MS's canopy position and the cooperators' notes are in Source extras and trial notes.
-- **2025 AL Tallassee withheld** from the export (`export.WITHHELD_TRIALS`; DI46): its cooperator reports unexplained low checks, plots lost to the irrigation wheel, taproot decline and southern blight. The export has 100 trials.
-- The adapter writes only the trial IDs it's given (`soybean_foliar_uft [--force] [TRIAL_ID ...]`). Tests for the new rules.
-- Imported, ingested, and the trial summaries redeployed.
-- **The plan for soybean foliar in the app:** `docs/plans/20261218-soybean-foliar-crop.md`. Phases 0–6 in the mold of corn foliar (data readiness, fit module, validation, Bayesian publish, API, web, then a disease choice later). Section 3 has nine choices for the maintainer, with recommendations. Phase 0 now starts with **a comprehensive list of the products we need updated prices for**, which the maintainer will take to the right person.
-
-*Start here next session:* the soybean foliar plan, phase 0. First the price list (plan, phase 0 item 4), then the product names (items 1–3). Read the plan's section 3 with the maintainer before phase 1.
+*Start here next session:*
+1. **The maintainer:** the generic Quilt's product. The sheets write Tigris Azoxyprop (the 2026 protocol's code, most sites; 2025 OH), AzoxyProp (MO, ND), Trevo P (AR). The fit leaves it out under its `GENERIC` rule (as corn's: no brand), set before the maintainer's answer; with the product named, it meets D14 (37 trials at R3, 35 at R5) and enters as a recorded rule change. Then read section 3 of `docs/plans/20261218-soybean-foliar-crop.md` with the maintainer.
+2. **Phase 2 needs a parameter file:** `validate.setup` reads `params/soybean-foliar.json`, so validation (C1–C5, the scale challenger, analysis 8) comes after a first publish, or `setup` learns to read fit.json for an unpublished crop. Phase 3: `bayes._linear_crop` reads legacy costs (`import_legacy.load`); a new crop needs another source (null costs until the price list comes back).
+3. **From the fit, for phase 2:** the moderate class's leave-trial-out z² of trial means is 2.3 (0.8–0.9 elsewhere); OxiDate 2.0's θ is shrunk from 0.74 to 0.60 on 7 trials and it can't be priced; two-pass programs are no better than one R3 spray (different trial sets); 2023 IN Vincennes' Topsin at 4.5 fl oz/A (the cooperator's note: an application error, DI54) pools into the mix program for want of a label range; soybean label ranges are missing for 404 kept rows' products.
 
 *Next.*
 
-1. **Package 6, analyses 4–7** (`docs/plans/20261217-adoption-rules.md`):
-   - region: soybean foliar leave-site-out; corn's calibration by region × class. Region as a pooled moderator is now in corn's report: not adopted;
-   - forward-chaining for corn;
-   - the plan's exact θ-pressure specification;
-   - the prior's Dirichlet concentration.
-
-   Analysis 8 for soybean foliar waits on Q17's fit.
+1. **Package 6, what is left** (`docs/plans/20261217-adoption-rules.md`): corn's calibration by region × class (analysis 4's corn part); forward-chaining for corn (analysis 5). Analyses 6 and 7 done (2026-12-18); soybean foliar's leave-site-out region test is in its fit (not adopted); analysis 8 for soybean foliar comes with its validation. Consider validating the posterior per fold (analysis 7's side finding).
 2. **Look at corn's foliar timing moderator.** Its pooled term gains +5.1 ± 3.6 leave-trial-out and is material, but it is below the 2.28 SE bar. Report only; no change.
 3. **Deploy the calculator** (sessions 19–21 are merged and pushed): it carries corn `0626648` and white mold `52c76bb` (*Deploy and share* 1).
 4. **Merge this session's branch** (`session-22-soybean-foliar-2025`) into `main`.
 5. **Small, statistical:**
-   - `validate.heldout_calibration` on the log scale compares the observed proportional mean with e^{η + τ²/2} − 1 without the plot noise's own Jensen term (about +0.1 point for corn). Report-only, but worth one line in §6b or a fix.
    - The fit reports' legacy-parity tables mix scales: coefficients on the log scale beside the legacy proportional ones (≈ for small benefits). The benefit comparison is converted (e^η − 1, the median).
 
 Carried from session 19 (still open):
@@ -67,9 +58,9 @@ Data and the trial teams:
 
 Models:
 
-7. **Q17, soybean foliar diseases:** decide how the crop appears and its pressure input, then a fit. *Asked for in the app (2026-12-18): the plan is `docs/plans/20261218-soybean-foliar-crop.md` (phases 0–6 in the mold of corn foliar; nine choices for the maintainer, with recommendations).* `pipeline.ingest` has its `Crop` and severity rule (session 16, for the trial summaries' new chapter; the exploratory script uses them). Revisit soybean's site slope with it (its CR2 leaned as corn's did; with 25 white mold trials a site slope is likely unidentified, `profiles.md`).
+7. **Q17, soybean foliar diseases:** decide how the crop appears and its pressure input, then a fit. *Asked for in the app (2026-12-18): the plan is `docs/plans/20261218-soybean-foliar-crop.md` (phases 0–6 in the mold of corn foliar; nine choices for the maintainer, with recommendations).* *Phase 0 done but the generic Quilt's product; phase 1's fit done (2026-12-18, the handoff).* `pipeline.ingest` has its `Crop` and severity rule (session 16, for the trial summaries' new chapter; the exploratory script uses them). Revisit soybean's site slope with it (its CR2 leaned as corn's did; with 25 white mold trials a site slope is likely unidentified, `profiles.md`).
 8. **Crop price defaults from USDA (Q11):** the maintainer's three decisions, then about 1.5 days of work (`docs/plans/20261212-commodity-prices.md`).
-9. **At the next refit whose form the rule chooses:** align `response.ADMISSIBILITY`'s zero at zero with D28. It would have changed nothing for alfalfa's D32 refit (the origin form also fails (5), the curves (2)), so it was left for the next crop.
+9. **Default costs (L34):** with the prices from the list, set corn's and white mold's defaults at their next publish (Quilt Xcel's $10.50 is its rate).
 10. **Alfalfa, after D32:** A8 (the served level rests on the 3 labelled trials) and Q16's rows are what's left; the strip studies stay in with their sensitivity fit. Small: `checks.realism` reports z = inf for a benefit and SE both 0 (0/0); the 2026-12-14 run's `trial + trial_cut_interval` rows (on the old data, not carried into the ideas note) had the same NaN-label bug.
 11. **When the 2026 trials arrive:** the frozen-model test (D25; D27's θ by disease leaks the held-out year in today's leave-one-year-out). Also from before: questions for the project lead (Q4–Q8, Q11); the Crop Risk Tool mapping (D21); a faster corn fit. Computing the ROI in the browser was discussed and not pursued: keep the server as the one implementation unless the deployed latency calls for it (warm calls about 0.1 s, a cold start 2.4 s).
 

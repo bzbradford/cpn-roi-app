@@ -2,6 +2,22 @@
 
 The handoffs `PLAN.md` carried at the end of each session, moved here verbatim when `PLAN.md` was reorganised (2026-12-14), newest first. Their open *Next* items were carried into `PLAN.md`'s current handoff; what is done is recorded here and in git history.
 
+## 2026-12-18, session 22: the 2025 soybean foliar template curated (trial-data DI54); 2025 AL Tallassee withheld; the plan for soybean foliar as a crop in the app (first part)
+*Done* (branch `session-22-soybean-foliar-2025`, not pushed, not merged):
+- **A new soybean foliar share** (`tmp/soy-foliar-20261218`, 32 files) checked file by file against what we hold. Only the 2025 template is new: collected as `trial-data/data/soybean-foliar/raw/2025_uniform-trials_state-sheets.xlsx` (24 of 2025's 30 trials). The rest are copies or re-saves of collected files, and two slide decks (`trial-data/docs/data-inventory.md`).
+- **Checked against the pipeline input:** every yield as compiled. Corrected from it (`soybean_foliar_corrections.py`, trial-data DI54):
+  - 2025 KY Princeton and Bowling Green: frogeye was one reading of three at the last rating; now three dated ratings, each the mean of its readings, with incidence (the adapter's new `SUPPLEMENTS`);
+  - 2025 NC Rocky Mount: rows 30 in, not 36 (F20). Its '.' for disease is read as nothing found (DI50; the maintainer, after first blanking it);
+  - 2025 LA Winnsboro: Trivapro at R5, not R3; planted 2025-03-26, harvested 2025-07-29.
+
+  Phyto ratings, MS's canopy position and the cooperators' notes are in Source extras and trial notes.
+- **2025 AL Tallassee withheld** from the export (`export.WITHHELD_TRIALS`; DI46): its cooperator reports unexplained low checks, plots lost to the irrigation wheel, taproot decline and southern blight. The export has 100 trials.
+- The adapter writes only the trial IDs it's given (`soybean_foliar_uft [--force] [TRIAL_ID ...]`). Tests for the new rules.
+- Imported, ingested, and the trial summaries redeployed.
+- **The plan for soybean foliar in the app:** `docs/plans/20261218-soybean-foliar-crop.md`. Phases 0–6 in the mold of corn foliar (data readiness, fit module, validation, Bayesian publish, API, web, then a disease choice later). Section 3 has nine choices for the maintainer, with recommendations. Phase 0 now starts with **a comprehensive list of the products we need updated prices for**, which the maintainer will take to the right person.
+
+*Start here next session:* the soybean foliar plan, phase 0. First the price list (plan, phase 0 item 4), then the product names (items 1–3). Read the plan's section 3 with the maintainer before phase 1.
+
 ## 2026-12-17, session 21: D37 carried into the published files. Corn and white mold are republished on the log scale, and corn's inoculation adjustment is in
 *Done* (branch `session-20-adoption-rules`, not pushed, not merged):
 - **The pipeline's scale flag.** `prepare.on_scale` and each crop's `SCALE` (corn and soybean `log`): the fit rows' `yield_benefit` is ln(T/C) after the negative-control screen, with `benefit_proportion` beside it. `model.form.scale` is in fit.json; `publish` writes `form.scale`, a scale note and corn's inoculation note (`publish.fit_notes`).
