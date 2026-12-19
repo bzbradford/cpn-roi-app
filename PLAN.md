@@ -22,7 +22,7 @@ Where things stand: the handoff, the open questions, what waits on others and th
 4. **Redeploy the trial summaries** (`bin/publish-summaries`): the exports changed twice (names, generics and codes on 2026-12-18; OxiDate's spelling on 2026-12-19).
 5. **Merge this branch into `main` and deploy** (*Next* 3, *Deploy and share* 1).
 6. **For the trial teams** (`trial-data/questions.md`): Badge 28.8 fl oz/A in 12 trials against the protocol's 1.5 pt (F18); F22 (OK and PA Quilt Xcel without codes, KY's OxiDate 5.0 and spray volume, LA's checks at the generic's codes, IN Vincennes' swapped codes, DE's compiled numbers); F5 (2024–26 identities).
-7. **Small, from the fit:** two-pass programs are no better than one R3 spray (different trial sets; they pay nowhere at the defaults); 2023 IN Vincennes' Topsin at 4.5 fl oz/A (the cooperator's application error, DI54) pools into the mix program for want of a label range; soybean label ranges are missing for many kept products. Corn's `report.md` has one stale sentence on the additives until corn's next run.
+7. **Small, from the fit:** two-pass programs are no better than one R3 spray (different trial sets; they pay nowhere at the defaults); 2023 IN Vincennes' Topsin at 4.5 fl oz/A (the cooperator's application error, DI54) pools into the mix program for want of a label range; soybean label ranges are missing for many kept products. Corn's `report.md` has one stale sentence on the additives until corn's next run. `docs/methods.md`'s header and §6.1–6.2 still cite corn `fcdd326` and white mold `fd79ded`; the live files are session 21's `0626648` and `52c76bb`: bring their published numbers up to date.
 
 *Next.*
 
