@@ -78,6 +78,10 @@ def test_product_names() -> None:
     assert product_of("Badge")[0] == product_of("Badge SC")[0] == "Badge SC"
     assert product_of("Adastrio ")[0] == "Adastrio"
     assert product_of("Quilt Xcel")[0] == "Quilt Xcel"
+    # the 2022–23 workbooks' identities (DI54), 2026 inferred from them pending F5
+    assert product_of("Topguard")[0] == "Topguard EQ" and "pending F5" in product_of("Topguard")[1]
+    assert product_of("Topsin ")[0] == "Topsin 4.5 FL"
+    assert product_of("echo")[0] == "Echo 720"
 
 
 def test_rates() -> None:

@@ -21,7 +21,8 @@ What the conversion does, recorded in each file's Provenance sheet (problems: DI
   'Plot width (ft): 10''); notes below NE's plots → coordinates, previous crop, seeding rate, application
   dates and the trial notes, every cell in Source extras;
 - treatments: each plot's applications as recorded, names cleaned (2026's 'Badge' is Badge SC; 'Generic
-  Quilt' with or without a brand, and 'Azoxyprop', the generic azoxystrobin + propiconazole), a timing
+  Quilt' with or without a brand, and 'Azoxyprop', the generic azoxystrobin + propiconazole; 'Topguard',
+  'Echo', 'Equus' and 'Topsin' as the 2022–23 workbooks identify them, `soybean_foliar_uft.IDENTITIES`), a timing
   written into the name ('Delaro Complete R5', '(R3)') over the timing column (NE's R5, R6, R7, R8 fill-down
   series), a timing one column to the right (AL), 'R#' as R3, a product name alone beside the plot's real
   application dropped (SD), 'R3 + R5' with '8 + 8' as two applications (MI), OxiDate's '128 fl oz/100 gal of
@@ -71,6 +72,7 @@ from curation.adapters.common import (
     write,
     zero_unrated,
 )
+from curation.adapters.soybean_foliar_uft import IDENTITIES, identity
 from curation.schema import products
 from curation.validate import validate
 
@@ -297,6 +299,9 @@ def product_of(written: str) -> tuple[str, str | None]:
                 else " (brand as written: Azoxyprop)"
             )
         )
+    written_as = next((k for k in IDENTITIES if k.lower() == key), None)
+    if written_as is not None and (known := identity(written_as, YEAR)) is not None:
+        return known[0], known[2]
     if key in ("badge", "badge sc"):
         return (
             "Badge SC",

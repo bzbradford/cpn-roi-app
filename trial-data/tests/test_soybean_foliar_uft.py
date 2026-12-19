@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from curation.adapters.common import SCOUTED
+from curation.adapters.common import SCOUTED, treatment
 from curation.adapters.soybean_foliar_uft import (
     application,
     convert,
+    identity,
     location_of,
     products_in,
     reps_from_plots,
@@ -21,26 +22,59 @@ def test_locations() -> None:
 
 
 def test_tank_mix_splits_and_resolves() -> None:
-    names, notes = products_in("Echo+Folicur+Topsin")
-    assert names == ["Echo", "Folicur", "Topsin M"]
-    assert "'Topsin' → 'Topsin M'" in notes
+    names, notes = products_in("Echo+Folicur+Topsin", 2022)
+    assert names == ["Echo 720", "Folicur", "Topsin 4.5 FL"]
+    assert any(n.startswith("'Topsin' → 'Topsin 4.5 FL'") for n in notes)
+    assert not any("inferred" in n for n in notes)  # 2022–23: the workbooks settle it
+
+
+def test_identities_from_the_2022_23_workbooks() -> None:
+    """DI54, F5: Topguard EQ, a chlorothalonil 720 SC (brand as written), Topsin 4.5 FL, every year."""
+    rows, _ = application(8, "label", 1, "Echo+Folicur+Topsin", "36+4+20", "R3", 2023)
+    assert [(r["product"], r["rate"], r["rate_unit"]) for r in rows] == [
+        ("Echo 720", 36.0, "fl oz/A"),
+        ("Folicur", 4.0, "fl oz/A"),
+        ("Topsin 4.5 FL", 20.0, "fl oz/A"),  # not Topsin M (dry, oz/A) as the global alias has it
+    ]
+    # 2023 IN Vincennes trt 8, as corrected (DI54): Topsin at 4.5 fl oz/A
+    rows, _ = application(8, "label", 1, "Echo+Folicur+Topsin", "36+4+4.5", "R3", 2023)
+    assert (rows[2]["product"], rows[2]["rate"], rows[2]["rate_unit"]) == ("Topsin 4.5 FL", 4.5, "fl oz/A")
+    rows, notes = application(8, "label", 1, "Equus+Folicur+Topsin", "36+4+20", "R3", 2024)
+    assert (rows[0]["product"], rows[0]["rate_unit"]) == ("Equus 720 SST", "fl oz/A")  # not merged into Echo
+    assert all("pending F5" in n for n in notes if "→" in n)  # 2024–26: inferred from 2022–23
+    rows, notes = application(2, "label", 1, "Topguard", 5, "R3", 2025)
+    assert (rows[0]["product"], rows[0]["rate_unit"]) == ("Topguard EQ", "fl oz/A")
+    assert any("inferred from the 2022–23 workbooks" in n for n in notes)
+    assert identity("Topguard", 2022) is not None and identity("Topguard", 2022)[2].endswith("(DI54, F5)")
+    assert identity("Badge", 2025) is None
+
+
+def test_identities_stay_soybean_foliar() -> None:
+    """The global names are unchanged: the white mold trials' 'Topguard' is flutriafol alone."""
+    assert treatment("Topguard") == ([["Topguard"]], None)
+    assert treatment("Topsin")[0] == [["Topsin M"]]
+    assert treatment("Echo")[0] == [["Echo"]]
+
+
+def test_oxidate_is_a_concentration() -> None:
+    """2025's 'Oxidate' 128 is fl oz per 100 gal of water (F10), as 2026 records it: no rate per acre."""
+    rows, notes = application(14, "label", 1, "Oxidate", 128, "R3", 2025)
+    assert (rows[0]["product"], rows[0]["rate"], rows[0]["rate_unit"]) == ("Oxidate", 128.0, "fl oz/100 gal")
+    assert "not a rate per acre" in rows[0]["notes"]
+    assert any("fl oz/100 gal" in n and "F10" in n for n in notes)
 
 
 def test_application_units() -> None:
-    rows, _ = application(8, "label", 1, "Echo+Folicur+Topsin", "36+4+20", "R3")
-    assert [(r["product"], r["rate"], r["rate_unit"]) for r in rows] == [
-        ("Echo", 36.0, None),  # 720 (liquid) or 90DF (dry): unknown
-        ("Folicur", 4.0, "fl oz/A"),
-        ("Topsin M", 20.0, "oz/A"),
-    ]
-    rows, _ = application(15, "label", 1, "Badge", "1.5 pts", "R3")
+    rows, _ = application(15, "label", 1, "Badge", "1.5 pts", "R3", 2025)
     assert (rows[0]["rate"], rows[0]["rate_unit"]) == (1.5, "pt/A")
-    rows, notes = application(2, "label", 1, "Topguard", 5, "R3")
-    assert rows[0]["rate_unit"] == "fl oz/A" and any("Topguard EQ are both liquids" in n for n in notes)
+    rows, _ = application(16, "label", 1, "Fortuna 75 WDG", 1.33, "R5", 2025)
+    assert rows[0]["rate_unit"] == "oz/A"
+    rows, notes = application(17, "label", 1, "SYG-1001", 13.7, "R3", 2025)
+    assert rows[0]["rate_unit"] is None and any("liquid or dry unknown" in n for n in notes)
 
 
 def test_at_planting_timing() -> None:
-    rows, _ = application(35, "label", 1, "Xyway", 15.2, "2x0")
+    rows, _ = application(35, "label", 1, "Xyway", 15.2, "2x0", 2025)
     assert (rows[0]["product"], rows[0]["growth_stage"], rows[0]["method"]) == (
         "Xyway LFR",
         "planting",

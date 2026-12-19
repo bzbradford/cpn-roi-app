@@ -23,10 +23,13 @@ What the conversion does, recorded in each file's Provenance sheet (problems: DI
   Excel fill-down errors) take the first row's value, every row's value kept in Source extras;
 - treatments: the file's own numbers; where one number carries two different programs (2025 MO Columbia),
   the second gets the next free number; tank mixes ('Echo+Folicur+Topsin', '36+4+20') split into one row
-  per product, each name through schema/aliases.csv; names the product list can't pin down (Topguard,
-  Echo, Equus, Badge, Oxidate, Revylok, Fortuna 75 WDG, SYG-1001) kept as written (DI43);
+  per product, each name through schema/aliases.csv; the products the 2022–23 cooperators' workbooks
+  identify (IDENTITIES, DI54: 'Topguard' Topguard EQ, 'Echo' Echo 720, 'Equus' Equus 720 SST, 'Topsin'
+  Topsin 4.5 FL) read so in every year, 2024–26 an inference pending F5; names the product list can't pin
+  down (Badge, Oxidate, Revylok, Fortuna 75 WDG, SYG-1001) kept as written (DI43);
 - rate units: the column is 'oz/ac'; a liquid product's ounces are read as fl oz/A, a dry one's as oz/A
-  (from the product's label units or formulation, else AS_WRITTEN_UNITS); written units ('1.5 pts') kept;
+  (from IDENTITIES, the product's label units or formulation, else AS_WRITTEN_UNITS); written units
+  ('1.5 pts') kept; OxiDate's 128 is a concentration, fl oz/100 gal of water (CONCENTRATIONS, F10);
 - the at-planting timing '2x0' → growth stage 'planting', method 2x0;
 - plots: numbers as recorded; missing ('.') or repeated numbers → R<rep>-T<trt> for every plot concerned,
   the recorded number kept in Source extras (DI42);
@@ -101,11 +104,64 @@ LOCATIONS = {
     (2025, "PA", "Lancaster"): ("Landisville", "Lancaster"),
     (2025, "OK", "Payne"): ("Perkins", "Payne"),  # DI47: county 'Perkins', location 'Payne'
 }
+# Products the 2022–23 cooperators' workbooks identify (DI54, F5): name as written → (product, rate unit, the
+# workbooks' evidence). One protocol, so read so in every year 2022–26; for 2024–26 an inference until F5 is
+# answered. Soybean foliar only: the 2009–16 white mold trials' 'Topguard' is flutriafol alone (the product
+# 'Topguard') and their 'Topsin' follows its unit, so the global aliases stay as they are. Brands as written
+# ('Echo', 'Equus'): pooling equivalent generics is the consumer's choice, not curation's.
+IDENTITIES: dict[str, tuple[str, str, str]] = {
+    "Topguard": (
+        "Topguard EQ",
+        "fl oz/A",
+        "the 2022–23 workbooks that name it write Topguard EQ (WI's protocol, among others)",
+    ),
+    "Echo": (
+        "Echo 720",
+        "fl oz/A",
+        "the 2022–23 workbooks write the 36 fl oz chlorothalonil of the Echo + Folicur + Topsin mix as a 720 SC "
+        "(Equus 720 in MS, ND, LA, MO, NC; Chlorothalonil in WI): the 720, in fl oz/A, the brand as written",
+    ),
+    "Equus": (
+        "Equus 720 SST",
+        "fl oz/A",
+        "the 2022–23 workbooks write the 36 fl oz chlorothalonil of the Echo + Folicur + Topsin mix as Equus 720 "
+        "(MS, ND, LA, MO, NC): a 720 SC, in fl oz/A",
+    ),
+    "Topsin": (
+        "Topsin 4.5 FL",
+        "fl oz/A",
+        "the 2022–23 workbooks write 'Topsin' at 20 as Topsin 4.5 FL in fl oz/A (IA, IN, SD, IL; WI 'Topsin M "
+        "SC'), not the dry Topsin M the global alias gives",
+    ),
+}
+IDENTITY_UNITS = {product: unit for product, unit, _ in IDENTITIES.values()}
+IDENTITIES_INFERRED_FROM = 2024  # later years: the 2022–23 workbooks' reading carried forward, pending F5
+
+
+def identity(name: str, year: int) -> tuple[str, str, str] | None:
+    """A name the 2022–23 workbooks identify → (product, rate unit, note for the trial's provenance)."""
+    if name not in IDENTITIES:
+        return None
+    product, unit, why = IDENTITIES[name]
+    note = f"'{name}' → '{product}', rate in {unit}: {why} (DI54, F5)"
+    if year >= IDENTITIES_INFERRED_FROM:
+        note += f"; for {year} inferred from the 2022–23 workbooks (one protocol), pending F5 (DI43)"
+    return product, unit, note
+
+
 # Units for names kept as written whose every candidate product has the same form (DI43).
 AS_WRITTEN_UNITS = {
-    "Topguard": ("fl oz/A", "Topguard and Topguard EQ are both liquids (SC)"),
-    "Oxidate": ("fl oz/A", "OxiDate 2.0 and 5.0 are both liquids (SL)"),
     "Fortuna 75 WDG": ("oz/A", "a WDG is a dry formulation"),
+}
+# Names whose number in the 'oz/ac' column is a concentration, not a rate per acre (F10): name → (unit, why).
+# The per-acre rate is unknown (the spray volume is not recorded), so no rate per acre is given.
+CONCENTRATIONS = {
+    "Oxidate": (
+        "fl oz/100 gal",
+        "OxiDate's 128 is a concentration, fl oz per 100 gal of water (the label's 1:100 curative dilution; the "
+        "2026 sheets write it '128 fl oz/100 gal of water'), not a rate per acre: the spray volume, and so the "
+        "rate per acre, not recorded (F10)",
+    ),
 }
 AT_PLANTING = {"2x0": "2x0", "2x2": "2x2", "in-furrow": "in-furrow"}
 
@@ -118,10 +174,14 @@ def location_of(year: int, state: str, written: str, county: str | None) -> tupl
     return re.sub(r"_\d+$", "", written).replace("_", " "), county, False
 
 
-def products_in(cell: str) -> tuple[list[str], list[str]]:
-    """'Echo+Folicur+Topsin' → (['Echo', 'Folicur', 'Topsin M'], notes on the names changed or kept)."""
+def products_in(cell: str, year: int) -> tuple[list[str], list[str]]:
+    """'Echo+Folicur+Topsin' → (['Echo 720', 'Folicur', 'Topsin 4.5 FL'], notes on the names changed or kept)."""
     names, notes = [], []
     for part in (p.strip() for p in cell.split("+")):
+        if (known := identity(part, year)) is not None:
+            names.append(known[0])
+            notes.append(known[2])
+            continue
         apps, change = treatment(part)
         flat = [p for a in apps for p in a]
         assert len(flat) == 1, f"{part!r} resolves to {flat}"
@@ -132,10 +192,10 @@ def products_in(cell: str) -> tuple[list[str], list[str]]:
 
 
 def application(
-    trt: int, label: str, n: int, product_cell: Any, rate_cell: Any, stage_cell: Any
+    trt: int, label: str, n: int, product_cell: Any, rate_cell: Any, stage_cell: Any, year: int
 ) -> tuple[list[Row], list[str]]:
     """The treatment rows of one application, and notes for the trial's provenance."""
-    names, notes = products_in(str(product_cell))
+    names, notes = products_in(str(product_cell), year)
     stage_raw = clean_value(stage_cell)
     method = AT_PLANTING.get(str(stage_raw).lower()) if stage_raw is not None else None
     stage = "planting" if method else stage_raw
@@ -151,9 +211,17 @@ def application(
     out = []
     for i, product in enumerate(names):
         value, unit = rates[i] if rates else (None, None)
-        if value is not None and unit is None:
+        note = "; ".join(row_notes) if row_notes and i == 0 else None
+        if value is not None and unit is None and product in CONCENTRATIONS:
+            unit, why = CONCENTRATIONS[product]
+            notes.append(f"{product}: {value:g} read as {unit}, {why}")
+            concentration = f"{value:g} in the 'oz/ac' column: {unit} of water, not a rate per acre (F10)"
+            note = f"{note}; {concentration}" if note else concentration
+        elif value is not None and unit is None:
             liquid = is_liquid(product) if product in products() else None
-            if liquid is not None:
+            if product in IDENTITY_UNITS:
+                unit = IDENTITY_UNITS[product]
+            elif liquid is not None:
                 unit = "fl oz/A" if liquid else "oz/A"
             elif product in AS_WRITTEN_UNITS:
                 unit, why = AS_WRITTEN_UNITS[product]
@@ -170,7 +238,7 @@ def application(
                 "rate_unit": unit,
                 "growth_stage": stage,
                 "method": method,  # foliar sprays: the method is not in the file
-                "notes": "; ".join(row_notes) if row_notes and i == 0 else None,
+                "notes": note,
             }
         )
     return out, notes
@@ -355,7 +423,7 @@ def convert(env: int, rows: list[Row]) -> CleanTrial:
             ct.treatments.append({"trt": t, "trt_label": label, "product": "Nontreated"})
             continue
         for n, (product, rate, stage) in enumerate(apps, start=1):
-            out, notes = application(t, label, n, product, rate, stage)
+            out, notes = application(t, label, n, product, rate, stage, year)
             ct.treatments.extend(out)
             names_noted.update(notes)
     for note in sorted(names_noted):
