@@ -80,7 +80,7 @@ from pipeline.fit import published as pm
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "pipeline" / "build"
 PARAMS = ROOT / "params"
-CROPS = ("corn", "soybean", "alfalfa")
+CROPS = ("corn", "soybean", "alfalfa", "soybean-foliar")  # soybean foliar needs its params file (phase 3)
 
 # ── the criteria, set 2026-12-12 before the first run (docs/reviews/2026-12-12-loyo-validation.md) ──
 MIN_JUDGED = 10  # a class is judged with at least this many held-out environments
@@ -391,6 +391,9 @@ INCUMBENT_EXCEPTIONS = {  # the published models' recorded exceptions to the rul
         "published miscalibrated by override (Q9, D32)",
         "rules set after seeing results: D19, D22, D23's prior, D32",
     ],
+    "soybean-foliar": [
+        "provisional choices pending the maintainer (docs/plans/20261218-soybean-foliar-crop.md §3, Q17)",
+    ],
 }
 
 
@@ -534,7 +537,7 @@ def other_scale(scale: str) -> str:
 def setup(crop: str, scale: str | None = None) -> Setup:
     """The published model's setup on `scale` (default the parameter file's, `published_scale`): the fit's
     rows with the response on it (`prepare.on_scale`), and the model refitted on them."""
-    from pipeline.fit import alfalfa, corn, soybean
+    from pipeline.fit import alfalfa, corn, soybean, soybean_foliar
 
     params = json.loads((PARAMS / f"{crop}.json").read_text())
     pub_scale = (params.get("form") or {}).get("scale", "proportion")
@@ -560,6 +563,13 @@ def setup(crop: str, scale: str | None = None) -> Setup:
             return soybean.published_model(r, form_spec, gradients=False, scale=scale)
 
         sp = soybean.spec(response.form_from_spec(form_spec))
+    elif crop == "soybean-foliar":
+        rows = soybean_foliar.fit_rows()
+
+        def model(r, _t):
+            return soybean_foliar.published_model(r, form_spec, nuisance, gradients=False, scale=scale)
+
+        sp = soybean_foliar.spec(response.form_from_spec(form_spec), nuisance)
     elif crop == "alfalfa":
         rows, theta_rows = alfalfa.fit_rows()
 
@@ -1531,7 +1541,8 @@ def compare_markdown(crop: str, name: str, cmp: dict, verdict: str) -> str:
 
 def main(argv: Sequence[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("crops", nargs="*", default=list(CROPS))
+    # by default every crop with a parameter file (soybean foliar has none until phase 3)
+    ap.add_argument("crops", nargs="*", default=[c for c in CROPS if (PARAMS / f"{c}.json").exists()])
     ap.add_argument(
         "--years", type=int, nargs="+", help="hold out only these years (one year, e.g. 2026: C5 as |z| ≤ 2)"
     )
