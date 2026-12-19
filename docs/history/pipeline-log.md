@@ -615,3 +615,14 @@ The pipeline's scale flag (`prepare.on_scale`, each crop's `SCALE`): corn's and 
 - *Moderators* (tiered rule, first run on corn's published structure): none adopted. Foliar timing's pooled term gains +5.1 ± 3.6 leave-trial-out (bar 2.28 SE), material ($5.19); region +0.1 ± 0.7 (intercept) and −0.1 ± 3.9 (with slope) leave-site-out; disease (intercept) SD 0; yield level material but no gain.
 - *Served at the defaults* (moderate class): expected nets fall by about $4/acre (Quadris $10.65 → $7.01), the chances by about 0.04–0.07; 10 of 19 programs expected to pay against 13, the ranking nearly unchanged (Miravis Neo and Trivapro swap).
 - *Leave-one-year-out* (`validation.md`, the published model): fails **C4** alone, the low class's chance (published 0.33, implied 0.13, gap 0.20, 95% 0.00–0.32); C1, C2, C3 and C5 pass. Held-out bias by class +1.05, −1.13, +1.20, −0.81 points (SE 0.6–1.0). The proportional challenger: −10.3 ± 15.1, adds C1 (low class), ΔAIC +15.2: the incumbent stays. C4 is D25's and D36's test 2 on the 2026 trials.
+
+## D35 package 6, analysis 6: the plan's exact θ-pressure specification on soybean foliar (2026-12-18)
+
+`explore/theta_pressure_plan.py`, its rule committed (`a34341e`) before the run, on the 2026-12-18 export (100 trials; the product identities of trial-data DI43 applied). The plan's specification: y = log((T + 0.1)/(C + 0.1)) on log check severity, check ≥ 1%, program random intercepts, state / site / trial random intercepts, CR2 clustered by state (Satterthwaite df); the null artifact from theta_pressure's simulation with the same groupings (400 GLS replicates).
+
+| Measure | Rows / trials / states | Slope (model SE) | Null mean | Net slope | 95% (CR2 by state, df) | 90% | Verdict | Detectable (80%) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Main disease (the fit's) | 496 / 62 / 20 | −0.093 (0.074) | −0.043 | −0.051 | −0.237 to +0.135 (9.5) | −0.202 to +0.100 | inconclusive | 0.23 |
+| FLS + SBS (the plan's) | 442 / 55 / 18 | −0.113 (0.087) | −0.030 | −0.083 | −0.335 to +0.169 (7.4) | −0.286 to +0.119 | inconclusive | 0.30 |
+
+Neither measure detects a slope, and neither rules out one the size of the plan's (−0.15): clustered by state there are 18–20 clusters with 7–10 df, so the test detects only slopes of 0.23–0.30. The state SD (0.50–0.52) is larger than the trial's and the site's goes to 0. Raw θ by check class shows no trend (main disease, ratio of sums 0.56, 0.70, 0.50, 0.52). *By the rule set before the run:* θ stays constant per program in the soybean foliar fit; the verdict and its interval go in its report. The 2026–27 trials would narrow it.

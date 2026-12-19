@@ -11,7 +11,7 @@ Session 21 (2026-12-17) added the pipeline's scale flag, refitted and republishe
 **Left** (as of 2026-12-18):
 - package 6, analysis 4: soybean foliar leave-site-out (with its fit, `docs/plans/20261218-soybean-foliar-crop.md` phase 2) and corn's calibration by region × class (region as a pooled moderator is in corn's report: not adopted);
 - analysis 5, forward-chaining for corn;
-- analysis 6, the plan's exact θ-pressure specification (before the soybean foliar fit);
+- ~~analysis 6~~ done 2026-12-18: inconclusive on both measures (net slope −0.05 and −0.08, 95% intervals ±0.19 and ±0.25 by CR2 over states); θ stays constant (pipeline-log);
 - analysis 7, the prior's Dirichlet concentration (running 2026-12-18; before soybean foliar's publish);
 - analysis 8 for soybean foliar, with its fit.
 
