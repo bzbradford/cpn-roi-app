@@ -129,7 +129,7 @@ RULES_SET = "commit e97721b (2026-12-18), before the module first ran on the rea
 # The data this fit was run on (a record for the report; the import is `pipeline/data/soybean-foliar/export.json`).
 DATA = (
     "the 2026-12-18 export with phase 0 item 2 applied (2025's Badge is Badge SC, the generic Quilt's 2025 "
-    "unit, 2025's Oxidate is Oxidate 2.0; imported in a1fdd57)"
+    "unit, 2025's Oxidate is Oxidate 2.0) and 2026 MS Stoneville's 'Quilt' as Quilt Xcel (imported after bc4bb14)"
 )
 
 # D37: the log response ratio, the house practice; the proportional benefit is phase 2's challenger.
