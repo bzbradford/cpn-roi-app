@@ -6,12 +6,14 @@
 - **Package 5:** `docs/plans/20261217-shared-definitions.md`.
 - **Package 6, analyses 1–3:** D37.
 
-**Left:**
-- the pipeline's scale flag;
-- corn's and white mold's refit and republish (log scale; corn's inoculation adjustment);
-- package 6, analyses 4–8;
-- the calibration floor in $/acre (package 4, R5's second step: for the maintainer);
-- Q19.
+Session 21 (2026-12-17) added the pipeline's scale flag, refitted and republished corn and white mold (log scale; corn's inoculation adjustment), and settled Q19 and Q20 (the calibration floor: each crop's materiality threshold over its default revenue, `response.calibration_floor`). Analysis 8 ran for white mold.
+
+**Left** (as of 2026-12-18):
+- package 6, analysis 4: soybean foliar leave-site-out (with its fit, `docs/plans/20261218-soybean-foliar-crop.md` phase 2) and corn's calibration by region × class (region as a pooled moderator is in corn's report: not adopted);
+- analysis 5, forward-chaining for corn;
+- analysis 6, the plan's exact θ-pressure specification (before the soybean foliar fit);
+- analysis 7, the prior's Dirichlet concentration (running 2026-12-18; before soybean foliar's publish);
+- analysis 8 for soybean foliar, with its fit.
 
 Read it with:
 - `docs/plans/20261217-statistics-plan-review.md` §11 (the objections) and §12 (the proposals R1–R10, with the reasons and risks);
