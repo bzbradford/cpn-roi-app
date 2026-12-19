@@ -693,3 +693,12 @@ Set before the 2026 corn export was opened: `pipeline/data/corn-foliar/` and `tr
 | Generic (azoxystrobin) + Generic (propiconazole) (foliar) | 3 | 3 | 1 | no |
 
 Kept rows 1787 → 1861 (left out 206 → 132); the generic tank mixes with an additive stay out (20 rows, 10 trials, and 2 in the screened 2025 AL Escambia); one Lucento + generic row moved to "rate outside the corn label range" (Lucento's rate) and one to "foliar timing not recorded". The fit's rows (1726, 221 trials), its 19 programs, the fixed effects, variance components, θ, classes, checks, sensitivity fits and parity are identical before and after; only `excluded` and the 2025 table (now with each treatment's outcome) changed. Nothing to republish. The generic programs reach D14's minimum only with a second year of trials (2026 onward).
+
+## Soybean foliar refitted after the maintainer's product answers (2026-12-18, later)
+
+The same module and rules (`e97721b`, plus the generics rule set after the first run, `0e3a00f`, and D38), on the export with the treatment codes' rule (trial-data DI55; imported after `5705454`): the generic azoxystrobin + propiconazole (a Quilt Xcel generic) is one program, `Generic (azoxystrobin + propiconazole)`; 2025 NC's Quilt Xcel at the generic's codes and 2026 MS's 'Quilt' are the generic; 2025 KY's OxiDate 5.0 is its own product (2 trials, out).
+
+- **Rows:** 892 rows (816 before), 23 programs: the generic at R3 (40 trials, θ 0.61) and at R5 (38, θ 0.72) enter; OxiDate 2.0 falls to 5 trials (θ 0.58).
+- **Form:** the rule's choice is unchanged, the log damage scale with k = 10 on the log ratio. REML intercept 0.0100 (0.0108 before), disease term 1.188 (1.144); field SD 0.0227 (0.0235).
+- **Calibration:** passes (p 0.72): gaps +0.3, +2.2, −1.2, −0.1 points by class (SE 1.0–2.7).
+- **θ of the other programs** moves by at most 0.01.
