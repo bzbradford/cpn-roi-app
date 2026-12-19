@@ -246,7 +246,27 @@ D the untreated defoliation in % on the day of cutting. Only three trials label 
 
 #### 6.4 Soybean (foliar diseases)
 
-The 2022–2025 uniform foliar trials (91 trials) are curated and exported as `soybean-foliar` (DI41–DI46) but not yet ingested or modelled; how they enter the calculator, with what pressure input and which programs, is open (Q17).
+*Provisional: fitted (phase 1 of `docs/plans/20261218-soybean-foliar-crop.md`), not published; the choices marked provisional wait on the maintainer (Q17).* `pipeline/fit/soybean_foliar.py`, its rules committed before the first run (`e97721b`, D35).
+
+**Data and programs.** The 2022–2026 uniform foliar trials (the 2026-12-18 export with phase 0 item 2 applied): 816 rows, 21 programs, 97 trials, 22 states. Programs as section 2.3's soybean rules: products × growth stage, label rates pooled; equivalent generics pool (Echo 720 and Equus 720 SST, each a chlorothalonil 720 SC); generics (the generic Quilt), experimental and unidentified products are left out. D14's minimum.
+
+**Pressure input** (provisional): S, the main foliar disease's untreated severity (% leaf area; the disease with the highest untreated mean, corn's rule; 0 where none was found). Classes on corn's cuts (1, 5, 20%): 35, 23, 21 and 18 trials. 14 trials' severities come from inferred class scales (trial-data DI51).
+
+**Form** (chosen by `response.RULE`), on the log response ratio:
+
+  ln(1 + b) = β₀ + β₁ · 10 · [log(1 + S/10) − log(1 + θS/10)] / 100,
+
+corn's form with k = 10 (k = 2.5 and 5 fail realism). It ties the linear form on leave-trial-out (+3.8 ± 2.0) and is 4.9 ML AIC units better. Calibrated (p 0.75); zero at zero not met (reported, D28). The proportional benefit is phase 2's challenger (`validate --compare-scales`).
+
+**θ:** pooled ratio of sums, constant in severity (the plan's θ-pressure specification inconclusive, D35 package 6); 0.49–0.78 across programs (Quadris 0.78, Badge SC 0.73).
+
+**Random structure:** program random intercept and disease slope (diagonal G; the slope's SD is 0, so programs differ through θ alone); trial, site-year, site intercepts (year and program × year at 0); residual heterogeneity; severity slope b = 0.32. The site random slope (D30) was a pre-registered challenger: REML puts it at 0, not adopted.
+
+**REML fit:** β₀ = 0.0108 (SE 0.0060), β₁ = 1.144 (SE 0.220). Field SD (log scale) 0.014 at 0%, 0.022 at 2.5%, 0.033 at 11.9%, 0.045 at 33.8%.
+
+**Tests** (D35's tiered rule, on the chosen form; materiality without product prices on the |Δ net| clause, `MATERIAL_PRICING`): state, region (both definitions, leave-site-out), irrigation, yield level, the inoculation adjustment: none adopted; main disease and year reported. Sensitivity fits (inferred scales out, 'none found' out, FLS + SBS, DI46's trial out, natural infection only) move the served benefit by at most 0.4 points.
+
+**At the provisional defaults** (60 bu/acre, $12/bu): expected benefit about 0.7 bu/acre without disease and 2.0–4.3 bu/acre at high pressure ($24–52/acre). No product prices yet, so no net or chance. Results: `docs/history/pipeline-log.md`, 2026-12-18.
 
 ### 7. Publication
 

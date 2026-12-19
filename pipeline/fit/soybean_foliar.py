@@ -12,7 +12,7 @@ severity measure, pooled θ), with corn's candidate forms, its D30 site-slope te
 is marked *provisional* where it is set below: the crop id `soybean-foliar` (its own crop, "Soybean: foliar
 diseases"); the pressure input, the main foliar disease's untreated severity (%; `ingest.soybean_foliar_severity`,
 corn's rule); the class cuts (`CLASS_CUTS`, corn's); the programs (D14's minimum after phase 0's product
-names; Badge and the generic Quilt wait on the maintainer); no hand exclusions beyond the export's; the
+names; phase 0 item 2 applied: 2025's Badge is Badge SC, the generic Quilt stays out by `GENERIC`); no hand exclusions beyond the export's; the
 defaults (yield 60 bu/A, $12/bu, $10/acre per application; no product prices yet); the default class
 (moderate, set by the publish step).
 
@@ -30,10 +30,11 @@ Programs (D14): products × growth stage per application, rates within the label
   left out. Rates not recorded, without a unit, or of products with no soybean label range are kept and
   counted (`rate_status`).
 - **Products.** Adjuvants are dropped from the name (they pool with the product alone). Left out, as corn's:
-  generic products (the 2025–26 'generic Quilt', azoxystrobin & propiconazole: a generic of Quilt or of Quilt
-  Xcel is phase 0 item 2, the maintainer's call; `GENERIC`), experimental codes and products the product
-  list doesn't identify (`products.csv` type `experimental` or no entry: Badge, Oxidate, Revylok, Fortuna
-  75 WDG, SYG-1001; DI43, F5), and treatments whose products were not recorded (F9).
+  generic products (the 2025–26 'generic Quilt', azoxystrobin & propiconazole, a generic such as Zurita XL
+  or Azoxy Prop SE by the maintainer's answer to phase 0 item 2, brand not recorded; `GENERIC`), experimental
+  codes and products the product list doesn't identify (`products.csv` type `experimental` or no entry: on
+  the 2026-12-18 export with phase 0 item 2 applied, Revylok, Fortuna 75 WDG and SYG-1001; DI43, F5), and
+  treatments whose products were not recorded (F9).
 - **Equivalent generics** (`EQUIVALENTS`, `EQUIVALENTS_RULE`): products of the same active ingredient,
   concentration and formulation pool under one name, rates still checked per product. One pair today: Echo
   720 and Equus 720 SST, each a chlorothalonil 720 SC by the 2022–23 cooperators' workbooks (DI54), named
@@ -120,7 +121,12 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ingest.BUILD / CROP
 # The commit that set the rules below, before the module first ran on the real rows (D35). Filled in by the
 # commit after it (a record, not a rule).
-RULES_SET = "not yet recorded"
+RULES_SET = "commit e97721b (2026-12-18), before the module first ran on the real rows"
+# The data this fit was run on (a record for the report; the import is `pipeline/data/soybean-foliar/export.json`).
+DATA = (
+    "the 2026-12-18 export with phase 0 item 2 applied (2025's Badge is Badge SC, the generic Quilt's 2025 "
+    "unit, 2025's Oxidate is Oxidate 2.0; imported in a1fdd57)"
+)
 
 # D37: the log response ratio, the house practice; the proportional benefit is phase 2's challenger.
 SCALE = "log"
@@ -326,7 +332,7 @@ def classify(row: pd.Series) -> str | Skip:
     if any(p.strip() == NOT_RECORDED for app in products for p in app.split(" + ")):
         return Skip("products not recorded (F9)")
     if GENERIC in str(row["products"]):
-        return Skip("generic product (the generic Quilt: phase 0 item 2, the maintainer's call)")
+        return Skip("generic product, brand not recorded (the generic Quilt: GENERIC, left out as corn's)")
     if str(row.get("unidentified", "") or ""):
         return Skip(
             f"product experimental or not identified in the product list (DI43, F5): {row['unidentified']}"
@@ -939,7 +945,7 @@ def run() -> Path:
             "material_pricing": MATERIAL_PRICING, **study_model,
         },
         program_extra=program_extra,
-        extra={"provisional": PROVISIONAL, "rules_set": RULES_SET, "class_benefits": cb,
+        extra={"provisional": PROVISIONAL, "rules_set": RULES_SET, "data": DATA, "class_benefits": cb,
                "field_sd_by_class": fsd, "outlier_flags": outl, **study_top},
         alternatives=alternatives,
     )  # fmt: skip
@@ -971,7 +977,7 @@ PROVISIONAL = {
     "crop_id": CROP,
     "pressure_input": "the main foliar disease's untreated severity (%), corn's rule (ingest.soybean_foliar_severity)",
     "class_cuts": CLASS_CUTS,
-    "programs": "D14's minimum after phase 0's product names; Badge and the generic Quilt wait on the maintainer",
+    "programs": "D14's minimum after phase 0's product names (item 2 applied: Badge is Badge SC; the generic Quilt out)",
     "odd_trials": "no hand exclusions beyond the export's (Q17 d)",
     "defaults": DEFAULTS_ECON,
     "costs": "none: the price request is out (every product cost null)",
@@ -980,10 +986,11 @@ PROVISIONAL = {
 
 def _provisional_text() -> str:
     return (
+        f"**Data:** {DATA}.\n\n"
         "**Provisional, pending the maintainer** (`docs/plans/20261218-soybean-foliar-crop.md` §3, Q17): the "
         f"crop id `{CROP}`; the pressure input, the main foliar disease's untreated severity (%); the classes "
-        f"(corn's cuts {CLASS_CUTS}); the programs (D14's minimum after phase 0's names; Badge and the generic "
-        "Quilt wait on the maintainer); no hand exclusions beyond the export's; the defaults (60 bu/A, $12/bu, "
+        f"(corn's cuts {CLASS_CUTS}); the programs (D14's minimum after phase 0's names, item 2 applied: Badge is "
+        "Badge SC, the generic Quilt stays out by `GENERIC`); no hand exclusions beyond the export's; the defaults (60 bu/A, $12/bu, "
         "$10/acre per application); no product prices.\n\n"
         f"**Rules set before the run** (D35's pre-registration): {RULES_SET}. The module docstring has every "
         "rule: the candidate forms and `response.RULE`; the scale (log, the incumbent; the proportional "
