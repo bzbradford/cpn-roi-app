@@ -90,7 +90,7 @@ uv run python -m curation.adapters.soybean_environments  # soybean environment f
 uv run python -m curation.checks.soybean_environments_parity
 uv run python -m curation.adapters.soybean_wm_2009_2016  # soybean white mold 2009–16 compiled dataset → data/soybean-white-mold/clean/ (each trial's white mold columns read per DI53)
 uv run python -m curation.checks.soybean_wm_2009_2016_parity  # vs the original analyst's version of the same plots
-uv run python -m curation.adapters.soybean_foliar_uft    # soybean foliar 2022–25 uniform trials (one sheet, corrected from the cooperators' workbooks, DI54) → data/soybean-foliar/clean/
+uv run python -m curation.adapters.soybean_foliar_uft    # soybean foliar 2022–25 uniform trials (one sheet, corrected from the cooperators' workbooks and the 2024–25 templates, DI54) → data/soybean-foliar/clean/ (trial IDs: write only those)
 uv run python -m curation.adapters.soybean_foliar_uft_2026  # soybean foliar 2026 uniform trials (a sheet per trial) → data/soybean-foliar/clean/
 uv run python -m curation.export         # clean workbooks → exports/<system>/: CSVs, export.json, <system>.xlsx (--no-xlsx skips it); then, in the ROI repo, bin/import-trial-data
 uv run pytest                            # tests

@@ -63,3 +63,90 @@ def test_every_correction_names_its_trial_and_source() -> None:
     for (year, state, location), fixes in sfc.CORRECTIONS.items():
         assert 2022 <= year <= 2025 and len(state) == 2 and location
         assert all(src.suffix == ".xlsx" and "soybean-foliar/raw" in src.as_posix() for src, _ in fixes)
+
+
+def ky_sheet(path: Path) -> None:
+    """A two-plot Kentucky sheet in the 2025 template's layout: three readings and an incidence per date."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Kentucky - Princeton"
+    dates = ("8/15/2025", "8/29/2025", "9/11/2025")
+    head = ["State", "Location", "Plot", "Rep", "Primary Disease"]
+    for i, d in enumerate(dates):
+        gap = "  " if i == 2 else " "  # the sheet's last date has two spaces before its first reading
+        head += [f"FLS Sev% 1{gap}({d})", f"FLS Sev% 2 ({d})", f"FLS Sev% 3 ({d})", f"FLS Inc % ({d})"]
+    ws.append([*head, "Yield (bu/a)", "Phyto % (8/15/2025)", "Defoliation (%) (9/15/2025)"])
+    ws.append(
+        [
+            "Kentucky",
+            "Princeton",
+            17101,
+            1,
+            "Frogeye leaf spot",
+            7,
+            8,
+            5,
+            85,
+            15,
+            12,
+            12,
+            100,
+            20,
+            25,
+            25,
+            100,
+            40.1,
+            0,
+            85,
+        ]
+    )
+    ws.append(
+        [None, None, 17102, 1, "Frogeye leaf spot", 1, 1, 1, 35, 2, 1, 1, 60, 2, 2, 3, 85, 48.0, ".", 75]
+    )
+    wb.save(path)
+
+
+def test_ky_2025_ratings_are_the_mean_of_three_readings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ky_sheet(tmp_path / "t.xlsx")
+    monkeypatch.setattr(sfc, "TEMPLATE_2025", tmp_path / "t.xlsx")
+    sup = sfc.ky_ratings("Kentucky - Princeton")
+    first = [r for r in sup.ratings if r["plot"] == 17101]
+    assert [(r["date"].isoformat(), r["severity_pct"], r["incidence_pct"]) for r in first] == [
+        ("2025-08-15", pytest.approx(20 / 3), 85.0),
+        ("2025-08-29", pytest.approx(13.0), 100.0),
+        ("2025-09-11", pytest.approx(70 / 3), 100.0),  # the compiled sheet had 25, the third reading
+    ]
+    cols = {x["column"].split(": ", 1)[1] for x in sup.extras if x["plot"] == 17102}
+    assert "Defoliation (%) (9/15/2025)" in cols and not any(
+        c.startswith("Phyto") for c in cols
+    )  # '.' is blank
+    assert len([x for x in sup.extras if x["plot"] == 17101]) == 11  # nine readings, Phyto, defoliation
+
+
+def test_nc_rocky_mount_2025_row_width_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "North Carolina"
+    ws.append(["State", "Location", "Plot", "Primary Disease", "Row Spacing (in)"])
+    ws.append(["NC", "Lewiston-Woodville", 101, "Frogeye Leaf Spot", "36 in."])
+    for plot in range(40):
+        ws.append(["NC", "Rocky Mount", 101 + plot, ".", "30 in"])
+    wb.save(tmp_path / "t.xlsx")
+    monkeypatch.setattr(sfc, "TEMPLATE_2025", tmp_path / "t.xlsx")
+    rows = [
+        {"_row": 2, "Plot": 101, "FLS Severity": 0, "Row Width (in)": 36},
+        {"_row": 3, "Plot": 205, "FLS Severity": 0, "Row Width (in)": 30},
+    ]
+    # the frogeye 0s stay (DI50: '.' read as nothing found); only the row width changes
+    assert [(c.row["Plot"], c.column, c.new) for c in sfc.nc_rocky_mount_2025(rows)] == [
+        (101, "Row Width (in)", 30)
+    ]
+    assert (2025, "NC", "Edgecomb") not in sfc.KEEP_BLANK
+
+
+def test_every_supplement_names_its_trial() -> None:
+    for (year, state, location), adds in sfc.SUPPLEMENTS.items():
+        assert year == 2025 and len(state) == 2 and location
+        assert all(src == sfc.TEMPLATE_2025 for src, _ in adds)

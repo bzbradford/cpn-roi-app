@@ -62,7 +62,7 @@ WITHHELD: dict[str, dict[tuple[str, int, int], str]] = {
 
 
 # Single trials kept out, by trial ID → why (DI54: the cooperators' workbooks contradict the compiled sheet in
-# a way only they can settle).
+# a way only they can settle; DI46: the cooperator's own account makes the trial's response untrustworthy).
 WITHHELD_TRIALS: dict[str, dict[str, str]] = {
     "soybean-foliar": {
         "2023_MS_Stoneville": (
@@ -71,6 +71,11 @@ WITHHELD_TRIALS: dict[str, dict[str, str]] = {
         ),
         "2024_LA_Winnsboro": (
             "not the trial in the 2024 Louisiana sheet or the older compilation; its own workbook not found (DI54)"
+        ),
+        "2025_AL_Tallassee": (
+            "the cooperator cannot explain the check plots' low yields (18–23 bu/A against 24–79) and reports "
+            "plots partly lost to the irrigation wheel and significant taproot decline and southern blight "
+            "(2025 template; the maintainer, 2026-12-18; DI46)"
         ),
     },
 }

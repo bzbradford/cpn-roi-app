@@ -1,6 +1,8 @@
 """Soybean foliar disease uniform fungicide trials, 2022–2025 → data template.
 
-    uv run python -m curation.adapters.soybean_foliar_uft [--force]
+    uv run python -m curation.adapters.soybean_foliar_uft [--force] [TRIAL_ID ...]
+
+With trial IDs, only those trials' workbooks are written (the rest are still converted, to number them).
 
 Source: data/soybean-foliar/raw/2022-2025_uniform-trials_plots.xlsx, the original analyst's pipeline input:
 one sheet, one row per plot, 91 environments (trials), in the layout of the white mold environment files
@@ -10,7 +12,9 @@ and trial details repeated on every row. No rating dates, growth stages at ratin
 
 First, the errors the cooperators' workbooks show are corrected in the source rows (`soybean_foliar_corrections`,
 DI54: 2023 WI's layout, diseases in the wrong column or from the wrong rating, NE's dry-matter yields …); each
-change is in the trial's Provenance, the value replaced in Source extras, the workbook among its sources.
+change is in the trial's Provenance, the value replaced in Source extras, the workbook among its sources. The
+2025 template adds what the pipeline input lacks (`SUPPLEMENTS`: 2025 KY's dated ratings, Phyto ratings and
+other columns in Source extras, the cooperators' notes as the trial's notes).
 
 What the conversion does, recorded in each file's Provenance sheet (problems: DI41–DI46):
 - trials: one per environment; location as the town (underscores to spaces, the `_1`, `_2` that number
@@ -58,7 +62,7 @@ from curation.adapters.common import (
     zero_unrated,
 )
 from curation.adapters.soybean_environments import num, read
-from curation.adapters.soybean_foliar_corrections import KEEP_BLANK, correct
+from curation.adapters.soybean_foliar_corrections import KEEP_BLANK, correct, supplement
 from curation.schema import products, system_spec
 from curation.validate import validate
 
@@ -257,6 +261,18 @@ def convert(env: int, rows: list[Row]) -> CleanTrial:
         ct.provenance[-1]["description"] = (
             "values corrected from this file (DI54; adapters/soybean_foliar_corrections.py)"
         )
+    supplements = supplement(env_key)
+    for path, sup in supplements:
+        if path not in originals:
+            collected(ct, path, TOOL)
+            ct.provenance[-1]["step"] = "corrected"
+            ct.provenance[-1]["description"] = (
+                "values added from this file (DI54; adapters/soybean_foliar_corrections.py)"
+            )
+            originals.append(path)
+        ct.note(sup.description, "corrected")
+        if sup.notes:
+            ct.trial["notes"] = f"{ct.trial['notes']} {sup.notes}" if ct.trial.get("notes") else sup.notes
     if corrected:
         by_why: dict[str, list[str]] = {}
         for change, old in corrected:
@@ -389,6 +405,12 @@ def convert(env: int, rows: list[Row]) -> CleanTrial:
         for col in ("Program 1", "Program ID"):
             if clean_value(r.get(col)) is not None:
                 ct.extras.append({"source_row": r["_row"], "plot": pid, "column": col, "value": str(r[col])})
+    # Ratings and extras from the cooperators' sheets (DI54), by the source's plot numbers.
+    pids = {int(n): r["_plot"] for r in rows if (n := num(r.get("Plot"))) is not None and n.is_integer()}
+    for _, sup in supplements:
+        for x in sup.ratings:
+            ratings.append({**{k: v for k, v in x.items() if v is not None}, "plot": pids[x["plot"]]})
+        ct.extras.extend({**x, "plot": pids[x["plot"]]} for x in sup.extras)
     if made:
         ct.note(
             f"{sum(made.values())} plots with a missing or repeated plot number ({dict(made)}): numbered "
@@ -438,9 +460,15 @@ def trials() -> list[CleanTrial]:
 
 def main(argv: list[str]) -> int:
     force = "--force" in argv
+    only = {a for a in argv if not a.startswith("--")}  # trial IDs: write only these
     totals: Counter[str] = Counter()
     made = trials()
+    if unknown := only - {t.trial["trial_id"] for t in made}:
+        print(f"no such trials: {sorted(unknown)}")
+        return 1
     for t in made:
+        if only and t.trial["trial_id"] not in only:
+            continue
         out = OUT / f"{t.trial['trial_id']}.xlsx"
         if out.exists() and not force:
             totals["exists"] += 1

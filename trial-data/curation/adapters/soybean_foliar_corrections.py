@@ -29,15 +29,27 @@ What is corrected (key: year, state, location as written in the pipeline input):
 - Plot notes the compiled sheet left out: 2023 MI Lansing's pivot-track plots, 2023 AL Shorter's two plots
   beside unharvested ones, 2023 IN West Lafayette plot 110's short harvested length.
 
-Not corrected here: trials withheld instead (export.WITHHELD_TRIALS: 2023 MS Stoneville, 2024 LA Winnsboro), and
-what only the cooperators can settle (questions.md F15–F21).
+From the 2025 template the cooperators filled in (`raw/2025_uniform-trials_state-sheets.xlsx`, 24 of 2025's 30
+trials; 2026-12-18), where its yields all agree with the pipeline input:
+- 2025 KY Princeton and Bowling Green: frogeye was the third of three readings at the last rating; the sheets
+  have three readings a plot on three dates and the incidence: dated ratings, each the mean of its readings,
+  with incidence (`SUPPLEMENTS`; the readings, Phyto % and defoliation in Source extras).
+- 2025 NC Rocky Mount: rows 30 in, not Lewiston-Woodville's 36. (Its disease '.' is read as nothing found, DI50.)
+- 2025 LA Winnsboro: Trivapro at R5, not R3; planted 2025-03-26 and harvested 2025-07-29, not 05-06 and 07-09.
+- What the sheets add without correcting (`SUPPLEMENTS`): LA's and MS's Phyto ratings and MS Stoneville_2's
+  target spot canopy position in Source extras; the cooperators' notes (MS Stoneville_2's scales, AR Kerr's
+  products, AL Tallassee's check yields: withheld, `export.WITHHELD_TRIALS`) as the trials' notes.
+
+Not corrected here: trials withheld instead (export.WITHHELD_TRIALS: 2023 MS Stoneville, 2024 LA Winnsboro,
+2025 AL Tallassee), and what only the cooperators can settle (questions.md F15–F21).
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -290,6 +302,207 @@ def notes(values: dict[int, str], source: str) -> Callable[[list[Row]], list[Cha
     return fix
 
 
+# ── 2025: the template the cooperators filled in, a sheet per state (DI54, 2026-12-18) ─────────────────────
+
+TEMPLATE_2025 = DATA / "soybean-foliar/raw/2025_uniform-trials_state-sheets.xlsx"
+T25 = "2025 template"
+
+
+def sheet_2025(sheet: str, location: str | None = None) -> list[Row]:
+    """A 2025 template sheet's plot rows (those with a plot number), each with '_row', its row in the sheet;
+    only `location`'s where the sheet holds several trials (a blank location carries the one above)."""
+    rows = sheet_rows(TEMPLATE_2025, sheet)
+    out, at = [], None
+    for i, r in enumerate(rows, start=2):
+        at = str(r["Location"]).strip() if r.get("Location") is not None else at
+        if isinstance(r.get("Plot"), int | float) and (location is None or at == location):
+            out.append({**r, "_row": i})
+    return out
+
+
+def la_2025(rows: list[Row]) -> list[Change]:
+    sheet = sheet_2025("Louisiana")
+    stages = {r.get("Application Timing") for r in sheet if str(r.get("Fungicide")).upper() == "TRIVAPRO"}
+    if stages != {"R5"}:
+        raise ValueError(f"2025 LA Trivapro timings {stages}")
+    planted = {r.get("Planting date") for r in sheet}
+    harvested = {r.get("Harvest date") for r in sheet}
+    if len(planted) != 1 or len(harvested) != 1:
+        raise ValueError(f"2025 LA dates {planted}, {harvested}")
+    src = f"{T25}, sheet 'Louisiana'"
+    return (
+        set_all(
+            [r for r in rows if r.get("Application 1 - Product") == "Trivapro"],
+            "Application 1 - growth stage",
+            "R5",
+            f"Trivapro (13.7 fl oz/A) was applied at R5 on all four plots, not R3 ({src}) (DI54)",
+        )
+        + set_all(
+            rows,
+            "PlantingDate",
+            planted.pop(),
+            f"planted 2025-03-26, not 2025-05-06, and harvested 2025-07-29, not 2025-07-09 (64 days after "
+            f"the date given for planting) ({src}) (DI54)",
+        )
+        + set_all(
+            rows,
+            "HarvestDate",
+            harvested.pop(),
+            f"planted 2025-03-26, not 2025-05-06, and harvested 2025-07-29, not 2025-07-09 (64 days after "
+            f"the date given for planting) ({src}) (DI54)",
+        )
+    )
+
+
+def nc_rocky_mount_2025(rows: list[Row]) -> list[Change]:
+    """Row width only. The sheet's '.' for the disease (severity blank, all 40 plots) is read as DI50 reads a
+    blank: rated, nothing found (the maintainer, 2026-12-18), as the compiled sheet's frogeye 0s already say."""
+    sheet = sheet_2025("North Carolina", "Rocky Mount")
+    widths = {str(r.get("Row Spacing (in)")).strip() for r in sheet}
+    if len(sheet) != 40 or widths != {"30 in"}:
+        raise ValueError(f"2025 NC Rocky Mount: {len(sheet)} plots, row widths {widths}")
+    return set_all(
+        rows,
+        "Row Width (in)",
+        30,
+        f"rows 30 in, not 36 (Lewiston-Woodville's; F20: the compiled sheet's 36 against the combined file's 30) "
+        f"({T25}, sheet 'North Carolina', Rocky Mount) (DI54)",
+    )
+
+
+def ky_2025(rows: list[Row]) -> list[Change]:
+    return [
+        Change(
+            r,
+            "FLS Severity",
+            None,
+            "frogeye was the third of the plot's three readings at the last rating only: the sheet's three "
+            f"ratings instead, each the mean of its three readings, with incidence (added from the {T25}) (DI54)",
+        )
+        for r in rows
+        if r.get("FLS Severity") is not None
+    ]
+
+
+@dataclass(frozen=True)
+class Supplement:
+    """What a cooperator's sheet adds beside the corrections: ratings to add ('plot' the source's plot number;
+    the source's ratings of those diseases are replaced), Source extras (plot number, column, value), the
+    trial's notes, and what it is, for the Provenance."""
+
+    ratings: list[Row]
+    extras: list[Row]
+    notes: str | None
+    description: str
+
+
+SEV = re.compile(r"FLS Sev% (\d) +\((\d+)/(\d+)/(\d+)\)")
+INC = re.compile(r"FLS Inc % \((\d+)/(\d+)/(\d+)\)")
+
+
+def ky_ratings(sheet: str) -> Supplement:
+    """KY's frogeye: three readings per plot on each of three dates, and the incidence; each date's severity is
+    the mean of its readings, the readings in Source extras with the sheet's Phyto % and defoliation."""
+    data = sheet_2025(sheet)
+    ratings, extras = [], []
+    for r in data:
+        plot = int(r["Plot"])
+        by_date: dict[date, list[float]] = {}
+        incidence: dict[date, float] = {}
+        for col, v in r.items():
+            if (m := SEV.fullmatch(col)) is not None and v is not None:
+                by_date.setdefault(date(int(m[4]), int(m[2]), int(m[3])), []).append(float(v))
+            elif (m := INC.fullmatch(col)) is not None and v is not None:
+                incidence[date(int(m[3]), int(m[1]), int(m[2]))] = float(v)
+        for when, readings in sorted(by_date.items()):
+            if len(readings) != 3:
+                raise ValueError(f"{sheet} plot {plot} {when}: {readings}")
+            ratings.append(
+                {
+                    "plot": plot,
+                    "date": when,
+                    "disease": "frogeye leaf spot",
+                    "severity_pct": round(sum(readings) / 3, 6),
+                    "incidence_pct": incidence.get(when),
+                }
+            )
+        for col, v in r.items():
+            if v is not None and (SEV.fullmatch(col) or col.startswith(("Phyto", "Defoliation"))):
+                extras.append({"plot": plot, "column": f"{T25} '{sheet}': {col}", "value": str(v)})
+    return Supplement(
+        ratings,
+        extras,
+        None,
+        f"frogeye rated on three dates, three readings a plot (severity %) and the incidence (%) ({T25}, "
+        f"sheet '{sheet}'): each date's severity the mean of its readings; the readings, Phyto % and "
+        "defoliation in Source extras (DI54)",
+    )
+
+
+def sheet_extras(
+    sheet: str, location: str | None, columns: tuple[str, ...], what: str
+) -> Callable[[], Supplement]:
+    def make() -> Supplement:
+        extras = [
+            {"plot": int(r["Plot"]), "column": f"{T25} '{sheet}': {c}", "value": str(r[c])}
+            for r in sheet_2025(sheet, location)
+            for c in columns
+            if r.get(c) is not None
+        ]
+        return Supplement([], extras, None, f"{what} ({T25}, sheet '{sheet}'), in Source extras (DI54)")
+
+    return make
+
+
+def trial_note(text: str, what: str) -> Callable[[], Supplement]:
+    return lambda: Supplement([], [], text, f"{what} ({T25}): the trial's notes (DI54)")
+
+
+MS_TA_NOTES = (
+    "The cooperator: diseases rated on a 0–9 scale; target spot severity on 0–9 within the canopy; the "
+    "'incidence' column is target spot's position in the canopy (0–9: 1–3 lower, 4–6 middle, 7–9 upper), "
+    "not a %."
+)
+AR_NOTES = (
+    "The cooperator: the protocol's change of Delaro Complete for Miravis Top did not reach the technicians "
+    "(Delaro Complete applied); the Quilt applied was Quilt Xcel."
+)
+AL_NOTES = (
+    "The cooperator cannot explain the low yields of the check plots: perhaps a plant health effect during a "
+    "hot, dry pod fill; parts of some plots were lost to the irrigation wheel; significant damage from taproot "
+    "decline and southern blight. Withheld from the export (DI46)."
+)
+
+# Per trial: (the file, what it adds), after the corrections.
+SUPPLEMENTS: dict[Key, list[tuple[Path, Callable[[], Supplement]]]] = {
+    (2025, "KY", "Princeton"): [(TEMPLATE_2025, lambda: ky_ratings("Kentucky - Princeton"))],
+    (2025, "KY", "Bowling_Green"): [(TEMPLATE_2025, lambda: ky_ratings("Kentucky - Bowling Green"))],
+    (2025, "LA", "Winnsboro"): [
+        (TEMPLATE_2025, sheet_extras("Louisiana", None, ("Phyto (0-9)",), "a Phyto score (0–9) per plot"))
+    ],
+    (2025, "MS", "Stoneville_1"): [
+        (
+            TEMPLATE_2025,
+            sheet_extras("Mississippi-TW", None, ("MISC.-PHYTO",), "a Phyto rating per plot"),
+        )
+    ],
+    (2025, "MS", "Stoneville_2"): [
+        (
+            TEMPLATE_2025,
+            sheet_extras(
+                "Mississippi-TA",
+                None,
+                ("Primary Disease Incidence (%)", "MISC.-PHYTO"),
+                "target spot's position in the canopy (0–9, headed 'incidence') and a Phyto rating per plot",
+            ),
+        ),
+        (TEMPLATE_2025, trial_note(MS_TA_NOTES, "the cooperator's notes on the scales")),
+    ],
+    (2025, "AR", "Kerr"): [(TEMPLATE_2025, trial_note(AR_NOTES, "the cooperator's notes"))],
+    (2025, "AL", "Tallassee"): [(TEMPLATE_2025, trial_note(AL_NOTES, "the cooperator's note"))],
+}
+
+
 PIVOT = "pivot track through the plot (highlighted in the cooperator's sheet)"
 CARRY = "weight and test weight unlike the other plots, beside an unharvested plot: combine carry-over?"
 
@@ -340,6 +553,10 @@ CORRECTIONS: dict[Key, list[tuple[Path, Callable[[list[Row]], list[Change]]]]] =
     (2024, "IA", "Ames"): [(original("2024_IA_Ames"), ia_2024)],
     (2024, "MO", "Columbia"): [(TEMPLATE_2024, mo_2024)],
     (2024, "MS", "Stoneville_2"): [(TEMPLATE_2024, ms_2024_2)],
+    (2025, "LA", "Winnsboro"): [(TEMPLATE_2025, la_2025)],
+    (2025, "NC", "Edgecomb"): [(TEMPLATE_2025, nc_rocky_mount_2025)],
+    (2025, "KY", "Princeton"): [(TEMPLATE_2025, ky_2025)],
+    (2025, "KY", "Bowling_Green"): [(TEMPLATE_2025, ky_2025)],
 }
 
 # Diseases rated but not usable, left blank rather than read as not found (common.zero_unrated, DI50).
@@ -367,3 +584,8 @@ def correct(key: Key, rows: list[Row]) -> tuple[list[tuple[Change, Any]], list[P
         if changes and source not in sources:
             sources.append(source)
     return done, sources
+
+
+def supplement(key: Key) -> list[tuple[Path, Supplement]]:
+    """What the cooperators' sheets add to the trial (`SUPPLEMENTS`), with the file each comes from."""
+    return [(source, make()) for source, make in SUPPLEMENTS.get(key, [])]

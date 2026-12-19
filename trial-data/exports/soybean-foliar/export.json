@@ -3,11 +3,11 @@
   "title": "Soybean foliar fungicide trial",
   "yield_basis": "Grain yield adjusted to 13% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-16",
+  "exported": "2026-12-18",
   "tables": {
     "harvests.csv": {
-      "rows": 4526,
-      "sha256": "392287f2b03266f82e0a0b9913aba307f73e68327fedeb955245cb9ca801b367"
+      "rows": 4486,
+      "sha256": "a65fd814930c0b5de7e99c5a81c13fbff52da06f8aaca44fb83bdd80e9462a78"
     },
     "ingredients.csv": {
       "rows": 118,
@@ -18,28 +18,28 @@
       "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
     },
     "plots.csv": {
-      "rows": 4526,
-      "sha256": "44bfb8d28a4aef07a000d981f80ade5ba1b7f9bff30940bf23fd31a8465560bd"
+      "rows": 4486,
+      "sha256": "01bed9ad54e4c1ea5f4412de22766751760e58e413afc8fa515bae37a9bbad3d"
     },
     "products.csv": {
       "rows": 124,
       "sha256": "52d5b82cbcc2146fcbdef48772bfd77c5b2bfcda703b7bf0ee58f77874bc59d3"
     },
     "ratings.csv": {
-      "rows": 32930,
-      "sha256": "8bd53fcf73924d6bf659dac215daef85fc114dfa0374da90b3b03aced1c8da25"
+      "rows": 35722,
+      "sha256": "aff586db1a08910ec32d323b3e08e5d9c57e7b572fb8fdedd4b628470b7e17de"
     },
     "treatments.csv": {
-      "rows": 1227,
-      "sha256": "6250273a1220382d10a7f3ae1a1cc601140624aba8343f7dcb445f7545b3e888"
+      "rows": 1216,
+      "sha256": "f704ac904d6aada7edc7d24e993d8c119402fc009fa8d2f79c119f6b6e8d58e9"
     },
     "trial_means.csv": {
       "rows": 0,
       "sha256": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b"
     },
     "trials.csv": {
-      "rows": 101,
-      "sha256": "86a80dacd56d9c92c042b49b8f1ba2f4d8b26ec738219dc7718f176ed690465f"
+      "rows": 100,
+      "sha256": "087caff2741e709d0f4d4e29ad6d4a3abf39030c58b76c82f9d9c96ac6ee7e33"
     }
   },
   "sources": [
@@ -268,10 +268,6 @@
       "sha256": "0facd1ef720fba689badc3b32cf4f13dc4564170bf348c8bd2beaeda4cc811ed"
     },
     {
-      "file": "soybean-foliar/clean/2025_AL_Tallassee.xlsx",
-      "sha256": "923a66caf30f1f9a3edcfa4fc23d58e30dcea514752e9b1b70fa72e735e0f69c"
-    },
-    {
       "file": "soybean-foliar/clean/2025_DE_Georgetown.xlsx",
       "sha256": "f9323384db36cc89e79efc9c5b1781f6e24a71183c12c52eaab35be59d8e071e"
     },
@@ -293,15 +289,15 @@
     },
     {
       "file": "soybean-foliar/clean/2025_KY_Bowling-Green.xlsx",
-      "sha256": "ec8b8aa641c48e9b341f69ea71285acea617c1baa6fefd6c6db8812ab8a888c9"
+      "sha256": "f0eca550478797a57d44f204ef18bcd2ddb2de727e391a984eb548a612533629"
     },
     {
       "file": "soybean-foliar/clean/2025_KY_Princeton.xlsx",
-      "sha256": "d5665563d5575895492747ea41145cdccfb00e562fb0cb4d813264e08e029f54"
+      "sha256": "2be785b76fdb232706d74b5adb118db2a8e4ee5263a1b3352da66e2c1a3131cd"
     },
     {
       "file": "soybean-foliar/clean/2025_LA_Winnsboro.xlsx",
-      "sha256": "cdfc9a715d8d70c8d49a60241956b055aead18050113283698f7f6152de363e7"
+      "sha256": "1ed9cbc7462cc63dbf7055ef236791de53c5a15687db5bf82c28fa4b39dee53b"
     },
     {
       "file": "soybean-foliar/clean/2025_MO_Columbia.xlsx",
@@ -309,11 +305,11 @@
     },
     {
       "file": "soybean-foliar/clean/2025_MS_Stoneville.xlsx",
-      "sha256": "0c83482b959a5ff3e48da90d5c931d3ec8aae76ba28d2dc3f2a232532c29167f"
+      "sha256": "da6f6a1a4aa5e126c446d1c190a7db9ad6667843a03a0089311224cf45d270b4"
     },
     {
       "file": "soybean-foliar/clean/2025_MS_Stoneville_2.xlsx",
-      "sha256": "d6ec51d5a9d7a52e86b42479f100a0b0b1d2e073c5083f7dac326e833a41e9a7"
+      "sha256": "0a288e949a87a1ad69de5d5c41fb08a446ebbf2fe48dffaeefb3c50755c28db3"
     },
     {
       "file": "soybean-foliar/clean/2025_NC_Lewiston-Woodville.xlsx",
@@ -321,7 +317,7 @@
     },
     {
       "file": "soybean-foliar/clean/2025_NC_Rocky-Mount.xlsx",
-      "sha256": "453c4973922d2d931c55381ab87f3c5fbfcba754fbe8415cd2c656dad4d6a816"
+      "sha256": "8f5e56ef8e7b3269ca42c131ac1d699fe59975d16cfce5a326f7e2af77dc4c28"
     },
     {
       "file": "soybean-foliar/clean/2025_ND_Fargo.xlsx",
@@ -468,6 +464,10 @@
     {
       "trial_id": "2024_LA_Winnsboro",
       "reason": "not the trial in the 2024 Louisiana sheet or the older compilation; its own workbook not found (DI54)"
+    },
+    {
+      "trial_id": "2025_AL_Tallassee",
+      "reason": "the cooperator cannot explain the check plots' low yields (18–23 bu/A against 24–79) and reports plots partly lost to the irrigation wheel and significant taproot decline and southern blight (2025 template; the maintainer, 2026-12-18; DI46)"
     },
     {
       "trial_id": "2025_AR_Kerr",

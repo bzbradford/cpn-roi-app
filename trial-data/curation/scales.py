@@ -94,6 +94,14 @@ STATED_TRIALS: dict[tuple[str, int, str, str], tuple[Scale, str]] = {
         PERCENT,
         "% (the cooperator's workbook heads each 'Sev%'; DI54)",
     ),
+    ("soybean-foliar", 2025, "KY", "Princeton"): (
+        PERCENT,
+        "% (the 2025 template's Kentucky sheets head each reading 'FLS Sev%'; DI54)",
+    ),
+    ("soybean-foliar", 2025, "KY", "Bowling Green"): (
+        PERCENT,
+        "% (the 2025 template's Kentucky sheets head each reading 'FLS Sev%'; DI54)",
+    ),
 }
 UNKNOWN = "unknown"
 NOT_A_DISEASE = {"total foliar"}  # a sum or overall rating: no part in the decision

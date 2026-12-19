@@ -583,6 +583,17 @@ RULES: list[Rule] = [
         "2024_uniform-trials_state-sheets.xlsx",
         expect=1,
     ),
+    # The 2025 template the cooperators filled in, a sheet per state (2026-12-18, 'soy-foliar-20261218'): 24 of
+    # 2025's 30 trials, the source of DI54's 2025 corrections. The rest of that share is collected already: 20 of
+    # its workbooks byte for byte, ten more (the 2022–23 workbooks, the 2024 template, the 2026 workbook) with the
+    # same cells or plots re-saved, re-sorted or reformatted; its two slide decks are summaries, not trial data.
+    Rule(
+        "soyf-uft-2025-template",
+        "soy-foliar-20261218/2025 Uniform Soybean Foliar Fungicide Trials.xlsx",
+        "soybean-foliar/raw",
+        "2025_uniform-trials_state-sheets.xlsx",
+        expect=1,
+    ),
     # The intermediate compilation: the pipeline input's parent sheet ('2022-2025'), per-year sheets, an older
     # compilation ('Old data - 2022-2024') and the treatment and state codes.
     Rule(
