@@ -45,6 +45,7 @@ Status (2026-12-14): **fixed** (corrected in the current code, parameters or app
 | L31 | Alfalfa: the RFQ term has nothing to act on | replaced | D24; rows without RFQ, Q16 |
 | L32 | Yield input described as disease-free | fixed | Q8f |
 | L33 | Soybean default yield of 40 bu/acre | replaced | Q8b: 55 bu/acre |
+| L34 | Default costs: Quilt Xcel's is its rate; white mold's rates and quotes | open | the product price list (`docs/plans/20261218-product-prices.xlsx`); fix at the next publish of corn and white mold |
 
 ## Calculation
 
@@ -191,6 +192,15 @@ The original alfalfa app defaulted to 40 days; the UI edit notes ask for 30, and
 `global.R` `build_costs_ui` fills each program's cost input with `round_to(default_cost, 2.5)`, so the calculation uses the rounded value, not the U.S. median the tooltip promises: Tilt $3.23 → $2.50 (−23%), Cobra @ R1 $2.03 → $2.50 (+23%), Quadris $7.20 → $7.50. The API uses the unrounded defaults (the parity fixtures do too); the web app should show them to the cent.
 
 *Status (2026-12-14):* fixed: the API and the web app use the unrounded defaults, shown to the cent (`web/src/lib/format.ts`).
+
+### L34. Default costs: Quilt Xcel's is its rate; white mold's rates and quotes (open)
+
+Found 2026-12-18 while building the product price list (`docs/plans/20261218-product-prices.md`), checking each legacy default against the 2024–25 U.S. fungicide cost summary (`trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`).
+
+- **Corn:** 15 of the 16 single-product legacy defaults are that summary's U.S. medians to the cent (with Delaro's rate-less column read as 8 fl oz), which answers L11's question of the costs' source for corn. The 16th, **Quilt Xcel, is $10.50: its rate (10.5 fl oz), not a price**; the summary's median is $14.27. Published in `params/corn.json` since the first import.
+- **White mold:** the defaults are medians of one to three retailer quotes in the white mold cost workbook (April 2025). `params/soybean.json` writes Endura's rate as "8 fl oz" (Endura is a dry product, in oz), prices Miravis Neo at 16 fl oz where most of its trials applied 13.7, and has Delaro Complete at $27.03 against the summary's $23.44.
+
+*To do:* with the updated prices the maintainer is collecting (the price list), set the defaults from them at the next publish of corn and white mold, with source and year in `default_cost_source`; until then Quilt Xcel's $10.50 understates its cost by about $3.77/acre.
 
 ## Model behaviour
 
