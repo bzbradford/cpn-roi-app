@@ -333,6 +333,19 @@ def test_inputs_are_the_legacy_ones_adjusted() -> None:
     assert "rfq" in import_legacy.load("alfalfa")["inputs"]
 
 
+def test_both_soybean_crops_share_the_yield_and_price_inputs() -> None:
+    """White mold and foliar diseases: one yield and price input (the maintainer, 2026-12-19), 55 bu/acre up
+    to 100 (the legacy white mold app stopped at 80)."""
+    got = []
+    for crop in publish.SOYBEAN_CROPS:
+        cls = {"id": publish.DEFAULT_CLASS[crop], "thin": False, "representative_severity": 7}
+        ins = publish.inputs(crop, publish.crop_base(crop), [cls])[0]
+        got.append({k: ins[k] for k in ("yield", "price")})
+    assert got[0] == got[1]
+    assert (got[0]["yield"]["default"], got[0]["yield"]["max"], got[0]["price"]["default"]) == (55, 100, 12)
+    assert import_legacy.load("soybean")["inputs"]["yield"]["max"] == 80  # the legacy file is untouched
+
+
 def test_caution_when_one_site_holds_nearly_all_the_trials() -> None:
     sites = [
         {"site": "WI_Arlington", "trials": 11, "rows": 251},

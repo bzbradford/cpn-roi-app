@@ -58,7 +58,7 @@ What is published (the orchestrated decision of session 7, docs/decisions.md D16
   representative severity (`DEFAULT_CLASS`: moderate pressure for every crop, the maintainer's choice;
   never a thin class), corn's severity step 0.1 (its lowest class's median is a fraction of a
   percent), soybean's DIX capped at 40 (D15, L28); the yield described as the yield without
-  a fungicide (`YIELD_DESCRIPTION`, Q8f), soybean's default yield 55 bu/acre (`DEFAULTS`, Q8b), alfalfa
+  a fungicide (`YIELD_DESCRIPTION`, Q8f), the two soybean crops' shared yield and price (`SOYBEAN_INPUTS`: 55 bu/acre up to 100, Q8b; $12/bu), alfalfa
   without the RFQ input (D24);
 - a crop-level caution (`caution`) where nearly all the trials are from one site (alfalfa);
 - provenance: the trial-data export's checksums, data years, the trials and comparisons in the published
@@ -525,24 +525,28 @@ YIELD_DESCRIPTION = {
     "soybean-foliar": "The yield you expect without a fungicide.",
     "alfalfa": "The dry yield you expect on the next cutting without a fungicide.",
 }
-# Defaults that differ from the legacy app's. Soybean yield (Q8b, the maintainer, 2026-12-13): 55 bu/acre,
-# about Wisconsin's recent average and the middle of the trials' untreated yields (program medians 50–61);
-# the legacy 40 sat well below them.
-DEFAULTS = {"soybean": {"yield": 55}}
+# The soybean grower's yield and price, one set for both soybean crops (white mold and foliar diseases: the
+# maintainer, 2026-12-19): the field and the market don't depend on the disease. Yield (Q8b, the maintainer,
+# 2026-12-13): 55 bu/acre, about Wisconsin's recent average and the middle of the trials' untreated yields
+# (white mold's program medians 50–61; the legacy 40 sat well below them), up to 100 (the foliar trials
+# reach 91; the legacy app's 80 cut them off). Price: the legacy app's $12/bu, 0.01–18, until Q11.
+SOYBEAN_CROPS = ("soybean", "soybean-foliar")
+SOYBEAN_INPUTS = {
+    "yield": {"label": "Yield", "unit": "bu/acre", "default": 55, "min": 1, "max": 100, "step": 1},
+    "price": {"label": "Sale price", "unit": "$/bu", "default": 12, "min": 0.01, "max": 18, "step": 0.01,
+              "description": "Expected sale price of harvested grain."},
+}  # fmt: skip
 ONE_SITE_SHARE = 0.75  # a crop with this share of its trials at one site gets a caution (`caution`)
 
 # The base of a crop without a legacy app, in the legacy parameters' shape (`import_legacy.load`): its name,
-# inputs, cost source and citation (none: no calculator of its own yet). Soybean foliar (D39 (5)): 55 bu/acre
-# as white mold (Q8b), up to 100 (the trials reach 91); $12/bu as white mold (Q11); $10/acre per
-# application; the severity as corn's (%, 0–50, step 0.1), the main foliar disease's.
+# inputs, cost source and citation (none: no calculator of its own yet). Soybean foliar (D39 (5)): yield and
+# price as white mold (`SOYBEAN_INPUTS`); $10/acre per application; the severity as corn's (%, 0–50, step
+# 0.1), the main foliar disease's.
 BASES = {
     "soybean-foliar": {
         "name": NAMES["soybean-foliar"],
         "inputs": {
-            "yield": {"label": "Yield", "unit": "bu/acre", "default": 55, "min": 1, "max": 100, "step": 1,
-                      "description": YIELD_DESCRIPTION["soybean-foliar"]},
-            "price": {"label": "Sale price", "unit": "$/bu", "default": 12, "min": 0.01, "max": 18, "step": 0.01,
-                      "description": "Expected sale price of harvested grain."},
+            **SOYBEAN_INPUTS,  # replaced again in `inputs`, as white mold's
             "severity": {
                 "label": "Disease severity", "unit": "%", "default": 10, "min": 0, "max": 50, "step": 0.1,
                 "description": "Expected late-season severity of the main foliar disease in an untreated field "
@@ -571,9 +575,9 @@ def inputs(crop: str, legacy: dict, classes: list[dict]) -> tuple[dict, str]:
     out = json.loads(json.dumps(legacy["inputs"]))
     if crop == "alfalfa":
         out.pop("rfq")  # the model has no RFQ term (D24)
+    if crop in SOYBEAN_CROPS:
+        out.update(json.loads(json.dumps(SOYBEAN_INPUTS)))
     out["yield"]["description"] = YIELD_DESCRIPTION[crop]
-    for k, v in DEFAULTS.get(crop, {}).items():
-        out[k]["default"] = v
     sev = out[SEVERITY_INPUT[crop]]
     sev.pop("presets", None)  # the pressure classes replace them (the API offers them as presets)
     if crop == "corn":
