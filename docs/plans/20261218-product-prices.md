@@ -56,7 +56,7 @@ By crop (a product can be in several): soybean foliar 21, corn 16, white mold 7,
 
 - **Product identities.** The renames come from the 2022–23 workbooks (F5) and are still asked for 2024–26. 2024 NC's 'Equus' is now recorded as Equus 720 SST; the list prices a generic chlorothalonil 720, which covers it.
 - **Badge SC** is draft in the product list, with no registrant or EPA number. 2025's 'Badge' is taken to be the same product (F10). 1.5 pt = 24 fl oz, so one price unit ($/pt) covers both spellings.
-- **The generic Quilt.** Its brand is not recorded for 2025 (2026: Tigris Azoxyprop, Trevo P, Azoxyprop), and the 2025 rate has no unit. It is a near miss for both reasons, not only for its name. Whether it is a generic of Quilt or of Quilt Xcel is open (F5).
+- **The generic Quilt** *(settled 2026-12-18)*: a generic of Quilt Xcel (the maintainer: Tigris Azoxyprop, the 2026 protocol's named generic, is one), at 12 fl oz/A by the 2025 protocol; every generic azoxystrobin + propiconazole is grouped as one program, 'Generic (azoxystrobin + propiconazole)', which meets D14 (38 trials at R3, 36 at R5). Badge is Badge SC in both years. The group counts above were written before these answers: both are now in the publishable group (their rows say so).
 - **Aproach Prima** meets D14 with 6 trials (2022–24), the fewest of any program. It is grouped as publishable, and the note says it is just over the minimum.
 - **Zorina, Maxentis.** They have no active ingredients or registrant yet, and only one season of trials. They are listed so the request covers them, and can be dropped before sending.
 - **OxiDate 2.0.** '128' is fl oz per 100 gal of spray, both years. Without a spray volume there is no per-acre cost, so a price alone won't give a default.
