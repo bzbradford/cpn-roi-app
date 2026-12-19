@@ -45,6 +45,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D35 | Adoption rules made even-handed: a tiered rule, the arbiter by level, challenger against incumbent, materiality, power, pre-registration | being implemented (`docs/plans/20261217-adoption-rules.md`) |
 | D36 | The 2026 corn tests, registered before the 2026 corn export is opened | pending the 2026 trials |
 | D37 | Under D35's rules: the log response ratio for corn and white mold, corn's inoculation an adjustment, state stays out | adopted; adjustment rule amended by Q19; published 2026-12-17 (corn `0626648`, white mold `52c76bb`) |
+| D38 | Generics grouped by active ingredients; a cooperator's treatment code decides a product (amends D14) | adopted; corn and soybean foliar |
 
 ## Decisions
 
@@ -227,6 +228,8 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
   4. **Moderators under the tiered rule** (the fit reports' tables, partially pooled; first run on the 2026-12-17 export):
      - none adopted for white mold (state at SD 0; yield level material, $7.73, but −0.5 ± 0.7) or for alfalfa (the cut, +0.0 ± 0.4, not material);
      - corn's report is rewritten at its refit.
+
+- **D38 (2026-12-18, the maintainer). Generics grouped by active ingredients; the treatment codes decide (amends D14's programs).** Generic products under different brand names are one product per set of active ingredients, published as `Generic (<ingredient> + <ingredient>)` (`pipeline/fit/products.py`, from the product list's `<ingredient> & <ingredient> (generic)`), kept apart from the branded product they copy (generic azoxystrobin + propiconazole, a Quilt Xcel generic such as Tigris Azoxyprop, is not Quilt Xcel). A generic whose ingredients the product list doesn't give stays out. Corn: D14's exclusion of generic-product treatments is replaced: a generic is a product like any other, a generic tank-mixed with a fungicide or another generic is a tank mix (its own program), a generic with an additive stays out under the additive rule; generic rates have no label range and are kept as unchecked. Soybean foliar: the same rule (set after its first run, so recorded as a rule change after a result). Set before the 2026 corn export was opened, so D36's tests use it. Effect on 2019–2025: nothing published changes (every corn generic is from 2025, under D14's two-year minimum; corn's fit rows and coefficients are unchanged); soybean foliar's generic Quilt enters (2025–26). **The treatment codes (trial-data DI55):** where a cooperator recorded the protocol's code, the code decides what a treatment is: a brand or generic with the code's product's active ingredients is the protocol's product (2025 NC's Quilt Xcel and MS's 'Quilt' at the generic Quilt's codes are the generic); different active ingredients are a substitution and stay as written; the same ingredients at another concentration are another product (2025 KY's OxiDate 5.0, its own program); without a cooperator's code the product stays as written (2025 OK and PA Quilt Xcel). The old Quilt has not been sold since Quilt Xcel replaced it in 2010. New data with a protocol is cross-referenced against it before its adapter is written (`curation.checks.soybean_foliar_protocol`; CLAUDE.md).
 
 ## Answered questions
 
