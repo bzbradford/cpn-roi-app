@@ -232,3 +232,16 @@ def test_without_codes_as_written() -> None:
     assert done == [] and source is None
     assert [r["Application 1 - Product"] for r in rows] == ["Quilt Xcel", "Quilt Xcel"]
     assert "kept as written: 'Quilt Xcel' at R3" in notes[0] and "F22" in notes[0]
+
+
+def test_another_concentration_is_the_cooperators_product(monkeypatch: pytest.MonkeyPatch) -> None:
+    """KY's OxiDate 5.0 at OxiDate 2.0's code: same actives, another concentration, so another product (the
+    maintainer, 2026-12-18): the cooperator's, not the protocol's."""
+    monkeypatch.setattr(uft, "_codes", lambda year: ([coded(101, 10, "OxiDate 5.0")], {10: prog("Oxidate 2.0", 128)},
+                                                     {21: prog("Oxidate", 128)}))  # fmt: skip
+    monkeypatch.setattr(uft, "TEMPLATES", {2025: Path("2025_template.xlsx")})
+    rows = [row(101, 21, "Oxidate")]
+    done, _, _ = uft.by_protocol((2025, "NC", "Rocky Mount"), rows)
+    assert rows[0]["Application 1 - Product"] == "Oxidate 5.0"
+    assert rows[0]["Trt - Environement Specific"] == 21  # the number stays
+    assert "another concentration" in done[0][0].why

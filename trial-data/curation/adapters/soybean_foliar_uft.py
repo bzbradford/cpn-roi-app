@@ -83,10 +83,11 @@ from curation.adapters.soybean_foliar_corrections import (
     protocol_rows,
     supplement,
 )
-from curation.protocol import Program, code_for, compare, is_protocol_product, program, stages
+from curation.protocol import SAME, Program, code_for, compare, is_protocol_product, program, stages
 from curation.schema import aliases, products, system_spec
 from curation.validate import validate
 
+OTHER_CONCENTRATION = "same actives, other concentration"  # `protocol.compare`: another product
 TOOL = "adapters/soybean_foliar_uft.py"
 SYSTEM = "soybean-foliar"
 SOURCE = DATA / "soybean-foliar/raw/2022-2025_uniform-trials_plots.xlsx"
@@ -304,6 +305,38 @@ def by_protocol(
         have, _ = program(cp.fungicide, cp.rate, cp.timing, resolve)
         pw, pq = list(dict.fromkeys(x.name for x in have)), list(dict.fromkeys(x.name for x in want))
         if (
+            have
+            and len(pw) == len(pq)
+            and (not stages(have) or stages(have) == stages(want))
+            and (kinds := [compare(a, b, resolve) for a, b in zip(pw, pq, strict=True)])
+            and OTHER_CONCENTRATION in kinds
+            and all(k == OTHER_CONCENTRATION or k in SAME for k in kinds)
+        ):
+            # The same actives at another concentration (KY's OxiDate 5.0 at OxiDate 2.0's code): another product,
+            # so the cooperator's, not the protocol's (the maintainer, 2026-12-18: a program of its own).
+            for k in (1, 2):
+                col = f"Application {k} - Product"
+                cell = clean_value(r.get(col))
+                if cell is None or str(cell).lower() in CHECKS:
+                    continue
+                parts = [x.strip() for x in str(cell).split("+")]
+                if len(parts) != len(pw):
+                    continue
+                new = [
+                    (resolve(a) or a) if kind == OTHER_CONCENTRATION else x
+                    for x, a, kind in zip(parts, pw, kinds, strict=True)
+                ]
+                if new != parts:
+                    why = (
+                        f"the cooperator's sheet gives '{' + '.join(pw)}' at the protocol's code {cp.code} (its "
+                        f"'{' + '.join(pq)}'): the same active ingredients at another concentration, another product, "
+                        f"so the cooperator's (the maintainer, 2026-12-18: its own program); the compiled sheet's "
+                        f"'{cell}' read so ({year} template, sheet '{cp.sheet}') (DI55)"
+                    )
+                    done.append((Change(r, col, "+".join(new), why), cell))
+                    r[col] = "+".join(new)
+            continue
+        if (
             not have
             or len(pw) != len(pq)
             or not all(is_protocol_product(a, b, resolve) for a, b in zip(pw, pq, strict=True))
@@ -370,6 +403,12 @@ AS_WRITTEN_UNITS = {
 # The per-acre rate is unknown (the spray volume is not recorded), so no rate per acre is given.
 CONCENTRATIONS = {
     "Oxidate 2.0": (
+        "fl oz/100 gal",
+        "OxiDate's 128 is a concentration, fl oz per 100 gal of water (the label's 1:100 curative dilution; the "
+        "2026 sheets write it '128 fl oz/100 gal of water'), not a rate per acre: the spray volume, and so the "
+        "rate per acre, not recorded (F10)",
+    ),
+    "Oxidate 5.0": (
         "fl oz/100 gal",
         "OxiDate's 128 is a concentration, fl oz per 100 gal of water (the label's 1:100 curative dilution; the "
         "2026 sheets write it '128 fl oz/100 gal of water'), not a rate per acre: the spray volume, and so the "

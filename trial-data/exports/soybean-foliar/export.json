@@ -31,7 +31,7 @@
     },
     "treatments.csv": {
       "rows": 1216,
-      "sha256": "c530fac4f8fefdda9417b45c7c47d820db115128bdb781bae438635572b197de"
+      "sha256": "6724e6f746c14442c0a5c85390404fcbe501e1d3eb08d3f69b05edff0e65efba"
     },
     "trial_means.csv": {
       "rows": 0,
@@ -289,11 +289,11 @@
     },
     {
       "file": "soybean-foliar/clean/2025_KY_Bowling-Green.xlsx",
-      "sha256": "249f78082f6fb427b02b6b15ec6475e0fb871a1ba2657a78a6418fdfa210a097"
+      "sha256": "c2a6ce3f7801a5a56e2c0d6331355fe99f2ff5d2ce91551815e0446a896d0178"
     },
     {
       "file": "soybean-foliar/clean/2025_KY_Princeton.xlsx",
-      "sha256": "a17f1053adb724655be523d2a53afa4cb1ef27ea2f5d9b2e2364e01eca2d48c8"
+      "sha256": "56ddbe516d0fcf9030bc3db23957dac17fdf0d15bd9490a7fe1e5db3bc069ca8"
     },
     {
       "file": "soybean-foliar/clean/2025_LA_Winnsboro.xlsx",
