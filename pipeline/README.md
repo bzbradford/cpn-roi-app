@@ -117,6 +117,14 @@ NumPyro is in the `bayes` dependency group, not installed by `uv sync`; `tests/t
 
 The legacy app's parameters moved to `pipeline/legacy/params/` (`import_legacy.py`): the parity tests run the core on them, and the fits and the publish step read their costs, labels and citations.
 
+## Default costs from a cost survey (`costs.py`)
+
+`uv run python -m pipeline.costs` lists the survey's columns; `uv run python -m pipeline.costs soybean-foliar` a crop's default costs. The rules are in the module docstring. In brief:
+- **The survey:** the 2024–25 U.S. fungicide cost summary (`trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`, created 2025-04-01). `read_survey` takes each column's heading (product, rate and unit parsed from it), its "U.S.Median" row ($/acre at that rate), $ per unit and the quotes (the filled cells of the 22 locations, MW1–12, NE, S1–9), and stops if the workbook's median isn't the median of its quotes.
+- **Read from `trial-data/data/`,** not `pipeline/data/`: cost surveys aren't part of the export contract, so `bin/import-trial-data` doesn't copy them. The file is gitignored there and checked against its SHA-256 in `trial-data/data/manifest.csv` (committed); `Survey.provenance()` records the checksum.
+- **Program costs** (`program_costs(crop, programs)` → `{name: ProgramCost}`, the fields of publish's `Cost`, basis `survey`): a rule per published program (`RULES`): one product from one survey column at the trials' rate (scaled per unit where the survey priced another rate), rounded to the cent and times the applications, or null with the reason as the program's note. A published program without a rule, or a rule without a program, stops it.
+- **Used by:** soybean foliar (D39, item 6: interim, until the maintainer's price request is answered). Corn, white mold and alfalfa keep the legacy defaults (L34's fixes wait for their next publish).
+
 ## Efficacy by disease (`fit/efficacy.py`, `publish_efficacy.py`; corn, D26)
 
 `uv run python -m pipeline.fit.efficacy` (about 8 minutes; `--quick` skips the sensitivity refits) fits how much of each disease each corn program leaves, θ by program × disease, and writes `build/corn/efficacy.json`, `efficacy.md` and `efficacy_rows.csv`. It reads the ingest's table by disease (`build/corn/diseases.csv`, from `ingest.ingest_diseases`) and the corn fit's in-fit rows (`fit_rows.csv`) for the programs and exclusions. The rules are in the module docstring, set before the first fit: rows where the unit's check had at least 2% of the disease (`CHECK_MIN`; 'total foliar' left out); the response log((T + 0.1)/(C + 0.1)); the unit's CV² moderated and taken at the unit's mean, as D19; a meta-analytic REML model with a mean per disease, program × disease effects (unstructured between diseases), trial and trial × disease intercepts.

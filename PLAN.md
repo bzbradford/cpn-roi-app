@@ -181,7 +181,7 @@ To settle early:
 
 ### Phase 4: pipeline
 
-- [ ] Cost-survey ingest (xlsx → default costs with medians, sources, year).
+- [~] Cost-survey ingest (xlsx → default costs with medians, sources, year): `pipeline/costs.py` reads the 2024–25 U.S. cost summary (medians, quotes, $ per unit, checked against the manifest's checksum) and gives soybean foliar's interim default costs (D39: 18 priced, 5 null with the reason; basis `survey`). Open: wire it into `publish.py` for `soybean-foliar`; corn, white mold and alfalfa still use the legacy defaults (L34: corn's Quilt Xcel and white mold's rates wait for their next publish); the maintainer's price request replaces the interim prices when it comes in.
 - [x] Per-trial table (one row per trial × experiment unit × treatment: treated and check means, plot counts, MSE and df per measure, program, year, state, trial type), validated on load (`pipeline/ingest.py`, `load`); one source, the trial-data exports (Q3, L27).
 - [x] **Refit from the raw data (D12).** All three crops refitted and published from the curated data (`docs/methods.md`). Trial data curated and exported (`trial-data/`, D13) and ingested (above).
   - [x] Shared fitting core (`pipeline/fit/`): the yield mixed model, θ, observed ranges, the behaviour checks and a report per crop (D14).

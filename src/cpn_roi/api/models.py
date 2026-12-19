@@ -77,7 +77,9 @@ class ProgramOut(Out):
     )
     default_cost_basis: DefaultCostBasis | None = Field(
         description="legacy: the legacy calculator's default, from its cost surveys; derived: the sum of the "
-        "legacy defaults of the program's parts (see default_cost_source); null: no default cost."
+        "legacy defaults of the program's parts; survey: a cost survey's U.S. median for the product at the "
+        "trials' rate, times the applications (default_cost_source names the survey, its column and any "
+        "scaling); null: no default cost."
     )
     default_cost_source: str | None
     trials: int = Field(description="Trials behind the program's estimate.")

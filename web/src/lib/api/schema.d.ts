@@ -991,9 +991,9 @@ export interface components {
             default_cost: number | null;
             /**
              * Default Cost Basis
-             * @description legacy: the legacy calculator's default, from its cost surveys; derived: the sum of the legacy defaults of the program's parts (see default_cost_source); null: no default cost.
+             * @description legacy: the legacy calculator's default, from its cost surveys; derived: the sum of the legacy defaults of the program's parts; survey: a cost survey's U.S. median for the product at the trials' rate, times the applications (default_cost_source names the survey, its column and any scaling); null: no default cost.
              */
-            default_cost_basis: ("legacy" | "derived") | null;
+            default_cost_basis: ("legacy" | "derived" | "survey") | null;
             /** Default Cost Source */
             default_cost_source: string | null;
             /**

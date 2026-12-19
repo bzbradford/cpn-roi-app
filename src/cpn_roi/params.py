@@ -281,7 +281,7 @@ class DataSummary(Strict):
     )
 
 
-DefaultCostBasis = Literal["legacy", "derived"]
+DefaultCostBasis = Literal["legacy", "derived", "survey"]
 
 
 class Program(Strict):
@@ -300,7 +300,9 @@ class Program(Strict):
     default_cost_basis: DefaultCostBasis | None = Field(
         None,
         description="legacy: the legacy app's default (its cost surveys); derived: summed from legacy defaults "
-        "of the program's parts; null: no default cost.",
+        "of the program's parts; survey: a cost survey's U.S. median for the product, at the trials' rate "
+        "(scaled per unit where the survey priced another rate), times the applications (see "
+        "default_cost_source); null: no default cost.",
     )
     default_cost_source: str | None = Field(None, description="Where the default cost comes from.")
     theta: dict[str, float] = Field(
