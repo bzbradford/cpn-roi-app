@@ -415,6 +415,27 @@ def test_realism_flags_each_rule():
     assert high.beyond_data and not high.shape_violations
 
 
+def test_zero_at_zero_does_not_make_a_form_inadmissible():
+    """D28 carried into form selection (2026-12-18): a curve with a clear benefit at no disease fails (3),
+    which is reported; only (1), (2) and (5) put a form out."""
+    from pipeline.fit import checks
+
+    curve = lambda p, inp, xs, base: (0.02 + 0.001 * xs, np.full(len(xs), 0.002))  # noqa: E731
+    r = checks.realism(curve, ["A"], {"severity": (0, 50)}, {"severity": 5}, "severity")
+    assert r.zero_violations and not r.gated
+
+    d = synthetic(slope=0.2)
+    X = pd.DataFrame({"intercept": 1.0, "dd": d["disease_diff"]})
+    reml = fit_meta(
+        X, d["yield_benefit"], d["published"], ["intercept"], diag_v0(d), {"trial": d["trial_id"]}
+    )
+    ml = fit_meta(X, d["yield_benefit"], d["published"], ["intercept"], diag_v0(d), {"trial": d["trial_id"]},
+                  method="ML")  # fmt: skip
+    t = response.compare({"linear": (reml, ml, 0)}, "linear", realism={"linear": r}).set_index("form")
+    assert t.loc["linear", "admissible"] and t.loc["linear", "zero_at_zero"] == 1
+    assert t.loc["linear", "realism_violations"] == 0
+
+
 def test_published_files_pass_realism_through_the_api():
     from cpn_roi.params import load_params
     from pipeline.fit import checks
@@ -505,6 +526,18 @@ def test_econ_from_params():
     assert e.costs == {"A": 30.0, "B": 50.0}
     assert e.revenue == 900.0
     assert e.threshold == pytest.approx(4.0)
+
+
+def test_econ_for_a_crop_not_yet_published():
+    e = response.Econ.from_defaults(180, 5, 10, {"A": (20.0, 1), "B": (30.0, 2), "C": (None, 1)}, "log")
+    assert e.costs == {"A": 30.0, "B": 50.0} and e.revenue == 900.0 and e.scale == "log"
+    assert e.threshold == pytest.approx(4.0)
+    none = response.Econ.from_defaults(60, 12, 10, {"A": (None, 1)})
+    assert none.costs == {} and none.threshold == response.MATERIAL_MIN  # no costs yet: the $2 floor
+    assert response.published_econ("no-such-crop") is None
+    assert response.published_econ("no-such-crop", unpublished=e) is e
+    assert response.crop_calibration_floor("no-such-crop", e) == pytest.approx(4.0 / 900)
+    assert response.crop_calibration_floor("no-such-crop") == response.CALIBRATION_MIN
 
 
 def _preds(shift: float = 0.0, programs=("A", "B"), envs=("e1", "e2", "e3")) -> pd.DataFrame:

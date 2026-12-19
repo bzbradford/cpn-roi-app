@@ -327,9 +327,12 @@ def trial_log_density(d: pd.DataFrame, Sigma: np.ndarray) -> pd.DataFrame:
 def heldout_calibration(d: pd.DataFrame, st: Setup) -> pd.DataFrame:
     """R5 (reporting): `response.calibration`'s class table on the held-out predictions (each environment
     once, its mean observed − predicted benefit, the SE over environments), pooled over the folds; with the
-    gap in $/acre at the default revenue. Reported, not a criterion."""
+    gap in $/acre at the default revenue. Reported, not a criterion. On the log scale the observed
+    proportional benefit e^y − 1 carries the plot noise as well as the field's spread, so it is compared
+    with e^{η + (τ² + v)/2} − 1 (`pred_p_plots`), not the field's lognormal mean e^{η + τ²/2} − 1 alone
+    (about 0.1 point for corn; fixed 2026-12-18)."""
     obs = d["obs_p"] if "obs_p" in d else d["yield_benefit"]
-    pred = d["pred_p"] if "pred_p" in d else d["pred"]
+    pred = next((d[c] for c in ("pred_p_plots", "pred_p", "pred") if c in d), None)
     e = d.assign(
         _obs=obs.to_numpy(float),
         _pred=pred.to_numpy(float),
@@ -801,6 +804,9 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
         if st.scale == "log":
             d["obs_p"] = np.expm1(d["yield_benefit"])
             d["pred_p"] = np.expm1(d["pred"] + d["tau2"] / 2)
+            # what the plots' observed proportional benefit averages to: the plot noise has its own Jensen
+            # term (`heldout_calibration`)
+            d["pred_p_plots"] = np.expm1(d["pred"] + (d["tau2"] + d["var_sampling"]) / 2)
         else:
             d["obs_p"], d["pred_p"] = d["yield_benefit"], d["pred"]
         d["resid_p"] = d["obs_p"] - d["pred_p"]

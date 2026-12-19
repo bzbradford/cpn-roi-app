@@ -322,7 +322,7 @@ def study(m: pd.DataFrame, th_def: pd.Series, published: list[str] | None = None
     reps = dict(zip(cl.labels, cl.representative, strict=True))
 
     def screen(fit, form):
-        return spec.check(fit, form, api_, reps).shape_violations
+        return spec.check(fit, form, api_, reps).gated
 
     fam = {"defoliation saturating": [(c, response.saturating_form(c, "defoliation_diff", "defoliation"))
                                       for c in SATURATIONS]}  # fmt: skip

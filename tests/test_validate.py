@@ -276,3 +276,19 @@ def test_heldout_calibration_counts_each_environment_once():
     assert t.loc["low", "environments"] == 6
     assert t.loc["low", "gap"] == pytest.approx(np.mean([0.01 + 0.001 * k for k in range(0, 12, 2)]))
     assert t.loc["low", "gap_dollars"] == pytest.approx(t.loc["low", "gap"] * 900)
+
+
+def test_heldout_calibration_on_the_log_scale_includes_the_plot_noise():
+    """e^y − 1 averages to e^{η + (τ² + v)/2} − 1 over plots, not the field's lognormal mean alone."""
+    st = v.Setup("x", pd.DataFrame(), None, None, [], {}, 900.0, ("trial_id",), [5.0], ["low", "high"], False,
+                 "", lambda s: s, "v")  # fmt: skip
+    rng = np.random.default_rng(0)
+    eta, tau2, var = 0.03, 0.0004, 0.0025
+    y = eta + rng.normal(0, np.sqrt(tau2 + var), 40000)
+    d = pd.DataFrame({"fold": 2020, "env": "e0", "class": 0, "yield_benefit": y, "obs_p": np.expm1(y),
+                      "pred": eta, "pred_p": np.expm1(eta + tau2 / 2),
+                      "pred_p_plots": np.expm1(eta + (tau2 + var) / 2),
+                      "yield_check": 200.0, "yield_treated": 200.0 * np.exp(y)})  # fmt: skip
+    t = v.heldout_calibration(d, st).set_index("class")
+    assert abs(t.loc["low", "gap"]) < 0.0003  # without the plot noise's term the gap would be +0.0013
+    assert np.expm1(eta + (tau2 + var) / 2) - np.expm1(eta + tau2 / 2) > 0.0012

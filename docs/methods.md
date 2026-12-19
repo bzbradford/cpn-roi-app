@@ -167,7 +167,7 @@ A crop's form is chosen by `response.RULE` (D17, D19, D20), from candidates buil
 2. The best **leave-trial-out log predictive density** (`response.loto`, exact given the variance components); forms within 2 paired SE tie; among ties, those more than 4 ML AIC units above the lowest drop out, then those whose calibration χ² is more than 2 above the lowest.
 3. The fewest fixed parameters (a profiled constant counts), then the lower AIC.
 
-Corn's form is the maintainer's choice rather than the rule's (Q14, section 6.1). Zero at zero is still part of admissibility in `response.ADMISSIBILITY`, although D28 made it a diagnostic at publishing; to be aligned at the next refit whose form the rule chooses (`PLAN.md`, *Next*).
+Corn's form is the maintainer's choice rather than the rule's (Q14, section 6.1). Zero at zero was still part of admissibility in `response.ADMISSIBILITY` after D28 made it a diagnostic at publishing; aligned on 2026-12-18, before the soybean foliar fit: it is reported in the forms table (`zero_at_zero`), not counted against a form. Corn's rule choice is unchanged (the linear form, now admissible, is 4.4 ML AIC worse within the leave-trial-out tie).
 
 **Other terms: the tiered rule** (D35, `response.TIERED_RULE`; it replaced D17's moderator rule on 2026-12-17, before the analyses it decides). Each term tested beside the form has a kind, and each kind its own rule:
 
@@ -333,7 +333,7 @@ Every program is swept over every input's published range (401 points; other inp
 4. *bounded by the data:* within a program's own range it never predicts more than its trials' largest benefit, beyond it never more than the crop's;
 5. *honest intervals:* the SE never falls below 0.0001, nor outside the program's range below half its smallest SE inside.
 
-At publishing (1), (2) and (5) gate; (3) and (4) are diagnostics (D28). In form selection (1), (2), (3) and (5) decide admissibility; (4) is reported only (`Realism.shape_violations`, 5.2). Corn's largest kink index is 1.90 over 114 sweeps. The kink limit, the Bonferroni threshold and the data bound were judgement calls confirmed by the maintainer (Q10).
+At publishing (1), (2) and (5) gate, and in form selection the same three decide admissibility (`Realism.gated`, 5.2); (3) and (4) are diagnostics in both (D28; form selection counted (3) until 2026-12-18). Corn's largest kink index is 1.90 over 114 sweeps. The kink limit, the Bonferroni threshold and the data bound were judgement calls confirmed by the maintainer (Q10).
 
 #### 9.3 Leave-one-year-out validation (`pipeline/validate.py`, D21)
 
@@ -476,7 +476,7 @@ If adopted, the expected benefit needs the lognormal mean, e^{η + (xᵀCx + F²
 
 `roi.py` serves the log scale (`Form.scale`); the pipeline carries it (`prepare.on_scale`, `<crop>.SCALE`), and corn and white mold were republished on it on 2026-12-17 (section 3; pipeline-log, *D37 carried into the published files*).
 
-**Earlier form-selection rules** (*superseded*, D17 → D19 → D20 → D28). D17 chose by leave-trial-out score, ties within 2 SE broken by ML AIC (added after corn's origin form tied while 14 AIC worse), then simplicity. D19 put in-sample calibration first; D20 put admissibility before calibration; D28 retired zero at zero as a gate but left it in `response.ADMISSIBILITY`, to align at the next rule-chosen refit. Each change was made after seeing results and is recorded as such (review A, I3; review B, I5).
+**Earlier form-selection rules** (*superseded*, D17 → D19 → D20 → D28). D17 chose by leave-trial-out score, ties within 2 SE broken by ML AIC (added after corn's origin form tied while 14 AIC worse), then simplicity. D19 put in-sample calibration first; D20 put admissibility before calibration; D28 retired zero at zero as a gate but left it in `response.ADMISSIBILITY`; aligned on 2026-12-18 before the soybean foliar fit, so (3) is now reported in form selection too. Each change was made after seeing results and is recorded as such (review A, I3; review B, I5).
 
 **Soybean foliar: pressure-free or linear in the disease prevented** (*open*, Q17). A first fit found the programs indistinguishable (about 4% ± 0.8) and the linear form better by AIC (15) but tied out of sample, with an intercept of 2.8% that fails zero at zero and a slope on about 13 heavy-disease trials of unsettled severity scales. The recommendation is a pressure-free headline with the linear form as challenger, compared by leave-one-year-out once F6 settles the scales. Record: the statistics ideas, *Follow-ups*. *Revised (D34, 2026-12-17, on 2022–2026 data, 98 trials):* the linear form calibrates (p 0.63) and passes leave-one-year-out (coverage 0.958 and 0.851, lowest-class bias −0.11 ± 1.14). The pressure-free form fails calibration (p 0.036) and under-predicts the high class by 3.9 ± 1.3 points out of sample. The pressure-free headline is withdrawn: linear is the baseline, with a concave (log-damage) term as challenger (intercept 1.52 against 2.08, leave-trial-out +2.5 ± 1.7). Record: `docs/plans/20261217-statistics-plan-review.md` §5.8; `explore/soybean_foliar_intercept.py`.
 

@@ -584,7 +584,7 @@ def smooth_forms(
     realism). Corn and soybean."""
 
     def screen(fit, form):
-        return spec.check(fit, form, api, classes).shape_violations
+        return spec.check(fit, form, api, classes).gated
 
     fam = {
         "disease_diff saturating": [(c, saturating_form(c)) for c in saturations],
@@ -622,17 +622,18 @@ ADMISSIBILITY = (
     "These are biological and economic systems: the yield response the calculator uses must be realistic "
     "and smooth across every input's whole domain. A form is admissible only if it is plausible a priori: "
     "smooth (continuous first derivative: no hinge, cap, knot or step), able to rise monotonically with "
-    "the untreated severity for a program that controls the disease, near 0 without disease up to the "
-    "intercept's uncertainty, bounded or at most linear (no curvature accelerating beyond the data), and "
+    "the untreated severity for a program that controls the disease, bounded or at most linear (no curvature accelerating beyond the data), and "
     "sensible at the inputs' range limits; its constants come from grids stated in advance, and its fitted "
     "curves must pass the realism check (`checks.REALISM_RULE`) for every program. Metrics then choose among "
-    "admissible forms, never the other way round (the maintainer, 2026-12-12)."
+    "admissible forms, never the other way round (the maintainer, 2026-12-12). A benefit near 0 without "
+    "disease is reported, not required (D28: fungicides are credited with small yield effects without "
+    "disease); until 2026-12-18 it was required here too, aligned before the soybean foliar fit."
 )
 RULE = (
     "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit "
-    "fails the realism check (`checks.REALISM_RULE` (1)–(3), (5): smooth, monotone in severity, 0 at 0 "
-    "within its interval, no collapsed interval; (4), no benefit above the largest observed, is about a "
-    "program's data and is reported, not counted against a form) is out; 1. calibration "
+    "fails the realism check (`checks.REALISM_RULE` (1), (2), (5): smooth, monotone in severity, no "
+    "collapsed interval) is out; (3), 0 at 0 within its interval, and (4), no benefit above the largest "
+    "observed, are reported, not counted against a form (D28; (3) counted until 2026-12-18); 1. calibration "
     "(`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure "
     "class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form "
     "with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty "
@@ -677,14 +678,15 @@ def compare(
         worst = cal.worst() if cal is not None else {}
         rl = realism.get(k)
         why = inadmissible.get(k, "")
-        if not why and rl is not None and rl.shape_violations:
-            why = f"not realistic: {len(rl.shape_violations)} violations, e.g. {rl.shape_violations[0]}"
+        if not why and rl is not None and rl.gated:
+            why = f"not realistic: {len(rl.gated)} violations, e.g. {rl.gated[0]}"
         out.append(
             {
                 "form": k,
                 "admissible": not why,
                 "why_not": why,
-                "realism_violations": np.nan if rl is None else len(rl.shape_violations),
+                "realism_violations": np.nan if rl is None else len(rl.gated),
+                "zero_at_zero": np.nan if rl is None else len(rl.zero_violations),
                 "beyond_data": np.nan if rl is None else len(rl.beyond_data),
                 "max_kink": np.nan if rl is None or rl.table.empty else float(rl.table["kink"].max()),
                 "fixed": len(f.fixed) + extra,
@@ -912,17 +914,35 @@ class Econ:
         scale = scale or (params.get("form") or {}).get("scale", "proportion")
         return cls(costs, revenue, materiality_threshold(costs), scale)
 
+    @classmethod
+    def from_defaults(
+        cls,
+        yield_: float,
+        price: float,
+        application_cost: float,
+        programs: dict[str, tuple[float | None, int]],
+        scale: str = "proportion",
+    ) -> Econ:
+        """For a crop not yet published: its intended defaults, with {program: (product cost or None,
+        applications)}. A program without a cost is not priced (missing is null, never 0); with no costs at
+        all the threshold is `MATERIAL_MIN`."""
+        costs = {k: float(c) + application_cost * int(n) for k, (c, n) in programs.items() if c is not None}
+        return cls(costs, float(yield_) * float(price), materiality_threshold(costs), scale)
 
-def published_econ(crop: str, scale: str | None = None) -> Econ | None:
-    """`Econ.from_params` of the crop's published parameter file (`params/<crop>.json`), None if there is
-    none. The fits price their tests' materiality at the defaults the calculator serves now; the costs are
-    inputs, not estimates, so this reads nothing the fit estimates. `scale`: the scale of the predictions
-    it will price (a refit's own, `<crop>.SCALE`; default the published file's)."""
+
+def published_econ(crop: str, scale: str | None = None, unpublished: Econ | None = None) -> Econ | None:
+    """`Econ.from_params` of the crop's published parameter file (`params/<crop>.json`); without one,
+    `unpublished` (a new crop's intended defaults, `Econ.from_defaults`), else None. The fits price their
+    tests' materiality at the defaults the calculator serves now; the costs are inputs, not estimates, so
+    this reads nothing the fit estimates. `scale`: the scale of the predictions it will price (a refit's
+    own, `<crop>.SCALE`; default the published file's)."""
     import json
     from pathlib import Path
 
     path = Path(__file__).resolve().parents[2] / "params" / f"{crop}.json"
-    return Econ.from_params(json.loads(path.read_text()), scale) if path.exists() else None
+    if path.exists():
+        return Econ.from_params(json.loads(path.read_text()), scale)
+    return unpublished
 
 
 # ── the response scale (D35, D37): a prediction on the model's scale, priced as `cpn_roi.roi` prices it ──
@@ -1614,9 +1634,10 @@ def calibration_floor(econ: Econ | None) -> float:
     return CALIBRATION_MIN if econ is None else econ.threshold / econ.revenue
 
 
-def crop_calibration_floor(crop: str) -> float:
-    """`calibration_floor` of the crop's published defaults (`published_econ`)."""
-    return calibration_floor(published_econ(crop))
+def crop_calibration_floor(crop: str, unpublished: Econ | None = None) -> float:
+    """`calibration_floor` of the crop's published defaults (`published_econ`), or of `unpublished` for a
+    crop not yet published (its intended defaults)."""
+    return calibration_floor(published_econ(crop, unpublished=unpublished))
 
 
 CALIBRATION_P = 0.05

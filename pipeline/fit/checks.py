@@ -13,9 +13,9 @@ Every input is swept with the others at their defaults. The checks report, per p
 files through `cpn_roi.service.sweep`, not here.
 
 `realism` (`REALISM_RULE`) checks a response's shape: smooth, monotone in severity, zero at zero disease,
-bounded by the data, with intervals that never collapse. On each candidate form's fit (`response`) checks
-(1)–(3) and (5) decide admissibility; on a published parameter file (`params_realism`, through the API's own
-evaluation) (1), (2) and (5) gate publishing and (3), (4) are diagnostics (D28).
+bounded by the data, with intervals that never collapse. Checks (1), (2) and (5) decide a candidate form's
+admissibility (`response`) and gate publishing (`params_realism`, through the API's own evaluation); (3)
+and (4) are diagnostics in both (D28; form selection aligned 2026-12-18).
 """
 
 from __future__ import annotations
@@ -144,8 +144,10 @@ REALISM_RULE = (
     "extrapolation is flagged to the user, L12; a violation of this one is about a program's data, not the "
     "form's shape, so it does not make a form inadmissible); (5) honest intervals: the SE never falls below "
     "0.0001 anywhere, nor outside the program's observed range below half its smallest SE inside it. A form "
-    "whose fit violates (1), (2), (3) or (5) is not admissible, whatever its metrics. At publishing (D28) "
-    "(1), (2) and (5) gate; (3) and (4) are reported as diagnostics."
+    "whose fit violates (1), (2) or (5) is not admissible, whatever its metrics, and the same three gate "
+    "publishing; (3) and (4) are reported as diagnostics in both (D28: zero at zero is an ideal the data "
+    "need not meet; until 2026-12-18 (3) still made a form inadmissible, aligned before the soybean foliar "
+    "fit)."
 )
 
 # curve(program, input name, values, inputs) → (mean benefit, SE), vectorised over `values`
@@ -183,9 +185,8 @@ class Realism:
 
     @property
     def shape_violations(self) -> list[str]:
-        """Violations of (1)–(3) and (5): the form's shape, what decides a form's admissibility. (4) is about
-        the program's data: no form fixes it, so it does not count against a form (and since D28 it is a
-        diagnostic at publishing too)."""
+        """Violations of (1)–(3) and (5): the curves' shape including zero at zero. (4) is about the
+        program's data: no form fixes it, so it never counts against a form."""
         return [v for v in self.violations if v not in self.beyond_data]
 
     @property
@@ -195,8 +196,8 @@ class Realism:
 
     @property
     def gated(self) -> list[str]:
-        """What gates publishing since D28: (1), (2) and (5), the curves' shape. Zero at zero (3) and bounded
-        by the data (4) are diagnostics."""
+        """Violations of (1), (2) and (5), the curves' shape: what makes a candidate form inadmissible and
+        gates publishing (D28). Zero at zero (3) and bounded by the data (4) are diagnostics."""
         return [v for v in self.shape_violations if v not in self.zero_violations]
 
     def as_dict(self) -> dict:
