@@ -3,7 +3,7 @@ summaries are what `pipeline/publish.py` publishes (per program the posterior me
 β + u_p, and the field SD as the posterior root mean square, `posterior_summary`); the sampler never runs
 in the API, which evaluates those summaries in closed form (D9).
 
-    uv run --group bayes python -m pipeline.fit.bayes corn          # or soybean, alfalfa, all
+    uv run --group bayes python -m pipeline.fit.bayes corn          # or soybean, soybean-foliar, alfalfa, all
     → pipeline/build/<crop>/bayes.json, bayes.md (the comparison with REML, prior sensitivity, Student-t)
 
 The model is exactly the published one (`load`, from fit.json: its fixed terms less those fixed at 0
@@ -91,7 +91,7 @@ Z95 = float(norm.ppf(0.975))
 VERSION = (
     "pipeline.fit.bayes 3"  # 2: one prior on the groupings' total SD (review C, R1); 3: random slopes (D30)
 )
-CROPS = ("corn", "soybean", "alfalfa")
+CROPS = ("corn", "soybean", "soybean-foliar", "alfalfa")
 
 # prior scales (see the docstring)
 FIXED_LEVEL = 0.1
@@ -606,16 +606,35 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
         sampling=_sampling(rows, variance),
         slopes=dict(pub.fit.slope_labels),
     )
-    params = import_legacy.load(name)
-    inp = params["inputs"]
-    legacy = {p["name"]: p for p in params["programs"]}
-    costs = {
-        mine: legacy[lname]["default_cost"]
-        + legacy[lname]["applications"] * inp["application_cost"]["default"]
-        for lname, mine in module.LEGACY_APP.items()
-        if mine in set(prob.programs)
-    }
-    unit = inp["severity"]["unit"]
+    if module.LEGACY_APP:
+        params = import_legacy.load(name)
+        inp = params["inputs"]
+        defaults = {k: float(inp[k]["default"]) for k in ("yield", "price", "application_cost")}
+        legacy = {p["name"]: p for p in params["programs"]}
+        costs = {
+            mine: legacy[lname]["default_cost"] + legacy[lname]["applications"] * defaults["application_cost"]
+            for lname, mine in module.LEGACY_APP.items()
+            if mine in set(prob.programs)
+        }
+        unit = inp["severity"]["unit"]
+        cost_note = (
+            "the legacy default product cost + passes × application cost (programs without one left out)"
+        )
+    else:  # no legacy app (soybean foliar, D39): the defaults the crop publishes, its survey costs (`costs`)
+        from pipeline import costs as cost_survey
+
+        defaults = {k: float(v) for k, v in module.DEFAULTS_ECON.items()}
+        published = [p for p in fj["programs"] if (p.get("data") or {}).get("publish")]
+        costs = {
+            p: c.default + c.applications * defaults["application_cost"]
+            for p, c in cost_survey.program_costs(name, published).items()
+            if c.default is not None and p in set(prob.programs)
+        }
+        unit = "%"
+        cost_note = (
+            "the cost survey's default product cost (pipeline/costs.py) + passes × application cost (programs "
+            "without a default cost left out: missing is null, never 0)"
+        )
 
     def design(p: str, inputs: dict[str, float]) -> np.ndarray:
         x = pub.design_at(p, pd.DataFrame({k: [float(v)] for k, v in inputs.items()}))[0]
@@ -627,12 +646,12 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
         terms,
         dict.fromkeys(costs, design),
         costs,
-        inp["yield"]["default"] * inp["price"]["default"],
+        defaults["yield"] * defaults["price"],
         _points(fj, {}, "severity", unit),
         notes=[
             "θ from the published model (point estimates; the API adds θ's uncertainty by the delta method, "
-            "outside this comparison); costs: the legacy default product cost + passes × application cost "
-            "(programs without one left out); points: the pressure classes' representative severities."
+            f"outside this comparison); costs: {cost_note}; points: the pressure classes' representative "
+            "severities."
         ],
         severity_max=float(rows["severity_check"].max()),
         scale=scale,
@@ -715,6 +734,10 @@ def load(crop: str, variance: str | None = None) -> Crop:
         from pipeline.fit import soybean
 
         out = _linear_crop("soybean", soybean, variance)
+    elif crop == "soybean-foliar":
+        from pipeline.fit import soybean_foliar
+
+        out = _linear_crop("soybean-foliar", soybean_foliar, variance)
     elif crop == "alfalfa":
         out = _alfalfa(variance)
     else:

@@ -345,7 +345,7 @@ class DiseaseOption(Strict):
 
 
 class CropParams(Strict):
-    crop: Literal["corn", "soybean", "alfalfa"]
+    crop: Literal["corn", "soybean", "soybean-foliar", "alfalfa"]
     name: str
     version: str
     provenance: Provenance

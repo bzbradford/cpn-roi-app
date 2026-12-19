@@ -1,7 +1,7 @@
 """Publish a crop's fit as its parameter file (D16 step 5): fit.json + the posterior summaries of the
 Bayesian hierarchical model → params/<crop>.json, a new parameter version.
 
-    uv run --group bayes python -m pipeline.publish            # every crop; or: corn soybean alfalfa
+    uv run --group bayes python -m pipeline.publish            # every crop; or: corn soybean soybean-foliar alfalfa
 
 What is published (the orchestrated decision of session 7, docs/decisions.md D16):
 - per program, the coefficients are the posterior mean of β + u_p and their covariance the posterior
@@ -49,6 +49,11 @@ What is published (the orchestrated decision of session 7, docs/decisions.md D16
   is defensible (`NEW`, recorded in `default_cost_source`), and null otherwise (missing is null, never 0:
   the user gives the cost), with `default_cost_basis` legacy, derived or null; `applications` counts
   sprayer passes, and `at_planting` marks a program with a part applied at planting (no pass);
+- a crop without a legacy app (soybean foliar, D39) has its own base (`BASES`: name, inputs, no citation)
+  in place of the legacy app's, ids from 1 (`SURVEY_IDS`, fixed so they never move), and its default costs,
+  rates and passes from the cost survey (`pipeline/costs.py`, `default_cost_basis` survey or null), the
+  survey's file and checksum in `provenance.cost_source`;
+- the crop's display name (`NAMES`, D39: the two soybean crops named by disease), else the legacy app's;
 - inputs: the legacy app's (labels, units, ranges), the severity input's default the default class's
   representative severity (`DEFAULT_CLASS`: moderate pressure for every crop, the maintainer's choice;
   never a thin class), corn's severity step 0.1 (its lowest class's median is a fraction of a
@@ -82,11 +87,12 @@ import numpy as np
 
 from cpn_roi.params import PARAMS_DIR, CropParams, parse_params
 from cpn_roi.roi import benefit, economics
+from pipeline import costs as cost_survey
 from pipeline import import_legacy
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "pipeline" / "build"
-CROPS = ("corn", "soybean", "alfalfa")
+CROPS = ("corn", "soybean", "soybean-foliar", "alfalfa")
 SEED = 20261212
 AGREE_SE = 0.5  # |posterior mean − REML| / REML SE, per program and term
 REML_REPRODUCED = 1e-3  # the Bayesian problem's REML vs fit.json, in REML SEs
@@ -155,6 +161,7 @@ LEGACY = {  # published name (fit.json) → the legacy program's name
         "fluazinam (Omega/Lektivar) @ R3": "Omega @ R3",
     },
     "alfalfa": {"Aproach": "Aproach", "Headline": "Headline", "Priaxor": "Priaxor", "Quadris": "Quadris"},
+    "soybean-foliar": {},  # no legacy app (D39)
 }
 
 NEW = {
@@ -196,7 +203,43 @@ NEW = {
         ),
     },
     "alfalfa": {},
+    "soybean-foliar": {},  # its programs are in `SURVEY_IDS`
 }
+
+# Crops without a legacy app (D39): published name → id, from 1 in fit.json's order at the first publish
+# (2026-12-19), fixed here so an id never moves; a new program takes the next free id. Rates, passes and
+# default costs come from the cost survey's rules (`pipeline/costs.py`, `RULES`).
+SURVEY_IDS = {
+    "soybean-foliar": {
+        "Adastrio @ R3": 1,
+        "Affiance @ R3": 2,
+        "Aproach Prima @ R3": 3,
+        "Badge SC @ R3": 4,
+        "Delaro Complete @ R3": 5,
+        "Delaro Complete @ R3 fb R5": 6,
+        "Delaro Complete @ R5": 7,
+        "Generic (azoxystrobin + propiconazole) @ R3": 8,
+        "Generic (azoxystrobin + propiconazole) @ R5": 9,
+        "Lucento @ R3": 10,
+        "Miravis Neo @ R3": 11,
+        "Miravis Top @ R3": 12,
+        "Miravis Top @ R3 fb R5": 13,
+        "Miravis Top @ R5": 14,
+        "OxiDate 2.0 @ R3": 15,
+        "Quadris @ R3": 16,
+        "Revytek @ R3": 17,
+        "Topguard EQ @ R3": 18,
+        "Topsin 4.5 FL @ R3": 19,
+        "Trivapro @ R3": 20,
+        "Veltyma @ R3": 21,
+        "Viatude @ R3": 22,
+        "chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3": 23,
+    },
+}
+
+# The crop's display name where it isn't the legacy app's (D39 (1): the two soybean crops by disease).
+# White mold's file keeps 'Soybean (white mold)' until its next publish.
+NAMES = {"soybean": "Soybean: white mold", "soybean-foliar": "Soybean: foliar diseases"}
 
 TERMS = {
     "linear_disease_diff": [
@@ -282,6 +325,9 @@ COVARIATE_NOTE = {
     "not each trial's observed check − treated difference (D21).",
     "alfalfa": "Fitted on the covariate the API evaluates, (1 − θ) · defoliation with each program's pooled "
     "θ, not each trial's observed check − treated difference (D21).",
+    "soybean-foliar": "Fitted on the covariate the API evaluates, the disease averted on the log damage scale "
+    "with each program's pooled θ on the main foliar disease, not each trial's observed check − treated "
+    "difference (D21).",
 }
 COMMON_NOTES = [
     "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, "
@@ -374,6 +420,36 @@ NOTES = {
         COVARIATE_NOTE["alfalfa"],
         *COMMON_NOTES,
     ],
+    "soybean-foliar": [
+        "A crop of its own since 2026-12-19 (D39), with no legacy calculator: refit from the trial data (D12, "
+        "D16), a meta-analytic hierarchical model with each trial's known sampling error; coefficients and "
+        "field SD from its posterior, REML as the check.",
+        "The trials: 2022–2026 from the uniform soybean foliar fungicide trials, run to one network's "
+        "protocol (DI41–DI46); each trial's products checked against its protocol and product list (D38). "
+        "2025 AL Tallassee is withheld from the export at its cooperator's note (DI46); 2024 MS Stoneville's "
+        "large response is kept (D39 (4)).",
+        "The severity is the main foliar disease's in the untreated plots late in the season (% of leaf area): "
+        "in these trials Septoria brown spot, frogeye leaf spot, Cercospora leaf blight or target spot, and "
+        "about a quarter of the trials had no foliar disease rated. Some trials' rating scales were inferred "
+        "from their values (DI51). One yield response for every disease: no disease choice yet (D39 (7)).",
+        "The benefit is an intercept plus the disease the program averts on a log damage scale, "
+        "10 · [log(1 + S/10) − log(1 + θ · S/10)] / 100, as corn's: the benefit rises with severity and levels "
+        "off. Chosen among smooth forms only (realism checks, then calibration in every pressure class and "
+        "leave-trial-out score; D20, D21).",
+        "Pressure classes are corn's (under 1%, 1–5%, 5–20%, 20% or more), provisional (Q6).",
+        "Programs pooled across label rates, with partial pooling between programs (D14); programs under 10 "
+        "trials are published thin (Aproach Prima @ R3, Miravis Top @ R3 fb R5, OxiDate 2.0 @ R3; D39 (3)).",
+        "OxiDate 2.0's rate is per 100 gal of spray (128 fl oz/100 gal), not per acre: it has no default cost, "
+        "and the user gives it.",
+        "Default costs are interim (D39 (6)): the 2024–25 U.S. fungicide cost summary's U.S. medians at the "
+        "trials' rates, times the applications; null where a product has no reliable price (the user gives "
+        "the cost). The maintainer's price request will replace them at a republish (costs don't enter the "
+        "fit).",
+        "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare."
+        "benefit_sampling_cov, scale 'unit').",
+        COVARIATE_NOTE["soybean-foliar"],
+        *COMMON_NOTES,
+    ],
 }
 
 SCALE_NOTE = (
@@ -401,10 +477,16 @@ def fit_notes(crop: str, fj: dict) -> list[str]:
     return out
 
 
-SEVERITY_INPUT = {"corn": "severity", "soybean": "severity", "alfalfa": "defoliation"}
+SEVERITY_INPUT = {
+    "corn": "severity",
+    "soybean": "severity",
+    "soybean-foliar": "severity",
+    "alfalfa": "defoliation",
+}
 SEVERITY_SCALE = {  # what the severity input measures, in words (for the UI and the chat agent)
     "corn": "% of ear-leaf area with disease",
     "soybean": "white mold disease index (DIX, 0–100)",
+    "soybean-foliar": "% of leaf area with the main foliar disease, late in the season",
     "alfalfa": "% defoliation",
 }
 
@@ -440,6 +522,7 @@ def git_commit() -> str:
 YIELD_DESCRIPTION = {
     "corn": "The yield you expect without a fungicide.",
     "soybean": "The yield you expect without a fungicide.",
+    "soybean-foliar": "The yield you expect without a fungicide.",
     "alfalfa": "The dry yield you expect on the next cutting without a fungicide.",
 }
 # Defaults that differ from the legacy app's. Soybean yield (Q8b, the maintainer, 2026-12-13): 55 bu/acre,
@@ -447,6 +530,40 @@ YIELD_DESCRIPTION = {
 # the legacy 40 sat well below them.
 DEFAULTS = {"soybean": {"yield": 55}}
 ONE_SITE_SHARE = 0.75  # a crop with this share of its trials at one site gets a caution (`caution`)
+
+# The base of a crop without a legacy app, in the legacy parameters' shape (`import_legacy.load`): its name,
+# inputs, cost source and citation (none: no calculator of its own yet). Soybean foliar (D39 (5)): 55 bu/acre
+# as white mold (Q8b), up to 100 (the trials reach 91); $12/bu as white mold (Q11); $10/acre per
+# application; the severity as corn's (%, 0–50, step 0.1), the main foliar disease's.
+BASES = {
+    "soybean-foliar": {
+        "name": NAMES["soybean-foliar"],
+        "inputs": {
+            "yield": {"label": "Yield", "unit": "bu/acre", "default": 55, "min": 1, "max": 100, "step": 1,
+                      "description": YIELD_DESCRIPTION["soybean-foliar"]},
+            "price": {"label": "Sale price", "unit": "$/bu", "default": 12, "min": 0.01, "max": 18, "step": 0.01,
+                      "description": "Expected sale price of harvested grain."},
+            "severity": {
+                "label": "Disease severity", "unit": "%", "default": 10, "min": 0, "max": 50, "step": 0.1,
+                "description": "Expected late-season severity of the main foliar disease in an untreated field "
+                "(percent of leaf area diseased). The trials saw Septoria brown spot, frogeye leaf spot, "
+                "Cercospora leaf blight and target spot.",
+            },
+            "application_cost": {
+                "label": "Application cost", "unit": "$/acre", "default": 10, "min": 0, "max": 50, "step": 0.5,
+                "description": "Sprayer application cost, added to the product cost for each application in a "
+                "program.",
+            },
+        },
+        "provenance": {"cost_source": None, "citation": None, "doi": None},
+        "programs": [],
+    },
+}  # fmt: skip
+
+
+def crop_base(crop: str) -> dict:
+    """The crop's base: the legacy app's parameters (`import_legacy.load`), or `BASES` for a crop without one."""
+    return json.loads(json.dumps(BASES[crop])) if crop in BASES else import_legacy.load(crop)
 
 
 def inputs(crop: str, legacy: dict, classes: list[dict]) -> tuple[dict, str]:
@@ -473,7 +590,12 @@ def inputs(crop: str, legacy: dict, classes: list[dict]) -> tuple[dict, str]:
 
 # The pressure class the app opens on, per crop: the maintainer's choice (2026-12-12), moderate pressure,
 # so the first answer a grower sees is at disease levels where programs can pay and the choice matters.
-DEFAULT_CLASS = {"corn": "moderate", "soybean": "moderate-or-high", "alfalfa": "moderate"}
+DEFAULT_CLASS = {
+    "corn": "moderate",
+    "soybean": "moderate-or-high",
+    "soybean-foliar": "moderate",  # D39 (8)
+    "alfalfa": "moderate",
+}
 
 
 def default_class(classes: list[dict], crop: str) -> dict:
@@ -552,15 +674,21 @@ class Cost:
     """A published program's default cost (null: none), its basis and source, rate, passes and notes."""
 
     default: float | None
-    basis: str | None  # "legacy", "derived" or None (no default)
+    basis: str | None  # "legacy", "derived", "survey" or None (no default)
     source: str | None
     rate: str
     applications: int
     notes: list[str]
 
 
-def cost(crop: str, name: str, legacy: dict) -> Cost:
-    """The default cost and what goes with it for a published program."""
+def cost(
+    crop: str, name: str, legacy: dict, survey: dict[str, cost_survey.ProgramCost] | None = None
+) -> Cost:
+    """The default cost and what goes with it for a published program. `survey`: a crop's survey costs
+    (`cost_survey.program_costs`), for a crop priced by the cost survey."""
+    if survey is not None:
+        c = survey[name]
+        return Cost(c.default, c.basis, c.source, c.rate, c.applications, list(c.notes))
     lp = {p["name"]: p for p in legacy["programs"]}
     if name in LEGACY[crop]:
         p = lp[LEGACY[crop][name]]
@@ -941,13 +1069,21 @@ def build(
 
     programs = []
     published = [p for p in fj["programs"] if (p.get("data") or {}).get("publish")]
+    priced, survey_prov = None, None
+    if crop in SURVEY_IDS:
+        survey = cost_survey.read_survey()
+        priced = cost_survey.program_costs(crop, published, survey)
+        survey_prov = survey.provenance()
     for p in published:
-        c = cost(crop, p["name"], legacy)
-        pid = (
-            next(x["id"] for x in legacy["programs"] if x["name"] == LEGACY[crop][p["name"]])
-            if p["name"] in LEGACY[crop]
-            else NEW[crop][p["name"]].id
-        )
+        c = cost(crop, p["name"], legacy, priced)
+        if crop in SURVEY_IDS:
+            if p["name"] not in SURVEY_IDS[crop]:
+                raise PublishError(f"{crop}: {p['name']} has no id in SURVEY_IDS: give it the next free one")
+            pid = SURVEY_IDS[crop][p["name"]]
+        elif p["name"] in LEGACY[crop]:
+            pid = next(x["id"] for x in legacy["programs"] if x["name"] == LEGACY[crop][p["name"]])
+        else:
+            pid = NEW[crop][p["name"]].id
         s = summary["programs"][p["name"]]
         extra = fj["published"]["programs"][p["name"]]
         if fj["published"]["terms"] != summary["terms"]:
@@ -985,16 +1121,26 @@ def build(
     years = [x["data"] for x in programs]
     src = fj["source"]
     lprov = legacy["provenance"]
+    if survey_prov is not None:
+        cost_source = (
+            f"{survey_prov['title']} ({survey_prov['file']}, created {survey_prov['created']}, sha256 "
+            f"{survey_prov['sha256']}): {survey_prov['value']}, at the trials' rates, interim (D39 (6)); "
+            "each program's default_cost_source (null: no default, the user gives the cost)"
+        )
+    else:
+        cost_source = (
+            f"{lprov['cost_source']}; programs new to the refit: each program's default_cost_source (null: no "
+            "default, the user gives the cost)"
+        )
     out = {
         "crop": crop,
-        "name": legacy["name"],
+        "name": NAMES.get(crop, legacy["name"]),
         "version": "",
         "provenance": {
             "source": f"pipeline/publish.py: pipeline/build/{crop}/fit.json (the REML fit, D16) and the "
             "Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
             "data_years": f"{min(y['first_year'] for y in years)}–{max(y['last_year'] for y in years)}",
-            "cost_source": f"{lprov['cost_source']}; programs new to the refit: each program's "
-            "default_cost_source (null: no default, the user gives the cost)",
+            "cost_source": cost_source,
             "citation": lprov["citation"],
             "doi": lprov["doi"],
             "references": REFERENCES,
@@ -1131,7 +1277,7 @@ def publish(
     ingest = json.loads((BUILD / crop / "ingest.json").read_text())
     if ingest["sha256"] != fj["source"]["ingest_sha256"]:
         raise PublishError(f"{crop}: fit.json is older than the ingest: run `python -m pipeline.fit.{crop}`")
-    legacy = import_legacy.load(crop)
+    legacy = crop_base(crop)
     published = [p["name"] for p in fj["programs"] if (p.get("data") or {}).get("publish")]
 
     cal = fj["model"].get("calibration")

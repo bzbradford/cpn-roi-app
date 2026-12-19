@@ -125,6 +125,8 @@ def test_class_names_and_ranges() -> None:
 
 def test_new_ids_follow_the_legacy_ones() -> None:
     for crop in publish.CROPS:
+        if crop in publish.BASES:  # no legacy app: its own ids (`SURVEY_IDS`)
+            continue
         legacy = {p["id"] for p in import_legacy.load(crop)["programs"]}
         new = [n.id for n in publish.NEW[crop].values()]
         assert len(set(new)) == len(new) and not set(new) & legacy
@@ -320,14 +322,13 @@ def test_inputs_are_the_legacy_ones_adjusted() -> None:
         {"id": publish.DEFAULT_CLASS[c], "thin": False, "representative_severity": 7} for c in publish.CROPS
     ]
     for crop, cls in zip(publish.CROPS, classes, strict=True):
-        legacy = import_legacy.load(crop)
+        legacy = publish.crop_base(crop)
         ins, default = publish.inputs(crop, legacy, [cls])
         assert default == cls["id"]
         assert "without a fungicide" in ins["yield"]["description"]
         assert "rfq" not in ins
-        assert (
-            legacy["inputs"]["yield"]["description"] != ins["yield"]["description"]
-        )  # the legacy file is untouched
+        if crop not in publish.BASES:  # the legacy file is untouched
+            assert legacy["inputs"]["yield"]["description"] != ins["yield"]["description"]
     assert publish.inputs("soybean", import_legacy.load("soybean"), [classes[1]])[0]["yield"]["default"] == 55
     assert "rfq" in import_legacy.load("alfalfa")["inputs"]
 
@@ -343,3 +344,12 @@ def test_caution_when_one_site_holds_nearly_all_the_trials() -> None:
     spread = [{"site": f"IA_{i}", "trials": 3, "rows": 30} for i in range(5)]
     assert publish.caution({"sites": spread}) is None  # no site near ONE_SITE_SHARE
     assert publish.caution({}) is None  # a fit that does not record its sites
+
+
+def test_a_crop_without_a_legacy_app_has_its_own_base_and_ids() -> None:
+    ids = publish.SURVEY_IDS["soybean-foliar"]
+    assert sorted(ids.values()) == list(range(1, len(ids) + 1))
+    base = publish.crop_base("soybean-foliar")
+    assert base["programs"] == [] and base["provenance"]["citation"] is None
+    assert base["inputs"]["yield"]["default"] == 55 and base["inputs"]["yield"]["max"] == 100
+    assert publish.NAMES["soybean"] == "Soybean: white mold"
