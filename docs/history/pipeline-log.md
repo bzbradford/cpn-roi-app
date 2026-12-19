@@ -626,3 +626,18 @@ The pipeline's scale flag (`prepare.on_scale`, each crop's `SCALE`): corn's and 
 | FLS + SBS (the plan's) | 442 / 55 / 18 | −0.113 (0.087) | −0.030 | −0.083 | −0.335 to +0.169 (7.4) | −0.286 to +0.119 | inconclusive | 0.30 |
 
 Neither measure detects a slope, and neither rules out one the size of the plan's (−0.15): clustered by state there are 18–20 clusters with 7–10 df, so the test detects only slopes of 0.23–0.30. The state SD (0.50–0.52) is larger than the trial's and the site's goes to 0. Raw θ by check class shows no trend (main disease, ratio of sums 0.56, 0.70, 0.50, 0.52). *By the rule set before the run:* θ stays constant per program in the soybean foliar fit; the verdict and its interval go in its report. The 2026–27 trials would narrow it.
+
+## D35 package 6, analysis 7: the prior's Dirichlet concentration (2026-12-18)
+
+`explore/prior_concentration.py`, its rule committed (`13ab111`) before any variant ran (the script refuses to run if `RULE` changed since). Leave-one-year-out with the Bayesian model refitted per fold (the published sampler: 4 chains, 2000 + 2000, target acceptance 0.99), the fold's REML structure, each held-out row scored by the posterior predictive on the proportion scale (the Jacobian on the log scale). Variants: concentration 0.5 (published), 1 and 2; and, reported only, the groupings REML puts at 0 dropped per fold. Corn, white mold and alfalfa on their current exports; the folds and held-out rows are validate's (the REML totals match `validation.json`).
+
+| Crop (held-out trials) | Concentration 1 | Concentration 2 | No unidentified levels | REML fold fits (validate's) |
+| --- | --- | --- | --- | --- |
+| Corn (221) | −1.24 ± 0.84 | −1.65 ± 0.93 | −0.43 ± 0.39 | −6.47 ± 2.83 |
+| White mold (22) | −0.09 ± 0.11 | −0.09 ± 0.23 | +0.18 ± 0.59 | +0.03 ± 1.29 |
+| Alfalfa (15) | −0.82 ± 0.50 | −1.59 ± 0.88 | −0.95 ± 1.03 | −4.63 ± 2.60 |
+
+Held-out log density against the published 0.5, summed over trials ± paired SE. **Verdict by the rule: 0.5 stays** (no challenger gains 2 SE in any crop; every point estimate is slightly worse). No coverage flag: 95% coverage by class 0.935–0.950 for corn, 0.957–1.000 for alfalfa; white mold's none-or-trace class covers 1.000 (11 environments) under every variant and under REML, so no challenger fixes it. Materiality is negligible: served nets move by at most $0.49 (corn), $2.13 (white mold), $0.51 (alfalfa); no rank changes and no change in which programs pay. Every fold converged (0 divergences; R-hat ≤ 1.008).
+
+- *The boundary widening is not the concentration's doing.* White mold's field SD at no disease is 1.78× REML's under 0.5 and 1.70× under 2; dropping the zero groupings makes it 1.87×, since the trial grouping then takes the whole total. The prior keeps a level REML puts at 0 uncertain, by design (D23); the concentration hardly moves it.
+- *Side finding:* the posterior predicts held-out years better than the REML fold fits `pipeline.validate` scores (corn +6.47 ± 2.83, z 2.3; alfalfa +4.63 ± 2.60; white mold a tie), so the published validation slightly understates the served model out of sample (corn 95% coverage 0.940 against 0.944). It supports the loose end "the validation could refit the Bayesian model per fold" (review C, R7's fuller option); the script shows it runs in about 25 minutes with 5 workers.
