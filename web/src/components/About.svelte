@@ -30,9 +30,9 @@
       <h2 class="text-2xl font-bold text-brand-700">About this calculator</h2>
       <p>
         The Fungicide ROI Calculator helps farmers, agronomists and other agricultural professionals explore
-        the economic return of fungicide programs in corn, soybean (white mold) and alfalfa. It draws on
-        multi-year, university-conducted fungicide trials across the U.S. and Ontario, Canada, and combines
-        them with your yield, sale price, expected disease pressure and treatment costs.
+        the economic return of fungicide programs in corn, soybean (white mold, and foliar diseases) and
+        alfalfa. It draws on multi-year, university-conducted fungicide trials across the U.S. and Ontario,
+        Canada, and combines them with your yield, sale price, expected disease pressure and treatment costs.
       </p>
       <p>
         Its numbers are estimates from past trials, not predictions for your field. Use them alongside other
@@ -143,12 +143,25 @@
         personnel. The defaults are U.S. medians; methods vary by state and year, so enter your own prices
         where you can.
       </p>
+      <p>
+        For soybean foliar diseases the defaults are interim: the U.S. medians of the 2024–25 U.S. fungicide
+        cost summary, at the rates used in the trials, until updated prices arrive. A few of its programs have
+        no default cost, because the summary has no reliable price for a product or, as for OxiDate 2.0, the
+        rate is per 100 gallons of spray rather than per acre: enter your own cost to include them.
+      </p>
       <h3 class="text-lg font-bold">Where do the estimates come from?</h3>
       <p>
         From university fungicide trials: in each trial, plots treated with a program are compared with
         untreated plots alongside them. A program’s yield benefit in a trial is the treated plots’ yield above
         the untreated plots’, as a share of the untreated yield. The calculator multiplies that share by your
         yield and price.
+      </p>
+      <p>
+        The soybean foliar disease estimates come from the uniform soybean foliar fungicide trials of 2022 to
+        2026, all run to one network’s protocol: 97 trials and 23 programs. Each trial’s products were checked
+        against its protocol and product list. The disease pressure is the late-season severity of the main
+        foliar disease in the untreated plots: in these trials Septoria brown spot, frogeye leaf spot,
+        Cercospora leaf blight or target spot. About a quarter of the trials had no foliar disease rated.
       </p>
       <h3 class="text-lg font-bold">How are the trials combined?</h3>
       <p>
@@ -189,6 +202,13 @@
           capped at 40 because too few trials lie above it.
         </li>
         <li>
+          <strong>Soybean (foliar diseases):</strong> corn’s form: a small baseline plus a part that grows with
+          the foliar disease the program prevents, on a scale where each point of severity costs less yield the
+          more disease there already is, so the benefit rises with disease and levels off. Severity is the percent
+          of leaf area with the main foliar disease late in the season. There is one yield response for all these
+          diseases: you can’t choose the main disease yet.
+        </li>
+        <li>
           <strong>Alfalfa:</strong> a baseline benefit, plus parts for the defoliation the program prevents and
           the cutting interval. Forage quality is not part of it: in the trials, fungicide changed relative forage
           quality by under 1%.
@@ -198,9 +218,10 @@
         The model was fitted in a Bayesian way, and the calculator uses a summary of it: each program’s
         average response with its uncertainty, and the field-to-field spread. From those, the intervals and
         the chance to break even are calculated exactly from the normal distribution, without simulation, so
-        the same inputs always give the same answer. For corn and soybean the model works on the ratio of
-        treated to untreated yield, on a log scale, which predicted held-out years better; the expected
-        benefit shown is the average over that ratio’s uncertainty and over fields, not its middle value.
+        the same inputs always give the same answer. For corn and both soybean crops the model works on the
+        ratio of treated to untreated yield, on a log scale, which predicted held-out years better; the
+        expected benefit shown is the average over that ratio’s uncertainty and over fields, not its middle
+        value.
       </p>
       <h3 class="text-lg font-bold">What is the economic model based on?</h3>
       <p>
@@ -237,6 +258,10 @@
         <li>
           <strong>Soybean (white mold):</strong> Predictions held up well at little to no white mold, though there
           were too few trials with heavy white mold to test its accuracy under high pressure.
+        </li>
+        <li>
+          <strong>Soybean (foliar diseases):</strong> This crop is new, and its held-out-year test has not been
+          run yet; its results will be reported here.
         </li>
         <li>
           <strong>Alfalfa:</strong> Expected yield benefits held up well, though one anomalous year skewed the results.
@@ -281,7 +306,7 @@
       {#await facts}
         <p class="text-ink-muted">Loading…</p>
       {:then crops}
-        <div class="grid gap-3 sm:grid-cols-3">
+        <div class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
           {#each crops as c (c.name)}
             <section class="rounded-md border border-line p-3 text-sm" aria-label={c.name}>
               <h4 class="font-heading text-base font-bold text-brand-700">{c.name}</h4>

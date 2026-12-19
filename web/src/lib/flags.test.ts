@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import cornRoi from '../test/fixtures/corn-roi.json'
 import corn from '../test/fixtures/corn-spec.json'
+import foliar from '../test/fixtures/soybean-foliar-spec.json'
 import soyRoi from '../test/fixtures/soybean-roi.json'
 import soybean from '../test/fixtures/soybean-spec.json'
 import type { ProgramResult, RoiResponse } from './api/client'
@@ -107,6 +108,12 @@ describe('left out and costs', () => {
     expect(costNote(p('Endura @ Sporecaster'))).toMatch(
       /^Default cost: derived from legacy defaults.*Endura @ R3\.$/,
     )
+    const f = (name: string) => (foliar as CropSpec).programs.find((x) => x.name === name)!
+    expect(costNote(f('OxiDate 2.0 @ R3'))).toMatch(
+      /^No default cost: its rate is per 100 gal.*Enter your cost to include it\.$/,
+    )
+    expect(costNote(f('OxiDate 2.0 @ R3'))).not.toMatch(/No default cost is published/)
+    expect(costNote(f('Quadris @ R3'))).toMatch(/^Default cost: 2024–25 U\.S\. fungicide cost summary/)
   })
 })
 

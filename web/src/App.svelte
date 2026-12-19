@@ -14,20 +14,29 @@
   const embedded = isEmbedded(location.search, isFramed())
   onMount(() => (embedded ? postHeightToParent() : undefined))
 
+  // Four crop tabs and About, with labels that name the soybean disease, don't fit one row below md (they
+  // need about 670 px at md's sizes, 580 px at the phone's): there they wrap as pills, each row of them a
+  // set of buttons on the green band; from md they are folder tabs on the band's lime rule, scrolling only
+  // if a narrow frame forces it
   const tab =
-    'rounded-t-md px-4 py-2 font-heading text-base font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow sm:px-5 sm:text-lg'
+    'rounded-md px-3 py-1.5 font-heading text-base font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow md:rounded-b-none md:px-5 md:py-2 md:text-lg'
+  const idle = 'ring-1 ring-white/25 ring-inset hover:bg-white/10 hover:text-white md:ring-0'
 </script>
 
 <Tooltip.Provider>
   <Tabs.Root bind:value={() => view, (v) => (view = v as View)}>
     <AppHeader compact={embedded}>
-      <Tabs.List class="-mb-px flex gap-1 overflow-x-auto" aria-label="Crop">
+      <Tabs.List
+        class="flex flex-wrap gap-1.5 pb-3 md:-mb-px md:flex-nowrap md:gap-1 md:overflow-x-auto md:pb-0"
+        aria-label="Crop"
+      >
         {#each CROPS as id (id)}
           <Tabs.Trigger
             value={id}
             class={[
               tab,
-              'text-white/85 hover:bg-white/10 hover:text-white data-[state=active]:bg-accent data-[state=active]:text-brand-800',
+              idle,
+              'text-white/85 data-[state=active]:bg-accent data-[state=active]:text-brand-800 data-[state=active]:ring-0',
             ]}
           >
             {CROP_LABELS[id]}
@@ -37,7 +46,8 @@
           value="about"
           class={[
             tab,
-            'ml-auto font-normal text-white/75 hover:bg-white/10 hover:text-white data-[state=active]:bg-accent data-[state=active]:font-bold data-[state=active]:text-brand-800',
+            idle,
+            'font-normal text-white/75 data-[state=active]:bg-accent data-[state=active]:font-bold data-[state=active]:text-brand-800 data-[state=active]:ring-0 md:ml-auto',
           ]}
         >
           About

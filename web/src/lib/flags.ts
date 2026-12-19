@@ -147,13 +147,18 @@ export function leftOutLines(items: LeftOut[]): { reason: string; programs: stri
   })
 }
 
-/** The note for a program's cost: its source and the program's notes */
+/** The note for a program's cost: its source and the program's notes. A program without a default cost
+ * whose notes already say why ("No default cost: …") gets what to do after them, not a second "no default" */
 export function costNote(p: ProgramSpec): string {
+  const notes = p.notes ?? []
+  if (p.default_cost === null && notes.some((n) => n.startsWith('No default cost'))) {
+    return [...notes, 'Enter your cost to include it.'].join(' ')
+  }
   const source =
     p.default_cost === null
       ? 'No default cost is published for this program: enter your cost to include it.'
       : `Default cost: ${p.default_cost_source ?? 'source not recorded'}.`
-  return [source, ...(p.notes ?? [])].join(' ')
+  return [source, ...notes].join(' ')
 }
 
 function round(v: number): number {

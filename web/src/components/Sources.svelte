@@ -23,7 +23,7 @@
         rel="noopener noreferrer"
       >
         doi:{result.source.doi}
-      </a>{/if}.
+      </a>.{/if}
   </p>
   <details class="group">
     <summary class="cursor-pointer font-semibold text-brand-700 hover:underline">
