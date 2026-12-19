@@ -21,7 +21,9 @@ followed by R5 (2025–26), and Xyway LFR at planting (one trial). So the compar
   - 'Badge' at 1.5 pt (2025) → copper (M01): a liquid Badge, most likely Badge SC as in 2026 (DI48); every
     Badge in the list is copper either way.
   - 'Oxidate' at 128 (2025) → a fungicide without a FRAC group ('none'): OxiDate 2.0 and 5.0 are both hydrogen
-    peroxide with peroxyacetic acid, which the FRAC code list doesn't hold (products.csv notes).
+    peroxide with peroxyacetic acid, which the FRAC code list doesn't hold (products.csv notes). Since the
+    2026-12-18 export it arrives as OxiDate 2.0 or 5.0 (the brand's spelling since 2026-12-19), which the product
+    list codes the same way ('none'); the fallback is kept for older exports.
   - 'not recorded' (AL 2026, treatments with no product, rate or timing, DI54) → no chemistry: what was applied
     is unknown, not necessarily a fungicide; the rows keep only their 'timing not recorded'.
   - 'Fortuna 75 WDG', 'Revylok', 'SYG-1001': no evidence in the curation of what they hold, so they count as an

@@ -165,7 +165,7 @@ PROTOCOL_IDENTITIES: dict[str, tuple[str, str | None, str]] = {
         "the same protocol (the maintainer, 2026-12-18)",
     ),
     "Oxidate": (
-        "Oxidate 2.0",
+        "OxiDate 2.0",
         None,
         "the 2025 protocol's treatment list names 'Oxidate 2.0' at '128 floz/100 gal of water', as the 2026 "
         "sheets do",
@@ -402,13 +402,13 @@ AS_WRITTEN_UNITS = {
 # Names whose number in the 'oz/ac' column is a concentration, not a rate per acre (F10): name → (unit, why).
 # The per-acre rate is unknown (the spray volume is not recorded), so no rate per acre is given.
 CONCENTRATIONS = {
-    "Oxidate 2.0": (
+    "OxiDate 2.0": (
         "fl oz/100 gal",
         "OxiDate's 128 is a concentration, fl oz per 100 gal of water (the label's 1:100 curative dilution; the "
         "2026 sheets write it '128 fl oz/100 gal of water'), not a rate per acre: the spray volume, and so the "
         "rate per acre, not recorded (F10)",
     ),
-    "Oxidate 5.0": (
+    "OxiDate 5.0": (
         "fl oz/100 gal",
         "OxiDate's 128 is a concentration, fl oz per 100 gal of water (the label's 1:100 curative dilution; the "
         "2026 sheets write it '128 fl oz/100 gal of water'), not a rate per acre: the spray volume, and so the "

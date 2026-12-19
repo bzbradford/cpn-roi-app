@@ -69,7 +69,7 @@ def test_oxidate_is_a_concentration() -> None:
     """2025's 'Oxidate' 128 is fl oz per 100 gal of water (F10), as 2026 records it: no rate per acre."""
     rows, notes = application(14, "label", 1, "Oxidate", 128, "R3", 2025)
     assert (rows[0]["product"], rows[0]["rate"], rows[0]["rate_unit"]) == (
-        "Oxidate 2.0",
+        "OxiDate 2.0",
         128.0,
         "fl oz/100 gal",
     )

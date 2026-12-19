@@ -111,10 +111,10 @@ def test_checks() -> None:
 def test_applications_as_cooperators_wrote_them() -> None:
     # AL: the timing one column to the right; 'R#' is R3; OxiDate's rate a concentration.
     prog, _ = apps(p1="Oxidate 2.0", r1=" (29.1% ai) 128 fl oz/100 gal of water", s1=None, p2="R#")
-    assert prog == (App("Oxidate 2.0", 128.0, "fl oz/100 gal", "R3"),)
+    assert prog == (App("OxiDate 2.0", 128.0, "fl oz/100 gal", "R3"),)
     # OH: the rate in the product's name.
     prog, _ = apps(p1="Oxidate 2.0 (29.1% ai) 128 fl oz/100 gal of water", r1=None, s1="R3")
-    assert prog == (App("Oxidate 2.0", 128.0, "fl oz/100 gal", "R3"),)
+    assert prog == (App("OxiDate 2.0", 128.0, "fl oz/100 gal", "R3"),)
     # NE: the timing in the name over a fill-down in the timing column.
     prog, _ = apps(p1="Delaro Complete R5", r1="8oz", s1="R7")
     assert prog == (App(DC, 8.0, "fl oz/A", "R5"),)

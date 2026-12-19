@@ -702,3 +702,11 @@ The same module and rules (`e97721b`, plus the generics rule set after the first
 - **Form:** the rule's choice is unchanged, the log damage scale with k = 10 on the log ratio. REML intercept 0.0100 (0.0108 before), disease term 1.188 (1.144); field SD 0.0227 (0.0235).
 - **Calibration:** passes (p 0.72): gaps +0.3, +2.2, −1.2, −0.1 points by class (SE 1.0–2.7).
 - **θ of the other programs** moves by at most 0.01.
+
+## Soybean foliar refitted on D39's decisions, OxiDate's spelling (2026-12-19)
+
+The same module and rules on the maintainer's decisions (D39: the plan's §3 accepted, after the first fit had been seen): the provisional choices are recorded as decided (`CHOICES`, fit.json's `choices` in place of `provisional`; the report's "Decisions (D39) and the rules"; `RULES_SET` says the decisions came after the first fit), and the economic default yield is 55 bu/A (was 60; $12/bu and $10/acre per application unchanged; no product costs in the fit). The yield-level moderator's centring stays at 60 bu/A (`YIELD_CENTRE`, white mold's): a reference level, not the default. The trial data spell the brand **OxiDate 2.0 / 5.0** (was 'Oxidate'; trial-data DI43): re-exported 2026-12-19, where only the spelling changed in the treatments (7 soybean foliar rows, 26 white mold rows) and the product tables; the ingested tables are identical apart from the name.
+
+- **Unchanged:** 892 rows, 97 trials, 23 programs; the form (log damage, k = 10, log ratio), every coefficient, θ, the field SDs, the expected benefits as proportions, and the calibration (passes; the floor $2 / $660 = 0.30 points, was 0.28).
+- **Economics at 55 bu/A:** every bu/A and $/A benefit × 55/60. Moderate class, single sprays: the product cost at which the expected net is 0 is $6.72–21.88, median $17.99 (was $8.24–24.77, median $20.54); D39's "$19–21" was at 60 bu/A.
+- **Materiality at the lower revenue:** the state moderator's median |Δ net| falls from $2.07 to $1.90/acre (threshold $2.00), so it is now not material; it was not adopted either way (leave-site-out gain +0.1 ± 0.3, under its 2 SE bar). The other tests' |Δ net| fall by the same 8%, with no other verdict changing.

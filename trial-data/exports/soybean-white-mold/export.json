@@ -3,27 +3,27 @@
   "title": "Soybean white mold fungicide trial",
   "yield_basis": "Grain yield adjusted to 13% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-16",
+  "exported": "2026-12-19",
   "tables": {
     "harvests.csv": {
       "rows": 3825,
       "sha256": "36b10ccbfa91ac9a14fe679699e566d1b2f5edb7334ef29aa6324256da9a3185"
     },
     "ingredients.csv": {
-      "rows": 118,
-      "sha256": "834ca15fe02fb15f6cf2b46817ead2879d65b0efcfa9e348d4218acbcc67a33e"
+      "rows": 119,
+      "sha256": "1dfaaa801075843595ddf24e58ebbc7fed9cb388c6792a2fb307e3be88e50b40"
     },
     "label-rates.csv": {
       "rows": 71,
-      "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
+      "sha256": "a24d9499b657f059d18e4f4f654eeede3b0efb32cf42b616dc0e3219bf078872"
     },
     "plots.csv": {
       "rows": 3872,
       "sha256": "c190e8d477cf197b7858110d0033126c46fc3a9ae2d286b236db21f2966c8bb5"
     },
     "products.csv": {
-      "rows": 124,
-      "sha256": "52d5b82cbcc2146fcbdef48772bfd77c5b2bfcda703b7bf0ee58f77874bc59d3"
+      "rows": 125,
+      "sha256": "c28b59f250db068581e5823c8dd742e231714e11b3b12b855e6283215a226b78"
     },
     "ratings.csv": {
       "rows": 9312,
@@ -31,7 +31,7 @@
     },
     "treatments.csv": {
       "rows": 1549,
-      "sha256": "1be02bf3684c5300e085438dee9e5d4fa88478364bf94dc0d21de39974f40976"
+      "sha256": "f62a66656d132ac20027550065abf79e787b343f42cf0cd91756db4fff56d803"
     },
     "trial_means.csv": {
       "rows": 0,
@@ -161,11 +161,11 @@
     },
     {
       "file": "soybean-white-mold/clean/2019_IA_Kanawha.xlsx",
-      "sha256": "6e4a34815b8fbf2de9878043ba6c1f238c03e45b0661c1dc8a6b0107c62e1b8b"
+      "sha256": "fc1c15ca9ee3cf689d0175562bc92ccdc0669a08e9302ae6747a9b67d21d499a"
     },
     {
       "file": "soybean-white-mold/clean/2019_IA_Nashua.xlsx",
-      "sha256": "7ca6340fdf3a962f89903c36cf97f62912ea425516f95d15e9ca276ad493b0f1"
+      "sha256": "0b312dc9315b952554382dc77438ef5dbe7914218d1cafccaeff7d718042108e"
     },
     {
       "file": "soybean-white-mold/clean/2019_IL_Monmouth.xlsx",
@@ -173,31 +173,31 @@
     },
     {
       "file": "soybean-white-mold/clean/2019_MN_Stewartville.xlsx",
-      "sha256": "648b3b17e4340af6e2a6b49b3dd0c2206640c4402797d5d6e44fd1be57281fab"
+      "sha256": "30fc551777a289d775ff038cc53790be3ba0c586d0ed5a9310474edd394fd534"
     },
     {
       "file": "soybean-white-mold/clean/2019_WI_Hancock.xlsx",
-      "sha256": "440398fab106b311ad13c5d1fc70a6c3916e926521663d6e67185eef39f75cf7"
+      "sha256": "7b987bf24a8175004b7f47fc5514f82055de5ca65fabe7ba9cc684ea03d3d2d0"
     },
     {
       "file": "soybean-white-mold/clean/2020_IA_Larchwood.xlsx",
-      "sha256": "3fa93413461ce5c7566c650f75f4f55d0c4bd39d4654b6ab890ed845e385108a"
+      "sha256": "1bf949d4467b131329f44e4b9bb0b1e3a2632ba8d51acc714c3a99e931cb0c34"
     },
     {
       "file": "soybean-white-mold/clean/2020_IA_Nashua.xlsx",
-      "sha256": "013fa86ae717e421f823d76435f6eea5aaf631f80202234c7c1805e6e85bdb38"
+      "sha256": "20d3a15ddbbbae55db3ce73d9f65503eb84d4bb8d96e3f5b5d1e3a60ab1e6a88"
     },
     {
       "file": "soybean-white-mold/clean/2020_IN_Tippecanoe.xlsx",
-      "sha256": "013046975c74c5d51ffe6412ecd46516a99e9929796fd162aa457e6fcd42919d"
+      "sha256": "56e5064ccbc86156cde18e14afe59e69bbc8e605691dfea4ba1ee93f852e9c1c"
     },
     {
       "file": "soybean-white-mold/clean/2020_MI_Entrican.xlsx",
-      "sha256": "4dc3bd6037c76807900d34cb99b47b089c6b88e9323eccc57201728750b65b58"
+      "sha256": "b9a3e5600bd2e5dffdb6cbdd12b80192c941e4af09f86299cea44ac2bbd590d8"
     },
     {
       "file": "soybean-white-mold/clean/2020_WI_Hancock.xlsx",
-      "sha256": "2b2619e76340a850202836f49fac103370e75f50f165cc5df81da248f7f0d92a"
+      "sha256": "f85d2419c00992df82432fad34a3d4df56fc11165d4f7f072dd3c2d2ceee22ea"
     },
     {
       "file": "soybean-white-mold/clean/2021_IA_Inwood.xlsx",

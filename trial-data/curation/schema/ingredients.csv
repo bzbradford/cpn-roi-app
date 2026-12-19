@@ -65,10 +65,10 @@ Monty's Liquid Carbon,organic carbon,,,1
 Monty's Liquid Carbon,humic acid,,,2
 Omega 500F,fluazinam,FRAC,29,40.0
 Orius 3.6F,tebuconazole,FRAC,3,
-Oxidate 2.0,hydrogen peroxide,FRAC,,27.1
-Oxidate 2.0,peroxyacetic acid,FRAC,,2.0
-Oxidate 5.0,hydrogen peroxide,FRAC,,27.00
-Oxidate 5.0,peroxyacetic acid,FRAC,,5.00
+OxiDate 2.0,hydrogen peroxide,FRAC,,27.1
+OxiDate 2.0,peroxyacetic acid,FRAC,,2.0
+OxiDate 5.0,hydrogen peroxide,FRAC,,27.00
+OxiDate 5.0,peroxyacetic acid,FRAC,,5.00
 Phoenix,lactofen,HRAC,14,24
 Phostrol,"mono- and dibasic sodium, potassium and ammonium phosphites",FRAC,P07,53.6
 Priaxor,fluxapyroxad,FRAC,7,14.33

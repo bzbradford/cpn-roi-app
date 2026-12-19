@@ -8,13 +8,16 @@ Phase 1 of `docs/plans/20261218-soybean-foliar-crop.md`. Reads the ingested tabl
 pipeline/build/soybean-foliar/fit.json, report.md and fit_rows.csv. Modelled on `soybean.py` (white mold: one
 severity measure, pooled θ), with corn's candidate forms, its D30 site-slope test and its inoculation adjustment.
 
-**Provisional** (the plan's section 3, pending the maintainer: Q17 (a)–(d) and the plan's choices 5–8). Each
-is marked *provisional* where it is set below: the crop id `soybean-foliar` (its own crop, "Soybean: foliar
-diseases"); the pressure input, the main foliar disease's untreated severity (%; `ingest.soybean_foliar_severity`,
-corn's rule); the class cuts (`CLASS_CUTS`, corn's); the programs (D14's minimum after phase 0's product
-names; phase 0 item 2 applied: 2025's Badge is Badge SC, the generics grouped, `GENERICS_RULE`); no hand exclusions beyond the export's; the
-defaults (yield 60 bu/A, $12/bu, $10/acre per application; no product prices yet); the default class
-(moderate, set by the publish step).
+**Decided (D39, the maintainer, 2026-12-19; answers Q17; the plan's section 3, every recommendation
+accepted).** Each is marked *D39* where it is set below: the crop id `soybean-foliar` (its own crop, "Soybean:
+foliar diseases"); the pressure input, the main foliar disease's untreated severity (%;
+`ingest.soybean_foliar_severity`, corn's rule); the class cuts (`CLASS_CUTS`, corn's); the programs (D14's
+minimum after phase 0's product names; phase 0 item 2 applied: 2025's Badge is Badge SC, the generics grouped,
+`GENERICS_RULE`); no hand exclusions beyond the export's; the defaults (yield 55 bu/A, as white mold's, in
+place of the plan's 60; $12/bu; $10/acre per application); the default class (moderate, set by the publish
+step). The decisions came after the first fit and its refit on D38 had been seen (`RULES_SET`). Product costs
+(D39 (6): interim survey medians, null where a product has no reliable price) enter at publish, not here: the
+fit has none.
 
 **Rules set before the run (D35's pre-registration).** Every rule and constant below was committed before
 the module first ran on the real rows (`RULES_SET`). A rule changed after seeing a result is marked so in
@@ -49,8 +52,8 @@ Programs (D14): products × growth stage per application, rates within the label
   program of its own (2 trials, under D14's minimum).
 - **Rows.** Rows without a yield or a foliar severity (in the treatment or its check) are left out. The
   negative-control screen (`prepare.NEGATIVE_RULE`, D21) leaves a flagged trial out whole. Plot outlier flags
-  (`pipeline/outliers.py`, D34) are reported, never removed. No hand exclusions beyond the export's (Q17 d,
-  provisional): DI46's 2024 MS Stoneville (13–21 bu/A) stays in, with a sensitivity fit without it.
+  (`pipeline/outliers.py`, D34) are reported, never removed. No hand exclusions beyond the export's (D39
+  (4)): DI46's 2024 MS Stoneville (13–21 bu/A) stays in, with a sensitivity fit without it.
 - **Publishing:** D14's minimum (5 trials, 2 years; thin under 10), as `prepare.describe` sets it.
 
 θ: the pooled ratio of sums on the main disease's severity, per program (`theta.fit_theta`), constant in
@@ -83,7 +86,8 @@ S / 100 (D21 fix 1).
   (corn's North/South split and the plan's South/Mid/North, intercept and intercept-and-slope, partially
   pooled, leave-site-out: analysis 4's soybean foliar test; one family, so the bar is 2.53 SE); irrigation
   (a grower knows it; partially pooled, scored leave-site-out because it is a property of the site at 33 of
-  38 sites); yield level (log of the unit's mean yield / 60 bu/A, intercept and intercept-and-slope); the
+  38 sites); yield level (log of the unit's mean yield / 60 bu/A, `YIELD_CENTRE`: a centring constant, not the
+  default yield; intercept and intercept-and-slope); the
   main disease (a pooled intercept, *reported*: no disease input in the first release); year (reported);
   inoculated trials (an *adjustment*, `INOCULATION_RULE`, as corn's: served at natural infection). A
   moderator that passes is reported to the maintainer; it enters the published model only with its input
@@ -95,8 +99,8 @@ S / 100 (D21 fix 1).
   trials; with the plan's FLS + SBS measure in place of the main disease (`ld_severity`); without DI46's
   2024 MS Stoneville; naturally infected trials only.
 
-Economics (provisional defaults, `DEFAULTS_ECON`): no product costs, so no net or chance to break even;
-the expected benefit by class in bu/A and $/A at 60 bu/A and $12/bu, and the product cost at which the
+Economics (D39's defaults, `DEFAULTS_ECON`): no product costs in the fit, so no net or chance to break even;
+the expected benefit by class in bu/A and $/A at 55 bu/A and $12/bu, and the product cost at which the
 expected net is 0 (expected benefit − applications × $10).
 """
 
@@ -123,16 +127,21 @@ from pipeline.fit.products import generic_name, is_generic, published_name
 from pipeline.fit.report import md_table
 from pipeline.fit.theta import ThetaFit, fit_theta
 
-CROP = "soybean-foliar"  # provisional (Q17 a): a crop of its own
+CROP = "soybean-foliar"  # D39 (1): a crop of its own
 SYSTEM = "soybean-foliar"
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ingest.BUILD / CROP
 # The commit that set the rules below, before the module first ran on the real rows (D35). Filled in by the
-# commit after it (a record, not a rule).
-RULES_SET = "commit e97721b (2026-12-18), before the module first ran on the real rows"
+# commit after it (a record, not a rule). The plan's section 3 choices were decided after that run (D39).
+RULES_SET = (
+    "commit e97721b (2026-12-18), before the module first ran on the real rows; the plan's section 3 choices "
+    "were decided after the first fit and its refit on D38 had been seen (D39, the maintainer, 2026-12-19: "
+    "every choice as run, and the default yield 55 bu/A in place of the plan's 60)"
+)
 # The data this fit was run on (a record for the report; the import is `pipeline/data/soybean-foliar/export.json`).
 DATA = (
-    "the 2026-12-18 export with phase 0 item 2 applied (2025's Badge is Badge SC, the generic Quilt's 2025 unit, "
+    "the 2026-12-19 export (the 2026-12-18 data with OxiDate's brand spelling; nothing else changed) with phase "
+    "0 item 2 applied (2025's Badge is Badge SC, the generic Quilt's 2025 unit, "
     "OxiDate 2.0) and the treatment codes' rule (DI55: 2025 NC's Quilt Xcel at the generic's codes is the generic; "
     "2026 MS's 'Quilt' the generic; 2025 KY's OxiDate 5.0 its own product), imported after 5705454"
 )
@@ -144,8 +153,8 @@ RESPONSE = (
     "benefit is the challenger, decided by validate --compare-scales); benefit_proportion = "
     "(treated − check) / check beside it"
 )
-# Pressure classes on the main foliar disease's untreated severity (%): corn's cuts and labels (provisional,
-# Q6, Q17 b). On the 2026-12-18 export the classes hold 35, 24, 24 and 16 trials.
+# Pressure classes on the main foliar disease's untreated severity (%): corn's cuts and labels (D39 (2); the
+# class names still Q6's). On the 2026-12-18 export the classes hold 35, 24, 24 and 16 trials.
 CLASS_CUTS = [1.0, 5.0, 20.0]
 CLASS_LABELS = ["None or trace (under 1%)", "Low (1–5%)", "Moderate (5–20%)", "High (20% or more)"]
 PLAIN_METHODS = {"", "foliar", "ground", "aerial", "chemigation"}  # broadcast sprays: not in the name
@@ -178,20 +187,27 @@ EQUIVALENTS_RULE = (
 )
 NOT_RECORDED = "not recorded"
 NONE_FOUND = ingest.NO_DISEASE  # the main disease of a trial with every foliar severity 0
-ODD_TRIAL = "2024_MS_Stoneville"  # DI46: +42% at 13–21 bu/A; kept (Q17 d), a sensitivity fit without it
+ODD_TRIAL = "2024_MS_Stoneville"  # DI46: +42% at 13–21 bu/A; kept (D39 (4)), a sensitivity fit without it
 LD_DISEASES = ("frogeye leaf spot", "Septoria brown spot")  # the plan authors' measure (FLS + SBS)
 # Regions: corn's North/South split (`corn.SOUTH`) and the statistics plan's three (`explore/state_region.py`)
 SOUTH = frozenset({"AL", "AR", "LA", "MS", "TN", "TX", "NC", "VA", "KY"})
 PLAN_SOUTH = frozenset({"AL", "AR", "LA", "MS", "TX"})
 PLAN_MID = frozenset({"DE", "KS", "KY", "MO", "NC", "OK", "TN", "VA"})
 
-# The provisional defaults (the plan's choices 5 and 6): yield 60 bu/A (the untreated trial mean is about
-# 57), white mold's price ($12/bu) and application cost ($10/acre, params/soybean.json); no product prices
-# yet (the price request is out), so every program's product cost is null.
-DEFAULTS_ECON = {"yield": 60.0, "price": 12.0, "application_cost": 10.0}
+# The defaults (D39 (5)): yield 55 bu/A, as white mold's (Q8b; the plan's 60 changed: a grower's yield doesn't
+# depend on the disease; the untreated trial mean is about 57), white mold's price ($12/bu, until Q11) and
+# application cost ($10/acre, params/soybean.json). No product costs in the fit: they enter at publish (D39
+# (6)), so every program's product cost is null here.
+DEFAULTS_ECON = {"yield": 55.0, "price": 12.0, "application_cost": 10.0}
+# The yield-level moderator's centring (log of the unit's mean yield / this), white mold's: a reference level for
+# the moderator's coefficient, not the default yield, so it stays at the value the rules were set with (D39's
+# 55 bu/A is the economic default only). Moving it shifts the log by a constant: the intercept variant absorbs
+# that exactly; the slope variant's product with the raw disease difference is not the form's (log damage)
+# disease term, so it would move that variant's fit slightly.
+YIELD_CENTRE = 60.0
 ECON = response.Econ.from_defaults(
     DEFAULTS_ECON["yield"], DEFAULTS_ECON["price"], DEFAULTS_ECON["application_cost"], {}, SCALE
-)  # threshold: response.MATERIAL_MIN ($2/acre); the calibration floor $2 / $720 = 0.28 points
+)  # threshold: response.MATERIAL_MIN ($2/acre); the calibration floor $2 / $660 = 0.30 points
 MATERIAL_PRICING = (
     "No product has a price yet. Materiality (`response.MATERIAL_RULE`) has two clauses: the median |Δ "
     "expected net| reaches the threshold, or 'pays or not' flips in 10% of cells. The first needs no cost "
@@ -212,7 +228,7 @@ DAMAGE_KS = (2.5, 5.0, 10.0, 20.0, 50.0, 100.0)  # severity (%) of the log damag
 RANGES = {"severity": (0.0, 50.0)}
 # The other inputs' values in the realism sweeps (only severity enters the benefit, so these do not change
 # the checks); not the published defaults, which the publish step sets.
-DEFAULTS = {"severity": 10.0, "yield": 60.0, "price": 12.0, "application_cost": 10.0}
+DEFAULTS = {"severity": 10.0, **DEFAULTS_ECON}
 
 # D30's structure, the pre-registered challenger: a random slope on the disease term by site.
 SLOPES: tuple[tuple[str, str], ...] = (("site", "disease_diff"),)
@@ -639,7 +655,7 @@ def tests(rows: pd.DataFrame) -> dict[str, response.Test]:
     (state, region, irrigation, yield level; categorical ones partially pooled), the main disease and year
     (reported), the inoculation adjustment (`INOCULATION_RULE`)."""
     dd = "disease_diff"
-    ly = np.log(prepare.unit_mean_yield(rows) / 60.0)
+    ly = np.log(prepare.unit_mean_yield(rows) / YIELD_CENTRE)
     rt = response.Test
 
     def yield_level(slope: bool):
@@ -795,7 +811,7 @@ def sensitivity(
 
 
 def class_benefits(preds: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
-    """Per program × class at the provisional defaults (`DEFAULTS_ECON`): the expected proportional benefit
+    """Per program × class at the defaults (`DEFAULTS_ECON`, D39): the expected proportional benefit
     (`pm.class_expected`), in bu/A and $/A, and the product cost at which the expected net is 0."""
     y, rev = DEFAULTS_ECON["yield"], DEFAULTS_ECON["yield"] * DEFAULTS_ECON["price"]
     apps = rows.groupby("published")["applications"].max().astype(int)
@@ -964,7 +980,7 @@ def run() -> Path:
             "material_pricing": MATERIAL_PRICING, **study_model,
         },
         program_extra=program_extra,
-        extra={"provisional": PROVISIONAL, "rules_set": RULES_SET, "data": DATA, "class_benefits": cb,
+        extra={"choices": CHOICES, "rules_set": RULES_SET, "data": DATA, "class_benefits": cb,
                "field_sd_by_class": fsd, "outlier_flags": outl, **study_top},
         alternatives=alternatives,
     )  # fmt: skip
@@ -979,7 +995,7 @@ def run() -> Path:
         report.study_sections(st, _study_note(st, ss, mod_t), None, unit="%", cal=cal, real=real),
     )  # fmt: skip
     sections = {
-        "Provisional choices and the rules": _provisional_text(),
+        "Decisions (D39) and the rules": _decisions_text(),
         "What D21 changed": pm.d21_section(pub, diag, nc, mod_t[mod_t["kind"] == "adjustment"], nuisance,
                                            INOCULATION_RULE),
         "The intercept and the random structure": pm.structures_section(structures, low_by_year, low_summary),
@@ -991,26 +1007,33 @@ def run() -> Path:
     return out
 
 
-PROVISIONAL = {
-    "status": "provisional, pending the maintainer (docs/plans/20261218-soybean-foliar-crop.md §3; Q17)",
+CHOICES = {
+    "status": (
+        "decided: D39 (the maintainer, 2026-12-19; answers Q17; docs/plans/20261218-soybean-foliar-crop.md §3, "
+        "every recommendation accepted, the default yield 55 bu/A), after the first fit had been seen"
+    ),
     "crop_id": CROP,
     "pressure_input": "the main foliar disease's untreated severity (%), corn's rule (ingest.soybean_foliar_severity)",
     "class_cuts": CLASS_CUTS,
     "programs": "D14's minimum after phase 0's product names (item 2 applied: Badge is Badge SC; the generics grouped)",
-    "odd_trials": "no hand exclusions beyond the export's (Q17 d)",
+    "odd_trials": "no hand exclusions beyond the export's (D39 (4))",
     "defaults": DEFAULTS_ECON,
-    "costs": "none: the price request is out (every product cost null)",
+    "costs": "none in the fit (every product cost null): D39 (6)'s interim survey costs enter at publish",
 }  # fmt: skip
 
 
-def _provisional_text() -> str:
+def _decisions_text() -> str:
+    d = DEFAULTS_ECON
     return (
         f"**Data:** {DATA}.\n\n"
-        "**Provisional, pending the maintainer** (`docs/plans/20261218-soybean-foliar-crop.md` §3, Q17): the "
-        f"crop id `{CROP}`; the pressure input, the main foliar disease's untreated severity (%); the classes "
+        "**Decided (D39, the maintainer, 2026-12-19; answers Q17; `docs/plans/20261218-soybean-foliar-crop.md` "
+        f"§3, every recommendation accepted), after the first fit had been seen:** the crop id `{CROP}`; the "
+        "pressure input, the main foliar disease's untreated severity (%); the classes "
         f"(corn's cuts {CLASS_CUTS}); the programs (D14's minimum after phase 0's names, item 2 applied: Badge is "
-        "Badge SC, the generics grouped (`GENERICS_RULE`), after the first run); no hand exclusions beyond the export's; the defaults (60 bu/A, $12/bu, "
-        "$10/acre per application); no product prices.\n\n"
+        "Badge SC, the generics grouped (`GENERICS_RULE`), after the first run); no hand exclusions beyond the "
+        f"export's; the defaults ({d['yield']:g} bu/A in place of the plan's 60, ${d['price']:g}/bu, "
+        f"${d['application_cost']:g}/acre per application); no product costs in the fit (D39's interim survey "
+        "costs enter at publish).\n\n"
         f"**Rules set before the run** (D35's pre-registration): {RULES_SET}. The module docstring has every "
         "rule: the candidate forms and `response.RULE`; the scale (log, the incumbent; the proportional "
         "benefit is phase 2's challenger); the site slope (`SITE_SLOPE_RULE`); the tests under the tiered "
@@ -1097,9 +1120,11 @@ def _sections(v: dict) -> dict:
     pve = cb.pivot(index="program", columns="class", values="breakeven_product_cost")[
         CLASS_LABELS
     ].reset_index()
-    s["Expected benefit by class at the provisional defaults"] = (
-        "No product prices yet, so no net or chance to break even. The expected benefit (the lognormal mean the "
-        "API serves, over each class's trial severities) at 60 bu/A and $12/bu. Provisional defaults.\n\n"
+    d = DEFAULTS_ECON
+    s["Expected benefit by class at the defaults (D39)"] = (
+        "No product costs in the fit, so no net or chance to break even. The expected benefit (the lognormal mean "
+        f"the API serves, over each class's trial severities) at {d['yield']:g} bu/A and ${d['price']:g}/bu, "
+        "D39's defaults.\n\n"
         "bu/A:\n\n" + md_table(pvb, 3) + "\n$/A:\n\n" + md_table(pv, 3)
         + "\nThe product cost ($/A) at which the expected net is 0 (expected $/A − applications × $10):\n\n"
         + md_table(pve, 3)

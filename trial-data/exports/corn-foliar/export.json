@@ -3,7 +3,7 @@
   "title": "Corn foliar fungicide trial",
   "yield_basis": "Grain yield adjusted to 15.5% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-18",
+  "exported": "2026-12-19",
   "tables": {
     "harvests.csv": {
       "rows": 10437,
@@ -11,11 +11,11 @@
     },
     "ingredients.csv": {
       "rows": 119,
-      "sha256": "6b32d06ef98234e346d99fa5d7c98000d4e4433b56702dd45dd8341af396ea4b"
+      "sha256": "1dfaaa801075843595ddf24e58ebbc7fed9cb388c6792a2fb307e3be88e50b40"
     },
     "label-rates.csv": {
       "rows": 71,
-      "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
+      "sha256": "a24d9499b657f059d18e4f4f654eeede3b0efb32cf42b616dc0e3219bf078872"
     },
     "plots.csv": {
       "rows": 10437,
@@ -23,7 +23,7 @@
     },
     "products.csv": {
       "rows": 125,
-      "sha256": "9ae8da2f32c97bdb5fd8102cb34a7dd2c1362f36bb93fede769cdcaadd566f9a"
+      "sha256": "c28b59f250db068581e5823c8dd742e231714e11b3b12b855e6283215a226b78"
     },
     "ratings.csv": {
       "rows": 163618,

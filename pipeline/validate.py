@@ -392,7 +392,8 @@ INCUMBENT_EXCEPTIONS = {  # the published models' recorded exceptions to the rul
         "rules set after seeing results: D19, D22, D23's prior, D32",
     ],
     "soybean-foliar": [
-        "provisional choices pending the maintainer (docs/plans/20261218-soybean-foliar-crop.md §3, Q17)",
+        "the plan's §3 choices decided after the first fit had been seen (D39); rules set after seeing "
+        "results: the generics grouped (D38)",
     ],
 }
 

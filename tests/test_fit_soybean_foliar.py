@@ -117,11 +117,12 @@ def test_regions():
     ]
 
 
-def test_provisional_constants():
+def test_decided_constants():  # D39
     assert sf.CLASS_CUTS == [1.0, 5.0, 20.0] and len(sf.CLASS_LABELS) == 4
     assert sf.SCALE == "log"
     assert sf.ECON.threshold == response.MATERIAL_MIN and sf.ECON.costs == {}
-    assert sf.ECON.revenue == pytest.approx(720.0)
+    assert sf.ECON.revenue == pytest.approx(660.0)  # 55 bu/A × $12/bu
+    assert sf.DEFAULTS_ECON == {"yield": 55.0, "price": 12.0, "application_cost": 10.0}
     assert sf.DAMAGE_KS == (2.5, 5.0, 10.0, 20.0, 50.0, 100.0)
 
 

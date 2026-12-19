@@ -3,7 +3,7 @@
   "title": "Soybean foliar fungicide trial",
   "yield_basis": "Grain yield adjusted to 13% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-18",
+  "exported": "2026-12-19",
   "tables": {
     "harvests.csv": {
       "rows": 4486,
@@ -11,11 +11,11 @@
     },
     "ingredients.csv": {
       "rows": 119,
-      "sha256": "6b32d06ef98234e346d99fa5d7c98000d4e4433b56702dd45dd8341af396ea4b"
+      "sha256": "1dfaaa801075843595ddf24e58ebbc7fed9cb388c6792a2fb307e3be88e50b40"
     },
     "label-rates.csv": {
       "rows": 71,
-      "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
+      "sha256": "a24d9499b657f059d18e4f4f654eeede3b0efb32cf42b616dc0e3219bf078872"
     },
     "plots.csv": {
       "rows": 4486,
@@ -23,7 +23,7 @@
     },
     "products.csv": {
       "rows": 125,
-      "sha256": "9ae8da2f32c97bdb5fd8102cb34a7dd2c1362f36bb93fede769cdcaadd566f9a"
+      "sha256": "c28b59f250db068581e5823c8dd742e231714e11b3b12b855e6283215a226b78"
     },
     "ratings.csv": {
       "rows": 35722,
@@ -31,7 +31,7 @@
     },
     "treatments.csv": {
       "rows": 1216,
-      "sha256": "6724e6f746c14442c0a5c85390404fcbe501e1d3eb08d3f69b05edff0e65efba"
+      "sha256": "3bcd411cec6f0546075de7db311b50e6ed0cb20b68d4cfd3fb2afec6d025b71f"
     },
     "trial_means.csv": {
       "rows": 0,
@@ -273,7 +273,7 @@
     },
     {
       "file": "soybean-foliar/clean/2025_IA_Ames.xlsx",
-      "sha256": "a73e739888d4ad52f729fd6ceb927164fe017949e63ed4db54a82dbd96f5fac2"
+      "sha256": "f86d4d6d4b3b286f826c37b1de765d86b46ae664a889d9008e831d0119ca2cb2"
     },
     {
       "file": "soybean-foliar/clean/2025_IL_Ewing.xlsx",
@@ -289,11 +289,11 @@
     },
     {
       "file": "soybean-foliar/clean/2025_KY_Bowling-Green.xlsx",
-      "sha256": "c2a6ce3f7801a5a56e2c0d6331355fe99f2ff5d2ce91551815e0446a896d0178"
+      "sha256": "7345e1d14b1bbfe155e882fe51a8f864a29ac24e7df3b3750220f84d0db800ad"
     },
     {
       "file": "soybean-foliar/clean/2025_KY_Princeton.xlsx",
-      "sha256": "56ddbe516d0fcf9030bc3db23957dac17fdf0d15bd9490a7fe1e5db3bc069ca8"
+      "sha256": "71191dac164ef467ec9abfa62e2039b8e558df1df29b95f0f605da4f935b37c9"
     },
     {
       "file": "soybean-foliar/clean/2025_LA_Winnsboro.xlsx",
@@ -345,11 +345,11 @@
     },
     {
       "file": "soybean-foliar/clean/2025_OH_South-Charleston.xlsx",
-      "sha256": "e98b9d48bc5c98164a0ef655863a45c3d85e1fd7a194a14abe17078768e2257c"
+      "sha256": "0604a5775bd56f8bb9594502bf98ce666d3394f6fc2ca2c80e9d8e32a4037a0c"
     },
     {
       "file": "soybean-foliar/clean/2025_OK_Perkins.xlsx",
-      "sha256": "0cfcb3fe19b969e8b1e0f52107e8bef16ee6c173f8740f55c1abf8327f738f0e"
+      "sha256": "a8bc8f1e9ef1b569b62ae63c9ab0dd0c8869c9f2545d457235db42919e4ee121"
     },
     {
       "file": "soybean-foliar/clean/2025_PA_Landisville.xlsx",
@@ -377,7 +377,7 @@
     },
     {
       "file": "soybean-foliar/clean/2026_AL_Tallassee.xlsx",
-      "sha256": "5a5f2e80e9f910c2f73d22c65bb186410f2ec9abdd86a202ae7f33c25726cbdc"
+      "sha256": "e1932c0c3baeafe263fdf3dc50a7ddce0b0290695b91f0bed8706d74d715ea2a"
     },
     {
       "file": "soybean-foliar/clean/2026_IA_Ames.xlsx",
@@ -433,7 +433,7 @@
     },
     {
       "file": "soybean-foliar/clean/2026_OH_South-Charleston.xlsx",
-      "sha256": "41169b09cd2e7200bcff40d2f5babcd49ff3fc52f567b07cf152a72671dfa05f"
+      "sha256": "a52c9084152c44d20df89a796b63c95c3c3ee3261b9aecb253d7ba4da7360c14"
     },
     {
       "file": "soybean-foliar/clean/2026_SD_Beresford.xlsx",

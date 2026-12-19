@@ -242,6 +242,6 @@ def test_another_concentration_is_the_cooperators_product(monkeypatch: pytest.Mo
     monkeypatch.setattr(uft, "TEMPLATES", {2025: Path("2025_template.xlsx")})
     rows = [row(101, 21, "Oxidate")]
     done, _, _ = uft.by_protocol((2025, "NC", "Rocky Mount"), rows)
-    assert rows[0]["Application 1 - Product"] == "Oxidate 5.0"
+    assert rows[0]["Application 1 - Product"] == "OxiDate 5.0"
     assert rows[0]["Trt - Environement Specific"] == 21  # the number stays
     assert "another concentration" in done[0][0].why

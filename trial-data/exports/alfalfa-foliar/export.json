@@ -3,27 +3,27 @@
   "title": "Alfalfa foliar fungicide trial",
   "yield_basis": "Dry matter yield",
   "template_version": "0.1",
-  "exported": "2026-12-16",
+  "exported": "2026-12-19",
   "tables": {
     "harvests.csv": {
       "rows": 2212,
       "sha256": "7cd1206fb20ba1edda94abe7ecd0ebb03e48ff91ca5c7dda7a70f55821d7fb88"
     },
     "ingredients.csv": {
-      "rows": 118,
-      "sha256": "834ca15fe02fb15f6cf2b46817ead2879d65b0efcfa9e348d4218acbcc67a33e"
+      "rows": 119,
+      "sha256": "1dfaaa801075843595ddf24e58ebbc7fed9cb388c6792a2fb307e3be88e50b40"
     },
     "label-rates.csv": {
       "rows": 71,
-      "sha256": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8"
+      "sha256": "a24d9499b657f059d18e4f4f654eeede3b0efb32cf42b616dc0e3219bf078872"
     },
     "plots.csv": {
       "rows": 796,
       "sha256": "428760b09df2437509bdd4cf36f5b43a1e48e4d655adaf32de467e500a59a08e"
     },
     "products.csv": {
-      "rows": 124,
-      "sha256": "52d5b82cbcc2146fcbdef48772bfd77c5b2bfcda703b7bf0ee58f77874bc59d3"
+      "rows": 125,
+      "sha256": "c28b59f250db068581e5823c8dd742e231714e11b3b12b855e6283215a226b78"
     },
     "ratings.csv": {
       "rows": 4296,
