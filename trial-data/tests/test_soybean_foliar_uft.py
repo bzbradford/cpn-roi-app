@@ -46,7 +46,16 @@ def test_identities_from_the_2022_23_workbooks() -> None:
     assert (rows[0]["product"], rows[0]["rate_unit"]) == ("Topguard EQ", "fl oz/A")
     assert any("inferred from the 2022–23 workbooks" in n for n in notes)
     assert identity("Topguard", 2022) is not None and identity("Topguard", 2022)[2].endswith("(DI54, F5)")
-    assert identity("Badge", 2025) is None
+    assert identity("Badge", 2025)[0] == "Badge SC"  # the 2025 protocol's Badge (the maintainer, 2026-12-18)
+
+
+def test_the_2025_protocol_settles_names_and_units() -> None:
+    """One protocol within a year: 2025's Badge is Badge SC, its OxiDate is 2.0, its generic Quilt in fl oz/A."""
+    rows, notes = application(4, "label", 1, "Badge", "1.5 pts", "R3", 2025)
+    assert (rows[0]["product"], rows[0]["rate"], rows[0]["rate_unit"]) == ("Badge SC", 1.5, "pt/A")
+    assert any("maintainer" in n for n in notes)
+    rows, _ = application(6, "label", 1, "Generic Quilt", 12, "R3", 2025)
+    assert (rows[0]["product"], rows[0]["rate_unit"]) == ("azoxystrobin & propiconazole (generic)", "fl oz/A")
 
 
 def test_identities_stay_soybean_foliar() -> None:
@@ -59,14 +68,18 @@ def test_identities_stay_soybean_foliar() -> None:
 def test_oxidate_is_a_concentration() -> None:
     """2025's 'Oxidate' 128 is fl oz per 100 gal of water (F10), as 2026 records it: no rate per acre."""
     rows, notes = application(14, "label", 1, "Oxidate", 128, "R3", 2025)
-    assert (rows[0]["product"], rows[0]["rate"], rows[0]["rate_unit"]) == ("Oxidate", 128.0, "fl oz/100 gal")
+    assert (rows[0]["product"], rows[0]["rate"], rows[0]["rate_unit"]) == (
+        "Oxidate 2.0",
+        128.0,
+        "fl oz/100 gal",
+    )
     assert "not a rate per acre" in rows[0]["notes"]
     assert any("fl oz/100 gal" in n and "F10" in n for n in notes)
 
 
 def test_application_units() -> None:
     rows, _ = application(15, "label", 1, "Badge", "1.5 pts", "R3", 2025)
-    assert (rows[0]["rate"], rows[0]["rate_unit"]) == (1.5, "pt/A")
+    assert (rows[0]["product"], rows[0]["rate"], rows[0]["rate_unit"]) == ("Badge SC", 1.5, "pt/A")
     rows, _ = application(16, "label", 1, "Fortuna 75 WDG", 1.33, "R5", 2025)
     assert rows[0]["rate_unit"] == "oz/A"
     rows, notes = application(17, "label", 1, "SYG-1001", 13.7, "R3", 2025)

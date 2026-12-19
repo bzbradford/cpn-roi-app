@@ -26,7 +26,8 @@ What the conversion does, recorded in each file's Provenance sheet (problems: DI
   per product, each name through schema/aliases.csv; the products the 2022–23 cooperators' workbooks
   identify (IDENTITIES, DI54: 'Topguard' Topguard EQ, 'Echo' Echo 720, 'Equus' Equus 720 SST, 'Topsin'
   Topsin 4.5 FL) read so in every year, 2024–26 an inference pending F5; names the product list can't pin
-  down (Badge, Oxidate, Revylok, Fortuna 75 WDG, SYG-1001) kept as written (DI43);
+  down (Revylok, Fortuna 75 WDG, SYG-1001) kept as written (DI43); 2025's 'Badge' is Badge SC and 'Oxidate'
+  OxiDate 2.0 by the 2025 protocol (PROTOCOL_IDENTITIES: one protocol within a year, the maintainer);
 - rate units: the column is 'oz/ac'; a liquid product's ounces are read as fl oz/A, a dry one's as oz/A
   (from IDENTITIES, the product's label units or formulation, else AS_WRITTEN_UNITS); written units
   ('1.5 pts') kept; OxiDate's 128 is a concentration, fl oz/100 gal of water (CONCENTRATIONS, F10);
@@ -134,12 +135,35 @@ IDENTITIES: dict[str, tuple[str, str, str]] = {
         "SC'), not the dry Topsin M the global alias gives",
     ),
 }
+# Names of 2025 settled by the 2025 protocol's treatment list (the 2025 template's 'Trt List and Codes') or by the
+# maintainer (2026-12-18), on the rule that within a year the trials follow one protocol: name → (product, rate
+# unit or None to keep the written one, why). Sites that say they used something else keep what they say
+# (AR's 'Generic Quilt Xcel' is Quilt Xcel, MS's 'Quilt' is Quilt).
+PROTOCOL_IDENTITIES: dict[str, tuple[str, str | None, str]] = {
+    "Badge": (
+        "Badge SC",
+        "pt/A",
+        "the protocol's 'Badge' at 1.5 pt is Badge SC, as the 2026 sheets write it (DI48); the 2025 trials follow "
+        "the same protocol (the maintainer, 2026-12-18)",
+    ),
+    "Oxidate": (
+        "Oxidate 2.0",
+        None,
+        "the 2025 protocol's treatment list names 'Oxidate 2.0' at '128 floz/100 gal of water', as the 2026 "
+        "sheets do",
+    ),
+}
 IDENTITY_UNITS = {product: unit for product, unit, _ in IDENTITIES.values()}
+IDENTITY_UNITS |= {product: unit for product, unit, _ in PROTOCOL_IDENTITIES.values() if unit}
 IDENTITIES_INFERRED_FROM = 2024  # later years: the 2022–23 workbooks' reading carried forward, pending F5
 
 
 def identity(name: str, year: int) -> tuple[str, str, str] | None:
-    """A name the 2022–23 workbooks identify → (product, rate unit, note for the trial's provenance)."""
+    """A name the 2022–23 workbooks (`IDENTITIES`) or the 2025 protocol (`PROTOCOL_IDENTITIES`) identify →
+    (product, rate unit, note for the trial's provenance)."""
+    if name in PROTOCOL_IDENTITIES and year >= 2025:
+        product, unit, why = PROTOCOL_IDENTITIES[name]
+        return product, unit or "", f"'{name}' → '{product}': {why} (DI43, F5)"
     if name not in IDENTITIES:
         return None
     product, unit, why = IDENTITIES[name]
@@ -152,11 +176,16 @@ def identity(name: str, year: int) -> tuple[str, str, str] | None:
 # Units for names kept as written whose every candidate product has the same form (DI43).
 AS_WRITTEN_UNITS = {
     "Fortuna 75 WDG": ("oz/A", "a WDG is a dry formulation"),
+    "azoxystrobin & propiconazole (generic)": (
+        "fl oz/A",
+        "the 2025 protocol's rate column is in fl oz ('Generic Quilt' 12), OH writes '12 fl oz/A', and the 2026 "
+        "sheets 12 fl oz/A",
+    ),
 }
 # Names whose number in the 'oz/ac' column is a concentration, not a rate per acre (F10): name → (unit, why).
 # The per-acre rate is unknown (the spray volume is not recorded), so no rate per acre is given.
 CONCENTRATIONS = {
-    "Oxidate": (
+    "Oxidate 2.0": (
         "fl oz/100 gal",
         "OxiDate's 128 is a concentration, fl oz per 100 gal of water (the label's 1:100 curative dilution; the "
         "2026 sheets write it '128 fl oz/100 gal of water'), not a rate per acre: the spray volume, and so the "
