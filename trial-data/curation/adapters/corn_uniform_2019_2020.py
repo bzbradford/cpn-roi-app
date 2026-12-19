@@ -1,6 +1,6 @@
 """Corn 2019 and 2020 uniform fungicide trials from the coordinator's plot workbooks → data template.
 
-    uv run python -m curation.adapters.corn_uniform_2019_2020 [--force]
+    uv run python -m curation.adapters.corn_uniform_2019_2020 [--force] [TRIAL_ID ...]
 
 Sources: data/corn-foliar/raw/coordinator/2019_uniform-trials_plots.xlsx and 2020_uniform-trials_plots.xlsx,
 one sheet per state, each the cooperators' plots restacked by the trial coordinator (2020 adds 'Treatment
@@ -359,7 +359,26 @@ def fill_series(t: Any) -> bool:
 
 
 PROTOCOL_2019_RATE = "the protocol's rate, as on the other reps"
+QUILT_XCEL = (
+    "'Quilt' is Quilt Xcel: the old Quilt has not been sold since Quilt Xcel replaced it in 2010 (the maintainer, "
+    "2026-12-18; D38)"
+)
 FIXES: dict[str, list[Fix]] = {
+    "2019_ON_Chatham-Kent": [
+        Fix(
+            where(fungicide="Quilt"),
+            {"fungicide": "QuiltXcel"},
+            f"{QUILT_XCEL}; the trial is Ontario's own design and the 2019 sheets have no treatment code table",
+        ),
+    ],
+    "2020_ON_Chatham-Kent": [
+        Fix(
+            where(fungicide="Quilt"),
+            {"fungicide": "QuiltXcel"},
+            f"{QUILT_XCEL}; the sheet lists its treatments in the 2020 protocol's order (Lucento, Trivapro, Miravis "
+            "Neo, Veltyma, Delaro, then 'Quilt'), the 'Treatment codes' table's 2–7, where 7 is Quilt Xcel at VT",
+        ),
+    ],
     "2019_IA_Boone": [
         Fix(
             where(fungicide="Trivapro", rate=14.7),
@@ -993,9 +1012,12 @@ def replaceable(path: Any, legacy: str | None) -> bool:
 
 def main(argv: list[str]) -> int:
     force = "--force" in argv
+    only = {a for a in argv if not a.startswith("--")}  # trial IDs: write only these
     wbs = {y: load_workbook(p, data_only=True, read_only=True) for y, p in SOURCES.items()}
     totals: Counter[str] = Counter()
     for spec in TRIALS:
+        if only and spec.trial_id not in only:
+            continue
         rows, extras, above = trial_rows(spec, wbs[spec.year])
         ct = convert(spec, rows, extras, above)
         out = OUT / f"{spec.trial_id}.xlsx"

@@ -3,15 +3,15 @@
   "title": "Corn foliar fungicide trial",
   "yield_basis": "Grain yield adjusted to 15.5% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-16",
+  "exported": "2026-12-18",
   "tables": {
     "harvests.csv": {
       "rows": 10437,
       "sha256": "f2062a4fbf5c213d4382779d5aa4baad0f341ce812676fab02d35ee9dfe60244"
     },
     "ingredients.csv": {
-      "rows": 118,
-      "sha256": "834ca15fe02fb15f6cf2b46817ead2879d65b0efcfa9e348d4218acbcc67a33e"
+      "rows": 119,
+      "sha256": "6b32d06ef98234e346d99fa5d7c98000d4e4433b56702dd45dd8341af396ea4b"
     },
     "label-rates.csv": {
       "rows": 71,
@@ -22,8 +22,8 @@
       "sha256": "bd7efdcf72d3d16109d0b57b53cd693c60250b9d81fbb5ab9b95e5e1ae6c5174"
     },
     "products.csv": {
-      "rows": 124,
-      "sha256": "52d5b82cbcc2146fcbdef48772bfd77c5b2bfcda703b7bf0ee58f77874bc59d3"
+      "rows": 125,
+      "sha256": "9ae8da2f32c97bdb5fd8102cb34a7dd2c1362f36bb93fede769cdcaadd566f9a"
     },
     "ratings.csv": {
       "rows": 163618,
@@ -31,7 +31,7 @@
     },
     "treatments.csv": {
       "rows": 2434,
-      "sha256": "832b9ff1750886460c2996f711a839f3a60f95b58b0ac5ccd80a2b98c3dc50e3"
+      "sha256": "d5984bd7e897bfb7591d829d14388dff3532fc6a0bf35dff32f7605631598a80"
     },
     "trial_means.csv": {
       "rows": 0,
@@ -137,7 +137,7 @@
     },
     {
       "file": "corn-foliar/clean/2019_ON_Chatham-Kent.xlsx",
-      "sha256": "02522bd25a41ba355a9a37369e6a5507b24723f12e00424213ae953c60917b81"
+      "sha256": "aeb1547ed55d7b51aa76d0d5365492c4f0e544f9cdf86951c456b409721a5f77"
     },
     {
       "file": "corn-foliar/clean/2019_SD_Brookings.xlsx",
@@ -269,7 +269,7 @@
     },
     {
       "file": "corn-foliar/clean/2020_ON_Chatham-Kent.xlsx",
-      "sha256": "469b7cf500a5172ed27beb4421aff043f5de6db945cd11e51cbe8fd7e98e0970"
+      "sha256": "5dde4ccad11cd487462eb6a7024858825a727ecffa036d71704bc8d8df688d34"
     },
     {
       "file": "corn-foliar/clean/2020_SD_Brookings.xlsx",
