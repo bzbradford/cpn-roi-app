@@ -249,7 +249,7 @@ D the untreated defoliation in % on the day of cutting. Only three trials label 
 
 *Provisional: fitted (phase 1 of `docs/plans/20261218-soybean-foliar-crop.md`), not published; the choices marked provisional wait on the maintainer (Q17).* `pipeline/fit/soybean_foliar.py`, its rules committed before the first run (`e97721b`, D35).
 
-**Data and programs.** The 2022–2026 uniform foliar trials (the 2026-12-18 export with phase 0 item 2 applied): 816 rows, 21 programs, 97 trials, 22 states. Programs as section 2.3's soybean rules: products × growth stage, label rates pooled; equivalent generics pool (Echo 720 and Equus 720 SST, each a chlorothalonil 720 SC); experimental and unidentified products are left out. D14's minimum. The generic Quilt (azoxystrobin + propiconazole) was left out in the first run, whose counts these are; since 2026-12-18 (the maintainer, after that run) generics are grouped by their active ingredients (section 2.3), so it is `Generic (azoxystrobin + propiconazole)`.
+**Data and programs.** The 2022–2026 uniform foliar trials (the 2026-12-18 export with phase 0 item 2 and the treatment codes' rule applied, trial-data DI55; D38): 892 rows, 23 programs, 97 trials, 22 states (the first run, before the generics were grouped: 816 rows, 21 programs). Programs as section 2.3's soybean rules: products × growth stage, label rates pooled; equivalent generics pool (Echo 720 and Equus 720 SST, each a chlorothalonil 720 SC); experimental and unidentified products are left out. D14's minimum. The generic Quilt (azoxystrobin + propiconazole, a Quilt Xcel generic) was left out in the first run; since 2026-12-18 (the maintainer, after that run; D38) generics are grouped by their active ingredients (section 2.3), so it is `Generic (azoxystrobin + propiconazole)` at R3 (40 trials) and R5 (38). A cooperator's treatment code decides a product (D38, DI55).
 
 **Pressure input** (provisional): S, the main foliar disease's untreated severity (% leaf area; the disease with the highest untreated mean, corn's rule; 0 where none was found). Classes on corn's cuts (1, 5, 20%): 35, 23, 21 and 18 trials. 14 trials' severities come from inferred class scales (trial-data DI51).
 
@@ -257,7 +257,7 @@ D the untreated defoliation in % on the day of cutting. Only three trials label 
 
   ln(1 + b) = β₀ + β₁ · 10 · [log(1 + S/10) − log(1 + θS/10)] / 100,
 
-corn's form with k = 10 (k = 2.5 and 5 fail realism). It ties the linear form on leave-trial-out (+3.8 ± 2.0) and is 4.9 ML AIC units better. Calibrated (p 0.75); zero at zero not met (reported, D28). The proportional benefit is phase 2's challenger (`validate --compare-scales`).
+corn's form with k = 10 (k = 2.5 and 5 fail realism). It ties the linear form on leave-trial-out (+4.3 ± 2.3) and is 5.8 ML AIC units better (first run: +3.8 ± 2.0, 4.9). REML intercept 0.0100, disease term 1.19. Calibrated (p 0.72; gaps +0.3, +2.2, −1.2, −0.1 points by class); zero at zero not met (reported, D28). Leave-trial-out z² of trial means is 2.36 in the moderate class (0.78–0.96 elsewhere): phase 2's coverage check should look at it. The proportional benefit is phase 2's challenger (`validate --compare-scales`).
 
 **θ:** pooled ratio of sums, constant in severity (the plan's θ-pressure specification inconclusive, D35 package 6); 0.49–0.78 across programs (Quadris 0.78, Badge SC 0.73).
 

@@ -8,9 +8,11 @@
 - Phase 0 item 1 done (trial-data DI43, F5): Topguard EQ, Echo 720 / Equus 720 SST and Topsin 4.5 FL in fl oz/A, 2022–26 (2024–26 inferred, pending F5); re-exported (100 trials), imported, ingested (969 rows, 99 trials, 57 programs; seven program names changed one for one).
 - Item 3 done: 2025's OxiDate is 128 fl oz/100 gal (a concentration, no per-acre rate), as 2026's.
 - Item 4 done: `docs/plans/20261218-product-prices.xlsx` (and `.csv`, `.md`), 35 products over all four crops, the one to send. It found corn's Quilt Xcel default cost is its rate (legacy audit L34).
-- **Item 2 waits on the maintainer:** 2025's 'Badge' at 1.5 pt as Badge SC (DI48: most likely), and the generic Quilt (its 2025 rows also lack a rate unit).
+- Item 2 done (the maintainer, D38): Badge is Badge SC; the generic Quilt is a Quilt Xcel generic, every generic azoxystrobin + propiconazole grouped as `Generic (azoxystrobin + propiconazole)`; a cooperator's treatment code decides a product (trial-data DI55: 2025 NC's Quilt Xcel and 2026 MS's 'Quilt' are the generic; 2025 KY's OxiDate 5.0 its own product; OK and PA Quilt Xcel, without codes, stay branded).
 - Before phase 1, done: form selection no longer counts zero at zero against a form (D28 aligned); a crop not yet published prices materiality and its calibration floor at its intended defaults (`response.Econ.from_defaults`); the held-out calibration's plot-noise term on the log scale; analysis 6 (the plan's θ-pressure specification): inconclusive, so θ is constant per program.
-- Phase 1 under way with section 3's recommendations as provisional choices. Analysis 7 (the prior's Dirichlet concentration) is running; settle it before phase 3.
+- **Phase 1 done** (`pipeline/fit/soybean_foliar.py`, rules `e97721b`; refitted on the final data): 892 rows, 23 programs, 97 trials; the log damage form, k = 10, on the log ratio; calibration p 0.72; no moderator, site slope or adjustment adopted. Section 3's choices are still provisional (Q17).
+- Analysis 7 done: the prior's concentration 0.5 stays.
+- **Next: phase 2** needs a parameter file (`validate.setup` reads `params/soybean-foliar.json`): publish a first version, or let `setup` read fit.json for an unpublished crop. Phase 3: `bayes.py` and `publish.py` need the crop (no legacy costs: null until the price list comes back).
 
 **Readers:** the maintainer, and whoever builds this next. It follows the corn foliar path end to end: ingest, fit, validation, the Bayesian publish, then the API and the web app. It reuses what D16–D37 already settled rather than reopening it.
 
