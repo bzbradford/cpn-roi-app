@@ -23,9 +23,9 @@ from .mcp import mcp_server, mcp_transport_security
 
 DESCRIPTION = """
 The Crop Protection Network's fungicide return-on-investment calculator, from multi-year university
-fungicide trials. For corn, soybean (white mold) and alfalfa: each fungicide program's expected yield
-benefit, net benefit with a confidence interval, breakeven cost and the chance to break even, for your
-yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.
+fungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide
+program's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to
+break even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.
 
 The models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are
 its posterior summaries, and every number here is a closed-form calculation from them. The chance to break
@@ -147,13 +147,18 @@ def get_efficacy(crop: str, disease: str | None = None, program: str | None = No
         ) from e
 
 
+def _ident(crop: str) -> str:
+    """A crop id as an identifier, for operation ids: 'soybean-foliar' → 'soybean_foliar' (the route keeps the id)."""
+    return crop.replace("-", "_")
+
+
 def _roi_endpoint(crop: str) -> Callable[..., models.RoiResponse]:
     request_model = models.REQUEST_MODELS[crop]
 
     def endpoint(body: request_model) -> models.RoiResponse:  # type: ignore[valid-type]
         return run_roi(crop, body)
 
-    endpoint.__name__ = f"roi_{crop}"
+    endpoint.__name__ = f"roi_{_ident(crop)}"
     return endpoint
 
 
@@ -176,7 +181,7 @@ for _crop in CROPS:
         f"/v1/roi/{_crop}",
         tags=["roi"],
         summary=f"Rank {_crop} fungicide programs by expected net benefit",
-        operation_id=f"roi_{_crop}",
+        operation_id=f"roi_{_ident(_crop)}",
     )(_roi_endpoint(_crop))
 
 
@@ -198,7 +203,7 @@ def _sweep_endpoint(crop: str) -> Callable[..., models.SweepResponse]:
         )
         return models.sweep_response(sw)
 
-    endpoint.__name__ = f"sweep_{crop}"
+    endpoint.__name__ = f"sweep_{_ident(crop)}"
     return endpoint
 
 
@@ -209,7 +214,7 @@ for _crop in CROPS:
         summary=f"How {_crop} program results change across values of one input",
         description="The ROI calculation repeated with one input (severity, price, yield, ...) set to each "
         "of a list of values and every other input held fixed: for sensitivity charts and what-if questions.",
-        operation_id=f"sweep_{_crop}",
+        operation_id=f"sweep_{_ident(_crop)}",
     )(_sweep_endpoint(_crop))
 
 app.mount("/mcp", mcp_app)

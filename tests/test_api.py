@@ -223,6 +223,9 @@ def test_openapi_carries_the_published_ranges(client: TestClient) -> None:
     assert classes["enum"] == [c.id for c in load_params("corn").pressure_classes]
     interval = schemas["AlfalfaInputs"]["properties"]["cutting_interval"]["anyOf"][0]
     assert interval["enum"] == [30, 40]
+    foliar = schemas["SoybeanFoliarInputs"]["properties"]["yield"]["anyOf"][0]
+    assert foliar["maximum"] == 100
+    assert "SoybeanFoliarSweepRequest" in schemas
 
 
 MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
@@ -332,3 +335,38 @@ def test_served_under_a_prefix(client: TestClient) -> None:
     )
     assert r.status_code == 200, r.text
     assert r.json()["result"]["tools"]
+
+
+def test_soybean_foliar_routes_and_operation_ids(client: TestClient) -> None:
+    """The crop id keeps its hyphen in the routes; operation ids are identifiers (`roi_soybean_foliar`)."""
+    paths = client.get("/openapi.json").json()["paths"]
+    assert paths["/v1/roi/soybean-foliar"]["post"]["operationId"] == "roi_soybean_foliar"
+    assert paths["/v1/roi/soybean-foliar/sweep"]["post"]["operationId"] == "sweep_soybean_foliar"
+    spec = client.get("/v1/crops/soybean-foliar").json()
+    assert spec["response_scale"] == "log" and spec["default_pressure_class"] == "moderate"
+    programs = {p["name"]: p for p in spec["programs"]}
+    assert programs["Adastrio @ R3"]["default_cost_basis"] == "survey"
+    assert programs["OxiDate 2.0 @ R3"]["default_cost"] is None
+    body = client.post("/v1/roi/soybean-foliar", json={}).json()
+    assert body["crop"] == "soybean-foliar" and body["response_scale"] == "log"
+    assert body["pressure_class"]["id"] == "moderate"
+    assert {x["reason"] for x in body["left_out"]} == {"no_default_cost"}
+    sw = client.post("/v1/roi/soybean-foliar/sweep", json={"vary": "severity", "values": [0, 10]}).json()
+    assert sw["values"] == [0, 10]
+    assert client.get("/v1/crops/soybean-foliar/parameters").json()["version"] == spec["parameters_version"]
+
+
+def test_mcp_soybean_foliar_matches_rest(client: TestClient) -> None:
+    init = mcp(
+        client,
+        "initialize",
+        {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "0"}},
+    )
+    v = init["protocolVersion"]
+    args = {"crop": "soybean-foliar", "pressure_class": "high"}
+    result = mcp(client, "tools/call", {"name": "calculate_roi", "arguments": args}, version=v)
+    assert not result.get("isError")
+    rest = client.post("/v1/roi/soybean-foliar", json={"pressure_class": "high"}).json()
+    assert result["structuredContent"] == rest
+    crops = mcp(client, "tools/call", {"name": "list_crops", "arguments": {}}, version=v)
+    assert "soybean-foliar" in str(crops["structuredContent"])

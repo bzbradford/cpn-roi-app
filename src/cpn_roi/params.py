@@ -28,7 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # The repo's params/ in development; CPN_ROI_PARAMS_DIR where the package is installed (the API image)
 PARAMS_DIR = Path(os.environ.get("CPN_ROI_PARAMS_DIR") or Path(__file__).resolve().parents[2] / "params")
-CROPS = ("corn", "soybean", "alfalfa")
+CROPS = ("corn", "soybean", "soybean-foliar", "alfalfa")
 
 
 class Strict(BaseModel):

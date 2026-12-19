@@ -437,10 +437,10 @@ def test_zero_at_zero_does_not_make_a_form_inadmissible():
 
 
 def test_published_files_pass_realism_through_the_api():
-    from cpn_roi.params import load_params
+    from cpn_roi.params import CROPS, load_params
     from pipeline.fit import checks
 
-    for crop in ("corn", "soybean", "alfalfa"):
+    for crop in CROPS:
         r = checks.params_realism(load_params(crop))  # without the fit's maxima: the shape rules
         assert not r.gated, (crop, r.violations[:3])  # zero at zero is a diagnostic since D28
 

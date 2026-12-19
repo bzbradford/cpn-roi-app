@@ -1,0 +1,2046 @@
+{
+  "crop": "soybean-foliar",
+  "name": "Soybean: foliar diseases",
+  "version": "2026-12-19-f4af054",
+  "provenance": {
+    "source": "pipeline/publish.py: pipeline/build/soybean-foliar/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
+    "data_years": "2022–2026",
+    "cost_source": "2024–25 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01, sha256 cf07e0d2ab39674744c55d14d0b77e5f945ac3d772e734c00c7b775340ef5b7f): the 'U.S.Median' row ($/acre at the rate in each column heading), at the trials' rates, interim (D39 (6)); each program's default_cost_source (null: no default, the user gives the cost)",
+    "citation": null,
+    "doi": null,
+    "references": [
+      "Willbur, J. F., Mitchell, P. D., Fall, M. L., et al. 2019. Meta-analytic and economic approaches for evaluation of pesticide impact on Sclerotinia stem rot control and soybean yield in the North Central United States. Phytopathology 109:1157–1170. doi:10.1094/PHYTO-04-18-0124-R",
+      "Wise, K. A., Smith, D., Freije, A., et al. 2019. Meta-analysis of yield response of foliar fungicide-treated hybrid corn in the United States and Ontario, Canada. PLoS ONE 14:e0217510. doi:10.1371/journal.pone.0217510"
+    ],
+    "notes": [
+      "A crop of its own since 2026-12-19 (D39), with no legacy calculator: refit from the trial data (D12, D16), a meta-analytic hierarchical model with each trial's known sampling error; coefficients and field SD from its posterior, REML as the check.",
+      "The trials: 2022–2026 from the uniform soybean foliar fungicide trials, run to one network's protocol (DI41–DI46); each trial's products checked against its protocol and product list (D38). 2025 AL Tallassee is withheld from the export at its cooperator's note (DI46); 2024 MS Stoneville's large response is kept (D39 (4)).",
+      "The severity is the main foliar disease's in the untreated plots late in the season (% of leaf area): in these trials Septoria brown spot, frogeye leaf spot, Cercospora leaf blight or target spot, and about a quarter of the trials had no foliar disease rated. Some trials' rating scales were inferred from their values (DI51). One yield response for every disease: no disease choice yet (D39 (7)).",
+      "The benefit is an intercept plus the disease the program averts on a log damage scale, 10 · [log(1 + S/10) − log(1 + θ · S/10)] / 100, as corn's: the benefit rises with severity and levels off. Chosen among smooth forms only (realism checks, then calibration in every pressure class and leave-trial-out score; D20, D21).",
+      "Pressure classes are corn's (under 1%, 1–5%, 5–20%, 20% or more), provisional (Q6).",
+      "Programs pooled across label rates, with partial pooling between programs (D14); programs under 10 trials are published thin (Aproach Prima @ R3, Miravis Top @ R3 fb R5, OxiDate 2.0 @ R3; D39 (3)).",
+      "OxiDate 2.0's rate is per 100 gal of spray (128 fl oz/100 gal), not per acre: it has no default cost, and the user gives it.",
+      "Default costs are interim (D39 (6)): the 2024–25 U.S. fungicide cost summary's U.S. medians at the trials' rates, times the applications; null where a product has no reliable price (the user gives the cost). The maintainer's price request will replace them at a republish (costs don't enter the fit).",
+      "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare.benefit_sampling_cov, scale 'unit').",
+      "Fitted on the covariate the API evaluates, the disease averted on the log damage scale with each program's pooled θ on the main foliar disease, not each trial's observed check − treated difference (D21).",
+      "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
+      "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing reports it beside the REML estimate at every pressure class and how far it moves when the priors' scales are halved and doubled (diagnostics, D28; provenance.fit.checks).",
+      "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by the delta method (θ independent of the yield data given it; D21).",
+      "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+      "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6).",
+      "Fitted on the log response ratio, ln(treated / untreated yield) (D37: it predicted the held-out years better than the proportional benefit). The expected benefit is the mean over the coefficients' uncertainty and a new field, e^(η + v/2) − 1, not e^η − 1 (the median); the chance to break even is exact on the log scale. Coefficients, their covariance and the field SD are on the log scale."
+    ],
+    "caution": null,
+    "data": {
+      "system": "soybean-foliar",
+      "exported": "2026-12-19",
+      "tables": {
+        "harvests.csv": "a65fd814930c0b5de7e99c5a81c13fbff52da06f8aaca44fb83bdd80e9462a78",
+        "ingredients.csv": "1dfaaa801075843595ddf24e58ebbc7fed9cb388c6792a2fb307e3be88e50b40",
+        "label-rates.csv": "a24d9499b657f059d18e4f4f654eeede3b0efb32cf42b616dc0e3219bf078872",
+        "plots.csv": "fb0cb4e5b16aa91f2ffdddd6e864a127075b004aaeb81fae20207681fd21ae55",
+        "products.csv": "c28b59f250db068581e5823c8dd742e231714e11b3b12b855e6283215a226b78",
+        "ratings.csv": "aff586db1a08910ec32d323b3e08e5d9c57e7b572fb8fdedd4b628470b7e17de",
+        "treatments.csv": "3bcd411cec6f0546075de7db311b50e6ed0cb20b68d4cfd3fb2afec6d025b71f",
+        "trial_means.csv": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b",
+        "trials.csv": "ddbeb5be9f5ce79458ef9422894d3036f2754ae4e28c4ee2864e98d475571689"
+      },
+      "ingest_sha256": "9e37a1d89db931f3cba4c74227e37f59bec724dbd4137b7d561cd12d681c46ed",
+      "rows": 969,
+      "trials": 99
+    },
+    "trials": 97,
+    "rows": 892,
+    "fit": {
+      "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes)",
+      "model_version": "pipeline.fit.bayes 3",
+      "reml_model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity) (pipeline.fit.meta 1)",
+      "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
+      "fitted": "2026-12-19",
+      "published": "2026-12-19",
+      "pipeline_commit": "5e111bc002e5b1a3548e75058cba16f9187ff2b7",
+      "seed": 20261212,
+      "sampler": {
+        "chains": 4,
+        "warmup": 2000,
+        "draws": 2000,
+        "target_accept": 0.99,
+        "max_rhat": 1.0018,
+        "min_ess": 1919,
+        "divergences": 0
+      },
+      "priors": {
+        "group_effects": "normal",
+        "beta_normal_sd": {
+          "intercept": 0.1,
+          "disease_diff": 10.418409363703821
+        },
+        "program_sd_halfnormal": {
+          "intercept": 0.05,
+          "disease_diff": 1.0418409363703822
+        },
+        "groups": [
+          "trial",
+          "site_year",
+          "year",
+          "site",
+          "program_year"
+        ],
+        "groups_total_sd_halfnormal": 0.1,
+        "groups_share_dirichlet": 0.5,
+        "groups_prior_chosen": "one prior on the groupings' total SD, split by a Dirichlet, the residual apart: chosen 2026-12-13 after seeing four variants' results (review C, R1); it replaced one half-normal(0.1) per grouping",
+        "residual_sd_halfnormal": 0.1
+      },
+      "checks": [
+        {
+          "name": "calibration by pressure class (response.CALIBRATION_RULE)",
+          "result": "passed",
+          "detail": "None or trace (under 1%): observed 0.013, predicted 0.011, gap +0.003 (SE 0.010, 35 environments); Low (1–5%): observed 0.043, predicted 0.021, gap +0.022 (SE 0.016, 23 environments); Moderate (5–20%): observed 0.027, predicted 0.040, gap -0.012 (SE 0.027, 21 environments); High (20% or more): observed 0.058, predicted 0.058, gap -0.001 (SE 0.012, 18 environments); joint χ² p = 0.716"
+        },
+        {
+          "name": "the Bayesian model is the published REML model",
+          "result": "passed",
+          "detail": "its REML fit reproduces fit.json's coefficients to 0 SE"
+        },
+        {
+          "name": "posterior means beside REML (a diagnostic, D28)",
+          "result": "info",
+          "detail": "max |posterior mean − REML| / REML SE = 0.36 over 46 program terms; 0 over 0.5"
+        },
+        {
+          "name": "sampler convergence",
+          "result": "passed",
+          "detail": "max split R-hat 1.0018 (≤ 1.01), min ESS 1919 (≥ 400), divergences 0"
+        },
+        {
+          "name": "the field variance's closed form against the posterior (D21)",
+          "result": "passed",
+          "detail": "log E[σ²(S)] quadratic in log(1 + S/k): largest relative error 0.0072 over S 0–82.5 (limit 0.02)"
+        },
+        {
+          "name": "signs (L9, L25): terms against the common fit or the expected sign",
+          "result": "passed",
+          "detail": "0 flagged"
+        },
+        {
+          "name": "losses (L19): a loss predicted within the observed input ranges",
+          "result": "passed",
+          "detail": "0 flagged"
+        },
+        {
+          "name": "rank changes across each input",
+          "result": "info",
+          "detail": "19 programs change rank: Adastrio @ R3, Affiance @ R3, Aproach Prima @ R3, Badge SC @ R3, Delaro Complete @ R3, Delaro Complete @ R3 fb R5, Delaro Complete @ R5, Generic (azoxystrobin + propiconazole) @ R3, Generic (azoxystrobin + propiconazole) @ R5, Lucento @ R3, Miravis Neo @ R3, Miravis Top @ R3, Miravis Top @ R5, Quadris @ R3, Topguard EQ @ R3, Topsin 4.5 FL @ R3, Trivapro @ R3, Veltyma @ R3, chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3"
+        },
+        {
+          "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
+          "result": "info",
+          "detail": "none-or-trace (0): published 0.0141, REML 0.0135; low (2.5): published 0.0191, REML 0.0206; moderate (11.9): published 0.0283, REML 0.0321; high (33.8): published 0.0401, REML 0.0450"
+        },
+        {
+          "name": "realism of shape (checks.REALISM_RULE (1), (2), (5)): smooth, monotone in severity, intervals that never collapse, over every input's published range",
+          "result": "passed",
+          "detail": "23 sweeps, largest kink index 1.74 (limit 2)"
+        },
+        {
+          "name": "zero at zero and bounded by the data (checks.REALISM_RULE (3), (4); diagnostics, D28)",
+          "result": "info",
+          "detail": "no program off zero at no disease or above its data"
+        },
+        {
+          "name": "pays nowhere or everywhere (L26) over severity 0–50 % at the defaults",
+          "result": "info",
+          "detail": "nowhere: Delaro Complete @ R3 fb R5, Miravis Top @ R3 fb R5; everywhere: none"
+        },
+        {
+          "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
+          "result": "info",
+          "detail": "field SD at the default severity (11.9): 0.0270 / 0.0283 / 0.0278 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 4 of 18 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.010, expected net by at most $0.32, 0 of 18 programs change rank, 4 expected to pay; × 2: chance to break even by at most 0.005, expected net by at most $0.18, 0 of 18 programs change rank, 4 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.005, expected net by at most $0.26, 2 of 18 programs change rank, 4 expected to pay; × 2: chance to break even by at most 0.002, expected net by at most $0.10, 2 of 18 programs change rank, 4 expected to pay."
+        }
+      ]
+    }
+  },
+  "form": {
+    "name": "averted_disease_diff",
+    "expression": "ln(1 + benefit) = b0 + b1 · 10 · [log(1 + S / 10) − log(1 + θ · S / 10)] / 100 (the disease averted on a log damage scale), S the untreated severity (% leaf area, the main foliar disease (untreated))",
+    "terms": [
+      {
+        "name": "intercept",
+        "description": "1: the benefit without disease."
+      },
+      {
+        "name": "disease_diff",
+        "description": "the disease the program prevents on a log damage scale, 10 · [log(1 + S / 10) − log(1 + θ · S / 10)] / 100 (each point of severity costing less the more disease there is; k profiled in the fit and held fixed).",
+        "input": "severity",
+        "scale": 0.01,
+        "control": {
+          "theta": "severity",
+          "sign": "reduction"
+        },
+        "transform": {
+          "kind": "log",
+          "k": 10.0
+        }
+      }
+    ],
+    "fixed_at_zero": [],
+    "chosen_by": "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE` (1), (2), (5): smooth, monotone in severity, no collapsed interval) is out; (3), 0 at 0 within its interval, and (4), no benefit above the largest observed, are reported, not counted against a form (D28; (3) counted until 2026-12-18); 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart.",
+    "scale": "log"
+  },
+  "field_sd": {
+    "input": "severity",
+    "k": 1.0,
+    "log_variance": [
+      -8.52550410023558,
+      0.4294304018499954,
+      0.04522940778818585
+    ]
+  },
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program × year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b · log(1 + S/k)), b estimated (REML 0.340), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S/1), fitted to the posterior over S from 0 to 82.5 (largest relative error 0.0072), so that xᵀCx + σ(S)² is the posterior predictive variance. Field SD 0.0141 at 0, 0.0165 at 1, 0.0222 at 5, 0.0334 at 20, 0.0427 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
+  "severity_input": "severity",
+  "severity_scale": "% of leaf area with the main foliar disease, late in the season",
+  "pressure_classes": [
+    {
+      "id": "none-or-trace",
+      "name": "None or trace",
+      "range": "under 1%",
+      "label": "None or trace (under 1%)",
+      "lower": 0.0,
+      "upper": 1.0,
+      "representative_severity": 0.0,
+      "trials": 35,
+      "thin": false,
+      "description": "Untreated severity under 1%: 35 trials. Results average over those trials' severities (median 0%, mean 0.099%).",
+      "severities": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.05,
+        0.075,
+        0.0825,
+        0.3,
+        0.35,
+        0.425,
+        0.5,
+        0.5,
+        0.5,
+        0.675
+      ]
+    },
+    {
+      "id": "low",
+      "name": "Low",
+      "range": "1–5%",
+      "label": "Low (1–5%)",
+      "lower": 1.0,
+      "upper": 5.0,
+      "representative_severity": 2.5,
+      "trials": 23,
+      "thin": false,
+      "description": "Untreated severity 1–5%: 23 trials. Results average over those trials' severities (median 2.5%, mean 2.693%).",
+      "severities": [
+        1.375,
+        1.5125,
+        1.575,
+        1.875,
+        2.0,
+        2.25,
+        2.25,
+        2.35,
+        2.4,
+        2.5,
+        2.5,
+        2.525,
+        2.5625,
+        2.625,
+        2.85,
+        2.875,
+        3.025,
+        3.225,
+        3.27,
+        3.2725,
+        4.0,
+        4.375,
+        4.75
+      ]
+    },
+    {
+      "id": "moderate",
+      "name": "Moderate",
+      "range": "5–20%",
+      "label": "Moderate (5–20%)",
+      "lower": 5.0,
+      "upper": 20.0,
+      "representative_severity": 11.9,
+      "trials": 21,
+      "thin": false,
+      "description": "Untreated severity 5–20%: 21 trials. Results average over those trials' severities (median 11.9%, mean 11.572%).",
+      "severities": [
+        5.0833,
+        5.5,
+        6.25,
+        7.1875,
+        7.5,
+        7.75,
+        8.1875,
+        9.25,
+        9.3333,
+        11.75,
+        11.875,
+        12.5875,
+        13.75,
+        13.75,
+        13.75,
+        14.75,
+        15.0,
+        16.25,
+        16.25,
+        17.35,
+        19.9
+      ]
+    },
+    {
+      "id": "high",
+      "name": "High",
+      "range": "20% or more",
+      "label": "High (20% or more)",
+      "lower": 20.0,
+      "upper": null,
+      "representative_severity": 33.8,
+      "trials": 18,
+      "thin": false,
+      "description": "Untreated severity 20% or more: 18 trials. Results average over those trials' severities (median 33.8%, mean 36.645%).",
+      "severities": [
+        20.0,
+        20.0,
+        22.5,
+        23.6667,
+        25.0,
+        27.5,
+        30.025,
+        30.5,
+        32.5,
+        35.0,
+        36.25,
+        38.3333,
+        41.675,
+        42.5,
+        44.1667,
+        45.0,
+        62.5,
+        82.5
+      ]
+    }
+  ],
+  "default_pressure_class": "moderate",
+  "thin_below": 10,
+  "class_thin_below": 5,
+  "inputs": {
+    "yield": {
+      "label": "Yield",
+      "unit": "bu/acre",
+      "default": 55,
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "description": "The yield you expect without a fungicide."
+    },
+    "price": {
+      "label": "Sale price",
+      "unit": "$/bu",
+      "default": 12,
+      "min": 0.01,
+      "max": 18,
+      "step": 0.01,
+      "description": "Expected sale price of harvested grain."
+    },
+    "severity": {
+      "label": "Disease severity",
+      "unit": "%",
+      "default": 11.9,
+      "min": 0,
+      "max": 50,
+      "step": 0.1,
+      "description": "Expected late-season severity of the main foliar disease in an untreated field (percent of leaf area diseased). The trials saw Septoria brown spot, frogeye leaf spot, Cercospora leaf blight and target spot."
+    },
+    "application_cost": {
+      "label": "Application cost",
+      "unit": "$/acre",
+      "default": 10,
+      "min": 0,
+      "max": 50,
+      "step": 0.5,
+      "description": "Sprayer application cost, added to the product cost for each application in a program."
+    }
+  },
+  "programs": [
+    {
+      "id": 1,
+      "name": "Adastrio @ R3",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 20.0,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Adastrio 8 fl oz': U.S. median $20.00/acre at 8 fl oz (9 quotes, $14.27–$21.63)",
+      "theta": {
+        "severity": 0.5524553577923388
+      },
+      "theta_se": {
+        "severity": 0.062404010933972395
+      },
+      "theta_gradient": {
+        "severity": [
+          0.0033832260291476873,
+          -0.14215741231393686
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.008945842540371233,
+        "disease_diff": 1.2070041452427358
+      },
+      "covariance": [
+        [
+          4.836073848671676e-05,
+          -0.0007963835315279551
+        ],
+        [
+          -0.0007963835315279551,
+          0.09162558834706422
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 3.225,
+          "p95": 23.300029999999992,
+          "max": 35.0
+        },
+        "yield": {
+          "min": 23.3728,
+          "p05": 28.11111,
+          "median": 54.8925,
+          "p95": 81.41749999999999,
+          "max": 89.2
+        }
+      },
+      "data": {
+        "trials": 43,
+        "rows": 43,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 20,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 17,
+          "low": 9,
+          "moderate": 12,
+          "high": 5
+        }
+      },
+      "treatments": [
+        "Adastrio 8 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 2,
+      "name": "Affiance @ R3",
+      "rate": "14 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 11.54,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Affiance 15 fl oz': U.S. median $12.365/acre at 15 fl oz (2 quotes, $8.79–$15.94), scaled to 14 fl oz ($0.8243/fl oz)",
+      "theta": {
+        "severity": 0.5856610836757152
+      },
+      "theta_se": {
+        "severity": 0.06182038265918083
+      },
+      "theta_gradient": {
+        "severity": [
+          0.002948785787866212,
+          -0.10385320855066382
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.010257569180954102,
+        "disease_diff": 1.1858129626438632
+      },
+      "covariance": [
+        [
+          4.723757074509174e-05,
+          -0.0007915076513220045
+        ],
+        [
+          -0.0007915076513220045,
+          0.09191744568226308
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 3.2475,
+          "p95": 23.483364999999985,
+          "max": 35.0
+        },
+        "yield": {
+          "min": 23.3728,
+          "p05": 28.055555000000002,
+          "median": 55.48375,
+          "p95": 81.54624999999999,
+          "max": 89.2
+        }
+      },
+      "data": {
+        "trials": 42,
+        "rows": 42,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 20,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 16,
+          "low": 9,
+          "moderate": 12,
+          "high": 5
+        }
+      },
+      "treatments": [
+        "Affiance 14 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 3,
+      "name": "Aproach Prima @ R3",
+      "rate": "6.8 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 15.4,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Aproach Prima 6.8 fl oz': U.S. median $15.40/acre at 6.8 fl oz (11 quotes, $11.58–$23.75)",
+      "theta": {
+        "severity": 0.6011493551832555
+      },
+      "theta_se": {
+        "severity": 0.08270310948617511
+      },
+      "theta_gradient": {
+        "severity": [
+          -0.00026771810662448714,
+          0.09513362464463881
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.009328146977796211,
+        "disease_diff": 1.142336288944604
+      },
+      "covariance": [
+        [
+          5.068469843131186e-05,
+          -0.000793322823199783
+        ],
+        [
+          -0.000793322823199783,
+          0.09666992039175325
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.39375,
+          "median": 33.1375,
+          "p95": 72.29375,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 56.96,
+          "p05": 56.96625,
+          "median": 59.525000000000006,
+          "p95": 73.226875,
+          "max": 76.125
+        }
+      },
+      "data": {
+        "trials": 6,
+        "rows": 6,
+        "years": 3,
+        "first_year": 2022,
+        "last_year": 2024,
+        "states": 3,
+        "thin": true,
+        "class_trials": {
+          "none-or-trace": 1,
+          "low": 1,
+          "moderate": 0,
+          "high": 4
+        }
+      },
+      "treatments": [
+        "Aproach Prima 6.8 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 4,
+      "name": "Badge SC @ R3",
+      "rate": "1.5 pt (24 fl oz)",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": null,
+      "default_cost_basis": null,
+      "default_cost_source": null,
+      "theta": {
+        "severity": 0.7374236375460749
+      },
+      "theta_se": {
+        "severity": 0.04689704785605236
+      },
+      "theta_gradient": {
+        "severity": [
+          0.0015255599900790978,
+          0.020654856561774793
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.009433068170232222,
+        "disease_diff": 1.1375441104768869
+      },
+      "covariance": [
+        [
+          4.633842155913264e-05,
+          -0.0007496387882106997
+        ],
+        [
+          -0.0007496387882106997,
+          0.09925800556897728
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 3.225,
+          "p95": 23.300029999999992,
+          "max": 35.0
+        },
+        "yield": {
+          "min": 23.3728,
+          "p05": 28.11111,
+          "median": 54.8925,
+          "p95": 81.41749999999999,
+          "max": 89.2
+        }
+      },
+      "data": {
+        "trials": 43,
+        "rows": 43,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 20,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 17,
+          "low": 9,
+          "moderate": 12,
+          "high": 5
+        }
+      },
+      "treatments": [
+        "Badge SC 1.5 pt/A @ R3",
+        "Badge SC 24 fl oz/A @ R3"
+      ],
+      "notes": [
+        "No default cost: Badge SC is not in the 2024–25 U.S. fungicide cost summary and no other price is on file."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Delaro Complete @ R3",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 23.44,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Delaro Complete 8 fl oz': U.S. median $23.44/acre at 8 fl oz (15 quotes, $18.15–$32.60)",
+      "theta": {
+        "severity": 0.5199880218616475
+      },
+      "theta_se": {
+        "severity": 0.05315616603432758
+      },
+      "theta_gradient": {
+        "severity": [
+          -0.00758293559683515,
+          1.1099052268992438
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.0091361031958962,
+        "disease_diff": 1.1185335026875372
+      },
+      "covariance": [
+        [
+          4.62939329886418e-05,
+          -0.0007767750073052427
+        ],
+        [
+          -0.0007767750073052427,
+          0.08424937012836556
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.5125,
+          "p95": 39.50289499999998,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 17.7945,
+          "p05": 28.722215000000002,
+          "median": 61.9217,
+          "p95": 82.98612499999999,
+          "max": 90.7575
+        }
+      },
+      "data": {
+        "trials": 74,
+        "rows": 74,
+        "years": 5,
+        "first_year": 2022,
+        "last_year": 2026,
+        "states": 19,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 28,
+          "low": 19,
+          "moderate": 18,
+          "high": 9
+        }
+      },
+      "treatments": [
+        "Delaro Complete 8 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 6,
+      "name": "Delaro Complete @ R3 fb R5",
+      "rate": "8 fl oz ea.",
+      "applications": 2,
+      "at_planting": false,
+      "default_cost": 46.88,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2 × $23.44: 2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Delaro Complete 8 fl oz': U.S. median $23.44/acre at 8 fl oz (15 quotes, $18.15–$32.60)",
+      "theta": {
+        "severity": 0.5945785317804612
+      },
+      "theta_se": {
+        "severity": 0.06328636870998769
+      },
+      "theta_gradient": {
+        "severity": [
+          0.0017102379091821912,
+          -0.06435803572846233
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.010051096736980122,
+        "disease_diff": 1.1697931428891186
+      },
+      "covariance": [
+        [
+          4.814246926843322e-05,
+          -0.0007453806023169141
+        ],
+        [
+          -0.0007453806023169141,
+          0.09501961445729093
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 1.5125,
+          "p95": 14.85,
+          "max": 17.35
+        },
+        "yield": {
+          "min": 23.3728,
+          "p05": 27.20206,
+          "median": 56.075,
+          "p95": 80.18299999999999,
+          "max": 89.2
+        }
+      },
+      "data": {
+        "trials": 33,
+        "rows": 33,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 14,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 16,
+          "low": 8,
+          "moderate": 9,
+          "high": 0
+        }
+      },
+      "treatments": [
+        "Delaro Complete 8 fl oz/A @ R3 fb Delaro Complete 8 fl oz/A @ R5"
+      ],
+      "notes": []
+    },
+    {
+      "id": 7,
+      "name": "Delaro Complete @ R5",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 23.44,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Delaro Complete 8 fl oz': U.S. median $23.44/acre at 8 fl oz (15 quotes, $18.15–$32.60)",
+      "theta": {
+        "severity": 0.608810207570368
+      },
+      "theta_se": {
+        "severity": 0.0671418572059244
+      },
+      "theta_gradient": {
+        "severity": [
+          0.0004634360115628178,
+          0.04861611710538227
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.009808196684623426,
+        "disease_diff": 1.1561056688428077
+      },
+      "covariance": [
+        [
+          4.7423647658105616e-05,
+          -0.000772367922568717
+        ],
+        [
+          -0.000772367922568717,
+          0.09455345872316159
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 1.00625,
+          "p95": 14.8625,
+          "max": 17.35
+        },
+        "yield": {
+          "min": 23.3728,
+          "p05": 26.96343,
+          "median": 57.681250000000006,
+          "p95": 80.318375,
+          "max": 89.2
+        }
+      },
+      "data": {
+        "trials": 32,
+        "rows": 32,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 14,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 16,
+          "low": 8,
+          "moderate": 8,
+          "high": 0
+        }
+      },
+      "treatments": [
+        "Delaro Complete 8 fl oz/A @ R5"
+      ],
+      "notes": []
+    },
+    {
+      "id": 8,
+      "name": "Generic (azoxystrobin + propiconazole) @ R3",
+      "rate": "12 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 8.77,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Generic azox+propi 10.5 fl oz': U.S. median $7.67/acre at 10.5 fl oz (5 quotes, $4.32–$8.61), scaled to 12 fl oz ($0.7305/fl oz); a generic of the same active ingredients",
+      "theta": {
+        "severity": 0.6099995746382728
+      },
+      "theta_se": {
+        "severity": 0.060517366047284527
+      },
+      "theta_gradient": {
+        "severity": [
+          -0.0007059756487216851,
+          0.23832406804147332
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.009232646223869153,
+        "disease_diff": 1.1464428063450087
+      },
+      "covariance": [
+        [
+          4.737766553867888e-05,
+          -0.0007931082713803669
+        ],
+        [
+          -0.0007931082713803669,
+          0.09469802734029326
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 3.2475,
+          "p95": 23.85836499999999,
+          "max": 35.0
+        },
+        "yield": {
+          "min": 23.3728,
+          "p05": 27.816925,
+          "median": 55.48375,
+          "p95": 81.681625,
+          "max": 89.2
+        }
+      },
+      "data": {
+        "trials": 40,
+        "rows": 40,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 18,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 16,
+          "low": 8,
+          "moderate": 11,
+          "high": 5
+        }
+      },
+      "treatments": [
+        "azoxystrobin & propiconazole (generic) 12 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 9,
+      "name": "Generic (azoxystrobin + propiconazole) @ R5",
+      "rate": "12 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 8.77,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Generic azox+propi 10.5 fl oz': U.S. median $7.67/acre at 10.5 fl oz (5 quotes, $4.32–$8.61), scaled to 12 fl oz ($0.7305/fl oz); a generic of the same active ingredients",
+      "theta": {
+        "severity": 0.7199081848538113
+      },
+      "theta_se": {
+        "severity": 0.052857793828104925
+      },
+      "theta_gradient": {
+        "severity": [
+          0.002027646125351071,
+          -0.04400411280691685
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.00915158788829944,
+        "disease_diff": 1.1449681334679163
+      },
+      "covariance": [
+        [
+          4.7664619332086656e-05,
+          -0.0007710864108570353
+        ],
+        [
+          -0.0007710864108570353,
+          0.09802000101655879
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 3.2475,
+          "p95": 24.241694999999993,
+          "max": 35.0
+        },
+        "yield": {
+          "min": 23.3728,
+          "p05": 27.450775,
+          "median": 55.48375,
+          "p95": 81.694875,
+          "max": 89.2
+        }
+      },
+      "data": {
+        "trials": 38,
+        "rows": 38,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 17,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 15,
+          "low": 8,
+          "moderate": 10,
+          "high": 5
+        }
+      },
+      "treatments": [
+        "azoxystrobin & propiconazole (generic) 12 fl oz/A @ R5"
+      ],
+      "notes": []
+    },
+    {
+      "id": 10,
+      "name": "Lucento @ R3",
+      "rate": "5 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 18.55,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Lucento, 5 fl oz': U.S. median $18.55/acre at 5 fl oz (13 quotes, $15.94–$23.21)",
+      "theta": {
+        "severity": 0.4873089974829855
+      },
+      "theta_se": {
+        "severity": 0.04881386392235104
+      },
+      "theta_gradient": {
+        "severity": [
+          -0.01874752506659215,
+          2.1967567495007057
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.008310067051073892,
+        "disease_diff": 1.0929832043186205
+      },
+      "covariance": [
+        [
+          4.87915812093873e-05,
+          -0.0007449167095028392
+        ],
+        [
+          -0.0007449167095028392,
+          0.07747241202309742
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.625,
+          "p95": 44.33336,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 12.7622,
+          "p05": 29.751540000000002,
+          "median": 60.6,
+          "p95": 79.93403999999997,
+          "max": 90.7575
+        }
+      },
+      "data": {
+        "trials": 57,
+        "rows": 57,
+        "years": 4,
+        "first_year": 2022,
+        "last_year": 2025,
+        "states": 21,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 18,
+          "low": 15,
+          "moderate": 11,
+          "high": 13
+        }
+      },
+      "treatments": [
+        "Lucento 5 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 11,
+      "name": "Miravis Neo @ R3",
+      "rate": "13.7 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 23.71,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Miravis Neo 13.7 fl oz': U.S. median $23.71/acre at 13.7 fl oz (12 quotes, $18.73–$28.59)",
+      "theta": {
+        "severity": 0.4994842636987327
+      },
+      "theta_se": {
+        "severity": 0.060583409983705816
+      },
+      "theta_gradient": {
+        "severity": [
+          -0.004746923436358547,
+          0.7192245842191358
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.009495180218784623,
+        "disease_diff": 1.1500868805643745
+      },
+      "covariance": [
+        [
+          4.9432804026799184e-05,
+          -0.000794954625794471
+        ],
+        [
+          -0.000794954625794471,
+          0.08441864831056145
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.5625,
+          "p95": 42.17333999999999,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 17.7945,
+          "p05": 35.104659999999996,
+          "median": 63.5667,
+          "p95": 85.318,
+          "max": 90.7575
+        }
+      },
+      "data": {
+        "trials": 37,
+        "rows": 37,
+        "years": 4,
+        "first_year": 2022,
+        "last_year": 2025,
+        "states": 13,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 11,
+          "low": 12,
+          "moderate": 7,
+          "high": 7
+        }
+      },
+      "treatments": [
+        "Miravis Neo 13.7 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 12,
+      "name": "Miravis Top @ R3",
+      "rate": "13.7 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 20.0,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Miravis Top 13.7 fl oz': U.S. median $20.00/acre at 13.7 fl oz (9 quotes, $15.52–$23.17)",
+      "theta": {
+        "severity": 0.5654509212676596
+      },
+      "theta_se": {
+        "severity": 0.05653758959603778
+      },
+      "theta_gradient": {
+        "severity": [
+          0.013548203053742602,
+          -1.0122176844107322
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.011970431105472629,
+        "disease_diff": 1.2377785837398434
+      },
+      "covariance": [
+        [
+          5.307222368377146e-05,
+          -0.0007860793845856939
+        ],
+        [
+          -0.0007860793845856939,
+          0.08949369435506443
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 9.8875,
+          "p95": 45.87499999999995,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 12.7622,
+          "p05": 30.329114999999998,
+          "median": 53.777,
+          "p95": 74.34944999999999,
+          "max": 81.675
+        }
+      },
+      "data": {
+        "trials": 40,
+        "rows": 40,
+        "years": 5,
+        "first_year": 2022,
+        "last_year": 2026,
+        "states": 13,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 11,
+          "low": 7,
+          "moderate": 7,
+          "high": 15
+        }
+      },
+      "treatments": [
+        "Miravis Top 13.7 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 13,
+      "name": "Miravis Top @ R3 fb R5",
+      "rate": "13.7 fl oz ea.",
+      "applications": 2,
+      "at_planting": false,
+      "default_cost": 40.0,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2 × $20.00: 2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Miravis Top 13.7 fl oz': U.S. median $20.00/acre at 13.7 fl oz (9 quotes, $15.52–$23.17)",
+      "theta": {
+        "severity": 0.5493851065410261
+      },
+      "theta_se": {
+        "severity": 0.08746386015376205
+      },
+      "theta_gradient": {
+        "severity": [
+          0.001166185872704742,
+          -0.03620215056843179
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.010046401184458917,
+        "disease_diff": 1.1879889666563568
+      },
+      "covariance": [
+        [
+          5.07502648828225e-05,
+          -0.0008151261116927513
+        ],
+        [
+          -0.0008151261116927513,
+          0.09278070679195734
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 3.27,
+          "p05": 3.9046655,
+          "median": 20.0,
+          "p95": 32.37499999999999,
+          "max": 35.0
+        },
+        "yield": {
+          "min": 28.0,
+          "p05": 31.14125,
+          "median": 47.1936,
+          "p95": 77.29334999999999,
+          "max": 81.675
+        }
+      },
+      "data": {
+        "trials": 8,
+        "rows": 8,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 5,
+        "thin": true,
+        "class_trials": {
+          "none-or-trace": 0,
+          "low": 1,
+          "moderate": 2,
+          "high": 5
+        }
+      },
+      "treatments": [
+        "Miravis Top 13.7 fl oz/A @ R3 fb Miravis Top 13.7 fl oz/A @ R5"
+      ],
+      "notes": []
+    },
+    {
+      "id": 14,
+      "name": "Miravis Top @ R5",
+      "rate": "13.7 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 20.0,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Miravis Top 13.7 fl oz': U.S. median $20.00/acre at 13.7 fl oz (9 quotes, $15.52–$23.17)",
+      "theta": {
+        "severity": 0.5916601571071266
+      },
+      "theta_se": {
+        "severity": 0.08293985308217738
+      },
+      "theta_gradient": {
+        "severity": [
+          -0.005797218788905489,
+          0.6554456150775767
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.008458583501017027,
+        "disease_diff": 1.107446100080957
+      },
+      "covariance": [
+        [
+          5.3270778131258914e-05,
+          -0.0008030360675994652
+        ],
+        [
+          -0.0008030360675994652,
+          0.0947837162435675
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 3.27,
+          "p05": 4.0859985000000005,
+          "median": 19.95,
+          "p95": 31.624999999999993,
+          "max": 35.0
+        },
+        "yield": {
+          "min": 28.0,
+          "p05": 29.103265,
+          "median": 46.2025,
+          "p95": 76.04144999999998,
+          "max": 81.675
+        }
+      },
+      "data": {
+        "trials": 10,
+        "rows": 10,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 7,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 0,
+          "low": 1,
+          "moderate": 4,
+          "high": 5
+        }
+      },
+      "treatments": [
+        "Miravis Top 13.7 fl oz/A @ R5"
+      ],
+      "notes": []
+    },
+    {
+      "id": 15,
+      "name": "OxiDate 2.0 @ R3",
+      "rate": "128 fl oz/100 gal of spray",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": null,
+      "default_cost_basis": null,
+      "default_cost_source": null,
+      "theta": {
+        "severity": 0.5817545381846319
+      },
+      "theta_se": {
+        "severity": 0.09442497772167378
+      },
+      "theta_gradient": {
+        "severity": [
+          0.0019643960963520307,
+          -0.16575404783392145
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.00989928013666305,
+        "disease_diff": 1.1805881220840024
+      },
+      "covariance": [
+        [
+          5.089614652692624e-05,
+          -0.000751011900860403
+        ],
+        [
+          -0.000751011900860403,
+          0.09758876425760962
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.5,
+          "p05": 1.6500000000000001,
+          "median": 11.75,
+          "p95": 18.294999999999998,
+          "max": 19.9
+        },
+        "yield": {
+          "min": 34.775,
+          "p05": 37.835,
+          "median": 67.996,
+          "p95": 75.63,
+          "max": 76.425
+        }
+      },
+      "data": {
+        "trials": 5,
+        "rows": 5,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 4,
+        "thin": true,
+        "class_trials": {
+          "none-or-trace": 1,
+          "low": 0,
+          "moderate": 4,
+          "high": 0
+        }
+      },
+      "treatments": [
+        "OxiDate 2.0 128 fl oz/100 gal @ R3"
+      ],
+      "notes": [
+        "No default cost: its rate is per 100 gal of spray, not per acre, so a price gives no cost per acre without the spray volume; it is not in the 2024–25 U.S. fungicide cost summary."
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Quadris @ R3",
+      "rate": "6 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 7.2,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Quadris 6 fl oz': U.S. median $7.20/acre at 6 fl oz (5 quotes, $2.70–$11.07)",
+      "theta": {
+        "severity": 0.7796298979157155
+      },
+      "theta_se": {
+        "severity": 0.0377546186101614
+      },
+      "theta_gradient": {
+        "severity": [
+          0.021360220973550004,
+          -1.8092683519099761
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.009855752265561495,
+        "disease_diff": 1.16210497011436
+      },
+      "covariance": [
+        [
+          4.498618258807398e-05,
+          -0.0006552514301577641
+        ],
+        [
+          -0.0006552514301577641,
+          0.09833421441681303
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.5125,
+          "p95": 44.458355,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 12.7622,
+          "p05": 29.09832,
+          "median": 61.0967,
+          "p95": 80.91671999999997,
+          "max": 90.7575
+        }
+      },
+      "data": {
+        "trials": 54,
+        "rows": 54,
+        "years": 4,
+        "first_year": 2022,
+        "last_year": 2025,
+        "states": 20,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 19,
+          "low": 14,
+          "moderate": 8,
+          "high": 13
+        }
+      },
+      "treatments": [
+        "Quadris 6 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 17,
+      "name": "Revytek @ R3",
+      "rate": "8 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 23.4,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Revytek 8 fl oz': U.S. median $23.40/acre at 8 fl oz (11 quotes, $20.38–$29.87)",
+      "theta": {
+        "severity": 0.49738119833715605
+      },
+      "theta_se": {
+        "severity": 0.04513766366665196
+      },
+      "theta_gradient": {
+        "severity": [
+          0.000277813986572506,
+          0.36961306202121236
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.010075166048300103,
+        "disease_diff": 1.1935697675852515
+      },
+      "covariance": [
+        [
+          4.825832687169131e-05,
+          -0.0007932527052876199
+        ],
+        [
+          -0.0007932527052876199,
+          0.08289864298765155
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.625,
+          "p95": 44.416689999999996,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 12.7622,
+          "p05": 29.31606,
+          "median": 60.6,
+          "p95": 80.58915999999998,
+          "max": 90.7575
+        }
+      },
+      "data": {
+        "trials": 55,
+        "rows": 55,
+        "years": 4,
+        "first_year": 2022,
+        "last_year": 2026,
+        "states": 21,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 18,
+          "low": 14,
+          "moderate": 10,
+          "high": 13
+        }
+      },
+      "treatments": [
+        "Revytek 8 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 18,
+      "name": "Topguard EQ @ R3",
+      "rate": "5 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 11.99,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Topguard EQ 5 fl oz': U.S. median $11.99/acre at 5 fl oz (7 quotes, $6.25–$20.23)",
+      "theta": {
+        "severity": 0.4931016740367703
+      },
+      "theta_se": {
+        "severity": 0.05196490586273349
+      },
+      "theta_gradient": {
+        "severity": [
+          -0.004286417999120606,
+          0.7982804219741624
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.009591933119979643,
+        "disease_diff": 1.173402790513335
+      },
+      "covariance": [
+        [
+          4.800152888721913e-05,
+          -0.0007933886566809848
+        ],
+        [
+          -0.0007933886566809848,
+          0.08220742089875194
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.625,
+          "p95": 44.50002,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 12.7622,
+          "p05": 28.880580000000002,
+          "median": 60.6,
+          "p95": 81.24427999999999,
+          "max": 90.7575
+        }
+      },
+      "data": {
+        "trials": 53,
+        "rows": 53,
+        "years": 3,
+        "first_year": 2022,
+        "last_year": 2024,
+        "states": 21,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 18,
+          "low": 13,
+          "moderate": 9,
+          "high": 13
+        }
+      },
+      "treatments": [
+        "Topguard EQ 5 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 19,
+      "name": "Topsin 4.5 FL @ R3",
+      "rate": "20 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": null,
+      "default_cost_basis": null,
+      "default_cost_source": null,
+      "theta": {
+        "severity": 0.6004866842724805
+      },
+      "theta_se": {
+        "severity": 0.05292418800312335
+      },
+      "theta_gradient": {
+        "severity": [
+          0.001311882542919321,
+          0.10433810388676967
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.00964393787112527,
+        "disease_diff": 1.1363080950205053
+      },
+      "covariance": [
+        [
+          4.7832102552726516e-05,
+          -0.0008020337304271187
+        ],
+        [
+          -0.0008020337304271187,
+          0.09457113832084278
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.5,
+          "p95": 42.5,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 12.7622,
+          "p05": 26.2677,
+          "median": 61.5934,
+          "p95": 85.175,
+          "max": 90.7575
+        }
+      },
+      "data": {
+        "trials": 41,
+        "rows": 41,
+        "years": 3,
+        "first_year": 2022,
+        "last_year": 2024,
+        "states": 17,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 15,
+          "low": 11,
+          "moderate": 7,
+          "high": 8
+        }
+      },
+      "treatments": [
+        "Topsin 4.5 FL 20 fl oz/A @ R3"
+      ],
+      "notes": [
+        "No default cost: the 2024–25 U.S. fungicide cost summary's only thiophanate-methyl column is headed 'Topsin M 20 fl oz' (Topsin M is a wettable powder), with 3 quotes from $1.94 to $19.90 per acre: too few and too spread to use."
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Trivapro @ R3",
+      "rate": "13.7 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 20.23,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Trivapro 13.7 oz': U.S. median $20.23/acre at 13.7 fl oz (15 quotes, $15.10–$25.71)",
+      "theta": {
+        "severity": 0.5357314913978533
+      },
+      "theta_se": {
+        "severity": 0.047258895476194905
+      },
+      "theta_gradient": {
+        "severity": [
+          -0.0007319808459534116,
+          0.44975076352371524
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.008213957509552698,
+        "disease_diff": 1.168222424652855
+      },
+      "covariance": [
+        [
+          4.921606627108412e-05,
+          -0.0008074892963777507
+        ],
+        [
+          -0.0008074892963777507,
+          0.08639101491760881
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.59375,
+          "p95": 44.375025,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 12.7622,
+          "p05": 29.5338,
+          "median": 61.0967,
+          "p95": 80.2616,
+          "max": 90.7575
+        }
+      },
+      "data": {
+        "trials": 56,
+        "rows": 56,
+        "years": 4,
+        "first_year": 2022,
+        "last_year": 2025,
+        "states": 21,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 18,
+          "low": 15,
+          "moderate": 10,
+          "high": 13
+        }
+      },
+      "treatments": [
+        "Trivapro 13.7 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 21,
+      "name": "Veltyma @ R3",
+      "rate": "7 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": 22.7,
+      "default_cost_basis": "survey",
+      "default_cost_source": "2024–25 U.S. fungicide cost summary, 2025-04-01, column 'Velytma, 7 fl oz': U.S. median $22.70/acre at 7 fl oz (17 quotes, $18.76–$28.26)",
+      "theta": {
+        "severity": 0.5455006056769885
+      },
+      "theta_se": {
+        "severity": 0.05155533036387871
+      },
+      "theta_gradient": {
+        "severity": [
+          -0.002151360293028634,
+          0.543781030583057
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.01054695226353131,
+        "disease_diff": 1.1311792880362819
+      },
+      "covariance": [
+        [
+          4.8497140527225835e-05,
+          -0.0007830811872582751
+        ],
+        [
+          -0.0007830811872582751,
+          0.08912022789098085
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.5125,
+          "p95": 44.541684999999994,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 12.7622,
+          "p05": 28.662840000000003,
+          "median": 61.0967,
+          "p95": 81.57183999999997,
+          "max": 90.7575
+        }
+      },
+      "data": {
+        "trials": 52,
+        "rows": 52,
+        "years": 4,
+        "first_year": 2022,
+        "last_year": 2025,
+        "states": 20,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 18,
+          "low": 14,
+          "moderate": 8,
+          "high": 12
+        }
+      },
+      "treatments": [
+        "Veltyma 7 fl oz/A @ R3"
+      ],
+      "notes": []
+    },
+    {
+      "id": 22,
+      "name": "Viatude @ R3",
+      "rate": "16 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": null,
+      "default_cost_basis": null,
+      "default_cost_source": null,
+      "theta": {
+        "severity": 0.5254195401707641
+      },
+      "theta_se": {
+        "severity": 0.056474462093166956
+      },
+      "theta_gradient": {
+        "severity": [
+          0.0008325884348885787,
+          0.0062608129525187906
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.010183690584698625,
+        "disease_diff": 1.1746097184963478
+      },
+      "covariance": [
+        [
+          4.873706684867796e-05,
+          -0.0007613736187328244
+        ],
+        [
+          -0.0007613736187328244,
+          0.09405193765189762
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.5625,
+          "p95": 21.066689999999994,
+          "max": 35.0
+        },
+        "yield": {
+          "min": 23.3728,
+          "p05": 25.43695,
+          "median": 59.2875,
+          "p95": 80.30525,
+          "max": 89.2
+        }
+      },
+      "data": {
+        "trials": 27,
+        "rows": 27,
+        "years": 2,
+        "first_year": 2025,
+        "last_year": 2026,
+        "states": 11,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 11,
+          "low": 7,
+          "moderate": 7,
+          "high": 2
+        }
+      },
+      "treatments": [
+        "Viatude 16 fl oz/A @ R3"
+      ],
+      "notes": [
+        "No default cost: Viatude is not in the 2024–25 U.S. fungicide cost summary and no other price is on file."
+      ]
+    },
+    {
+      "id": 23,
+      "name": "chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3",
+      "rate": "36 + 4 + 20 fl oz",
+      "applications": 1,
+      "at_planting": false,
+      "default_cost": null,
+      "default_cost_basis": null,
+      "default_cost_source": null,
+      "theta": {
+        "severity": 0.5433753740877711
+      },
+      "theta_se": {
+        "severity": 0.06130150691077319
+      },
+      "theta_gradient": {
+        "severity": [
+          0.004196404190656353,
+          -0.17774440700391025
+        ]
+      },
+      "coefficients": {
+        "intercept": 0.010791200470258902,
+        "disease_diff": 1.1854139470620086
+      },
+      "covariance": [
+        [
+          4.9927789863833314e-05,
+          -0.0008138250418052353
+        ],
+        [
+          -0.0008138250418052353,
+          0.09016821589047143
+        ]
+      ],
+      "observed_ranges": {
+        "severity": {
+          "min": 0.0,
+          "p05": 0.0,
+          "median": 2.375,
+          "p95": 40.318749999999994,
+          "max": 82.5
+        },
+        "yield": {
+          "min": 12.7622,
+          "p05": 27.3564,
+          "median": 59.75749999999999,
+          "p95": 83.5372,
+          "max": 90.7575
+        }
+      },
+      "data": {
+        "trials": 46,
+        "rows": 46,
+        "years": 3,
+        "first_year": 2022,
+        "last_year": 2024,
+        "states": 21,
+        "thin": false,
+        "class_trials": {
+          "none-or-trace": 18,
+          "low": 12,
+          "moderate": 8,
+          "high": 8
+        }
+      },
+      "treatments": [
+        "Echo 720 36 fl oz/A + Folicur 4 fl oz/A + Topsin 4.5 FL 20 fl oz/A @ R3",
+        "Echo 720 36 fl oz/A + Folicur 4 fl oz/A + Topsin 4.5 FL 4.5 fl oz/A @ R3"
+      ],
+      "notes": [
+        "No default cost: the 2024–25 U.S. fungicide cost summary has no chlorothalonil price, and its Topsin price is unreliable (see Topsin 4.5 FL)."
+      ]
+    }
+  ]
+}

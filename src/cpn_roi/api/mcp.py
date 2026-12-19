@@ -17,7 +17,7 @@ from ..params import CROPS, load_params
 from ..service import DEFAULT_LEVEL, InputError, calculate, sweep
 from . import models
 
-Crop = Literal["corn", "soybean", "alfalfa"]
+Crop = Literal["corn", "soybean", "soybean-foliar", "alfalfa"]
 assert set(Crop.__args__) == set(CROPS)  # type: ignore[attr-defined]
 
 
@@ -34,10 +34,10 @@ def _inputs_help() -> str:
     return "\n".join(lines)
 
 
-INSTRUCTIONS = """Crop Protection Network fungicide return-on-investment calculator (corn, soybean white mold,
-alfalfa), from multi-year university fungicide trials. Results are estimates, not predictions: report the
-numbers as the tool returns them, with their intervals, the probability note and the source, say which
-inputs were defaults, and pass on each program's flags (inputs outside its trials, few trials) and any
+INSTRUCTIONS = """Crop Protection Network fungicide return-on-investment calculator (corn, soybean (white mold),
+soybean (foliar diseases) and alfalfa), from multi-year university fungicide trials. Results are estimates,
+not predictions: report the numbers as the tool returns them, with their intervals, the probability note and
+the source, say which inputs were defaults, and pass on each program's flags (inputs outside its trials, few trials) and any
 programs left out (no default cost)."""
 
 mcp_server = MCPServer("cpn-fungicide-roi", instructions=INSTRUCTIONS)
@@ -74,7 +74,8 @@ to break even. Use it when no program pays at the user's pressure ("would any pa
 instead of calling sweep_roi.
 
 inputs: by name, any left out take their defaults (listed in defaults_applied). Severity and defoliation
-are percentages (5 = 5%); soybean severity is the white mold disease index (DIX, 0–100). Inputs per crop:
+are percentages (5 = 5%); soybean (white mold) severity is the white mold disease index (DIX, 0–100);
+soybean-foliar severity is the main foliar disease's, % of leaf area late in the season. Inputs per crop:
 {_inputs_help()}
 
 pressure_class: a class id instead of the severity input (not both); the result is calculated at the

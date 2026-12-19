@@ -408,9 +408,14 @@ def _disease_field(p: CropParams) -> tuple[Any, Any]:
     return (Literal[ids] | None, Field(None, description=description))  # type: ignore[valid-type]
 
 
+def _title(crop: str) -> str:
+    """A crop id as a schema name's prefix: 'soybean-foliar' → 'SoybeanFoliar'."""
+    return "".join(w.capitalize() for w in crop.split("-"))
+
+
 def _request_model(crop: str) -> type[BaseModel]:
     p = load_params(crop)
-    title = crop.capitalize()
+    title = _title(crop)
     inputs = create_model(
         f"{title}Inputs",
         __config__=ConfigDict(extra="forbid"),
@@ -454,7 +459,7 @@ def _sweep_request_model(crop: str) -> type[BaseModel]:
     p = load_params(crop)
     names = tuple(p.inputs)
     return create_model(
-        f"{crop.capitalize()}SweepRequest",
+        f"{_title(crop)}SweepRequest",
         __base__=REQUEST_MODELS[crop],
         vary=(
             Literal[names],  # type: ignore[valid-type]

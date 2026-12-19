@@ -386,7 +386,7 @@ def without_slope(data: dict) -> None:
 
 
 def test_files_without_field_variance_load_and_evaluate_as_before() -> None:
-    for crop in ("soybean", "alfalfa"):
+    for crop in ("soybean", "soybean-foliar", "alfalfa"):
         params = load_params(crop)
         assert all(t.field_variance is None for t in params.form.terms)
         calc = calculate(crop)
@@ -450,3 +450,55 @@ def test_the_crop_spec_field_sd_includes_the_slopes() -> None:
     top = params.pressure_classes[-1].id
     assert b.by_class[top] > a.by_class[top]
     assert "disease_diff" in b.expression and "disease_diff" not in a.expression
+
+
+@pytest.mark.parametrize("crop", ["corn", "soybean-foliar"])
+def test_log_scale_results_are_the_core_on_the_published_parameters(crop: str) -> None:
+    """The closed form (D8, D9, D37) on each log-scale crop's published file: every priced program's result
+    is `roi.economics` of its `roi.benefit` at the inputs, and the lognormal mean exceeds e^η − 1."""
+    params = load_params(crop)
+    assert params.form.scale == "log"
+    inputs = {k: v.default for k, v in params.inputs.items()} | {params.severity_input: 12.0}
+    calc = calculate(crop, inputs=inputs)
+    assert calc.results and calc.pressure_class is None
+    for r in calc.results:
+        p = next(x for x in params.programs if x.id == r.program_id)
+        assert p.default_cost is not None
+        b = benefit(params.form, p, inputs, params.field_sd)
+        assert r.economics == economics(
+            b,
+            crop_yield=inputs["yield"],
+            price=inputs["price"],
+            total_cost=p.default_cost + inputs["application_cost"] * p.applications,
+        )
+        assert expected_benefit(b) > math.expm1(b.mean)
+
+
+def test_soybean_foliar_defaults_and_costs() -> None:
+    """D39: 55 bu/acre, $12/bu, $10 per application, the moderate class; survey costs or null, never 0."""
+    params = load_params("soybean-foliar")
+    assert params.name == "Soybean: foliar diseases"
+    assert {k: params.inputs[k].default for k in ("yield", "price", "application_cost")} == {
+        "yield": 55,
+        "price": 12,
+        "application_cost": 10,
+    }
+    assert params.inputs["yield"].max == 100 and params.default_pressure_class == "moderate"
+    assert [c.id for c in params.pressure_classes] == ["none-or-trace", "low", "moderate", "high"]
+    by = {p.name: p for p in params.programs}
+    assert sorted(p.id for p in params.programs) == list(range(1, len(params.programs) + 1))
+    for p in params.programs:
+        assert p.default_cost is None or p.default_cost > 0
+        assert p.default_cost_basis == ("survey" if p.default_cost is not None else None)
+    unpriced = {n for n, p in by.items() if p.default_cost is None}
+    assert unpriced == {
+        "Viatude @ R3",
+        "Badge SC @ R3",
+        "chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3",
+        "Topsin 4.5 FL @ R3",
+        "OxiDate 2.0 @ R3",
+    }
+    assert by["OxiDate 2.0 @ R3"].data.thin and "100 gal" in by["OxiDate 2.0 @ R3"].rate
+    assert by["Delaro Complete @ R3 fb R5"].applications == 2
+    calc = calculate("soybean-foliar")
+    assert {x.program_id for x in calc.left_out} == {by[n].id for n in unpriced}

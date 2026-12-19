@@ -186,6 +186,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/roi/soybean-foliar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rank soybean-foliar fungicide programs by expected net benefit */
+        post: operations["roi_soybean_foliar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/roi/soybean-foliar/sweep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How soybean-foliar program results change across values of one input
+         * @description The ROI calculation repeated with one input (severity, price, yield, ...) set to each of a list of values and every other input held fixed: for sensitivity charts and what-if questions.
+         */
+        post: operations["sweep_soybean_foliar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roi/soybean/sweep": {
         parameters: {
             query?: never;
@@ -1261,6 +1298,97 @@ export interface components {
             source: string;
         };
         /**
+         * SoybeanFoliarInputs
+         * @description Soybean: foliar diseases inputs. Leave any out to use its default; the response lists defaults applied.
+         */
+        SoybeanFoliarInputs: {
+            /**
+             * Application Cost
+             * @description Application cost ($/acre). Sprayer application cost, added to the product cost for each application in a program. Default 10.
+             */
+            application_cost?: number | null;
+            /**
+             * Price
+             * @description Sale price ($/bu). Expected sale price of harvested grain. Default 12.
+             */
+            price?: number | null;
+            /**
+             * Severity
+             * @description Disease severity (%). Expected late-season severity of the main foliar disease in an untreated field (percent of leaf area diseased). The trials saw Septoria brown spot, frogeye leaf spot, Cercospora leaf blight and target spot. Default 11.9.
+             */
+            severity?: number | null;
+            /**
+             * Yield
+             * @description Yield (bu/acre). The yield you expect without a fungicide. Default 55.
+             */
+            yield?: number | null;
+        };
+        /** SoybeanFoliarRoiRequest */
+        SoybeanFoliarRoiRequest: {
+            /**
+             * Costs
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
+             */
+            costs?: {
+                [key: string]: number | null;
+            };
+            inputs?: components["schemas"]["SoybeanFoliarInputs"];
+            /**
+             * Level
+             * @description Confidence level of the intervals (default 0.95).
+             * @default 0.95
+             */
+            level: number;
+            /**
+             * Pressure Class
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1–5%), 23 trials, median 2.5; `moderate`: Moderate (5–20%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`.
+             */
+            pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
+            /**
+             * Programs
+             * @description Only these program ids (default: every program).
+             */
+            programs?: number[] | null;
+        };
+        /** SoybeanFoliarSweepRequest */
+        SoybeanFoliarSweepRequest: {
+            /**
+             * Costs
+             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
+             */
+            costs?: {
+                [key: string]: number | null;
+            };
+            inputs?: components["schemas"]["SoybeanFoliarInputs"];
+            /**
+             * Level
+             * @description Confidence level of the intervals (default 0.95).
+             * @default 0.95
+             */
+            level: number;
+            /**
+             * Pressure Class
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1–5%), 23 trials, median 2.5; `moderate`: Moderate (5–20%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`.
+             */
+            pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
+            /**
+             * Programs
+             * @description Only these program ids (default: every program).
+             */
+            programs?: number[] | null;
+            /**
+             * Values
+             * @description Values of the varied input, in its units; sorted ascending, duplicates dropped (default: about 20 round values across its range, or its choices).
+             */
+            values?: number[] | null;
+            /**
+             * Vary
+             * @description The input to vary; its value in `inputs`, if any, is replaced by each of `values` (so is `pressure_class` when the severity input is varied).
+             * @enum {string}
+             */
+            vary: "yield" | "price" | "severity" | "application_cost";
+        };
+        /**
          * SoybeanInputs
          * @description Soybean (white mold) inputs. Leave any out to use its default; the response lists defaults applied.
          */
@@ -1751,6 +1879,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    roi_soybean_foliar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoybeanFoliarRoiRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sweep_soybean_foliar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoybeanFoliarSweepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SweepResponse"];
                 };
             };
             /** @description Validation Error */

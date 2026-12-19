@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CPN Fungicide ROI API",
-    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold) and alfalfa: each fungicide program's expected yield\nbenefit, net benefit with a confidence interval, breakeven cost and the chance to break even, for your\nyield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -300,6 +300,47 @@
         }
       }
     },
+    "/v1/roi/soybean-foliar": {
+      "post": {
+        "tags": [
+          "roi"
+        ],
+        "summary": "Rank soybean-foliar fungicide programs by expected net benefit",
+        "operationId": "roi_soybean_foliar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoybeanFoliarRoiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/roi/alfalfa": {
       "post": {
         "tags": [
@@ -396,6 +437,48 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SoybeanSweepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/roi/soybean-foliar/sweep": {
+      "post": {
+        "tags": [
+          "roi"
+        ],
+        "summary": "How soybean-foliar program results change across values of one input",
+        "description": "The ROI calculation repeated with one input (severity, price, yield, ...) set to each of a list of values and every other input held fixed: for sensitivity charts and what-if questions.",
+        "operationId": "sweep_soybean_foliar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoybeanFoliarSweepRequest"
               }
             }
           },
@@ -2853,6 +2936,233 @@
           "caution"
         ],
         "title": "SourceOut"
+      },
+      "SoybeanFoliarInputs": {
+        "properties": {
+          "yield": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yield",
+            "description": "Yield (bu/acre). The yield you expect without a fungicide. Default 55."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 18.0,
+                "minimum": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Sale price ($/bu). Expected sale price of harvested grain. Default 12."
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity",
+            "description": "Disease severity (%). Expected late-season severity of the main foliar disease in an untreated field (percent of leaf area diseased). The trials saw Septoria brown spot, frogeye leaf spot, Cercospora leaf blight and target spot. Default 11.9."
+          },
+          "application_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Cost",
+            "description": "Application cost ($/acre). Sprayer application cost, added to the product cost for each application in a program. Default 10."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SoybeanFoliarInputs",
+        "description": "Soybean: foliar diseases inputs. Leave any out to use its default; the response lists defaults applied."
+      },
+      "SoybeanFoliarRoiRequest": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/SoybeanFoliarInputs"
+          },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none-or-trace",
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressure Class",
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1\u20135%), 23 trials, median 2.5; `moderate`: Moderate (5\u201320%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`."
+          },
+          "costs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Costs",
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
+          },
+          "programs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programs",
+            "description": "Only these program ids (default: every program)."
+          },
+          "level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.5,
+            "title": "Level",
+            "description": "Confidence level of the intervals (default 0.95).",
+            "default": 0.95
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SoybeanFoliarRoiRequest"
+      },
+      "SoybeanFoliarSweepRequest": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/SoybeanFoliarInputs"
+          },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none-or-trace",
+                  "low",
+                  "moderate",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressure Class",
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1\u20135%), 23 trials, median 2.5; `moderate`: Moderate (5\u201320%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`."
+          },
+          "costs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Costs",
+            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
+          },
+          "programs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programs",
+            "description": "Only these program ids (default: every program)."
+          },
+          "level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.5,
+            "title": "Level",
+            "description": "Confidence level of the intervals (default 0.95).",
+            "default": 0.95
+          },
+          "vary": {
+            "type": "string",
+            "enum": [
+              "yield",
+              "price",
+              "severity",
+              "application_cost"
+            ],
+            "title": "Vary",
+            "description": "The input to vary; its value in `inputs`, if any, is replaced by each of `values` (so is `pressure_class` when the severity input is varied)."
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array",
+                "maxItems": 51,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values",
+            "description": "Values of the varied input, in its units; sorted ascending, duplicates dropped (default: about 20 round values across its range, or its choices)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "vary"
+        ],
+        "title": "SoybeanFoliarSweepRequest"
       },
       "SoybeanInputs": {
         "properties": {
