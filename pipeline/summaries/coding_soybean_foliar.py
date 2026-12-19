@@ -16,7 +16,8 @@ followed by R5 (2025–26), and Xyway LFR at planting (one trial). So the compar
   what the product is whichever candidate it is:
   - 'Echo' and 'Equus' at 36 → chlorothalonil (M05): DI43's candidates (Echo 720 or 90DF, Equus 720 SST or a
     DF) are all chlorothalonil, and the 2022–23 workbooks write the 36 fl oz chlorothalonil of the Echo +
-    Folicur + Topsin mix as Equus 720 or Chlorothalonil (DI54).
+    Folicur + Topsin mix as Equus 720 or Chlorothalonil (DI54). Since the 2026-12-18 export they arrive as
+    Echo 720 and Equus 720 SST, which the product list codes (M05); the fallback is kept for older exports.
   - 'Badge' at 1.5 pt (2025) → copper (M01): a liquid Badge, most likely Badge SC as in 2026 (DI48); every
     Badge in the list is copper either way.
   - 'Oxidate' at 128 (2025) → a fungicide without a FRAC group ('none'): OxiDate 2.0 and 5.0 are both hydrogen
