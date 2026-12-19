@@ -302,12 +302,12 @@ def product_of(written: str) -> tuple[str, str | None]:
     written_as = next((k for k in IDENTITIES if k.lower() == key), None)
     if written_as is not None and (known := identity(written_as, YEAR)) is not None:
         return known[0], known[2]
-    if (
-        key == "quilt"
-    ):  # the maintainer, 2026-12-18: Quilt Xcel replaced Quilt in 2010; the old Quilt is not sold
-        return "Quilt Xcel", (
-            f"'{name}' → 'Quilt Xcel': Quilt Xcel replaced the old Quilt (half its azoxystrobin) in 2010, so 'Quilt' "
-            "in a 2026 sheet is Quilt Xcel (the maintainer, 2026-12-18)"
+    if key == "quilt":  # the protocol's 'Generic Quilt' (the maintainer, 2026-12-18)
+        return GENERIC_QUILT, (
+            f"'{name}' → '{GENERIC_QUILT}': written in the protocol's places for the generic Quilt (MS numbers "
+            "its treatments in the protocol's order: its 6 and 11 are the protocol's codes 17 and 20, the generic "
+            "Quilt at R3 and R5), as 2025 MS wrote 'Quilt' beside codes 17 and 20; the old Quilt is not sold "
+            "since Quilt Xcel replaced it in 2010 (the maintainer, 2026-12-18)"
         )
     if key in ("badge", "badge sc"):
         return (
