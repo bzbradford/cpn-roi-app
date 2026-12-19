@@ -769,7 +769,7 @@ def crop_markdown(res: dict, rule: dict) -> str:
         "REML: the published validation's predictions (`validate.predict_heldout`), for reference (not a variant of the prior).",
     ]
     if res["unconverged"]:
-        L += ["", "Without the folds where a variant did not converge:"]
+        L += ["", "Without the folds where a variant did not converge:", ""]
         recs = [
             {"model": k, **s["vs_incumbent_converged_folds"]}
             for k, s in res["scores"].items()
@@ -831,6 +831,7 @@ def crop_markdown(res: dict, rule: dict) -> str:
                     "posterior_share",
                 ],
                 {
+                    "levels": 0,
                     "reml_sd": 4,
                     "posterior_rms": 4,
                     "q2.5": 4,
