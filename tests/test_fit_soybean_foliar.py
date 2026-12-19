@@ -67,8 +67,16 @@ def test_equivalent_generics_pool():
     assert sf.classify(row("Equus 720 SST", "R3")) == f"{sf.CHLOROTHALONIL_720} @ R3"
 
 
+def test_the_azoxystrobin_propiconazole_generics_are_one_program():
+    """The maintainer, 2026-12-18: every generic grouped; branded Quilt Xcel and the old Quilt stay apart."""
+    g = sf.classify(row("azoxystrobin & propiconazole (generic)", "R3"))
+    assert g == "Generic (azoxystrobin + propiconazole) @ R3"
+    assert sf.classify(row("Quilt Xcel", "R3")) == "Quilt Xcel @ R3"
+    assert sf.classify(row("Quilt", "R3")) == "Quilt @ R3"
+    assert isinstance(sf.classify(row("tebuconazole (generic)", "R3")), Skip)  # other generics still out
+
+
 def test_left_out_products_and_rows():
-    assert isinstance(sf.classify(row("azoxystrobin & propiconazole (generic)", "R3")), Skip)
     assert isinstance(sf.classify(row("Badge", "R3", unidentified="Badge")), Skip)
     assert isinstance(sf.classify(row("not recorded", "?")), Skip)
     assert isinstance(sf.classify(row("Lucento", "?")), Skip)
