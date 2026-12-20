@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Regenerate what the web app takes from the API: web/openapi.json (committed, so the web build doesn't
 # need Python), web/src/lib/api/schema.d.ts (its types), and the test fixtures in web/src/test/fixtures/
-# (each crop's spec and a default ROI response, a corn severity sweep and corn's efficacy by disease, from the real API). `bin/types --check` fails if any is stale.
+# (each crop's spec and a default ROI response, a corn severity sweep, corn's efficacy by disease, and a
+# white mold request at non-default prices with its response, for the web's pricing parity test; from the
+# real API). `bin/types --check` fails if any is stale.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -32,6 +34,16 @@ with TestClient(app) as client:
     (out / "fixtures" / "corn-sweep.json").write_text(json.dumps(sweep, indent=2) + "\n")
     efficacy = client.get("/v1/efficacy/corn").json()
     (out / "fixtures" / "corn-efficacy.json").write_text(json.dumps(efficacy, indent=2) + "\n")
+    # prices off the defaults: one typed per application (÷ its rate: full precision), one per unit, one
+    # cleared, the rest the defaults moved by the adjustment; white mold has two-use and per-application parts
+    priced = {
+        "product_prices": {"miravis-neo": 29.99 / 13.7, "endura": 4.4725, "domark": None},
+        "default_price_change": -7,
+    }
+    roi = client.post("/v1/roi/soybean", json=priced).json()
+    (out / "fixtures" / "soybean-priced-roi.json").write_text(
+        json.dumps({"request": priced, "response": roi}, indent=2) + "\n"
+    )
 PY
 (cd web && pnpm exec openapi-typescript "$tmp/openapi.json" -o "$tmp/schema.d.ts" --alphabetize >/dev/null)
 
