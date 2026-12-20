@@ -17,6 +17,8 @@ import {
   priceLookup,
   priceSummary,
   priceUnit,
+  productNote,
+  programList,
   productSelectionState,
   programCost,
   programCosts,
@@ -33,12 +35,15 @@ import {
 function product(over: Partial<Product> & Pick<Product, 'id' | 'name'>): Product {
   return {
     generic: null,
+    active_ingredients: null,
     unit: 'fl oz',
     rate: 8,
     default_price: null,
     default_price_basis: null,
     default_price_source: null,
+    default_application_cost: null,
     programs: [],
+    notes: [],
     ...over,
   }
 }
@@ -252,5 +257,45 @@ describe('the cost tab', () => {
     )
     // a cleared price with no default changes nothing
     expect(buildPriceRequest(products, { domark: null }, 0)).toEqual({ product_prices: {} })
+  })
+})
+
+describe('notes', () => {
+  it('says a shared "<product> @" once in a list of programs', () => {
+    expect(programList(['Delaro Complete @ R3', 'Delaro Complete @ R5', 'Delaro Complete @ R3 fb R5'])).toBe(
+      'Delaro Complete @ R3, @ R5, @ R3 fb R5',
+    )
+    expect(programList(['Cobra @ V4/V5', 'Cobra @ V4/V5 fb Domark @ R3', 'Endura @ R3'])).toBe(
+      'Cobra @ V4/V5, @ V4/V5 fb Domark @ R3, Endura @ R3',
+    )
+    expect(programList(['Adastrio (foliar)', 'Adastrio (foliar)'])).toBe(
+      'Adastrio (foliar), Adastrio (foliar)',
+    )
+  })
+
+  it('tells where a default price comes from and the programs that use the product', () => {
+    const programs = [
+      { id: 1, name: 'Domark @ R3' },
+      { id: 2, name: 'Cobra @ V4/V5 fb Domark @ R3' },
+    ]
+    const priced = product({
+      id: 'x',
+      name: 'X',
+      default_price: 2,
+      default_price_source: 'a survey',
+      notes: ['A note.'],
+      programs: [2, 1],
+    })
+    expect(productNote(priced, programs)).toBe(
+      'Default price: a survey. A note.\nUsed in Cobra @ V4/V5 fb Domark @ R3, Domark @ R3.',
+    )
+    const none = product({ id: 'y', name: 'Y', programs: [1] })
+    expect(productNote(none, programs)).toBe(
+      'No default price. Enter your price to include the programs that use it.\nUsed in Domark @ R3.',
+    )
+    const said = product({ id: 'z', name: 'Z', notes: ['No default price: not surveyed.'] })
+    expect(productNote(said, programs)).toBe(
+      'No default price: not surveyed. Enter your price to include the programs that use it.',
+    )
   })
 })

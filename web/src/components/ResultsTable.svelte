@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ProgramResult, RoiResponse } from '@/lib/api/client'
   import type { CropSpec } from '@/lib/catalog'
-  import { flagTags } from '@/lib/flags'
+  import { flagTags, resultNote } from '@/lib/flags'
   import { formatDollars, formatNumber, formatProbability, formatSignedDollars } from '@/lib/format'
 
   import FlagTags from './FlagTags.svelte'
@@ -51,7 +51,9 @@
       <div class="flex items-baseline justify-between gap-3">
         <p class="font-semibold">
           {#if !off}<span class="text-ink-muted">{i + 1}.</span>{/if}
-          {r.program}{#if off}<span class="sr-only"> (not checked)</span>{/if}
+          <Tip text={resultNote(r, spec)}>{r.program}</Tip>{#if off}<span class="sr-only">
+              (not checked)
+            </span>{/if}
           <span class="block text-xs font-normal text-ink-muted">{r.rate}</span>
           <FlagTags tags={flagTags(r, spec, result.disease)} />
         </p>
@@ -78,7 +80,7 @@
         <dt class="text-ink-muted">Total cost</dt>
         <dd class="text-right tabular-nums">
           {formatDollars(r.total_cost)}{#if r.cost_source === 'user'}<span class="text-ink-muted">
-              (yours)
+              (your prices)
             </span>{/if}
         </dd>
         <dt class="text-ink-muted">Breakeven cost</dt>
@@ -132,13 +134,15 @@
         {/if}
         <tr class={['border-b border-line/60 hover:bg-brand-50/40', off && 'text-ink-muted']}>
           <th scope="row" class="py-2 pr-3 text-left font-normal">
-            {r.program}{#if off}<span class="sr-only"> (not checked)</span>{/if}
+            <Tip text={resultNote(r, spec)}>{r.program}</Tip>{#if off}<span class="sr-only">
+                (not checked)
+              </span>{/if}
             <span class="block text-xs text-ink-muted">{r.rate}</span>
             <FlagTags tags={flagTags(r, spec, result.disease)} />
           </th>
           <td class="py-2 pr-3 text-right tabular-nums">
             {formatDollars(r.total_cost)}
-            {#if r.cost_source === 'user'}<span class="block text-xs text-ink-muted">your cost</span>{/if}
+            {#if r.cost_source === 'user'}<span class="block text-xs text-ink-muted">your prices</span>{/if}
           </td>
           <td class="py-2 pr-3 text-right tabular-nums">
             {formatNumber(r.yield_benefit)}

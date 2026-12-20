@@ -1,8 +1,19 @@
 <script lang="ts">
+  import { RadioGroup } from 'bits-ui'
+
   import { APPLICATION_COST } from '@/lib/catalog'
   import type { CropState } from '@/lib/crop-state.svelte'
-  import { programNote } from '@/lib/flags'
-  import { costSummary, halves, passesNote } from '@/lib/inputs'
+  import { halves } from '@/lib/inputs'
+  import {
+    PRICE_CHANGE,
+    formatChange,
+    formatPrice,
+    perApplication,
+    priceEdited,
+    productNote,
+    rateLabel,
+    type PriceView,
+  } from '@/lib/products'
 
   import CostInput from './CostInput.svelte'
   import Tip from './Tip.svelte'
@@ -10,7 +21,9 @@
   let { crop }: { crop: CropState } = $props()
 
   const appl = $derived(crop.spec.inputs[APPLICATION_COST])
-  const ids = $derived(`${crop.spec.crop}-programs`)
+  const prices = $derived(crop.prices)
+  const store = $derived(crop.prices.store)
+  const ids = $derived(`${crop.spec.crop}-products`)
   const applId = $derived(`${crop.spec.crop}-${APPLICATION_COST}`)
 
   // The application cost's typed-entry error ("Not a number"). An unusable entry clears the value, so the
@@ -20,27 +33,36 @@
     applTyped = error
     if (error) crop.values[APPLICATION_COST] = null
   }
-  // On a medium-width screen (the panel above the results, sm to lg) the programs run in two columns
-  const columns = $derived(halves(crop.spec.programs))
-  const checked = $derived(crop.spec.programs.filter((p) => crop.selected[p.id]).length)
-  const summary = $derived(costSummary(crop.spec.programs, crop.selected, crop.costs, crop.costsChanged))
+  // On a medium-width screen (the panel above the results, sm to lg) the products run in two columns
+  const columns = $derived(halves(prices.products))
+  const checked = $derived(prices.products.filter((p) => store.isChecked(p.id)).length)
+  const summary = $derived(prices.summary())
+  const other: Record<PriceView, PriceView> = { application: 'unit', unit: 'application' }
 
-  // The select-all box shows the mixed state when some programs are checked
+  // The select-all box shows the mixed state when some products are checked
   let all: HTMLInputElement | undefined = $state()
   $effect(() => {
-    if (all) all.indeterminate = crop.selection === 'some'
+    if (all) all.indeterminate = prices.selection === 'some'
   })
+
+  const listNote =
+    'One price per product, shared by every crop tab: a price you enter reaches every program, on every tab, that uses the product, at that program’s rate. Prices default to U.S. median prices from cost surveys; change them to your local prices. Per application is one application at this crop’s rate ($/acre); per unit is per fl oz or oz. Uncheck the products you can’t use: the programs that use them stay in the results, grayed out below the rest. A program with a product without a price is left out of the results.'
+  const changeNote =
+    'Moves every default price up or down by up to 10%, on every crop tab. Prices you typed stay as you typed them.'
+  const viewItem =
+    'px-2.5 py-0.5 text-sm first:rounded-l-full last:rounded-r-full hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600 data-[state=checked]:bg-brand-50 data-[state=checked]:font-semibold data-[state=checked]:text-brand-800'
 </script>
 
-<!-- The cost tab's content (CropPanel holds the tabs and the reset). The application cost on one line,
-     its box at the right edge in line with the product costs' boxes. Each program takes two rows: its
-     name and its cost box, the box in the same place on every row; then its rate and notes, with a
-     blank cost's note ("No default cost", or "Enter a cost" once a default is cleared) or the box's
-     error right-aligned below the box (CostInput shades an empty box). A program's cost note follows the pointer over its name (dotted
-     underline) and is read with its cost box (an sr-only description), so the rows carry no info
-     buttons. Between sm and lg (the panel above the results)
-     the programs run in two tables side by side, each half with its headings; elsewhere the second
-     half's headings are only for screen readers, so the two read as one list -->
+<!-- The cost tab's content (CropPanel holds the tabs and the reset). The application cost on one line, its
+     box at the right edge in line with the price boxes. Then the product prices: the per-application or
+     per-unit switch and the default-price adjustment, then one product a row pair: its name and its price
+     box, the box in the same place on every row; then its rate in this crop and the price in the other
+     view, with an empty box's note ("No default price", or "Enter a price" once a price is cleared) or the
+     box's error right-aligned below the box (CostInput shades an empty box). A product's note (its
+     default's source, the programs here that use it) follows the pointer over its name (dotted underline)
+     and is read with its price box (an sr-only description), so the rows carry no info buttons. Between sm
+     and lg (the panel above the results) the products run in two tables side by side, each half with its
+     headings; elsewhere the second half's headings are only for screen readers, so the two read as one list -->
 <div class="space-y-4">
   {#if appl}
     {@const applError = applTyped ?? crop.errors[APPLICATION_COST] ?? null}
@@ -64,17 +86,45 @@
     </div>
   {/if}
 
-  <div id={`${ids}-caption`} class="mb-1 text-left">
-    <span class="font-semibold">
-      <Tip
-        text="Product costs default to U.S. median prices from the calculator’s cost surveys; change them to reflect local pricing. A few programs have no default cost: enter yours to include them. Uncheck the programs you can’t use: they stay in the results, grayed out below the rest. A program without a cost is left out of the results."
+  <div class="space-y-3">
+    <div id={`${ids}-caption`} class="text-left">
+      <span class="font-semibold"><Tip text={listNote}>Product prices</Tip></span>
+      <span class="block text-xs font-normal text-ink-muted">{summary}</span>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
+      <span id={`${ids}-view`} class="text-ink-muted">Prices</span>
+      <RadioGroup.Root
+        class="flex rounded-full border border-control"
+        aria-labelledby={`${ids}-view`}
+        orientation="horizontal"
+        bind:value={() => store.view, (v) => (store.view = v as PriceView)}
       >
-        Product cost
-      </Tip>
-      ($/acre)
-    </span>
-    <span class="block text-xs font-normal text-ink-muted">{summary}</span>
+        <RadioGroup.Item value="application" class={viewItem}>per application</RadioGroup.Item>
+        <RadioGroup.Item value="unit" class={viewItem}>per unit</RadioGroup.Item>
+      </RadioGroup.Root>
+    </div>
+
+    <div class="text-sm">
+      <div class="flex items-baseline justify-between gap-2">
+        <label for={`${ids}-change`} class="text-ink-muted">
+          <Tip text={changeNote}>Default prices</Tip>
+        </label>
+        <span class="font-semibold tabular-nums" aria-hidden="true">{formatChange(store.change)}</span>
+      </div>
+      <input
+        id={`${ids}-change`}
+        type="range"
+        class="w-full accent-brand-600"
+        min={PRICE_CHANGE.min}
+        max={PRICE_CHANGE.max}
+        step={PRICE_CHANGE.step}
+        bind:value={() => store.change, (v) => (store.change = Number(v))}
+        aria-valuetext={`Default prices ${formatChange(store.change)}`}
+      />
+    </div>
   </div>
+
   <div class="sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-6">
     {#each columns as half, side (side)}
       <table class="w-full table-fixed text-sm" aria-labelledby={`${ids}-caption`}>
@@ -92,60 +142,61 @@
                   id={`${ids}-all`}
                   type="checkbox"
                   class="size-4 rounded-sm border-control text-brand-600 focus:ring-brand-600"
-                  checked={crop.selection === 'all'}
-                  onchange={(e) => crop.selectAll(e.currentTarget.checked)}
-                  aria-label={`Check all programs (${checked} of ${crop.spec.programs.length} checked)`}
+                  checked={prices.selection === 'all'}
+                  onchange={(e) => prices.checkAll(e.currentTarget.checked)}
+                  aria-label={`Check all products (${checked} of ${prices.products.length} checked)`}
                 />
               {:else}
                 <span class="sr-only">Checked</span>
               {/if}
             </th>
-            <th scope="col" class="py-1.5 pr-2 font-normal">Program</th>
-            <th scope="col" class="w-20 py-1.5 text-right font-normal">$/acre</th>
+            <th scope="col" class="py-1.5 pr-2 font-normal">Product</th>
+            <th scope="col" class="w-20 py-1.5 text-right font-normal">
+              {store.view === 'application' ? '$/acre' : '$/unit'}
+            </th>
           </tr>
         </thead>
-        {#each half as program (program.id)}
-          {@const id = `${ids}-cost-${program.id}`}
-          {@const on = !!crop.selected[program.id]}
-          {@const error = crop.costErrors[program.id]}
-          {@const blank = crop.costs[program.id] == null}
-          {@const cleared = blank && program.default_cost !== null}
-          {@const basis = program.default_cost_basis}
-          {@const note = programNote(program, crop.spec)}
-          {@const passes = passesNote(program)}
-          {@const detail = [program.rate, passes, basis === 'derived' ? 'derived cost' : '']
-            .filter(Boolean)
-            .join(' · ')}
+        {#each half as product (product.id)}
+          {@const id = `${ids}-price-${product.id}`}
+          {@const on = store.isChecked(product.id)}
+          {@const error = store.priceErrors[product.id] ?? null}
+          {@const price = store.priceOf(product)}
+          {@const blank = price === null}
+          {@const cleared = blank && priceEdited(product, store.prices)}
+          {@const note = productNote(product, prices.programs)}
+          {@const detail = perApplication(product)
+            ? 'per application'
+            : [rateLabel(product), formatPrice(price, product, other[store.view])]
+                .filter(Boolean)
+                .join(' · ')}
           <tbody class={['border-b border-line/60', !on && 'text-ink-muted']}>
             <tr>
               <td rowspan="2" class="pt-2 pr-2 align-top">
                 <input
                   type="checkbox"
                   class="size-4 rounded-sm border-control text-brand-600 focus:ring-brand-600"
-                  bind:checked={() => on, (v) => (crop.selected[program.id] = v)}
-                  aria-label={`Check ${program.name}`}
+                  bind:checked={() => on, (v) => store.check([product], v)}
+                  aria-label={`Check ${product.name}`}
                 />
               </td>
               <th scope="rowgroup" class="pt-1.5 pr-2 text-left align-top font-normal">
                 <label for={id} class="leading-tight">
-                  {#if note}<Tip text={note} focusable={false}>{program.name}</Tip>{:else}{program.name}{/if}
+                  <Tip text={note} focusable={false}>{product.name}</Tip>
                 </label>
               </th>
               <td class="pt-1 text-right align-top">
                 <CostInput
                   {id}
-                  bind:value={() => crop.costs[program.id] ?? null, (v) => (crop.costs[program.id] = v)}
-                  bind:error={
-                    () => crop.costErrors[program.id] ?? null, (e) => (crop.costErrors[program.id] = e)
-                  }
-                  describedby={[
-                    error ? `${id}-error` : cleared ? `${id}-status` : '',
-                    note ? `${id}-note` : '',
-                  ]
+                  placeholder={store.view === 'application' || perApplication(product)
+                    ? '$/acre'
+                    : `$/${product.unit}`}
+                  bind:value={() => store.shown(product), (v) => store.enter(product, v ?? null)}
+                  bind:error={() => error, (e) => (store.priceErrors[product.id] = e)}
+                  describedby={[error ? `${id}-error` : blank ? `${id}-status` : '', `${id}-note`]
                     .filter(Boolean)
                     .join(' ')}
                 />
-                {#if note}<span id={`${id}-note`} class="sr-only">{note}</span>{/if}
+                <span id={`${id}-note`} class="sr-only">{note}</span>
               </td>
             </tr>
             <tr>
@@ -156,7 +207,7 @@
                     <span id={`${id}-error`} class="ml-auto text-loss">{error}</span>
                   {:else if blank}
                     <span id={`${id}-status`} class="ml-auto font-semibold text-brand-700">
-                      {cleared ? 'Enter a cost' : 'No default cost'}
+                      {cleared ? 'Enter a price' : 'No default price'}
                     </span>
                   {/if}
                 </div>

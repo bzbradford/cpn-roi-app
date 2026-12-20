@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import cornRoi from '../test/fixtures/corn-roi.json'
 import corn from '../test/fixtures/corn-spec.json'
-import foliar from '../test/fixtures/soybean-foliar-spec.json'
 import soyRoi from '../test/fixtures/soybean-roi.json'
 import soybean from '../test/fixtures/soybean-spec.json'
 import type { ProgramResult, RoiResponse } from './api/client'
 import type { CropSpec } from './catalog'
 import {
   cautionSentence,
-  costNote,
+  listNames,
+  productCostNote,
   programNote,
+  resultNote,
   flagLegend,
   flagMarks,
   flagTags,
@@ -89,45 +90,72 @@ describe('flags', () => {
 })
 
 describe('left out and costs', () => {
-  it('groups the programs left out by why, with what to do', () => {
-    expect(leftOutLines(roi.left_out)).toEqual([
+  const names: Record<string, string> = { domark: 'Domark', 'heads-up': 'Heads Up' }
+  const name = (id: string) => names[id] ?? id
+
+  it('groups the programs left out by why and which products, with what to do', () => {
+    expect(leftOutLines(roi.left_out, name)).toEqual([
       {
-        reason: 'No default cost: enter one on the Program costs tab to include',
-        programs: roi.left_out.map((x) => x.program),
+        reason: 'No price for Domark (no default price): enter one on the Program costs tab to include',
+        programs: ['Cobra @ V4/V5 fb Domark @ R3'],
+      },
+      {
+        reason: 'No price for Heads Up (no default price): enter one on the Program costs tab to include',
+        programs: ['Heads Up @ planting (seed treatment)'],
+      },
+      {
+        reason:
+          'No price for Heads Up and Domark (no default prices): enter them on the Program costs tab to include',
+        programs: ['Heads Up @ planting (seed treatment) fb Domark @ R3'],
       },
     ])
-    const cleared = { ...roi.left_out[0]!, reason: 'cost_null' as const }
-    expect(leftOutLines([cleared]).map((l) => l.reason)).toEqual([
+    const cleared = { ...roi.left_out[0]!, reason: 'price_null' as const }
+    expect(leftOutLines([cleared, cleared], name)).toEqual([
+      {
+        reason: 'No price for Domark (cleared): enter one on the Program costs tab to include',
+        programs: [cleared.program, cleared.program],
+      },
+    ])
+    const override = { ...roi.left_out[0]!, reason: 'cost_null' as const, products: [] }
+    expect(leftOutLines([override]).map((l) => l.reason)).toEqual([
       'Cost cleared: enter one on the Program costs tab to include',
     ])
     expect(leftOutLines([])).toEqual([])
   })
 
-  it('says where a default cost comes from, or that there is none', () => {
-    const p = (name: string) => spec.programs.find((x) => x.name === name)!
-    expect(costNote(p('Heads Up @ planting (seed treatment)'))).toMatch(/^No default cost is published/)
-    expect(costNote(p('Endura @ Sporecaster'))).toMatch(
-      /^Default cost: derived from legacy defaults.*Endura @ R3\.$/,
+  it('lists names in words', () => {
+    expect(listNames([])).toBe('')
+    expect(listNames(['A'])).toBe('A')
+    expect(listNames(['A', 'B', 'C'])).toBe('A, B and C')
+  })
+
+  it('tells what a product cost is made of', () => {
+    const r = byName('Endura @ R3')
+    expect(productCostNote(r)).toBe('Product cost $33.43/acre: $33.43 Endura.')
+    const twice: ProgramResult = {
+      ...r,
+      product_cost: 46.88,
+      parts: [
+        { ...r.parts[0]!, name: 'Delaro Complete', uses: 2, application_cost: 23.44, price_source: 'user' },
+      ],
+    }
+    expect(productCostNote(twice)).toBe('Product cost $46.88/acre: 2 × $23.44 Delaro Complete (your price).')
+    expect(productCostNote({ ...r, product_cost_from: 'override' })).toBe(
+      'Product cost $33.43/acre: your cost for the program.',
     )
-    const f = (name: string) => (foliar as CropSpec).programs.find((x) => x.name === name)!
-    expect(costNote(f('OxiDate 2.0 @ R3'))).toMatch(
-      /^No default cost: its rate is per 100 gal.*Enter your cost to include it\.$/,
-    )
-    expect(costNote(f('OxiDate 2.0 @ R3'))).not.toMatch(/No default cost is published/)
-    expect(costNote(f('Quadris @ R3'))).toMatch(/^Default cost: 2024–25 U\.S\. fungicide cost summary/)
-    expect(costNote(p('Cobra @ V4/V5'))).toBe(
-      'Default cost: the earlier calculator’s, from its cost surveys.',
+    const corn2 = (cornRoi as RoiResponse).results.find((x) => x.parts.length === 2)!
+    expect(productCostNote(corn2)).toMatch(/^Product cost \$[\d.]+\/acre: \$[\d.]+ Xyway LFR \+ \$[\d.]+ \w+/)
+    expect(resultNote(corn2, corn as CropSpec)).toMatch(
+      /^Tested in .*\nProduct cost .*\. At planting \+ 1 sprayer pass\.$/,
     )
   })
 
   it('tells a program’s trials, few when they are, and by disease for a crop with diseases', () => {
     const cobra = spec.programs.find((x) => x.name === 'Cobra @ V4/V5')!
-    expect(programNote(cobra, spec)).toBe(
-      'Tested in 13 trials over 4 years.\nDefault cost: the earlier calculator’s, from its cost surveys.',
-    )
+    expect(programNote(cobra, spec)).toBe('Tested in 13 trials over 4 years.')
     const cornSpec = corn as CropSpec
     const adastrio = cornSpec.programs.find((x) => x.name === 'Adastrio (foliar)')!
-    expect(programNote(adastrio, cornSpec).split('\n')[0]).toBe(
+    expect(programNote(adastrio, cornSpec)).toBe(
       'Tested in 56 trials over 4 years. Trials by disease: southern rust 15, gray leaf spot 11, ' +
         'northern corn leaf blight 6, tar spot 5, curvularia leaf spot 5.',
     )

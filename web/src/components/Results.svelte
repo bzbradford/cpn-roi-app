@@ -31,6 +31,7 @@
   // checked programs first; unchecked ones muted, below them
   const arranged = $derived(result ? arrange(result.results, crop.selected) : null)
   const legend = $derived(result ? flagLegend(result.results) : [])
+  const productNames = $derived(new Map(result?.prices.map((p) => [p.product, p.name]) ?? []))
 
   // Where programs would pay at other disease pressure (the response's per-class summary), for the answer
   // when nothing pays at the user's pressure
@@ -73,7 +74,8 @@
   {#if result}
     {#if result.results.length === 0 || !arranged}
       <p class="text-ink-muted">
-        No programs to compare: enter a product cost for at least one program on the Program costs tab.
+        No programs to compare: enter prices for the products of at least one program on the Program costs
+        tab.
       </p>
     {:else}
       <div class={['space-y-5 transition-opacity', stale && 'opacity-60']}>
@@ -81,7 +83,7 @@
           {result}
           {spec}
           checked={arranged.checked}
-          noneChecked={crop.selection === 'none'}
+          noneChecked={crop.programSelection === 'none'}
           {classNote}
         />
 
@@ -91,7 +93,7 @@
               {result.left_out.length === 1 ? '1 program is' : `${result.left_out.length} programs are`} not in
               the results
             </p>
-            {#each leftOutLines(result.left_out) as line (line.reason)}
+            {#each leftOutLines(result.left_out, (id) => productNames.get(id) ?? id) as line (line.reason)}
               <p class="mt-0.5 text-ink-muted">{line.reason}: {line.programs.join('; ')}.</p>
             {/each}
           </div>

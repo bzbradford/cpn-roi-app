@@ -20,6 +20,8 @@ export type SweepSeries = Schemas['SweepSeriesOut']
 export type PressureClass = Schemas['PressureClassOut']
 export type ResultFlag = Schemas['FlagOut']
 export type LeftOut = Schemas['LeftOutOut']
+export type PartCost = Schemas['PartCostOut']
+export type ProductPrice = Schemas['ProductPriceOut']
 export type ClassSummary = Schemas['ClassSummaryOut']
 export type Disease = Schemas['DiseaseOut']
 /** Fungicide efficacy by disease (GET /v1/efficacy/{crop}): percent control per program and disease */
@@ -27,15 +29,18 @@ export type Efficacy = Schemas['EfficacyParams']
 export type EfficacyEstimate = Schemas['EfficacyEstimate']
 
 /**
- * What the calculator takes for every crop: inputs by name, cost overrides by program id, a program subset,
- * the disease pressure as a class id instead of the severity input's value (never both), and the main
- * disease by id (only for a crop with diseases; omitted for unknown)
+ * What the calculator takes for every crop: inputs by name; product prices ($ per the product's unit) by
+ * product id and the default-price adjustment (percent, D41); per-program cost overrides (the web app
+ * doesn't send them); a program subset; the disease pressure as a class id instead of the severity input's
+ * value (never both); and the main disease by id (only for a crop with diseases; omitted for unknown)
  */
 export interface RoiRequest {
   inputs: Record<string, number>
   pressure_class?: string
   disease?: string
-  costs: Record<string, number | null>
+  product_prices?: Record<string, number | null>
+  default_price_change?: number
+  costs?: Record<string, number | null>
   programs?: number[]
 }
 

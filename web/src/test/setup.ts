@@ -3,6 +3,8 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/svelte'
 import { afterEach } from 'vitest'
 
+import { resetProductPrices } from '@/lib/product-prices.svelte'
+
 afterEach(() => cleanup())
 
 // jsdom has no matchMedia: answer "doesn't match" (a narrow screen)
@@ -16,3 +18,6 @@ globalThis.matchMedia ??= ((query: string) => ({
   removeEventListener: () => {},
   dispatchEvent: () => false,
 })) as typeof matchMedia
+
+// the product prices every crop tab shares outlive a panel: start each test afresh
+afterEach(() => resetProductPrices())

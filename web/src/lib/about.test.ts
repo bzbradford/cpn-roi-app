@@ -12,7 +12,7 @@ it('sums up each crop’s data for the About page', () => {
     name: 'Corn',
     years: '2019–2025',
     trials: 221,
-    comparisons: 1726,
+    comparisons: 1729,
     programs: 19,
     thin: 1,
     thinBelow: 10,

@@ -60,7 +60,7 @@ describe('CostInput', () => {
   it('flags an unusable entry, keeps it in the box and the last usable cost in value', async () => {
     const { box, bound } = setup({ value: 10, describedby: 'cost-error' })
     await fireEvent.input(box, { target: { value: '-3' } })
-    expect(bound.error).toBe('Cost can’t be negative')
+    expect(bound.error).toBe('Can’t be negative')
     expect(bound.value).toBe(10)
     expect(box).toHaveAttribute('aria-invalid', 'true')
     expect(box).toHaveAttribute('aria-describedby', 'cost-error')

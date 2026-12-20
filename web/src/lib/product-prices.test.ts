@@ -6,12 +6,15 @@ import type { PricedProgram, Product } from './products'
 function product(over: Partial<Product> & Pick<Product, 'id' | 'name'>): Product {
   return {
     generic: null,
+    active_ingredients: null,
     unit: 'fl oz',
     rate: 8,
     default_price: null,
     default_price_basis: null,
     default_price_source: null,
+    default_application_cost: null,
     programs: [],
+    notes: [],
     ...over,
   }
 }
@@ -82,6 +85,8 @@ describe('ProductPrices, shared across the crops', () => {
     store.change = 40
     expect(store.change).toBe(10)
     expect(m.costs[1]).toBe(26.08) // 23.71 × 1.1 = 26.081
+    expect(store.view).toBe('application') // growers know $/acre
+    store.view = 'unit'
     store.enter(domark, 3)
     expect(m.costs[2]).toBe(26.08 + 15)
     expect(m.request).toEqual({ product_prices: { domark: 3 }, default_price_change: 10 })

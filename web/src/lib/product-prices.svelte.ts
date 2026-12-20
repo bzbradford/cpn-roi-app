@@ -37,7 +37,7 @@ export class ProductPrices {
   /** Why a typed price can't be used, by product id; the last usable price stays in `prices` */
   priceErrors: Record<string, string | null> = $state({})
   /** Whether the boxes show and take prices per unit or per application */
-  view: PriceView = $state('unit')
+  view: PriceView = $state('application')
   /** The default-price adjustment, percent (−10 to 10, whole) */
   #change = $state(0)
 

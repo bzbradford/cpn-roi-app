@@ -15,42 +15,24 @@
  * products are. Muted programs are still calculated: the results show them grayed out below the rest
  * (`compare.arrange` with `programSelection`'s Selection).
  */
+import type { components } from './api/schema'
 import { formatDollars, formatNumber } from './format'
 import type { Costs, Selection, TabIssues } from './inputs'
 
-// Local shapes of the planned API fields (D41). Swap them for the generated types
-// (`components['schemas'][...]` in api/schema.d.ts) once the API publishes them and `bin/types` has run.
+type Schemas = components['schemas']
 
 /** A product as a crop's spec lists it: the catalog's fields, with the rate it's applied at in this crop */
-export interface Product {
-  id: string
-  name: string
-  /** A generic's active ingredients; null for a branded product */
-  generic: string | null
-  /** The unit its price is per and its rate is in ('fl oz', 'oz'); APPLICATION when priced per application */
-  unit: string
-  /** Rate per application in this crop, in `unit` (1 for an APPLICATION product) */
-  rate: number
-  /** Default price, $ per unit, full precision; null when there's none */
-  default_price: number | null
-  default_price_basis: 'survey' | 'legacy' | 'supplier' | null
-  default_price_source: string | null
-  /** Ids of this crop's programs that use it */
-  programs: number[]
-}
+export type Product = Schemas['CropProductOut']
 
-/** One product of a program: the product's id, its rate per application (in the product's unit), its uses */
-export interface Part {
-  product: string
-  rate: number
-  uses: number
-}
+/** One product of a program, as pricing needs it: the product's id, its rate per application (in the
+ * product's unit), its uses */
+export type Part = Pick<Schemas['PartOut'], 'product' | 'rate' | 'uses'>
 
 /** What pricing needs of a program */
 export interface PricedProgram {
   id: number
   name: string
-  parts: Part[]
+  parts: readonly Part[]
 }
 
 /** The unit of a product priced per application ($/acre) */
@@ -237,6 +219,47 @@ export function rateLabel(product: Pick<Product, 'unit' | 'rate'>): string {
 /** "+3%", "−5%" (a true minus sign), "0%" */
 export function formatChange(change: number): string {
   return change > 0 ? `+${change}%` : change < 0 ? `−${-change}%` : '0%'
+}
+
+// --- notes -------------------------------------------------------------------------------------------------
+
+/**
+ * Program names with a shared "<product> @" said once: "Delaro Complete @ R3, @ R5, @ R3 fb R5"; a name
+ * without " @ " stays whole
+ */
+export function programList(names: readonly string[]): string {
+  let previous: string | null = null
+  return names
+    .map((name) => {
+      const at = name.indexOf(' @ ')
+      const head = at >= 0 ? name.slice(0, at) : null
+      const shown = head !== null && head === previous ? name.slice(at + 1) : name
+      previous = head
+      return shown
+    })
+    .join(', ')
+}
+
+/**
+ * A product's note in the price list: where its default price comes from (or that it has none, and what to
+ * do), its notes, and the crop's programs that use it, a line each. A product whose notes already say it has
+ * no default price ("No default price: …") gets what to do after them, not a second "no default"
+ */
+export function productNote(
+  product: Pick<Product, 'default_price' | 'default_price_source' | 'notes' | 'programs'>,
+  programs: readonly Pick<PricedProgram, 'id' | 'name'>[],
+): string {
+  const notes = product.notes ?? []
+  const enter = 'Enter your price to include the programs that use it.'
+  const price =
+    product.default_price === null
+      ? notes.some((n) => n.startsWith('No default price'))
+        ? [...notes, enter].join(' ')
+        : [`No default price. ${enter}`, ...notes].join(' ')
+      : [`Default price: ${product.default_price_source ?? 'source not recorded'}.`, ...notes].join(' ')
+  const byId = new Map(programs.map((p) => [p.id, p.name]))
+  const names = product.programs.flatMap((id) => byId.get(id) ?? [])
+  return names.length ? `${price}\nUsed in ${programList(names)}.` : price
 }
 
 // --- order and inclusion ------------------------------------------------------------------------------------
