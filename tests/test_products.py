@@ -76,7 +76,7 @@ def test_defaults_equal_the_old_ones_but_the_listed_moves() -> None:
         assert {m["program"] for m in moves} == set(cat.MOVES[crop])
         assert set(cat.PREVIOUS[crop]) == {p["name"] for p in programs(crop)}
     assert moved[("corn", "Quilt Xcel (foliar)")] == (10.5, 14.27)  # L34
-    assert moved[("soybean", "Endura @ R1 fb R3")] == (82.64, 66.86)
+    assert moved[("soybean", "Endura @ R1 fb R3")] == (82.64, 71.44)
     assert moved[("alfalfa", "Quadris")] == (14.77, 7.2)  # the pricing sheet's 6 fl oz, not 9
     assert moved[("soybean", "Miravis Neo @ R3")] == (27.92, 23.71)  # 13.7 fl oz, not 16
     assert moved[("soybean", "Heads Up @ planting (seed treatment) fb Domark @ R3")] == (None, 15.53)

@@ -194,3 +194,21 @@ def test_the_real_survey():
         c = s.column(heading)
         assert c.median == pytest.approx(statistics.median(q)), heading
         assert (c.n_quotes, c.min, c.max) == (len(q), min(q), max(q)), heading
+
+
+def test_a_quote_fix_reads_one_cell_otherwise_and_recomputes_the_median(tmp_path):
+    # The workbook's median is checked on the cells as written; the fix then replaces its cell
+    path = workbook(tmp_path / "fix.xlsx", quotes={"Endura 8 oz/A": [35.6, 4.48, 48.96, 31.25]})
+    loc = LOCATIONS[1]
+    fix = costs.QuoteFix(4.48, 35.84, "a price per oz")
+    c = read_survey(path, fixes={("Endura 8 oz/A", loc): fix}).column("Endura 8 oz/A")
+    assert sorted(c.quotes) == [31.25, 35.6, 35.84, 48.96]
+    assert c.median == pytest.approx(35.72)
+    assert c.fixes and "a price per oz" in c.fixes[0]
+    # a cell that no longer holds the value as written, or a fix for an empty cell, stops the read
+    with pytest.raises(CostError, match="not the 4.0"):
+        read_survey(path, fixes={("Endura 8 oz/A", loc): costs.QuoteFix(4.0, 32.0, "x")})
+    with pytest.raises(CostError, match="not in the survey"):
+        read_survey(path, fixes={("Endura 8 oz/A", LOCATIONS[10]): fix})
+    # another workbook gets none of the real survey's fixes
+    assert read_survey(path).column("Endura 8 oz/A").median == pytest.approx(33.425)

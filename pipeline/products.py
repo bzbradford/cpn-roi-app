@@ -216,8 +216,8 @@ PRODUCTS: tuple[Def, ...] = (
         survey=SurveyPrice("Endura 8 oz/A"),
         notes=(
             "A water-dispersible granule: rates and price in oz of dry product.",
-            f"One of the {SUMMARY}'s 4 quotes, $4.48/acre at 8 oz, looks like a price per oz (the others "
-            "$31.25–$48.96/acre); without it the median would be $35.60, not $33.425. Kept as published for now.",
+            f"One of the {SUMMARY}'s 4 quotes, MW10's $4.48, is a price per oz: read as $35.84/acre at 8 oz "
+            "(pipeline/costs.py, QUOTE_FIX), so the median is $35.72, not the summary's $33.425.",
         ),
     ),
     Def(
@@ -475,9 +475,12 @@ MOVES: dict[str, dict[str, Move]] = {
         "Delaro Complete @ R3": Move(
             23.44, f"{WHITE_MOLD} $27.03 → {SUMMARY_PRICE} (corn's and soybean foliar's)"
         ),
-        "Endura @ R3": Move(33.43, f"{WHITE_MOLD} $41.32 → {SUMMARY_PRICE}, $33.425 at 8 oz"),
-        "Endura @ R1 fb R3": Move(66.86, f"2 × Endura's: {WHITE_MOLD} 2 × $41.32 → {SUMMARY_PRICE}"),
-        "Endura @ Sporecaster": Move(33.43, "priced as Endura @ R3"),
+        "Endura @ R3": Move(
+            35.72,
+            f"{WHITE_MOLD} $41.32 → {SUMMARY_PRICE}, $35.72 at 8 oz with MW10's per-oz quote read per acre",
+        ),
+        "Endura @ R1 fb R3": Move(71.44, f"2 × Endura's: {WHITE_MOLD} 2 × $41.32 → {SUMMARY_PRICE}"),
+        "Endura @ Sporecaster": Move(35.72, "priced as Endura @ R3"),
         "Miravis Neo @ R3": Move(
             23.71,
             f"{WHITE_MOLD} $27.92 at 16 fl oz → {SUMMARY_PRICE} at 13.7 fl oz, the pricing sheet's rate",
@@ -562,6 +565,9 @@ def survey_price(d: Def, survey: cost_survey.Survey) -> Price:
         f"{_money(col.median)}/acre at {col.rate:g} {unit} ({quotes}) ÷ {col.rate:g} = "
         f"${col.median / col.rate:.4f}/{unit}"
     )
+    if col.fixes:
+        detail = detail.replace("U.S. median", "median of the quotes as corrected", 1)
+        detail += "; " + "; ".join(col.fixes)
     if d.survey.match:
         detail += f"; {d.survey.match}"
     rate = col.rate

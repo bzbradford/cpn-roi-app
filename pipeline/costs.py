@@ -9,7 +9,9 @@ The value used is the "U.S.Median" row (the workbook's own `MEDIAN` over the loc
 the filled cells of the 22 location rows (MW1–12, NE, S1–9); the reader recomputes their median and stops if
 it disagrees with the workbook's, so a misread row or column can't pass. `$ per unit` is the median over the
 heading's rate. A heading's unit is read as written, except where `UNIT_READ` corrects it ('Trivapro 13.7 oz'
-is a liquid, fl oz).
+is a liquid, fl oz). A cell is read otherwise only where `QUOTE_FIX` says so, checked against the value as
+written: MW10's Endura, $4.48, is a price per oz, read as $35.84/acre at 8 oz; the column's median is then
+recomputed ($35.72, the workbook's $33.425).
 
 **Where it is read from.** `trial-data/data/costs/raw/` (gitignored, backed up outside git, as the trial
 data), verified against the SHA-256 in `trial-data/data/manifest.csv` (committed). Cost surveys are not part
@@ -37,6 +39,7 @@ import hashlib
 import re
 import statistics
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -61,6 +64,28 @@ HEADING = re.compile(
 UNIT_READ = {"Trivapro 13.7 oz": "fl oz"}
 
 
+@dataclass(frozen=True)
+class QuoteFix:
+    """One survey cell read otherwise: the value as written (checked, so a new workbook can't inherit the fix
+    silently), the value used, and why."""
+
+    written: float
+    used: float
+    why: str
+
+
+# (column heading, location) → the fix. The workbook's own median is checked against the cells as written;
+# the column's median is then recomputed with the fix (the maintainer, 2026-12-20).
+QUOTE_FIX = {
+    ("Endura 8 oz/A", "MW10"): QuoteFix(
+        4.48,
+        4.48 * 8,
+        "a price per oz, not per acre at 8 oz: $0.56/oz against the other quotes' $3.91–$6.12/oz, and MW10's "
+        "other cells are per-acre prices; read as $4.48/oz × 8 oz = $35.84/acre",
+    ),
+}
+
+
 class CostError(ValueError):
     """A survey that doesn't read as expected."""
 
@@ -80,6 +105,7 @@ class Column:
     unit: str | None
     median: float | None
     quotes: tuple[float, ...]
+    fixes: tuple[str, ...] = ()  # the cells read otherwise (`QUOTE_FIX`), in words
 
     @property
     def per_unit(self) -> float | None:
@@ -158,7 +184,9 @@ def _number(v) -> float | None:
     return float(v) if isinstance(v, int | float) and not isinstance(v, bool) else None
 
 
-def read_survey(path: Path = SURVEY, title: str = SURVEY_TITLE) -> Survey:
+def read_survey(
+    path: Path = SURVEY, title: str = SURVEY_TITLE, fixes: Mapping[tuple[str, str], QuoteFix] | None = None
+) -> Survey:
     """Read a cost summary workbook's first sheet (see the module docstring). Verified against the
     manifest's checksum when the file is listed there."""
     import openpyxl
@@ -194,13 +222,18 @@ def read_survey(path: Path = SURVEY, title: str = SURVEY_TITLE) -> Survey:
 
     from openpyxl.utils import get_column_letter
 
+    # QUOTE_FIX belongs to the survey it was written for; another workbook (a test's) gets none
+    if fixes is None:
+        fixes = QUOTE_FIX if path.resolve() == SURVEY.resolve() else {}
     columns: dict[str, Column] = {}
+    applied: set[tuple[str, str]] = set()
     for j in range(1, len(header)):
         heading = header[j]
         if heading is None or not str(heading).strip():
             continue
         heading = str(heading).strip()
-        quotes = []
+        quotes: list[float] = []
+        at: dict[str, int] = {}  # location → its quote's index
         for i in locations:
             v = rows[i][j] if j < len(rows[i]) else None
             if v is None or (isinstance(v, str) and not v.strip()):
@@ -208,6 +241,7 @@ def read_survey(path: Path = SURVEY, title: str = SURVEY_TITLE) -> Survey:
             x = _number(v)
             if x is None:
                 raise CostError(f"{path.name}: {heading!r}, {labels[i]}: {v!r} is not a price")
+            at[labels[i]] = len(quotes)
             quotes.append(x)
         median = _number(med_row[j] if j < len(med_row) else None)
         if quotes and (median is None or abs(median - statistics.median(quotes)) > 1e-6):
@@ -217,12 +251,30 @@ def read_survey(path: Path = SURVEY, title: str = SURVEY_TITLE) -> Survey:
             )
         if not quotes:
             median = None
+        # the workbook's median checked on the cells as written; then the fixes, and the median recomputed
+        fixed = []
+        for (h, loc), fix in fixes.items():
+            if h != heading or loc not in at:
+                continue
+            k = at[loc]
+            if abs(quotes[k] - fix.written) > 1e-9:
+                raise CostError(
+                    f"{path.name}: {heading!r}, {loc}: {quotes[k]!r}, not the {fix.written!r} the fix "
+                    "corrects (a new workbook? check QUOTE_FIX)"
+                )
+            quotes[k] = fix.used
+            fixed.append(f"{loc}'s ${fix.written:.2f} read as ${fix.used:.2f}: {fix.why}")
+            applied.add((h, loc))
+        if fixed:
+            median = statistics.median(quotes)
         product, rate, unit = parse_heading(heading)
         if heading in columns:
             raise CostError(f"{path.name}: two columns headed {heading!r}")
         columns[heading] = Column(
-            heading, get_column_letter(j + 1), product, rate, unit, median, tuple(quotes)
+            heading, get_column_letter(j + 1), product, rate, unit, median, tuple(quotes), tuple(fixed)
         )
+    if stale := sorted(set(fixes) - applied):
+        raise CostError(f"{path.name}: fixes for cells not in the survey: {stale}")
     return Survey(path, digest, created.date() if created else None, title, columns)
 
 
