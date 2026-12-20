@@ -74,7 +74,7 @@ several products or passes is the sum of its parts (Xyway LFR + Topguard EQ, + L
 - **`programs[].parts`** in each crop file: `[{product, rate, uses}]`, the rate per application in the
   product's unit (1 for `application` products). `rate` (text) and `applications` (sprayer passes) stay.
   `default_cost`, `default_cost_basis` and `default_cost_source` leave the crop files: a program's default is
-  priced from the catalog when served (`products.program_cost`: Σ uses × round(price × rate, 2)), so new
+  priced from the catalog when served (`products.program_cost`: Σ uses × each application, price × rate, to the cent, half-up), so new
   prices are a catalog publish, not four crop republishes. `provenance.cost_source` goes the same way.
 - **Checks (publish):** every part a catalog product; one rate per product within a crop
   (`products.part_problems`); each program's `rate` text agrees with its parts; `uses` agrees with the

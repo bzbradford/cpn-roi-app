@@ -926,9 +926,10 @@ def behaviour_checks(fj: dict) -> list[dict]:
 
 def pays_check(params: CropParams, catalog: ProductCatalog | None = None) -> dict:
     """(d) of the behaviour checks: programs that pay nowhere, or everywhere, over the severity input's
-    range at the default yield, price and costs (expected net benefit; the catalog's default prices), from
-    the published parameters."""
-    prices = default_prices(catalog or load_products())
+    range at the default yield, price and costs (expected net benefit; `catalog`'s default prices, the one
+    the crop file is built against; default `params/products.json`), from the published parameters."""
+    catalog = catalog or load_products()
+    prices = default_prices(catalog)
     sev = params.severity_input
     spec = params.inputs[sev]
     base = {k: v.default for k, v in params.inputs.items()}
@@ -955,7 +956,8 @@ def pays_check(params: CropParams, catalog: ProductCatalog | None = None) -> dic
     return {
         "name": f"pays nowhere or everywhere (L26) over {sev} {spec.min:g}–{spec.max:g} {spec.unit} at the defaults",
         "result": "info",
-        "detail": f"nowhere: {', '.join(nowhere) or 'none'}; everywhere: {', '.join(everywhere) or 'none'}",
+        "detail": f"nowhere: {', '.join(nowhere) or 'none'}; everywhere: {', '.join(everywhere) or 'none'} "
+        f"(default prices of catalog {catalog.version})",
     }
 
 
@@ -998,7 +1000,7 @@ def field_sd_check(params: CropParams, reml_at) -> tuple[dict, list[dict]]:
 
 def served(params: CropParams, catalog: ProductCatalog | None = None) -> list[dict]:
     """What the API serves at the defaults (the default pressure class, yield, price and costs, the
-    catalog's default prices): per priced program its rank, expected net benefit with its 95% interval and
+    default prices of `catalog`, default `params/products.json`): per priced program its rank, expected net benefit with its 95% interval and
     chance to break even, from the service's own results (one implementation)."""
     from cpn_roi import service
 
@@ -1397,15 +1399,16 @@ def publish(
     }
     fitted = {"trials": len(set(crop_model.prob.groups["trial"])), "rows": len(crop_model.prob.y)}
     prior_record = priors.to_dict(crop_model.prob)
-    data = build(crop, fj, summary, checks, sampler, legacy, fitted, prior_record)
+    catalog = load_products()  # one catalog for the parts' check, the behaviour checks and the report
+    data = build(crop, fj, summary, checks, sampler, legacy, fitted, prior_record, catalog)
     params = parse_params(versioned(data))  # validate (the checks below need the parsed form)
     field_check, field_rows = field_sd_check(params, reml.field_sd_at)
     data["provenance"]["fit"]["checks"].append(field_check)
     data["provenance"]["fit"]["checks"].extend(realism_check(params, fj, allow_unrealistic))
-    data["provenance"]["fit"]["checks"].append(pays_check(params))
+    data["provenance"]["fit"]["checks"].append(pays_check(params, catalog))
 
     # prior sensitivity: the same model under other prior scales, through the same build and the service
-    base = served(params)
+    base = served(params, catalog)
     sens: dict = {"served": {"published": base}, "run": sensitivity}
     if sensitivity:
         alt_served, alt_sampler = {}, {}
@@ -1416,8 +1419,10 @@ def publish(
                 crop_model.prob, bayes.default_priors(crop_model.prob, **kw), seed=SEED + offset, **SAMPLER
             )
             ss = bayes.posterior_summary(crop_model, ps, published)
-            alt = parse_params(versioned(build(crop, fj, ss, [], sampler, legacy, fitted, prior_record)))
-            alt_served[label] = served(alt)
+            alt = parse_params(
+                versioned(build(crop, fj, ss, [], sampler, legacy, fitted, prior_record, catalog))
+            )
+            alt_served[label] = served(alt, catalog)
             alt_sampler[label] = {k: ss[k] for k in ("max_rhat", "min_ess", "divergences")}
             field_at[label] = alt.field_sd.at(sev_default)  # type: ignore[union-attr]
             for r in field_rows:
@@ -1442,7 +1447,16 @@ def publish(
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     components = bayes.field_components(crop_model.prob, reml, post)
     report(
-        crop, data, agree, summary, fj, field_rows, components, sens, comparison_report(crop, prior_record)
+        crop,
+        data,
+        agree,
+        summary,
+        fj,
+        field_rows,
+        components,
+        sens,
+        comparison_report(crop, prior_record),
+        catalog,
     )
     return path
 
@@ -1486,6 +1500,7 @@ def report(
     components,
     sens: dict,
     comparison: str,
+    catalog: ProductCatalog | None = None,
 ) -> None:
     import pandas as pd
 
@@ -1518,7 +1533,7 @@ def report(
                 "thin": p["data"]["thin"],
                 **{f"{t}": v for t, v in p["coefficients"].items()},
                 "default_cost": program_cost(
-                    catalog_build.as_parts(p["parts"]), default_prices(load_products())
+                    catalog_build.as_parts(p["parts"]), default_prices(catalog or load_products())
                 ),
             }
             for p in data["programs"]

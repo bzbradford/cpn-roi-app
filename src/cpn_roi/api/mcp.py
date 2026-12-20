@@ -86,8 +86,8 @@ class's representative severity (given in pressure_class in the result).
 product_prices: prices by product id (get_crop's products), in $ per the product's unit: per fl oz or oz
 of product, or per acre per application for a product whose unit is "application". A price reaches every
 program that uses the product, at that program's rate (a program's product cost is the sum over its parts of
-uses × round(price × rate, 2)). null leaves out every program that uses the product. A product with no
-default price (default_price null) leaves its programs out unless given a price here. When the user gives
+uses × one application's cost: price × rate, to the cent, half-up). null leaves out every program that
+uses the product. A product with no default price (default_price null) leaves its programs out unless given a price here. When the user gives
 a price per acre for one application, divide it by the product's rate in this crop to get the price per unit.
 default_price_change: percent (−{PRICE_CHANGE_LIMIT:g} to {PRICE_CHANGE_LIMIT:g}) added to every default price, e.g. 5 when prices have risen about
 5% since the defaults' survey; it does not change prices given in product_prices.
@@ -171,7 +171,7 @@ def sweep_roi(
 @mcp_server.tool()
 def get_products() -> ProductCatalog:
     """The product catalog: every product the crops' programs use (ids, names, generics' active ingredients,
-    units), with one default price per unit for every crop, its basis (survey, legacy or null) and source.
+    units), with one default price per unit for every crop, its basis (survey, legacy, retailer, supplier or null) and source.
     calculate_roi's product_prices take these ids; get_crop gives each product's rate in that crop."""
     return load_products()
 

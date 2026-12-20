@@ -202,6 +202,23 @@ def test_pays_check_reads_the_published_parameters() -> None:
     params = parse_params(json.loads((PARAMS_DIR / "alfalfa.json").read_text()))
     check = publish.pays_check(params)
     assert check["result"] == "info" and check["detail"].startswith("nowhere:")
+    assert check["detail"].endswith(f"(default prices of catalog {load_products().version})")
+
+
+def test_pays_check_and_served_price_from_the_catalog_given() -> None:
+    """The crop file's checks use the catalog `build` checks the parts against, not params/products.json."""
+    params = _soybean()
+    catalog = load_products()
+    free = catalog.model_copy(
+        update={
+            "version": "test-free",
+            "products": [p.model_copy(update={"default_price": 0.0}) for p in catalog.products],
+        }
+    )
+    assert publish.pays_check(params, free)["detail"].endswith("(default prices of catalog test-free)")
+    base = {r["program"]: r["net"] for r in publish.served(params)}
+    given = {r["program"]: r["net"] for r in publish.served(params, free)}
+    assert set(given) >= set(base) and all(given[k] > base[k] for k in base)  # no product cost: more net
 
 
 def test_published_terms_evaluate_as_the_fit_built_them() -> None:
