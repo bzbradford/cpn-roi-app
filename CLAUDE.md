@@ -60,6 +60,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - ECharts through pure, unit-tested option builders (D7), rendered by `Chart.svelte` (loads ECharts on demand, starts once the chart has a size, passes its width to the builder for phone layouts).
 - The web app talks to the API only through `src/lib/api/client.ts` at `VITE_API_URL` (default `/api`: Vite proxies it in development; in production the host routes `/api` to the API). Its types come from the API's OpenAPI schema: change the API, run `bin/types`, then fix what the type checker finds.
 - Works in a cross-origin iframe; relative asset paths (`base: './'`); no CDN resources (fonts are bundled).
+- Notes go on the text they explain, not on (i) buttons: `Tip` (dotted underline, pointing cursor, the note follows the pointer). Dollar amounts are typed in `CostInput` ("$", to the cent, filled while empty).
 - Costs show to the cent (L18). Accessibility: every control has a label; errors are tied to their input with `aria-describedby`.
 - Visual changes: make them, let the maintainer look in their own dev server, then add tests once the behaviour settles.
 
@@ -88,7 +89,7 @@ uv run uvicorn cpn_roi.api.app:app --reload      # API on :8000; docs at /docs, 
 docker build -t cpn-roi-api .                    # API image (serves on 8080)
 uv run python -m pipeline.import_legacy          # rewrite pipeline/legacy/params/ from the legacy snapshot
 Rscript --vanilla pipeline/legacy/extract_legacy.R  # re-snapshot the legacy app and regenerate parity fixtures (slow: ~15 min; --snapshot-only skips the fixtures)
-bin/dev                                          # API (:8000 or next free) + web (:5173 or next free, proxying /api to it)
+bin/dev                                          # API (:8000 or next free; reloads on src/ and params/ changes) + web (:5173 or next free, proxying /api to it)
 bin/types                                        # after changing the API: web types and fixtures
 bin/publish-summaries [--preview]                # render the trial summaries, deploy them to trials.cpn-tools.workers.dev (a separate deploy: after new exports, corn's efficacy refit or summaries changes)
 bin/import-trial-data                            # copy trial-data/exports/<system>/ into pipeline/data/ (checksums verified)
