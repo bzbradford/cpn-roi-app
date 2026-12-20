@@ -3,8 +3,11 @@
   import { untrack } from 'svelte'
 
   import type { InputSpec } from '@/lib/catalog'
+  import { formatNumber } from '@/lib/format'
   import { parseNumber, presetLabel, presetName } from '@/lib/inputs'
+  import { niceTicks } from '@/lib/slider'
 
+  import Slider from './Slider.svelte'
   import Tip from './Tip.svelte'
 
   let {
@@ -33,6 +36,11 @@
 
   const presets = $derived(Object.entries(input.presets ?? {}))
   const errorId = $derived(`${id}-error`)
+  const ticks = $derived(niceTicks(input.min, input.max, input.step))
+  const ends = $derived([
+    { value: input.min, text: formatNumber(input.min) },
+    { value: input.max, text: formatNumber(input.max) },
+  ])
   const chip =
     'rounded-full border border-control px-3 py-0.5 text-sm hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-brand-600 data-[state=checked]:border-brand-600 data-[state=checked]:bg-brand-50 data-[state=checked]:font-semibold data-[state=checked]:text-brand-800'
 
@@ -77,7 +85,7 @@
     </RadioGroup.Root>
   {/if}
 
-  <div class={['flex items-center gap-3', !showBox && 'hidden']}>
+  <div class={['flex items-start gap-3', !showBox && 'hidden']}>
     <input
       {id}
       type="text"
@@ -89,16 +97,17 @@
       aria-describedby={error ? errorId : undefined}
     />
     {#if slider}
-      <input
-        type="range"
-        class="min-w-0 flex-1 accent-brand-600"
+      <Slider
+        class="min-w-0 flex-1 pt-2"
         min={input.min}
         max={input.max}
         step={input.step}
         value={value ?? input.default}
-        oninput={(e) => (value = Number(e.currentTarget.value))}
-        aria-label={`${input.label} slider`}
-        tabindex="-1"
+        {ticks}
+        labels={ends}
+        oninput={(v) => (value = v)}
+        label={`${input.label} slider`}
+        focusable={false}
       />
     {/if}
   </div>

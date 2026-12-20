@@ -18,6 +18,7 @@ import {
   priceSummary,
   priceUnit,
   productNote,
+  quotesLabel,
   programList,
   productSelectionState,
   programCost,
@@ -150,8 +151,8 @@ describe('prices', () => {
 
   it('keeps the adjustment to whole percents in −10 to 10', () => {
     expect(clampChange(3.4)).toBe(3)
-    expect(clampChange(-25)).toBe(-10)
-    expect(clampChange(12)).toBe(10)
+    expect(clampChange(-30)).toBe(-25)
+    expect(clampChange(26)).toBe(25)
     expect(clampChange(Number.NaN)).toBe(0)
   })
 
@@ -278,24 +279,42 @@ describe('notes', () => {
       { id: 1, name: 'Domark @ R3' },
       { id: 2, name: 'Cobra @ V4/V5 fb Domark @ R3' },
     ]
-    const priced = product({
-      id: 'x',
-      name: 'X',
-      default_price: 2,
-      default_price_source: 'a survey',
-      notes: ['A note.'],
-      programs: [2, 1],
+    const priced = {
+      ...product({
+        id: 'x',
+        name: 'X',
+        default_price: 2.5,
+        default_price_source: '2024–25 U.S. fungicide cost summary',
+        notes: ['A water-dispersible granule.', 'The cost summary’s column says so.'],
+        programs: [2, 1],
+      }),
+      default_price_quotes: { count: 9, low: 2.3, high: 3.875 },
+    }
+    expect(productNote(priced, programs, 'application')).toEqual([
+      { label: 'Source', text: '2024–25 U.S. fungicide cost summary: 9 quotes, $18.40–$31.00 per acre' },
+      { label: 'Programs', text: 'Cobra @ V4/V5 fb Domark @ R3, Domark @ R3' },
+      { text: 'A water-dispersible granule.' },
+    ])
+    expect(productNote(priced, programs, 'unit')[0]?.text).toBe(
+      '2024–25 U.S. fungicide cost summary: 9 quotes, $2.30–$3.88 per fl oz',
+    )
+    // before the API sends the quotes, the source as it is
+    const legacy = product({ id: 'w', name: 'W', default_price: 2, default_price_source: 'a survey' })
+    expect(productNote(legacy, programs, 'unit')).toEqual([{ label: 'Source', text: 'a survey' }])
+    const none = product({
+      id: 'y',
+      name: 'Y',
+      programs: [1],
+      notes: ['No default price: not surveyed.'],
     })
-    expect(productNote(priced, programs)).toBe(
-      'Default price: a survey. A note.\nUsed in Cobra @ V4/V5 fb Domark @ R3, Domark @ R3.',
-    )
-    const none = product({ id: 'y', name: 'Y', programs: [1] })
-    expect(productNote(none, programs)).toBe(
-      'No default price. Enter your price to include the programs that use it.\nUsed in Domark @ R3.',
-    )
-    const said = product({ id: 'z', name: 'Z', notes: ['No default price: not surveyed.'] })
-    expect(productNote(said, programs)).toBe(
-      'No default price: not surveyed. Enter your price to include the programs that use it.',
-    )
+    expect(productNote(none, programs, 'unit')).toEqual([
+      { text: 'No default price. Enter your price to include the programs that use it.' },
+      { label: 'Programs', text: 'Domark @ R3' },
+    ])
+  })
+
+  it('shows one quote as one amount', () => {
+    const one = { count: 1, low: 6, high: 6 }
+    expect(quotesLabel(one, { unit: 'application', rate: 1 }, 'unit')).toBe('1 quote, $6.00 per acre')
   })
 })

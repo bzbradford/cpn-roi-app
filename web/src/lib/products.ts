@@ -6,7 +6,7 @@
  * `products.program_cost`, float for float, so the web's numbers match the API's.
  *
  * A price the user entered is used as entered; a default price is moved by the default-price adjustment
- * (−10% to +10%). Prices are kept per unit at full precision; the cost tab shows them per unit or per
+ * (−25% to +25%). Prices are kept per unit at full precision; the cost tab shows them per unit or per
  * application (price × this crop's rate), and a price typed per application is stored as price ÷ rate.
  * Products with the unit "application" (no per-acre rate: a seed treatment, a rate per 100 gal of spray)
  * are priced per application, rate 1, so the two views agree.
@@ -18,6 +18,7 @@
 import type { components } from './api/schema'
 import { formatDollars, formatNumber } from './format'
 import type { Costs, Selection, TabIssues } from './inputs'
+import type { TipLine } from './tip'
 
 type Schemas = components['schemas']
 
@@ -39,7 +40,7 @@ export interface PricedProgram {
 export const APPLICATION = 'application'
 
 /** The default-price adjustment's range and step, in percent */
-export const PRICE_CHANGE = { min: -10, max: 10, step: 1 } as const
+export const PRICE_CHANGE = { min: -25, max: 25, step: 1 } as const
 
 /** How the cost tab shows and takes prices: per unit of product, or per application (per acre) */
 export type PriceView = 'unit' | 'application'
@@ -120,7 +121,7 @@ export function programCosts(
 
 // --- prices -------------------------------------------------------------------------------------------------
 
-/** An adjustment as the slider can take it: a whole percent in −10 to 10 (0 for a non-number) */
+/** An adjustment as the slider can take it: a whole percent in −25 to 25 (0 for a non-number) */
 export function clampChange(change: number): number {
   if (!Number.isFinite(change)) return 0
   return Math.min(PRICE_CHANGE.max, Math.max(PRICE_CHANGE.min, Math.round(change)))
@@ -241,25 +242,88 @@ export function programList(names: readonly string[]): string {
 }
 
 /**
- * A product's note in the price list: where its default price comes from (or that it has none, and what to
- * do), its notes, and the crop's programs that use it, a line each. A product whose notes already say it has
- * no default price ("No default price: …") gets what to do after them, not a second "no default"
+ * The range of quotes behind a survey median, $ per the product's unit: how many, the lowest and highest.
+ * The API is adding it to the crop spec's products as `default_price_quotes`
+ */
+export interface PriceQuotes {
+  count: number
+  low: number
+  high: number
+}
+
+/**
+ * What a product's note needs. `default_price_quotes` is optional and loosely typed so this compiles against
+ * the generated types before and after the API adds it (the main session tightens it after `bin/types`);
+ * `default_price_source` is the short, grower-facing name of the default's source
+ */
+export type NoteProduct = Pick<
+  Product,
+  'default_price' | 'default_price_source' | 'notes' | 'programs' | 'unit' | 'rate'
+> & { default_price_quotes?: PriceQuotes | null }
+
+/** Notes longer than this stay out of the tooltip (the rest are about the data, not for growers) */
+const NOTE_MAX = 100
+
+/**
+ * Whether a product note is for the tooltip: short, and about the product, not about where its price came
+ * from (the cost summary, a workbook, the legacy calculator, a survey column: the source line says that)
+ */
+function growerNote(note: string): boolean {
+  return (
+    note.length <= NOTE_MAX &&
+    !note.startsWith('No default price') &&
+    !/cost summary|workbook|legacy|column|\(D\d+\)/i.test(note)
+  )
+}
+
+/**
+ * The quotes behind a default in the view's unit: "9 quotes, $18.40–$31.00 per acre" (per application: ×
+ * this crop's rate) or "… per fl oz"; one quote, or all alike, one amount
+ */
+export function quotesLabel(
+  quotes: PriceQuotes,
+  product: Pick<Product, 'unit' | 'rate'>,
+  view: PriceView,
+): string {
+  const asApplication = view === 'application' || perApplication(product)
+  const shown = (x: number) =>
+    formatDollars(
+      asApplication ? applicationCost(x, perApplication(product) ? 1 : product.rate) : roundCents(x),
+    )
+  const low = shown(quotes.low)
+  const high = shown(quotes.high)
+  const range = low === high ? low : `${low}–${high}`
+  const unit = asApplication ? 'acre' : product.unit
+  return `${quotes.count} quote${quotes.count === 1 ? '' : 's'}, ${range} per ${unit}`
+}
+
+/**
+ * A product's note in the price list, a line each: where its default price comes from, with the range of
+ * quotes in the view's unit when known (or that it has none, and what to do); the crop's programs that use
+ * it; its short notes for growers. Not the survey's column or sheet, nor the per-unit arithmetic: the page
+ * shows the price
  */
 export function productNote(
-  product: Pick<Product, 'default_price' | 'default_price_source' | 'notes' | 'programs'>,
+  product: NoteProduct,
   programs: readonly Pick<PricedProgram, 'id' | 'name'>[],
-): string {
-  const notes = product.notes ?? []
-  const enter = 'Enter your price to include the programs that use it.'
-  const price =
-    product.default_price === null
-      ? notes.some((n) => n.startsWith('No default price'))
-        ? [...notes, enter].join(' ')
-        : [`No default price. ${enter}`, ...notes].join(' ')
-      : [`Default price: ${product.default_price_source ?? 'source not recorded'}.`, ...notes].join(' ')
+  view: PriceView,
+): TipLine[] {
+  const lines: TipLine[] = []
+  if (product.default_price === null) {
+    lines.push({ text: 'No default price. Enter your price to include the programs that use it.' })
+  } else {
+    const source = product.default_price_source ?? 'not recorded'
+    const quotes = product.default_price_quotes
+    lines.push({
+      label: 'Source',
+      text: quotes ? `${source}: ${quotesLabel(quotes, product, view)}` : source,
+    })
+  }
   const byId = new Map(programs.map((p) => [p.id, p.name]))
   const names = product.programs.flatMap((id) => byId.get(id) ?? [])
-  return names.length ? `${price}\nUsed in ${programList(names)}.` : price
+  if (names.length) lines.push({ label: 'Programs', text: programList(names) })
+  for (const note of product.notes ?? []) if (growerNote(note)) lines.push({ text: note })
+  return lines
 }
 
 // --- order and inclusion ------------------------------------------------------------------------------------

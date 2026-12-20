@@ -8,6 +8,7 @@ import type { Disease, LeftOut, ProgramResult, ResultFlag } from './api/client'
 import type { CropSpec, ProgramSpec } from './catalog'
 import { formatDollars, formatWithUnit } from './format'
 import { passesNote } from './inputs'
+import type { TipLine } from './tip'
 
 export type FlagKind = ResultFlag['kind']
 
@@ -167,29 +168,32 @@ export function leftOutLines(
 }
 
 /**
- * A program's note on its name in the results: the trials behind it (few, when they are; for a crop with
- * diseases, how many had each, most first)
+ * A program's trials, for its note on its name in the results: how many (few, when they are) and, for a
+ * crop with diseases, how many had each, most first. "**Trials:** 56 over 4 years", "**By disease:**
+ * southern rust 15, gray leaf spot 11"
  */
-export function programNote(p: ProgramSpec, spec: CropSpec): string {
+export function programNote(p: ProgramSpec, spec: CropSpec): TipLine[] {
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-  const tested =
-    `Tested in ${plural(p.trials, 'trial')} over ${plural(p.years, 'year')}` +
-    (p.thin ? `: few trials (under ${spec.thin_below}), so its estimate is less certain.` : '.')
+  const trials =
+    `${p.trials} over ${plural(p.years, 'year')}` +
+    (p.thin ? `: few (under ${spec.thin_below}), so its estimate is less certain.` : '.')
   const byDisease = (spec.diseases ?? [])
     .map((d) => ({ name: d.name.toLowerCase(), n: p.disease_trials?.[d.id] ?? 0 }))
     .filter((d) => d.n > 0)
     .sort((a, b) => b.n - a.n)
     .map((d) => `${d.name} ${d.n}`)
-  return byDisease.length ? `${tested} Trials by disease: ${byDisease.join(', ')}.` : tested
+  const lines: TipLine[] = [{ label: 'Trials', text: trials }]
+  if (byDisease.length) lines.push({ label: 'By disease', text: `${byDisease.join(', ')}.` })
+  return lines
 }
 
 /**
- * What a result's product cost is made of, from its parts: "Product cost $46.88/acre: 2 × $23.44 Delaro
- * Complete."; a tank mix's products joined by "+"; "(your price)" after a part priced by the user. An
- * override says so instead
+ * What a result's product cost is made of, from its parts: "$46.88/acre: 2 × $23.44 Delaro Complete."; a
+ * tank mix's products joined by "+"; "(your price)" after a part priced by the user. An override says so
+ * instead
  */
-export function productCostNote(r: ProgramResult): string {
-  const total = `Product cost ${formatDollars(r.product_cost)}/acre`
+function costMakeUp(r: ProgramResult): string {
+  const total = `${formatDollars(r.product_cost)}/acre`
   if (r.product_cost_from === 'override' || r.parts.length === 0)
     return `${total}: your cost for the program.`
   const parts = r.parts.map((part) => {
@@ -201,17 +205,20 @@ export function productCostNote(r: ProgramResult): string {
   return `${total}: ${parts.join(' + ')}.`
 }
 
+/** A result's product cost in a sentence: "Product cost $46.88/acre: 2 × $23.44 Delaro Complete." */
+export function productCostNote(r: ProgramResult): string {
+  return `Product cost ${costMakeUp(r)}`
+}
+
 /**
- * A result's note on its name: the trials behind it, then its product cost's make-up and how it goes on
- * when that isn't one sprayer pass ("At planting, no sprayer pass."), a line each
+ * A result's note on its name, a line each: the trials behind it, then its product cost's make-up and how it
+ * goes on when that isn't one sprayer pass ("At planting, no sprayer pass.")
  */
-export function resultNote(r: ProgramResult, spec?: CropSpec): string {
+export function resultNote(r: ProgramResult, spec?: CropSpec): TipLine[] {
   const p = spec?.programs.find((x) => x.id === r.program_id)
   const passes = p ? passesNote(p) : ''
-  const cost = passes
-    ? `${productCostNote(r)} ${passes[0]!.toUpperCase()}${passes.slice(1)}.`
-    : productCostNote(r)
-  return [p && spec ? programNote(p, spec) : '', cost].filter(Boolean).join('\n')
+  const cost = passes ? `${costMakeUp(r)} ${passes[0]!.toUpperCase()}${passes.slice(1)}.` : costMakeUp(r)
+  return [...(p && spec ? programNote(p, spec) : []), { label: 'Product cost', text: cost }]
 }
 
 function round(v: number): number {

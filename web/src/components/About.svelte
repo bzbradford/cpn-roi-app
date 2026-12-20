@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
   import { cropFacts } from '@/lib/about'
+  import { PRICE_CHANGE } from '@/lib/products'
   import { CROPS, loadCrop } from '@/lib/catalog'
 
   import Outline from './Outline.svelte'
@@ -49,12 +50,13 @@
           classes, or your own value.
         </li>
         <li>
-          On the <em>Program costs</em> tab, set your application cost and the products’ prices to your local prices
-          (they default to U.S. median prices). Each product has one price, shared by every crop tab: enter it once
-          and every program that uses it, in every crop, is priced at its own rate. Type prices per application
-          ($/acre at this crop’s rate) or per unit (per fl oz or oz) by the switch above the list, move every default
-          price by up to 10% with the slider, and uncheck any products you don’t have: the programs that use them
-          stay in the results, grayed out below the rest.
+          On the <em>Program costs</em> tab, set your application cost and the products’ prices to your local
+          prices (they default to U.S. median prices). Each product has one price, shared by every crop tab:
+          enter it once and every program that uses it, in every crop, is priced at its own rate. Type prices
+          per application ($/acre at this crop’s rate) or per unit (per fl oz or oz) by the switch above the
+          list, move every default price by up to {PRICE_CHANGE.max}% with the slider below it, and uncheck
+          any products you don’t have: the programs that use them stay in the results, grayed out below the
+          rest.
         </li>
         <li>
           Read the answer at the top of the results, then the views below it: <em>Ranking</em> (every program,
