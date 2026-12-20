@@ -335,7 +335,7 @@ def calculate(
       sum); None leaves that program out.
     product_prices: $ per the product's unit, by catalog product id; None leaves out every program that uses
       the product. A product without a default price needs one here, or its programs are left out.
-    default_price_change: percent (−10 to 10) applied to the catalog's default prices, not to given ones.
+    default_price_change: percent (−25 to 25) applied to the catalog's default prices, not to given ones.
     programs: only these program ids (default: all).
     by_class: also summarise, per pressure class, which programs would pay at its representative severity
       and the other inputs as given (`by_pressure_class`; the sweep leaves it out).

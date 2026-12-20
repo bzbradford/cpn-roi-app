@@ -46,7 +46,7 @@ What is published (the orchestrated decision of session 7, docs/decisions.md D16
 - programs meeting D14's minimum data (fit.json `data.publish`); their ids are the legacy app's where the
   program matches one (`LEGACY` maps), new ids after the legacy ones otherwise (`NEW`); their rate text and
   sprayer passes the legacy program's or `NEW`'s (`RATE_FIX` corrects a legacy text: Endura is a dry
-  product, oz); `at_planting` marks a program with a part applied at planting (no pass);
+  product, oz; white mold's Miravis Neo and alfalfa's Quadris at the pricing sheet's rates); `at_planting` marks a program with a part applied at planting (no pass);
 - each program's parts (D40, D41): its products, the rate per application and the uses
   (`pipeline/products.py`, `PARTS`). No default cost is stored: the API prices each program from the
   product catalog (`params/products.json`, written by `pipeline.products`, published first). Publishing
@@ -239,9 +239,18 @@ SURVEY_IDS = {
     },
 }
 
-# Legacy rate texts corrected at the republish of 2026-12-20: Endura is a water-dispersible granule, dosed in
-# oz of dry product (the legacy app wrote fl oz).
-RATE_FIX = {"soybean": {"Endura @ R1 fb R3": "8 oz ea.", "Endura @ R3": "8 oz"}}
+# Legacy rate texts corrected: Endura is a water-dispersible granule, dosed in oz of dry product (the legacy
+# app wrote fl oz; the republish of 2026-12-20). Miravis Neo in white mold and Quadris in alfalfa are priced at
+# the pricing sheet's rate, for now (`pipeline/products.py`, PARTS; the maintainer, 2026-12-20).
+RATE_FIX = {
+    "soybean": {
+        "Endura @ R1 fb R3": "8 oz ea.",
+        "Endura @ R3": "8 oz",
+        "Miravis Neo @ R3": "13.7 fl oz",
+        "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": "16 + 13.7 fl oz",
+    },
+    "alfalfa": {"Quadris": "6 fl oz/a"},
+}
 
 # The crop's display name where it isn't the legacy app's (D39 (1): the two soybean crops by disease).
 # White mold's file keeps 'Soybean (white mold)' until its next publish.

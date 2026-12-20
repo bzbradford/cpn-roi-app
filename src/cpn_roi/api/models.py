@@ -14,9 +14,11 @@ from ..efficacy import EfficacyParams
 from ..params import CROPS, CropParams, NumberInput, PressureClass, load_params
 from ..products import (
     APPLICATION,
+    BASIS_DESCRIPTION,
     PRICE_CHANGE_LIMIT,
     PriceBasis,
     ProductCatalog,
+    Quotes,
     application_cost,
     crop_rates,
     default_prices,
@@ -231,11 +233,17 @@ class CropProductOut(Out):
     default_price: float | None = Field(
         description="Default price, $ per unit (full precision); null: none, the user gives it."
     )
-    default_price_basis: PriceBasis | None = Field(
-        description="survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per "
-        "unit; supplier: a supplier's price; null: no default price."
+    default_price_basis: PriceBasis | None = Field(description=BASIS_DESCRIPTION)
+    default_price_source: str | None = Field(
+        description="Where the default price comes from, for a user: the source by name and date; null: none."
     )
-    default_price_source: str | None
+    default_price_detail: str | None = Field(
+        description="The default price's full provenance (file, column or row, quotes, arithmetic); null: none."
+    )
+    default_price_quotes: Quotes | None = Field(
+        description="The quotes behind the default price: how many and their range, $ per the product's unit; "
+        "null where they aren't known."
+    )
     default_application_cost: float | None = Field(
         description="One application at this crop's rate and the default price, $/acre, to the cent."
     )
@@ -388,6 +396,8 @@ def crop_products(p: CropParams, catalog: ProductCatalog) -> list[CropProductOut
             default_price=x.default_price,
             default_price_basis=x.default_price_basis,
             default_price_source=x.default_price_source,
+            default_price_detail=x.default_price_detail,
+            default_price_quotes=x.default_price_quotes,
             default_application_cost=None
             if x.default_price is None
             else application_cost(x.default_price, rates[x.id]),
@@ -585,7 +595,8 @@ def _request_model(crop: str) -> type[BaseModel]:
                 0.0,
                 ge=-PRICE_CHANGE_LIMIT,
                 le=PRICE_CHANGE_LIMIT,
-                description="Percent added to every default product price (−10 to 10; default 0): moves the "
+                description=f"Percent added to every default product price (−{PRICE_CHANGE_LIMIT:g} to "
+                f"{PRICE_CHANGE_LIMIT:g}; default 0): moves the "
                 "defaults, not the prices given in `product_prices`.",
             ),
         ),

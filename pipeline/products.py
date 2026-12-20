@@ -21,19 +21,32 @@ treatment, its rate not recorded) and OxiDate 2.0 (its rate is 128 fl oz per 100
    `costs.UNIT_READ` reading a heading that is wrong);
 2. else the legacy calculator's default ÷ its rate, where a legacy program is that product alone
    (`LegacyPrice`, from `pipeline/legacy/params/`);
-3. else null, with the reason (`no_price`): the user gives the price, or the programs that use the product
+3. else the median of the retailer quotes in the soybean program cost workbook (white mold's legacy source,
+   `RetailerPrice`; read by `pipeline.costs.read_retailer`): Domark, and Heads Up (per application, at the
+   workbook's 0.5 oz/acre) (the maintainer, 2026-12-20);
+4. else null, with the reason (`no_price`): the user gives the price, or the programs that use the product
    are left out (missing is null, never 0).
 No proxies (D39): a branded product is not priced from a generic of its ingredients (Folicur: the summary's
 'Generic teb'), nor from another formulation (Headline EC: the summary prices Headline SC; Topsin 4.5 FL:
 its 'Topsin M' column, 3 quotes from $1.94 to $19.90, is unreliable). Delaro's column gives no rate, so it
-takes the legacy price (the legacy default is that median read at 8 fl oz). Unused quotes in other
-workbooks (Domark's, Heads Up's) are in the products' notes, not used.
+takes the legacy price (the legacy default is that median read at 8 fl oz). Unused quotes in the retailer
+workbook (Topsin's, OxiDate's) are in the products' notes, not used.
+
+**Where the price comes from, for people and for the record.** `default_price_source` names the source for a
+user, by name and date ('2024–25 U.S. fungicide cost summary'); `default_price_detail` is the full provenance
+(file, column or row, the quotes, the arithmetic); `default_price_quotes` the number of quotes and their range
+in $ per the product's unit (a per-acre quote ÷ the rate it was quoted at), where the quotes are known: the
+summary's and the retailer workbook's, and a legacy default that is a known median of quotes (`LegacyPrice.quotes`:
+Cobra's retailer quotes, Delaro's summary column).
 
 **Parts (`PARTS`).** Each published program, per crop, as its products: (product, rate per application in
 the product's unit, uses). `uses` counts applications of the product (R3 fb R5: 2; a seed treatment or an
 in-furrow application: 1, with no sprayer pass); a tank mix is one part per product, sprayed in one pass. The rates are the
-ones each program was priced at before D41 (the legacy rates, the survey crops' trial rates), so the
-programs' default costs change only where the one-price rule changes a price (`MOVES`). The publish step
+ones each program was priced at before D41 (the legacy rates, the survey crops' trial rates), except where
+the pricing sheet sent to the supplier (`docs/plans/20261218-product-prices.csv`, "Rate to price at") prices
+a product at another rate, for now (the maintainer, 2026-12-20; the rate basis is theirs to settle): white
+mold's Miravis Neo at 13.7 fl oz (was 16), alfalfa's Quadris at 6 fl oz (was 9). The programs' default costs
+change only where the one-price rule, a new price or these rates change them (`MOVES`). The publish step
 writes them into the crop files and checks them (`problems`): every part a catalog product, one rate per
 product within a crop, `application` products at rate 1 (`cpn_roi.products.part_problems`); the program's
 rate text names every part's rate and unit, and nothing else but the extras a product allows
@@ -48,8 +61,10 @@ costs the same, except the moves the one-price rule causes, each listed with its
 holds the D41 transition to `MOVES` (retire that test when the catalog's prices next change).
 
 **The file.** `params/products.json`: the products in this order (`cpn_roi.products.ordered` sorts them
-for display), their default prices at full precision, basis (`survey`, `legacy` or null) and source, and
-provenance (the summary's file and SHA-256, the legacy files, the publish date and commit). Its version is
+for display), their default prices at full precision, basis (`survey`, `legacy`, `retailer` or null), source,
+detail and quotes, and
+provenance (the summary's and the retailer workbook's files and SHA-256, the legacy files, the publish date
+and commit). Its version is
 `<publish date>-<hash of the content>`; republishing the same content keeps the version.
 """
 
@@ -61,6 +76,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import statistics
 import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -93,10 +109,23 @@ class SurveyPrice:
 @dataclass(frozen=True)
 class LegacyPrice:
     """Priced from a legacy program that is this product alone: its crop, name and rate (in the product's
-    unit; checked against the legacy rate text)."""
+    unit; checked against the legacy rate text). `quotes`: where the legacy default is the median of known
+    quotes, their source: ('retailer', the workbook's row) or ('survey', the summary's column), checked to give
+    the legacy default at the legacy rate."""
 
     crop: str
     program: str
+    rate: float
+    quotes: tuple[str, str] | None = None
+
+
+@dataclass(frozen=True)
+class RetailerPrice:
+    """Priced from the retailer workbook's quotes (`pipeline.costs.read_retailer`): its row's name and the
+    rate the row was priced at (checked; for a product priced per application, the rate one application
+    takes)."""
+
+    row: str
     rate: float
 
 
@@ -109,6 +138,7 @@ class Def:
     generic: str | None = None
     survey: SurveyPrice | None = None
     legacy: LegacyPrice | None = None
+    retailer: RetailerPrice | None = None
     no_price: str | None = None  # why there is no default price
     notes: tuple[str, ...] = ()
     planting: bool = False  # applied at planting (in furrow, on the seed): no sprayer pass
@@ -117,6 +147,13 @@ class Def:
 
 SUMMARY = cost_survey.SURVEY_TITLE
 NOT_IN_SUMMARY = f"not in the {SUMMARY}, and no legacy program prices it alone"
+RETAILER_SOURCE = "Retailer quotes (soybean program costs, {year})"  # the user-facing source
+# The legacy defaults' sources by crop, for the user-facing source: 'The earlier calculator's default (…)'
+LEGACY_SOURCES = {
+    "corn": f"the {SUMMARY}",
+    "soybean": "retailer quotes, soybean program costs, 2025",
+    "alfalfa": "its 2025 alfalfa cost survey",
+}
 
 PRODUCTS: tuple[Def, ...] = (
     Def("adastrio", "Adastrio", FL_OZ, "Adastrio", survey=SurveyPrice("Adastrio 8 fl oz")),
@@ -138,13 +175,19 @@ PRODUCTS: tuple[Def, ...] = (
         notes=("Priced per fl oz: its label rate, 1.5 pt/acre, is 24 fl oz.",),
         rate_text=(1.5,),
     ),
-    Def("cobra", "Cobra", FL_OZ, "Cobra", legacy=LegacyPrice("soybean", "Cobra @ V4/V5", 8)),
+    Def(
+        "cobra",
+        "Cobra",
+        FL_OZ,
+        "Cobra",
+        legacy=LegacyPrice("soybean", "Cobra @ V4/V5", 8, ("retailer", "Cobra")),
+    ),
     Def(
         "delaro",
         "Delaro",
         FL_OZ,
         "Delaro",
-        legacy=LegacyPrice("corn", "Delaro", 8),
+        legacy=LegacyPrice("corn", "Delaro", 8, ("survey", "Delaro")),
         notes=(
             f"The {SUMMARY}'s 'Delaro' column gives no rate (U.S. median $18.905/acre): the legacy default, "
             "$18.91 at 8 fl oz, is that median read at 8 fl oz.",
@@ -162,12 +205,8 @@ PRODUCTS: tuple[Def, ...] = (
         "Domark",
         FL_OZ,
         "Domark",
-        no_price=NOT_IN_SUMMARY,
-        notes=(
-            "The soybean program cost workbook has Domark at $9.53/acre at 5 fl oz (2 retailer quotes, "
-            "about 2025): not used (D39's rule: a summary's U.S. median or the legacy default).",
-            "Which Domark (230 ME, 210 ME, Neo) the trials used is not recorded.",
-        ),
+        retailer=RetailerPrice("Domark", 5),
+        notes=("Which Domark (230 ME, 210 ME, Neo) the trials used is not recorded.",),
     ),
     Def(
         "endura",
@@ -175,7 +214,11 @@ PRODUCTS: tuple[Def, ...] = (
         OZ,
         "Endura",
         survey=SurveyPrice("Endura 8 oz/A"),
-        notes=("A water-dispersible granule: rates and price in oz of dry product.",),
+        notes=(
+            "A water-dispersible granule: rates and price in oz of dry product.",
+            f"One of the {SUMMARY}'s 4 quotes, $4.48/acre at 8 oz, looks like a price per oz (the others "
+            "$31.25–$48.96/acre); without it the median would be $35.60, not $33.425. Kept as published for now.",
+        ),
     ),
     Def(
         "folicur",
@@ -201,10 +244,10 @@ PRODUCTS: tuple[Def, ...] = (
         "Heads Up",
         APPLICATION,
         "Heads Up",
-        no_price=f"a seed treatment whose rate is not recorded, priced per acre; {NOT_IN_SUMMARY}",
+        retailer=RetailerPrice("Heads Up", 0.5),
         notes=(
-            "The soybean program cost workbook priced it at $12/oz, 0.5 oz/acre ($6.00/acre, 1 retailer quote): "
-            "not used.",
+            "A seed treatment whose rate the trials don't record: priced per acre, at the retailer workbook's "
+            "0.5 oz/acre.",
         ),
         planting=True,
     ),
@@ -320,8 +363,11 @@ PARTS: dict[str, dict[str, tuple[P, ...]]] = {
         "Endura @ Sporecaster": (("endura", 8, 1),),
         "Heads Up @ planting (seed treatment)": (SEED,),
         "Heads Up @ planting (seed treatment) fb Domark @ R3": (SEED, ("domark", 5, 1)),
-        "Miravis Neo @ R3": (("miravis-neo", 16, 1),),
-        "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": (("fluazinam", 16, 1), ("miravis-neo", 16, 1)),
+        "Miravis Neo @ R3": (("miravis-neo", 13.7, 1),),
+        "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": (
+            ("fluazinam", 16, 1),
+            ("miravis-neo", 13.7, 1),
+        ),
         "fluazinam (Omega/Lektivar) @ R1 fb R3": (("fluazinam", 16, 2),),
         "fluazinam (Omega/Lektivar) @ R3": (("fluazinam", 16, 1),),
     },
@@ -358,7 +404,7 @@ PARTS: dict[str, dict[str, tuple[P, ...]]] = {
         "Aproach": (("aproach", 6, 1),),
         "Headline": (("headline", 6, 1),),
         "Priaxor": (("priaxor", 4, 1),),
-        "Quadris": (("quadris", 9, 1),),
+        "Quadris": (("quadris", 6, 1),),
     },
 }
 
@@ -407,6 +453,7 @@ PREVIOUS: dict[str, dict[str, float | None]] = {
 WHITE_MOLD = "white mold's legacy default (the soybean program cost workbook's retailer quotes, L8)"
 ALFALFA = "alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed)"
 SUMMARY_PRICE = f"the {SUMMARY}'s U.S. median per unit"
+RETAILER_QUOTES = "the soybean program cost workbook's retailer quotes, their median"
 
 
 @dataclass(frozen=True)
@@ -415,7 +462,8 @@ class Move:
     why: str
 
 
-# The defaults the one-price rule moves (crop → program → the new default and why)
+# The defaults that move (crop → program → the new default and why): by the one-price rule, the retailer
+# prices given to Domark and Heads Up, and the pricing sheet's rates (2026-12-20)
 MOVES: dict[str, dict[str, Move]] = {
     "corn": {
         "Quilt Xcel (foliar)": Move(
@@ -431,19 +479,28 @@ MOVES: dict[str, dict[str, Move]] = {
         "Endura @ R1 fb R3": Move(66.86, f"2 × Endura's: {WHITE_MOLD} 2 × $41.32 → {SUMMARY_PRICE}"),
         "Endura @ Sporecaster": Move(33.43, "priced as Endura @ R3"),
         "Miravis Neo @ R3": Move(
-            27.69, f"{WHITE_MOLD} $27.92 at 16 fl oz → {SUMMARY_PRICE} ($23.71 at 13.7 fl oz) at 16 fl oz"
+            23.71,
+            f"{WHITE_MOLD} $27.92 at 16 fl oz → {SUMMARY_PRICE} at 13.7 fl oz, the pricing sheet's rate",
         ),
         "fluazinam (Omega/Lektivar) @ R3": Move(
             58.75, f"{WHITE_MOLD} $59.04 → {SUMMARY_PRICE} (Omega 500F, $58.75 at 16 fl oz)"
         ),
         "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": Move(
-            86.44, "the sum of its parts at the summary's prices: fluazinam $58.75 + Miravis Neo $27.69"
+            82.46,
+            "the sum of its parts at the summary's prices: fluazinam $58.75 + Miravis Neo $23.71 (13.7 fl oz)",
+        ),
+        "Cobra @ V4/V5 fb Domark @ R3": Move(12.23, f"none → Cobra $2.70 + Domark $9.53 ({RETAILER_QUOTES})"),
+        "Heads Up @ planting (seed treatment)": Move(6.00, f"none → {RETAILER_QUOTES}, $6.00/acre"),
+        "Heads Up @ planting (seed treatment) fb Domark @ R3": Move(
+            15.53, f"none → Heads Up $6.00 + Domark $9.53 ({RETAILER_QUOTES})"
         ),
     },
     "alfalfa": {
         "Aproach": Move(10.23, f"{ALFALFA} $13.59 at 6 fl oz → {SUMMARY_PRICE} ($13.64 at 8 fl oz) at 6"),
         "Priaxor": Move(15.28, f"{ALFALFA} $17.81 at 4 fl oz → {SUMMARY_PRICE} ($19.10 at 5 fl oz) at 4"),
-        "Quadris": Move(10.80, f"{ALFALFA} $14.77 at 9 fl oz → {SUMMARY_PRICE} ($7.20 at 6 fl oz) at 9"),
+        "Quadris": Move(
+            7.20, f"{ALFALFA} $14.77 at 9 fl oz → {SUMMARY_PRICE} at 6 fl oz, the pricing sheet's rate"
+        ),
     },
     "soybean-foliar": {},
 }
@@ -470,11 +527,23 @@ def _money(x: float) -> str:
     return f"${x:.2f}" if abs(round(x, 2) - x) < 1e-9 else f"${x:.3f}"
 
 
+def _quotes(per_unit: Iterable[float]) -> dict | None:
+    qs = list(per_unit)
+    return {"count": len(qs), "low": min(qs), "high": max(qs)} if qs else None
+
+
+def _range(q: dict, unit: str) -> str:
+    n = q["count"]
+    return f"{n} quote{'' if n == 1 else 's'}, ${q['low']:.4f}–${q['high']:.4f}/{unit}"
+
+
 @dataclass(frozen=True)
 class Price:
     price: float | None
     basis: str | None
-    source: str | None
+    source: str | None  # for a user: the source by name and date
+    detail: str | None = None  # for the record: file, column or row, quotes, arithmetic
+    quotes: dict | None = None  # {count, low, high}, $ per the product's unit
     notes: list[str] = field(default_factory=list)
 
 
@@ -486,18 +555,60 @@ def survey_price(d: Def, survey: cost_survey.Survey) -> Price:
         raise CatalogError(f"{d.id}: column {col.heading!r} has no median or no rate")
     if unit != d.unit:
         raise CatalogError(f"{d.id}: column {col.heading!r} is in {unit}, the product in {d.unit}")
-    created = f", {survey.created:%Y-%m-%d}" if survey.created else ""
+    created = f", created {survey.created:%Y-%m-%d}" if survey.created else ""
     quotes = f"{col.n_quotes} quote{'' if col.n_quotes == 1 else 's'}, {_money(col.min)}–{_money(col.max)}"
-    src = (
-        f"{survey.title}{created}, column '{col.heading}': U.S. median {_money(col.median)}/acre at "
-        f"{col.rate:g} {unit} ({quotes}) ÷ {col.rate:g} = ${col.median / col.rate:.4f}/{unit}"
+    detail = (
+        f"{survey.title} ({survey.path.name}{created}), column '{col.heading}': U.S. median "
+        f"{_money(col.median)}/acre at {col.rate:g} {unit} ({quotes}) ÷ {col.rate:g} = "
+        f"${col.median / col.rate:.4f}/{unit}"
     )
     if d.survey.match:
-        src += f"; {d.survey.match}"
-    return Price(col.median / col.rate, "survey", src)
+        detail += f"; {d.survey.match}"
+    rate = col.rate
+    return Price(col.median / rate, "survey", survey.title, detail, _quotes(q / rate for q in col.quotes))
 
 
-def legacy_price(d: Def, legacy_dir: Path = LEGACY_PARAMS) -> Price:
+def retailer_price(d: Def, retailer: cost_survey.Retailer) -> Price:
+    """The median of the retailer workbook's quotes, $ per unit; for a product priced per application, per
+    unit × the row's rate."""
+    assert d.retailer is not None
+    rp = d.retailer
+    try:
+        row = retailer.row(rp.row)
+    except cost_survey.CostError as e:
+        raise CatalogError(f"{d.id}: {e}") from e
+    if row.rate != rp.rate:
+        raise CatalogError(
+            f"{d.id}: the workbook prices {rp.row!r} at {row.rate:g} {row.unit}, not {rp.rate:g}"
+        )
+    per_app = d.unit == APPLICATION
+    if not per_app and row.unit != d.unit:
+        raise CatalogError(f"{d.id}: the workbook's {rp.row!r} is in {row.unit}, the product in {d.unit}")
+    k = row.rate if per_app else 1.0
+    assert row.per_unit is not None  # row() checks it has quotes
+    price_ = row.per_unit * k
+    quotes = _quotes(q * k for q in row.quotes)
+    assert quotes is not None
+    created = f", created {retailer.created:%Y-%m-%d}" if retailer.created else ""
+    each = ", ".join(f"${q:.4f}" for q in row.quotes)
+    detail = (
+        f"the {retailer.title} ({retailer.path.name}{created}), sheet '{cost_survey.RETAILER_SHEET}', row "
+        f"'{row.product}': {len(row.quotes)} retailer quote{'' if len(row.quotes) == 1 else 's'} ({each} per "
+        f"{row.unit}), median ${row.per_unit:.4f}/{row.unit} (the workbook's median ${row.median_acre:.2f}/acre "
+        f"at {row.rate:g} {row.unit})"
+    )
+    if per_app:
+        detail += f"; priced per application at {row.rate:g} {row.unit}/acre: ${price_:.2f}"
+    year = retailer.created.year if retailer.created else "date not stated"
+    return Price(price_, "retailer", RETAILER_SOURCE.format(year=year), detail, quotes)
+
+
+def legacy_price(
+    d: Def,
+    legacy_dir: Path = LEGACY_PARAMS,
+    survey: cost_survey.Survey | None = None,
+    retailer: cost_survey.Retailer | None = None,
+) -> Price:
     assert d.legacy is not None
     lg = d.legacy
     data = json.loads((legacy_dir / f"{lg.crop}.json").read_text())
@@ -509,24 +620,67 @@ def legacy_price(d: Def, legacy_dir: Path = LEGACY_PARAMS) -> Price:
     if prog["applications"] != 1:
         raise CatalogError(f"{d.id}: the legacy {lg.program!r} is not one application")
     cost = float(prog["default_cost"])
-    src = (
+    detail = (
         f"the legacy calculator's {lg.crop} default for {lg.program} ({_money(cost)}/acre at {prog['rate']}; "
         f"{data['provenance']['cost_source']}) ÷ {lg.rate:g} = ${cost / lg.rate:.4f}/{d.unit}"
     )
-    return Price(cost / lg.rate, "legacy", src)
+    quotes = None
+    if lg.quotes is not None:
+        acre = legacy_quotes(d, lg, survey, retailer)
+        if round(statistics.median(acre) + 1e-9, 2) != cost:
+            raise CatalogError(f"{d.id}: the median of its quotes, {statistics.median(acre)}, is not {cost}")
+        quotes = _quotes(q / lg.rate for q in acre)
+        assert quotes is not None
+        detail += f"; the median of {_range(quotes, d.unit)} ({lg.quotes[0]}: {lg.quotes[1]!r})"
+    source = f"The earlier calculator's default ({LEGACY_SOURCES[lg.crop]})"
+    return Price(cost / lg.rate, "legacy", source, detail, quotes)
 
 
-def price(d: Def, survey: cost_survey.Survey | None, legacy_dir: Path = LEGACY_PARAMS) -> Price:
-    """The product's default price by the module's rule (the summary, else the legacy default, else none)."""
-    if sum(x is not None for x in (d.survey, d.legacy, d.no_price)) != 1:
-        raise CatalogError(f"{d.id}: give exactly one of a survey column, a legacy program or no_price")
+def legacy_quotes(
+    d: Def, lg: LegacyPrice, survey: cost_survey.Survey | None, retailer: cost_survey.Retailer | None
+) -> list[float]:
+    """The quotes behind a legacy default, $/acre at the legacy rate."""
+    assert lg.quotes is not None
+    kind, name = lg.quotes
+    if kind == "survey":
+        if survey is None:
+            raise CatalogError(f"{d.id}: its quotes are in the cost summary, which was not read")
+        return list(survey.column(name).quotes)
+    if kind == "retailer":
+        if retailer is None:
+            raise CatalogError(f"{d.id}: its quotes are in the retailer workbook, which was not read")
+        row = retailer.row(name)
+        if row.rate != lg.rate:
+            raise CatalogError(
+                f"{d.id}: the workbook's {name!r} is at {row.rate:g}, the legacy rate {lg.rate:g}"
+            )
+        return [q * row.rate for q in row.quotes]
+    raise CatalogError(f"{d.id}: quotes from {kind!r}?")
+
+
+def price(
+    d: Def,
+    survey: cost_survey.Survey | None,
+    legacy_dir: Path = LEGACY_PARAMS,
+    retailer: cost_survey.Retailer | None = None,
+) -> Price:
+    """The product's default price by the module's rule (the summary, else the legacy default, else the
+    retailer quotes, else none)."""
+    if sum(x is not None for x in (d.survey, d.legacy, d.retailer, d.no_price)) != 1:
+        raise CatalogError(
+            f"{d.id}: give exactly one of a survey column, a legacy program, a retailer row or no_price"
+        )
     if d.survey is not None:
         if survey is None:
             raise CatalogError(f"{d.id}: priced from the cost summary, which was not read")
         return survey_price(d, survey)
     if d.legacy is not None:
-        return legacy_price(d, legacy_dir)
-    return Price(None, None, None, [f"No default price: {d.no_price}."])
+        return legacy_price(d, legacy_dir, survey, retailer)
+    if d.retailer is not None:
+        if retailer is None:
+            raise CatalogError(f"{d.id}: priced from the retailer workbook, which was not read")
+        return retailer_price(d, retailer)
+    return Price(None, None, None, notes=[f"No default price: {d.no_price}."])
 
 
 def defs_problems(defs: Iterable[Def] = PRODUCTS) -> list[str]:
@@ -550,17 +704,20 @@ def catalog_content(
     defs: Iterable[Def] = PRODUCTS,
     legacy_dir: Path = LEGACY_PARAMS,
     ingredients_path: Path = INGREDIENTS,
+    retailer: cost_survey.Retailer | None = None,
 ) -> dict:
     """The catalog's content without its version and publish date (`version_of` adds them)."""
     defs = list(defs)
     if problems := defs_problems(defs):
         raise CatalogError("; ".join(problems))
-    if survey is None and any(d.survey for d in defs):
+    if survey is None and any(d.survey or (d.legacy and d.legacy.quotes) for d in defs):
         survey = cost_survey.read_survey()
+    if retailer is None and any(d.retailer or (d.legacy and d.legacy.quotes) for d in defs):
+        retailer = cost_survey.read_retailer()
     ai = ingredients(ingredients_path)
     products = []
     for d in defs:
-        p = price(d, survey, legacy_dir)
+        p = price(d, survey, legacy_dir, retailer)
         known = ai.get(d.curation) if d.curation else None
         products.append(
             {
@@ -572,6 +729,8 @@ def catalog_content(
                 "default_price": p.price,
                 "default_price_basis": p.basis,
                 "default_price_source": p.source,
+                "default_price_detail": p.detail,
+                "default_price_quotes": p.quotes,
                 "notes": [*p.notes, *d.notes],
             }
         )
@@ -580,6 +739,13 @@ def catalog_content(
         sv = survey.provenance()
         sources.append(
             f"{sv['title']} ({sv['file']}, created {sv['created']}, sha256 {sv['sha256']}): {sv['value']}"
+        )
+    if retailer is not None:
+        rv = retailer.provenance()
+        sources.append(
+            f"{rv['title']} ({rv['file']}, created {rv['created']}, sha256 {rv['sha256']}): the retailer quotes "
+            f"on its '{cost_survey.RETAILER_SHEET}' sheet, where neither the summary nor a legacy program "
+            "prices the product"
         )
     sources.append(
         "the legacy calculator's default costs (pipeline/legacy/params/, from its snapshot), where a legacy "
@@ -594,7 +760,8 @@ def catalog_content(
             "notes": [
                 "One default price per product, per unit, for every crop (D41): the cost summary's U.S. median ÷ "
                 "its column's rate where it prices the product, else the legacy default ÷ its rate where a legacy "
-                "program is the product alone, else null (the user gives the price). No proxies (D39).",
+                "program is the product alone, else the median of the retailer workbook's quotes, else null (the "
+                "user gives the price). No proxies (D39).",
                 "A program's default product cost is Σ uses × the cost per application, to the cent over its parts "
                 "(cpn_roi.products.program_cost), at the rates in each crop's parameter file.",
             ],

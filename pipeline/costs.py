@@ -17,6 +17,12 @@ of the trial-data export contract, so `bin/import-trial-data` doesn't copy them;
 `trial-data/data/<system>/reference/` the same way for their parity checks. The workbook's checksum goes in
 `Survey.provenance()`.
 
+**The retailer quotes** (`RETAILER`, `read_retailer`): the soybean program cost workbook (white mold's legacy
+source, L8; created 2025-04-25), its "Product Price Points" sheet: one row per product with the rate it was
+priced at ('Applied Rate', in fl oz or oz) and up to three retailers' prices as quoted ('243.75 per gal',
+'6.23 per oz', '2400 per 200 oz'; '.' for none). Each quote is read as $ per the row's unit (`PER`: a gallon
+is 128 fl oz), and checked against the workbook's own per-acre median ('Median', to the cent).
+
 **What uses it.** The product catalog (`pipeline/products.py`, D41): each product's default price per unit is
 its column's U.S. median ÷ the column's rate, by the rules there (one column per product; the units must
 agree). Until D41 this module held soybean foliar's per-program cost rules (D39 (6)); they became the
@@ -39,6 +45,9 @@ DATA = ROOT / "trial-data/data"
 MANIFEST = DATA / "manifest.csv"
 SURVEY = DATA / "costs/raw/2024-25_fungicide-costs_US_all.xlsx"
 SURVEY_TITLE = "2024–25 U.S. fungicide cost summary"
+RETAILER = DATA / "costs/raw/soybean-program-costs.xlsx"
+RETAILER_TITLE = "soybean program cost workbook"
+RETAILER_SHEET = "Product Price Points"
 
 MEDIAN_ROW = "U.S.Median"
 LOCATION = re.compile(r"^(MW\d+|NE|S\d+)$")
@@ -215,6 +224,116 @@ def read_survey(path: Path = SURVEY, title: str = SURVEY_TITLE) -> Survey:
             heading, get_column_letter(j + 1), product, rate, unit, median, tuple(quotes)
         )
     return Survey(path, digest, created.date() if created else None, title, columns)
+
+
+# ---- the retailer quotes -----------------------------------------------------------------------------------
+
+RETAILER_UNITS = {"floz": "fl oz", "oz": "oz"}  # the 'Applied Rate' unit as written → the catalog's
+# A quote's unit as written → (the row unit it needs, how many of that unit it is for)
+PER = {
+    "per gal": ("fl oz", 128.0),
+    "per floz": ("fl oz", 1.0),
+    "per oz": ("oz", 1.0),
+    "per 200 oz": ("oz", 200.0),
+}
+QUOTE_COLUMNS = ((3, 4), (8, 9), (13, 14))  # (price, its unit) per retailer, 0-based: D/E, I/J, N/O
+MEDIAN_COLUMN = 21  # V, the workbook's median $/acre at the applied rate, rounded to the cent
+
+
+@dataclass(frozen=True)
+class RetailerRow:
+    """One product of the retailer workbook: its name as written, the rate it was priced at and its unit, the
+    quotes in $ per that unit, and the workbook's median $/acre (None where it gives none)."""
+
+    product: str
+    rate: float
+    unit: str
+    quotes: tuple[float, ...]
+    median_acre: float | None
+
+    @property
+    def per_unit(self) -> float | None:
+        return statistics.median(self.quotes) if self.quotes else None
+
+
+@dataclass(frozen=True)
+class Retailer:
+    path: Path
+    sha256: str
+    created: dt.date | None
+    title: str
+    rows: dict[str, RetailerRow] = field(repr=False)
+
+    def row(self, product: str) -> RetailerRow:
+        if product not in self.rows:
+            raise CostError(f"{self.path.name}: no product {product!r}")
+        r = self.rows[product]
+        if not r.quotes:
+            raise CostError(f"{self.path.name}: {product!r} has no quotes")
+        if (
+            r.median_acre is None
+            or round(statistics.median(q * r.rate for q in r.quotes), 2) != r.median_acre
+        ):
+            raise CostError(
+                f"{self.path.name}: {product!r}: the quotes' median at {r.rate:g} {r.unit} is not the "
+                f"workbook's {r.median_acre!r}"
+            )
+        return r
+
+    def provenance(self) -> dict:
+        return {
+            "title": self.title,
+            "file": self.path.name,
+            "sha256": self.sha256,
+            "created": self.created.isoformat() if self.created else None,
+        }
+
+
+def read_retailer(path: Path = RETAILER, title: str = RETAILER_TITLE) -> Retailer:
+    """Read the retailer workbook's price points (see the module docstring), verified against the manifest's
+    checksum when the file is listed there. A row whose quote units it doesn't know is an error."""
+    import openpyxl
+
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path}: the retailer workbook is not here (trial-data/data/ is gitignored and backed up outside "
+            "git: restore it and check it against trial-data/data/manifest.csv)"
+        )
+    digest = sha256(path)
+    want = manifest_sha256(path)
+    if want is not None and want != digest:
+        raise CostError(f"{path.name}: SHA-256 {digest} is not the manifest's {want}")
+    wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    try:
+        created = wb.properties.created
+        rows = list(wb[RETAILER_SHEET].iter_rows(values_only=True))
+    finally:
+        wb.close()
+    if not rows or rows[0][0] != "Product" or rows[0][1] != "Applied Rate":
+        raise CostError(f"{path.name}: {RETAILER_SHEET!r} should start with 'Product', 'Applied Rate'")
+    out: dict[str, RetailerRow] = {}
+    for r in rows[1:]:
+        name = str(r[0]).strip() if r and r[0] is not None else ""
+        rate = _number(r[1]) if len(r) > 1 else None
+        unit = RETAILER_UNITS.get(str(r[2]).strip()) if len(r) > 2 else None
+        if not name or rate is None or unit is None or name in out:
+            continue  # no rate (Puroxi), or a second row of a name (Procidic at 3 and 6 fl oz): not read
+        quotes = []
+        for j, k in QUOTE_COLUMNS:
+            v, per = (r[j], r[k]) if k < len(r) else (None, None)
+            x = _number(v)
+            if x is None:
+                continue
+            if str(per).strip() not in PER:
+                raise CostError(f"{path.name}: {name!r}: a quote {v!r} {per!r} in an unknown unit")
+            need, n = PER[str(per).strip()]
+            if need != unit:
+                raise CostError(f"{path.name}: {name!r}: a quote {per!r}, the rate in {unit}")
+            quotes.append(x / n)
+        median = _number(r[MEDIAN_COLUMN]) if len(r) > MEDIAN_COLUMN else None
+        out[name] = RetailerRow(name, rate, unit, tuple(quotes), median)
+    return Retailer(path, digest, created.date() if created else None, title, out)
 
 
 def main(argv: list[str]) -> None:

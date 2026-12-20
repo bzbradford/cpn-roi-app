@@ -188,7 +188,7 @@ def test_roi_with_choices(client: TestClient) -> None:
         ({"level": 1}, ["body", "level"]),
         ({"product_prices": {"no-such": 1}}, ["body", "product_prices", "no-such"]),
         ({"product_prices": {"adastrio": -1}}, ["body", "product_prices", "adastrio"]),
-        ({"default_price_change": 12}, ["body", "default_price_change"]),
+        ({"default_price_change": 26}, ["body", "default_price_change"]),
     ],
 )
 def test_roi_rejects_bad_requests(client: TestClient, body: dict, loc: list[str]) -> None:
@@ -399,7 +399,7 @@ def test_the_crop_spec_lists_its_products(client: TestClient) -> None:
     catalog = load_products()
     for crop in CROPS:
         spec = client.get(f"/v1/crops/{crop}").json()
-        assert spec["products_version"] == catalog.version and spec["default_price_change_limit"] == 10
+        assert spec["products_version"] == catalog.version and spec["default_price_change_limit"] == 25
         products = spec["products"]
         used = {x["product"] for p in spec["programs"] for x in p["parts"]}
         assert {x["id"] for x in products} == used

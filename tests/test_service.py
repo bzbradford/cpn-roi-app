@@ -260,8 +260,8 @@ def test_alfalfa_cutting_interval_selects_the_40_day_term() -> None:
         ({"level": 0.3}, "level"),
         ({"product_prices": {"no-such-product": 1.0}}, "product_prices.no-such-product"),
         ({"product_prices": {"adastrio": -1.0}}, "product_prices.adastrio"),
-        ({"default_price_change": 10.5}, "default_price_change"),
-        ({"default_price_change": -11}, "default_price_change"),
+        ({"default_price_change": 25.5}, "default_price_change"),
+        ({"default_price_change": -26}, "default_price_change"),
     ],
 )
 def test_invalid_requests_name_the_problem(kwargs: dict, key: str) -> None:
@@ -603,6 +603,8 @@ def test_the_adjustment_moves_the_defaults_not_the_prices_given() -> None:
     assert lu.price == pytest.approx(lu.default_price * 1.1) and lu.source == "default"
     down = calculate("corn", default_price_change=-10)
     assert {r.program: r.product_cost for r in down.results}["Adastrio (foliar)"] == 18.0
+    edge = calculate("corn", default_price_change=-25)  # the limit, ±25% (D41, 2026-12-20)
+    assert {r.program: r.product_cost for r in edge.results}["Adastrio (foliar)"] == 15.0
 
 
 def test_the_program_override_wins_and_is_noted() -> None:

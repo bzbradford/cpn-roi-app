@@ -28,7 +28,7 @@ fungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and 
 program's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to
 break even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.
 Product costs come from one price per product and unit (`/v1/products`), shared by every crop: give your
-prices in `product_prices`, or move every default price at once with `default_price_change` (±10%).
+prices in `product_prices`, or move every default price at once with `default_price_change` (±25%).
 
 The models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are
 its posterior summaries, and every number here is a closed-form calculation from them. The chance to break

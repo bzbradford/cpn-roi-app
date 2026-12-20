@@ -14,7 +14,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 from ..efficacy import EfficacyParams, QueryError, efficacy_crops, load_efficacy, query
 from ..params import CROPS, load_params
-from ..products import ProductCatalog, load_products
+from ..products import PRICE_CHANGE_LIMIT, ProductCatalog, load_products
 from ..service import DEFAULT_LEVEL, InputError, calculate, sweep
 from . import models
 
@@ -89,7 +89,7 @@ program that uses the product, at that program's rate (a program's product cost 
 uses × round(price × rate, 2)). null leaves out every program that uses the product. A product with no
 default price (default_price null) leaves its programs out unless given a price here. When the user gives
 a price per acre for one application, divide it by the product's rate in this crop to get the price per unit.
-default_price_change: percent (−10 to 10) added to every default price, e.g. 5 when prices have risen about
+default_price_change: percent (−{PRICE_CHANGE_LIMIT:g} to {PRICE_CHANGE_LIMIT:g}) added to every default price, e.g. 5 when prices have risen about
 5% since the defaults' survey; it does not change prices given in product_prices.
 costs: overrides by program id ($/acre for the whole program's products), used in place of its products'
 prices; null leaves a program out. Prefer product_prices: one price serves every program.

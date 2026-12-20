@@ -27,9 +27,23 @@ from .params import PARAMS_DIR, Part, Strict
 
 PRODUCTS_FILE = PARAMS_DIR / "products.json"
 
-PriceBasis = Literal["survey", "legacy", "supplier"]
+PriceBasis = Literal["survey", "legacy", "retailer", "supplier"]
 APPLICATION = "application"  # the unit of a product priced per application ($/acre)
-PRICE_CHANGE_LIMIT = 10.0  # the default-price adjustment, ± this many percent (D41)
+PRICE_CHANGE_LIMIT = 25.0  # the default-price adjustment, ± this many percent (D41)
+
+BASIS_DESCRIPTION = (
+    "survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per application "
+    "divided by its rate; retailer: the median of retailer quotes (the soybean program cost workbook); "
+    "supplier: a supplier's price; null: no default price."
+)
+
+
+class Quotes(Strict):
+    """The price quotes behind a default price."""
+
+    count: int = Field(ge=1, description="How many quotes.")
+    low: float = Field(ge=0, description="The lowest, $ per the product's unit.")
+    high: float = Field(ge=0, description="The highest, $ per the product's unit.")
 
 
 class Product(Strict):
@@ -51,17 +65,37 @@ class Product(Strict):
     default_price: float | None = Field(
         ge=0, description="Default price, $ per unit (full precision; costs are rounded per application)."
     )
-    default_price_basis: PriceBasis | None = Field(
-        description="survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default "
-        "per application divided by its rate; supplier: a supplier's price; null: no default price.",
+    default_price_basis: PriceBasis | None = Field(description=BASIS_DESCRIPTION)
+    default_price_source: str | None = Field(
+        None,
+        description="Where the default price comes from, for a user: the source by name and date ('2024–25 "
+        "U.S. fungicide cost summary'); null: no default price.",
     )
-    default_price_source: str | None = Field(None, description="Where the default price comes from.")
+    default_price_detail: str | None = Field(
+        None,
+        description="The default price's full provenance, for the record: the file, column or row, the quotes "
+        "and the arithmetic; null: no default price.",
+    )
+    default_price_quotes: Quotes | None = Field(
+        None,
+        description="The quotes behind the default price: how many and their range, $ per the product's unit "
+        "(a per-acre quote divided by the rate it was quoted at); null where they aren't known.",
+    )
     notes: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _basis(self) -> Product:
-        if (self.default_price is None) != (self.default_price_basis is None):
-            raise ValueError(f"{self.id}: default_price_basis must be null exactly when default_price is")
+        none = self.default_price is None
+        if none != (self.default_price_basis is None) or none != (self.default_price_source is None):
+            raise ValueError(
+                f"{self.id}: default_price_basis and default_price_source must be null exactly when "
+                "default_price is"
+            )
+        if none and (self.default_price_detail is not None or self.default_price_quotes is not None):
+            raise ValueError(f"{self.id}: no default price, so no detail or quotes")
+        q = self.default_price_quotes
+        if q is not None and q.low > q.high:
+            raise ValueError(f"{self.id}: default_price_quotes: low above high")
         return self
 
 
