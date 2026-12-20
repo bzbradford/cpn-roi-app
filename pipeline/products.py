@@ -44,7 +44,8 @@ program's.
 **The move from per-program defaults (`PREVIOUS`, `MOVES`).** `PREVIOUS` is every published program's
 default cost as the crop files had it before D41 (2026-12-20); at the catalog's default prices each program
 costs the same, except the moves the one-price rule causes, each listed with its cause in `MOVES`
-(`cost_moves`). The publish step stops on an unlisted move or a listed one that doesn't happen.
+(`cost_moves`). The publish step records them, and an unlisted move, as a diagnostic; `tests/test_products.py`
+holds the D41 transition to `MOVES` (retire that test when the catalog's prices next change).
 
 **The file.** `params/products.json`: the products in this order (`cpn_roi.products.ordered` sorts them
 for display), their default prices at full precision, basis (`survey`, `legacy` or null) and source, and
@@ -815,9 +816,8 @@ def main(argv: list[str]) -> int:
         moves, bad = cost_moves(crop, rows, catalog)
         for m in moves:
             print(f"{crop}: {m['program']}: {m['old']} → {m['new']} ({m['why']})")
-        if bad:
-            print("\n".join(bad), file=sys.stderr)
-            return 1
+        for b in bad:  # a diagnostic: a new price is not a wrong number
+            print(f"note: {b}", file=sys.stderr)
     if not args.write:
         return 0
     commit = git_commit()

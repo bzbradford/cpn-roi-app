@@ -53,7 +53,7 @@ What is published (the orchestrated decision of session 7, docs/decisions.md D16
   stops when a part names no catalog product, a product has two rates in the crop, a rate text doesn't
   agree with the parts, the sprayed uses aren't the passes (`products.problems`), or a program's cost at
   the catalog's default prices differs from its pre-D41 default other than by the listed moves
-  (`products.cost_moves`; recorded as an `info` check);
+  (`products.cost_moves`; recorded as an `info` check, never a stop);
 - a crop without a legacy app (soybean foliar, D39) has its own base (`BASES`: name, inputs, no citation)
   in place of the legacy app's, ids from 1 (`SURVEY_IDS`, fixed so they never move), its rate texts from
   its parts (`products.rate_text`) and its passes from its parts (`products.passes`), checked against
@@ -714,12 +714,12 @@ def program_spec(crop: str, name: str, legacy: dict, catalog: ProductCatalog) ->
 
 def cost_check(crop: str, programs: list[dict], catalog: ProductCatalog) -> dict:
     """The parts against the catalog and the program texts (`products.problems`), and the default costs at
-    the catalog's prices against the pre-D41 ones (`products.cost_moves`): publishing stops on a problem;
-    the moves are recorded (`info`)."""
+    the catalog's prices against the pre-D41 ones (`products.cost_moves`): publishing stops on a problem in
+    the parts; the moves, listed or not, are a diagnostic (`info`): a new price is not a wrong number."""
     found = catalog_build.problems(crop, programs, catalog)
-    moves, bad = catalog_build.cost_moves(crop, programs, catalog)
-    if found or bad:
-        raise PublishError("; ".join(found + bad))
+    moves, unlisted = catalog_build.cost_moves(crop, programs, catalog)
+    if found:
+        raise PublishError("; ".join(found))
     prices = default_prices(catalog)
     priced = sum(program_cost(catalog_build.as_parts(p["parts"]), prices) is not None for p in programs)
     detail = (
@@ -730,6 +730,8 @@ def cost_check(crop: str, programs: list[dict], catalog: ProductCatalog) -> dict
         detail += "; against the pre-D41 defaults: " + (
             "; ".join(f"{m['program']} {m['old']} → {m['new']} ({m['why']})" for m in moves) or "no moves"
         )
+        if unlisted:
+            detail += "; not in MOVES: " + "; ".join(unlisted)
     return {"name": "product parts and default costs (D40, D41)", "result": "info", "detail": detail}
 
 
