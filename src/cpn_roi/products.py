@@ -1,0 +1,144 @@
+"""The product catalog (`params/products.json`): every fungicide product the crops' programs use, priced once per
+unit (D40, D41), and the one rule that turns prices into a program's product cost.
+
+The pipeline writes the catalog (`pipeline/products.py`); the API reads it. A product has one price per unit
+across every crop: each crop's programs name their parts (`params.Part`: a product, the rate it was applied at
+in that crop's trials, and how many times), so a product applied at 13.7 fl oz in one crop and 16 in another
+is one product, one price. A product whose cost per acre can't come from a rate (a seed treatment, a rate per
+100 gal of spray) is priced per application (`unit` "application", its parts at rate 1).
+
+A program's product cost is Σ uses × round(price × rate, 2) over its parts: each application priced to the
+cent (L18), as the cost surveys price one application. Null when any part has no price (missing is null,
+never 0). Every client gets it from `program_cost`, so the web app's arithmetic, the API's and the pipeline's
+checks are the same.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from functools import cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, model_validator
+
+from .params import PARAMS_DIR, Part, Strict
+
+PRODUCTS_FILE = PARAMS_DIR / "products.json"
+
+PriceBasis = Literal["survey", "legacy", "supplier"]
+APPLICATION = "application"  # the unit of a product priced per application ($/acre)
+
+
+class Product(Strict):
+    id: str = Field(description="Stable id, a slug of the name (generics: of the active ingredients).")
+    name: str = Field(
+        description="As the programs name it: 'Delaro Complete', 'Generic (azoxystrobin + propiconazole)'."
+    )
+    generic: str | None = Field(
+        None,
+        description="A generic's active ingredients (D38: generics are grouped by active ingredients, apart "
+        "from the brand they copy); null for a branded product. Lists put generics after the branded "
+        "products.",
+    )
+    active_ingredients: str | None = Field(None, description="Active ingredients, when known.")
+    unit: str = Field(
+        description="The unit its price is per and its parts' rates are in ('fl oz', 'oz'); 'application': "
+        "priced per acre per application (no per-acre rate: a seed treatment, a rate per 100 gal of spray)."
+    )
+    default_price: float | None = Field(
+        ge=0, description="Default price, $ per unit (full precision; costs are rounded per application)."
+    )
+    default_price_basis: PriceBasis | None = Field(
+        description="survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default "
+        "per application divided by its rate; supplier: a supplier's price; null: no default price.",
+    )
+    default_price_source: str | None = Field(None, description="Where the default price comes from.")
+    notes: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _basis(self) -> Product:
+        if (self.default_price is None) != (self.default_price_basis is None):
+            raise ValueError(f"{self.id}: default_price_basis must be null exactly when default_price is")
+        return self
+
+
+class CatalogProvenance(Strict):
+    sources: list[str] = Field(description="The price sources behind the defaults (surveys, legacy files).")
+    published: str = Field(description="Date of the publish step.")
+    pipeline_commit: str = Field(description="The pipeline's git commit; '-dirty' when it had changes.")
+    notes: list[str] = Field(default_factory=list)
+
+
+class ProductCatalog(Strict):
+    version: str
+    provenance: CatalogProvenance
+    products: list[Product]
+
+    @model_validator(mode="after")
+    def _unique(self) -> ProductCatalog:
+        ids = [p.id for p in self.products]
+        dupes = sorted({i for i in ids if ids.count(i) > 1})
+        if dupes:
+            raise ValueError(f"duplicate product ids: {dupes}")
+        return self
+
+    @property
+    def by_id(self) -> dict[str, Product]:
+        return {p.id: p for p in self.products}
+
+
+@cache
+def load_products(path: Path = PRODUCTS_FILE) -> ProductCatalog:
+    return ProductCatalog.model_validate_json(Path(path).read_text())
+
+
+def ordered(products: Iterable[Product]) -> list[Product]:
+    """Branded products A–Z, then generics A–Z (D40)."""
+    return sorted(products, key=lambda p: (p.generic is not None, p.name.casefold()))
+
+
+def application_cost(price: float, rate: float) -> float:
+    """One application's cost, $/acre, to the cent (L18)."""
+    return round(price * rate, 2)
+
+
+def program_cost(parts: Iterable[Part], prices: Mapping[str, float | None]) -> float | None:
+    """A program's product cost, $/acre: Σ uses × one application's cost; None when any part's product has
+    no price (missing from `prices` or null)."""
+    total = 0.0
+    for part in parts:
+        price = prices.get(part.product)
+        if price is None:
+            return None
+        total += part.uses * application_cost(price, part.rate)
+    return round(total, 2)
+
+
+def default_prices(catalog: ProductCatalog, change: float = 0.0) -> dict[str, float | None]:
+    """Each product's default price, moved by `change` percent (the default-price adjustment, D41)."""
+    k = 1 + change / 100
+    return {p.id: None if p.default_price is None else p.default_price * k for p in catalog.products}
+
+
+def part_problems(programs: Iterable, catalog: ProductCatalog, where: str = "") -> list[str]:
+    """A crop's programs against the catalog: every part a known product; a product at one rate within the
+    crop (its cost per application on the cost tab is then one number); 'application' products at rate 1."""
+    known = catalog.by_id
+    out: list[str] = []
+    rates: dict[str, set[float]] = {}
+    for prog in programs:
+        for part in prog.parts:
+            p = known.get(part.product)
+            if p is None:
+                out.append(f"{where}{prog.name}: unknown product {part.product!r}")
+                continue
+            if p.unit == APPLICATION and part.rate != 1:
+                out.append(f"{where}{prog.name}: {p.id} is priced per application, so its rate must be 1")
+            rates.setdefault(part.product, set()).add(part.rate)
+    for pid, rs in sorted(rates.items()):
+        if len(rs) > 1:
+            out.append(
+                f"{where}{pid} at {len(rs)} rates ({sorted(rs)}): make two products, the rate in the id"
+            )
+    return out
