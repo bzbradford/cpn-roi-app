@@ -1,10 +1,31 @@
 /**
  * The results as CSV, one row per program. Each row also carries the inputs (and the pressure class, when
  * one set the severity; the main disease by id, when one was named, blank for the trials' mix) and the
- * parameter version that produced it, and the result's caveats, so a downloaded file explains itself. The
- * chance to break even stays as the API gives it (4 decimals), not as a percent.
+ * parameter version that produced it, the result's caveats, and its products with the prices used (and the
+ * default-price adjustment and the catalog's version), so a downloaded file explains itself. The chance to
+ * break even stays as the API gives it (4 decimals), not as a percent.
  */
-import type { ProgramResult, RoiResponse } from './api/client'
+import type { PartCost, ProgramResult, RoiResponse } from './api/client'
+import { APPLICATION } from './products'
+
+/**
+ * A program's products with the prices used: "Delaro Complete: 2 × 8 fl oz at $2.9300/fl oz (default)",
+ * "Heads Up: $6.00/application (yours)"; a part without a price says so
+ */
+export function partsText(parts: readonly PartCost[]): string {
+  return parts
+    .map((p) => {
+      if (p.price === null) return `${p.name}: no price`
+      const uses = p.uses === 1 ? '' : `${p.uses} × `
+      const source = p.price_source === 'user' ? 'yours' : 'default'
+      const price =
+        p.unit === APPLICATION
+          ? `${uses}$${p.price.toFixed(2)}/application`
+          : `${uses}${p.rate} ${p.unit} at $${p.price.toFixed(4)}/${p.unit}`
+      return `${p.name}: ${price} (${source})`
+    })
+    .join('; ')
+}
 
 /** A CSV field: quoted when it holds a comma, quote or line break */
 export function csvField(value: string | number | null): string {
@@ -30,6 +51,7 @@ export function resultsCsv(
     'applications',
     'product_cost_usd_per_acre',
     'cost_source',
+    'products',
     'application_cost_usd_per_acre',
     'total_cost_usd_per_acre',
     `yield_preserved_${units}`,
@@ -49,6 +71,8 @@ export function resultsCsv(
     'pressure_class',
     'disease',
     'probability_basis',
+    'default_price_change_percent',
+    'products_version',
     'parameters_version',
   ]
   const lines = rows.map((r) => [
@@ -58,6 +82,7 @@ export function resultsCsv(
     r.applications,
     r.product_cost,
     r.cost_source,
+    r.product_cost_from === 'override' ? 'your cost for the program' : partsText(r.parts),
     r.application_cost,
     r.total_cost,
     r.yield_benefit,
@@ -77,6 +102,8 @@ export function resultsCsv(
     result.pressure_class?.id ?? null,
     result.disease?.id ?? null,
     result.probability_basis,
+    result.default_price_change,
+    result.products_version,
     result.parameters_version,
   ])
   return [header, ...lines].map((row) => row.map(csvField).join(',')).join('\r\n') + '\r\n'

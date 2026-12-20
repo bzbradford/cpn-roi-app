@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 
 import roi from '../test/fixtures/corn-roi.json'
 import type { RoiResponse } from './api/client'
-import { csvField, csvFileName, resultsCsv } from './csv'
+import { csvField, csvFileName, partsText, resultsCsv } from './csv'
 
 const result = roi as RoiResponse
 
@@ -48,4 +48,25 @@ it('carries the main disease by id, when one was named', () => {
     .split('\r\n')
     .map((l) => l.split(','))
   expect(first![header!.indexOf('disease')]).toBe('tar-spot')
+})
+
+it('lists a program’s products with the prices used', () => {
+  const r = result.results.find((x) => x.parts.length === 2)!
+  expect(partsText(r.parts)).toMatch(/^Xyway LFR: 15\.2 fl oz at \$1\.5118\/fl oz \(default\); /)
+  const part = r.parts[0]!
+  expect(partsText([{ ...part, uses: 2, price_source: 'user' }])).toMatch(
+    /: 2 × 15\.2 fl oz at .* \(yours\)$/,
+  )
+  expect(partsText([{ ...part, unit: 'application', rate: 1, price: 6 }])).toBe(
+    'Xyway LFR: $6.00/application (default)',
+  )
+  expect(partsText([{ ...part, price: null }])).toBe('Xyway LFR: no price')
+  const [header, first] = resultsCsv(result)
+    .trimEnd()
+    .split('\r\n')
+    .map((l) => l.split(','))
+  expect(header).toEqual(
+    expect.arrayContaining(['products', 'default_price_change_percent', 'products_version']),
+  )
+  expect(first![header!.indexOf('products_version')]).toBe(result.products_version)
 })

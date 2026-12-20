@@ -49,8 +49,12 @@
           classes, or your own value.
         </li>
         <li>
-          On the <em>Program costs</em> tab, set product and application costs to your local prices (they default
-          to U.S. median prices), and uncheck any programs you don’t want to compare.
+          On the <em>Program costs</em> tab, set your application cost and the products’ prices to your local prices
+          (they default to U.S. median prices). Each product has one price, shared by every crop tab: enter it once
+          and every program that uses it, in every crop, is priced at its own rate. Type prices per application
+          ($/acre at this crop’s rate) or per unit (per fl oz or oz) by the switch above the list, move every default
+          price by up to 10% with the slider, and uncheck any products you don’t have: the programs that use them
+          stay in the results, grayed out below the rest.
         </li>
         <li>
           Read the answer at the top of the results, then the views below it: <em>Ranking</em> (every program,
@@ -144,10 +148,13 @@
         where you can.
       </p>
       <p>
-        For soybean foliar diseases the defaults are interim: the U.S. medians of the 2024–25 U.S. fungicide
-        cost summary, at the rates used in the trials, until updated prices arrive. A few of its programs have
-        no default cost, because the summary has no reliable price for a product or, as for OxiDate 2.0, the
-        rate is per 100 gallons of spray rather than per acre: enter your own cost to include them.
+        The calculator keeps one price per product and unit (per fl oz or oz), taken from the 2024–25 U.S.
+        fungicide cost summary’s U.S. median where it has the product, else from the earlier calculator’s
+        defaults; a program’s product cost is its products’ prices at the rates used in its trials. A few
+        products have no default price, because the summary has no reliable price for them or, as for OxiDate
+        2.0, the rate is per 100 gallons of spray rather than per acre: enter your own price to include the
+        programs that use them. Each product’s note on the <em>Program costs</em> tab says where its default comes
+        from.
       </p>
       <h3 class="text-lg font-bold">Where do the estimates come from?</h3>
       <p>
