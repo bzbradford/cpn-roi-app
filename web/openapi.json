@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CPN Fungicide ROI API",
-    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b110%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b125%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -683,10 +683,10 @@
           },
           "default_price_change": {
             "type": "number",
-            "maximum": 10.0,
-            "minimum": -10.0,
+            "maximum": 25.0,
+            "minimum": -25.0,
             "title": "Default Price Change",
-            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "description": "Percent added to every default product price (\u221225 to 25; default 0): moves the defaults, not the prices given in `product_prices`.",
             "default": 0.0
           },
           "costs": {
@@ -760,10 +760,10 @@
           },
           "default_price_change": {
             "type": "number",
-            "maximum": 10.0,
-            "minimum": -10.0,
+            "maximum": 25.0,
+            "minimum": -25.0,
             "title": "Default Price Change",
-            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "description": "Percent added to every default product price (\u221225 to 25; default 0): moves the defaults, not the prices given in `product_prices`.",
             "default": 0.0
           },
           "costs": {
@@ -1120,10 +1120,10 @@
           },
           "default_price_change": {
             "type": "number",
-            "maximum": 10.0,
-            "minimum": -10.0,
+            "maximum": 25.0,
+            "minimum": -25.0,
             "title": "Default Price Change",
-            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "description": "Percent added to every default product price (\u221225 to 25; default 0): moves the defaults, not the prices given in `product_prices`.",
             "default": 0.0
           },
           "costs": {
@@ -1218,10 +1218,10 @@
           },
           "default_price_change": {
             "type": "number",
-            "maximum": 10.0,
-            "minimum": -10.0,
+            "maximum": 25.0,
+            "minimum": -25.0,
             "title": "Default Price Change",
-            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "description": "Percent added to every default product price (\u221225 to 25; default 0): moves the defaults, not the prices given in `product_prices`.",
             "default": 0.0
           },
           "costs": {
@@ -1361,6 +1361,7 @@
                 "enum": [
                   "survey",
                   "legacy",
+                  "retailer",
                   "supplier"
                 ]
               },
@@ -1369,7 +1370,7 @@
               }
             ],
             "title": "Default Price Basis",
-            "description": "survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per unit; supplier: a supplier's price; null: no default price."
+            "description": "survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per application divided by its rate; retailer: the median of retailer quotes (the soybean program cost workbook); supplier: a supplier's price; null: no default price."
           },
           "default_price_source": {
             "anyOf": [
@@ -1380,7 +1381,31 @@
                 "type": "null"
               }
             ],
-            "title": "Default Price Source"
+            "title": "Default Price Source",
+            "description": "Where the default price comes from, for a user: the source by name and date; null: none."
+          },
+          "default_price_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Price Detail",
+            "description": "The default price's full provenance (file, column or row, quotes, arithmetic); null: none."
+          },
+          "default_price_quotes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quotes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The quotes behind the default price: how many and their range, $ per the product's unit; null where they aren't known."
           },
           "default_application_cost": {
             "anyOf": [
@@ -1422,6 +1447,8 @@
           "default_price",
           "default_price_basis",
           "default_price_source",
+          "default_price_detail",
+          "default_price_quotes",
           "default_application_cost",
           "programs"
         ],
@@ -2745,6 +2772,7 @@
                 "enum": [
                   "survey",
                   "legacy",
+                  "retailer",
                   "supplier"
                 ]
               },
@@ -2753,7 +2781,7 @@
               }
             ],
             "title": "Default Price Basis",
-            "description": "survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per application divided by its rate; supplier: a supplier's price; null: no default price."
+            "description": "survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per application divided by its rate; retailer: the median of retailer quotes (the soybean program cost workbook); supplier: a supplier's price; null: no default price."
           },
           "default_price_source": {
             "anyOf": [
@@ -2765,7 +2793,30 @@
               }
             ],
             "title": "Default Price Source",
-            "description": "Where the default price comes from."
+            "description": "Where the default price comes from, for a user: the source by name and date ('2024\u201325 U.S. fungicide cost summary'); null: no default price."
+          },
+          "default_price_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Price Detail",
+            "description": "The default price's full provenance, for the record: the file, column or row, the quotes and the arithmetic; null: no default price."
+          },
+          "default_price_quotes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quotes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The quotes behind the default price: how many and their range, $ per the product's unit (a per-acre quote divided by the rate it was quoted at); null where they aren't known."
           },
           "notes": {
             "items": {
@@ -3020,7 +3071,7 @@
               }
             ],
             "title": "Domark",
-            "description": "Domark: $ per fl oz (no default price)."
+            "description": "Domark: $ per fl oz (default $1.9053/fl oz)."
           },
           "endura": {
             "anyOf": [
@@ -3085,7 +3136,7 @@
               }
             ],
             "title": "Heads-Up",
-            "description": "Heads Up: $ per application (no default price)."
+            "description": "Heads Up: $ per application (default $6.0000/application)."
           },
           "lucento": {
             "anyOf": [
@@ -3749,6 +3800,37 @@
         ],
         "title": "ProvenanceOut"
       },
+      "Quotes": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Count",
+            "description": "How many quotes."
+          },
+          "low": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Low",
+            "description": "The lowest, $ per the product's unit."
+          },
+          "high": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "High",
+            "description": "The highest, $ per the product's unit."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count",
+          "low",
+          "high"
+        ],
+        "title": "Quotes",
+        "description": "The price quotes behind a default price."
+      },
       "RoiResponse": {
         "properties": {
           "crop": {
@@ -4091,10 +4173,10 @@
           },
           "default_price_change": {
             "type": "number",
-            "maximum": 10.0,
-            "minimum": -10.0,
+            "maximum": 25.0,
+            "minimum": -25.0,
             "title": "Default Price Change",
-            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "description": "Percent added to every default product price (\u221225 to 25; default 0): moves the defaults, not the prices given in `product_prices`.",
             "default": 0.0
           },
           "costs": {
@@ -4169,10 +4251,10 @@
           },
           "default_price_change": {
             "type": "number",
-            "maximum": 10.0,
-            "minimum": -10.0,
+            "maximum": 25.0,
+            "minimum": -25.0,
             "title": "Default Price Change",
-            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "description": "Percent added to every default product price (\u221225 to 25; default 0): moves the defaults, not the prices given in `product_prices`.",
             "default": 0.0
           },
           "costs": {
@@ -4341,10 +4423,10 @@
           },
           "default_price_change": {
             "type": "number",
-            "maximum": 10.0,
-            "minimum": -10.0,
+            "maximum": 25.0,
+            "minimum": -25.0,
             "title": "Default Price Change",
-            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "description": "Percent added to every default product price (\u221225 to 25; default 0): moves the defaults, not the prices given in `product_prices`.",
             "default": 0.0
           },
           "costs": {
@@ -4418,10 +4500,10 @@
           },
           "default_price_change": {
             "type": "number",
-            "maximum": 10.0,
-            "minimum": -10.0,
+            "maximum": 25.0,
+            "minimum": -25.0,
             "title": "Default Price Change",
-            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "description": "Percent added to every default product price (\u221225 to 25; default 0): moves the defaults, not the prices given in `product_prices`.",
             "default": 0.0
           },
           "costs": {

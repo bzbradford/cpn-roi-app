@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
-  "parameters_version": "2026-12-17-e130e6f",
-  "products_version": "2026-12-20-be3ea40",
+  "parameters_version": "2026-12-17-1f092e4",
+  "products_version": "2026-12-20-95cb92e",
   "default_price_change": 0.0,
   "prices": [
     {
@@ -42,11 +42,11 @@
       "name": "Quadris",
       "generic": null,
       "unit": "fl oz",
-      "rate": 9.0,
+      "rate": 6.0,
       "price": 1.2,
       "source": "default",
       "default_price": 1.2,
-      "application_cost": 10.8
+      "application_cost": 7.2
     }
   ],
   "notes": [],
@@ -104,6 +104,52 @@
   "field_sd": 0.063155952081543,
   "response_scale": "proportion",
   "results": [
+    {
+      "program_id": 6,
+      "program": "Quadris",
+      "rate": "6 fl oz/a",
+      "applications": 1,
+      "product_cost": 7.2,
+      "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "quadris",
+          "name": "Quadris",
+          "unit": "fl oz",
+          "rate": 6.0,
+          "uses": 1,
+          "price": 1.2,
+          "price_source": "default",
+          "application_cost": 7.2
+        }
+      ],
+      "application_cost": 10.0,
+      "total_cost": 17.2,
+      "yield_benefit": 0.025,
+      "yield_benefit_low": -0.028,
+      "yield_benefit_high": 0.079,
+      "net_benefit": -13.39,
+      "net_benefit_low": -21.42,
+      "net_benefit_high": -5.37,
+      "net_benefit_inner_low": -18.64,
+      "net_benefit_inner_high": -8.14,
+      "breakeven_cost": 3.81,
+      "breakeven_probability": 0.0994,
+      "field_sd": 0.063155952081543,
+      "trials": 6,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 6 trials in all (under 10), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null
+        }
+      ]
+    },
     {
       "program_id": 4,
       "program": "Headline",
@@ -188,52 +234,6 @@
       ]
     },
     {
-      "program_id": 6,
-      "program": "Quadris",
-      "rate": "9 fl oz/a",
-      "applications": 1,
-      "product_cost": 10.8,
-      "cost_source": "default",
-      "product_cost_from": "parts",
-      "parts": [
-        {
-          "product": "quadris",
-          "name": "Quadris",
-          "unit": "fl oz",
-          "rate": 9.0,
-          "uses": 1,
-          "price": 1.2,
-          "price_source": "default",
-          "application_cost": 10.8
-        }
-      ],
-      "application_cost": 10.0,
-      "total_cost": 20.8,
-      "yield_benefit": 0.025,
-      "yield_benefit_low": -0.028,
-      "yield_benefit_high": 0.079,
-      "net_benefit": -16.99,
-      "net_benefit_low": -25.02,
-      "net_benefit_high": -8.97,
-      "net_benefit_inner_low": -22.24,
-      "net_benefit_inner_high": -11.74,
-      "breakeven_cost": 3.81,
-      "breakeven_probability": 0.053,
-      "field_sd": 0.063155952081543,
-      "trials": 6,
-      "thin": true,
-      "flags": [
-        {
-          "kind": "thin_data",
-          "message": "Few trials: 6 trials in all (under 10), so this estimate is less certain and leans on the other programs.",
-          "input": null,
-          "value": null,
-          "observed_min": null,
-          "observed_max": null
-        }
-      ]
-    },
-    {
       "program_id": 1,
       "program": "Aproach",
       "rate": "6 fl oz/a",
@@ -289,10 +289,10 @@
       "programs": 4,
       "n_expected_to_pay": 0,
       "expected_to_pay": [],
-      "best_program_id": 5,
-      "best_program": "Priaxor",
-      "best_net_benefit": -19.23,
-      "best_breakeven_probability": 0.0088
+      "best_program_id": 6,
+      "best_program": "Quadris",
+      "best_net_benefit": -16.73,
+      "best_breakeven_probability": 0.0181
     },
     {
       "pressure_class": "moderate",
@@ -301,10 +301,10 @@
       "programs": 4,
       "n_expected_to_pay": 0,
       "expected_to_pay": [],
-      "best_program_id": 4,
-      "best_program": "Headline",
-      "best_net_benefit": -15.84,
-      "best_breakeven_probability": 0.0649
+      "best_program_id": 6,
+      "best_program": "Quadris",
+      "best_net_benefit": -13.39,
+      "best_breakeven_probability": 0.0994
     },
     {
       "pressure_class": "high",
@@ -313,10 +313,10 @@
       "programs": 4,
       "n_expected_to_pay": 0,
       "expected_to_pay": [],
-      "best_program_id": 4,
-      "best_program": "Headline",
-      "best_net_benefit": -5.33,
-      "best_breakeven_probability": 0.3605
+      "best_program_id": 6,
+      "best_program": "Quadris",
+      "best_net_benefit": -3.24,
+      "best_breakeven_probability": 0.4093
     }
   ],
   "source": {

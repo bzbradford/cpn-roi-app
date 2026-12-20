@@ -1,8 +1,8 @@
 {
   "crop": "soybean",
   "name": "Soybean: white mold",
-  "parameters_version": "2026-12-19-a3bbf32",
-  "products_version": "2026-12-20-be3ea40",
+  "parameters_version": "2026-12-19-86a29f6",
+  "products_version": "2026-12-20-95cb92e",
   "products": [
     {
       "id": "cobra",
@@ -13,7 +13,13 @@
       "rate": 8.0,
       "default_price": 0.3375,
       "default_price_basis": "legacy",
-      "default_price_source": "the legacy calculator's soybean default for Cobra @ V4/V5 ($2.70/acre at 8 fl oz; Legacy app defaults, described as U.S. median prices (check against the soybean program cost workbook, L8)) \u00f7 8 = $0.3375/fl oz",
+      "default_price_source": "The earlier calculator's default (retailer quotes, soybean program costs, 2025)",
+      "default_price_detail": "the legacy calculator's soybean default for Cobra @ V4/V5 ($2.70/acre at 8 fl oz; Legacy app defaults, described as U.S. median prices (check against the soybean program cost workbook, L8)) \u00f7 8 = $0.3375/fl oz; the median of 3 quotes, $0.3312\u2013$1.2008/fl oz (retailer: 'Cobra')",
+      "default_price_quotes": {
+        "count": 3,
+        "low": 0.33125,
+        "high": 1.20078125
+      },
       "default_application_cost": 2.7,
       "programs": [
         2,
@@ -30,7 +36,13 @@
       "rate": 8.0,
       "default_price": 2.93,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Delaro Complete 8 fl oz': U.S. median $23.44/acre at 8 fl oz (15 quotes, $18.15\u2013$32.60) \u00f7 8 = $2.9300/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Delaro Complete 8 fl oz': U.S. median $23.44/acre at 8 fl oz (15 quotes, $18.15\u2013$32.60) \u00f7 8 = $2.9300/fl oz",
+      "default_price_quotes": {
+        "count": 15,
+        "low": 2.26875,
+        "high": 4.075
+      },
       "default_application_cost": 23.44,
       "programs": [
         3
@@ -44,17 +56,21 @@
       "active_ingredients": "tetraconazole",
       "unit": "fl oz",
       "rate": 5.0,
-      "default_price": null,
-      "default_price_basis": null,
-      "default_price_source": null,
-      "default_application_cost": null,
+      "default_price": 1.9052734375,
+      "default_price_basis": "retailer",
+      "default_price_source": "Retailer quotes (soybean program costs, 2025)",
+      "default_price_detail": "the soybean program cost workbook (soybean-program-costs.xlsx, created 2025-04-25), sheet 'Product Price Points', row 'Domark': 2 retailer quotes ($1.9043, $1.9062 per fl oz), median $1.9053/fl oz (the workbook's median $9.53/acre at 5 fl oz)",
+      "default_price_quotes": {
+        "count": 2,
+        "low": 1.904296875,
+        "high": 1.90625
+      },
+      "default_application_cost": 9.53,
       "programs": [
         9,
         14
       ],
       "notes": [
-        "No default price: not in the 2024\u201325 U.S. fungicide cost summary, and no legacy program prices it alone.",
-        "The soybean program cost workbook has Domark at $9.53/acre at 5 fl oz (2 retailer quotes, about 2025): not used (D39's rule: a summary's U.S. median or the legacy default).",
         "Which Domark (230 ME, 210 ME, Neo) the trials used is not recorded."
       ]
     },
@@ -67,7 +83,13 @@
       "rate": 8.0,
       "default_price": 4.178125,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Endura 8 oz/A': U.S. median $33.425/acre at 8 oz (4 quotes, $4.48\u2013$48.96) \u00f7 8 = $4.1781/oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Endura 8 oz/A': U.S. median $33.425/acre at 8 oz (4 quotes, $4.48\u2013$48.96) \u00f7 8 = $4.1781/oz",
+      "default_price_quotes": {
+        "count": 4,
+        "low": 0.56,
+        "high": 6.12
+      },
       "default_application_cost": 33.43,
       "programs": [
         4,
@@ -75,7 +97,8 @@
         12
       ],
       "notes": [
-        "A water-dispersible granule: rates and price in oz of dry product."
+        "A water-dispersible granule: rates and price in oz of dry product.",
+        "One of the 2024\u201325 U.S. fungicide cost summary's 4 quotes, $4.48/acre at 8 oz, looks like a price per oz (the others $31.25\u2013$48.96/acre); without it the median would be $35.60, not $33.425. Kept as published for now."
       ]
     },
     {
@@ -85,17 +108,22 @@
       "active_ingredients": "saponins of Chenopodium quinoa",
       "unit": "application",
       "rate": 1.0,
-      "default_price": null,
-      "default_price_basis": null,
-      "default_price_source": null,
-      "default_application_cost": null,
+      "default_price": 6.0,
+      "default_price_basis": "retailer",
+      "default_price_source": "Retailer quotes (soybean program costs, 2025)",
+      "default_price_detail": "the soybean program cost workbook (soybean-program-costs.xlsx, created 2025-04-25), sheet 'Product Price Points', row 'Heads Up': 1 retailer quote ($12.0000 per oz), median $12.0000/oz (the workbook's median $6.00/acre at 0.5 oz); priced per application at 0.5 oz/acre: $6.00",
+      "default_price_quotes": {
+        "count": 1,
+        "low": 6.0,
+        "high": 6.0
+      },
+      "default_application_cost": 6.0,
       "programs": [
         13,
         14
       ],
       "notes": [
-        "No default price: a seed treatment whose rate is not recorded, priced per acre; not in the 2024\u201325 U.S. fungicide cost summary, and no legacy program prices it alone.",
-        "The soybean program cost workbook priced it at $12/oz, 0.5 oz/acre ($6.00/acre, 1 retailer quote): not used."
+        "A seed treatment whose rate the trials don't record: priced per acre, at the retailer workbook's 0.5 oz/acre."
       ]
     },
     {
@@ -104,11 +132,17 @@
       "generic": null,
       "active_ingredients": "pydiflumetofen + azoxystrobin + propiconazole",
       "unit": "fl oz",
-      "rate": 16.0,
+      "rate": 13.7,
       "default_price": 1.7306569343065694,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Miravis Neo 13.7 fl oz': U.S. median $23.71/acre at 13.7 fl oz (12 quotes, $18.73\u2013$28.59) \u00f7 13.7 = $1.7307/fl oz",
-      "default_application_cost": 27.69,
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Miravis Neo 13.7 fl oz': U.S. median $23.71/acre at 13.7 fl oz (12 quotes, $18.73\u2013$28.59) \u00f7 13.7 = $1.7307/fl oz",
+      "default_price_quotes": {
+        "count": 12,
+        "low": 1.3671532846715329,
+        "high": 2.086861313868613
+      },
+      "default_application_cost": 23.71,
       "programs": [
         6,
         7
@@ -124,7 +158,13 @@
       "rate": 16.0,
       "default_price": 3.671875,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Omega 500F 16 fl oz': U.S. median $58.75/acre at 16 fl oz (3 quotes, $38.38\u2013$59.04) \u00f7 16 = $3.6719/fl oz; Omega 500F, one of the products grouped",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Omega 500F 16 fl oz': U.S. median $58.75/acre at 16 fl oz (3 quotes, $38.38\u2013$59.04) \u00f7 16 = $3.6719/fl oz; Omega 500F, one of the products grouped",
+      "default_price_quotes": {
+        "count": 3,
+        "low": 2.39875,
+        "high": 3.69
+      },
       "default_application_cost": 58.75,
       "programs": [
         7,
@@ -135,7 +175,7 @@
       ]
     }
   ],
-  "default_price_change_limit": 10.0,
+  "default_price_change_limit": 25.0,
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -184,7 +224,7 @@
     "rows": 157,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
     "data_export": "soybean-white-mold, exported 2026-12-19",
-    "pipeline_commit": "b2308425f7d4c7d3dd8521b1c4015f7b666265d2",
+    "pipeline_commit": "c25846c6b6f39fd2dce726a32d1169dc1c4ea5b9",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -229,7 +269,7 @@
       {
         "name": "product parts and default costs (D40, D41)",
         "result": "info",
-        "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 8 of 11 programs priced at the catalog's defaults (2026-12-20-be3ea40); against the pre-D41 defaults: Delaro Complete @ R3 27.03 \u2192 23.44 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.03 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit (corn's and soybean foliar's)); Endura @ R1 fb R3 82.64 \u2192 66.86 (2 \u00d7 Endura's: white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) 2 \u00d7 $41.32 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit); Endura @ R3 41.32 \u2192 33.43 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $41.32 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit, $33.425 at 8 oz); Miravis Neo @ R3 27.92 \u2192 27.69 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.92 at 16 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($23.71 at 13.7 fl oz) at 16 fl oz); fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3 86.96 \u2192 86.44 (the sum of its parts at the summary's prices: fluazinam $58.75 + Miravis Neo $27.69); fluazinam (Omega/Lektivar) @ R3 59.04 \u2192 58.75 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $59.04 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit (Omega 500F, $58.75 at 16 fl oz)); Endura @ Sporecaster 41.32 \u2192 33.43 (priced as Endura @ R3)"
+        "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 11 of 11 programs priced at the catalog's defaults (2026-12-20-95cb92e); against the pre-D41 defaults: Delaro Complete @ R3 27.03 \u2192 23.44 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.03 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit (corn's and soybean foliar's)); Endura @ R1 fb R3 82.64 \u2192 66.86 (2 \u00d7 Endura's: white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) 2 \u00d7 $41.32 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit); Endura @ R3 41.32 \u2192 33.43 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $41.32 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit, $33.425 at 8 oz); Miravis Neo @ R3 27.92 \u2192 23.71 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.92 at 16 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit at 13.7 fl oz, the pricing sheet's rate); fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3 86.96 \u2192 82.46 (the sum of its parts at the summary's prices: fluazinam $58.75 + Miravis Neo $23.71 (13.7 fl oz)); fluazinam (Omega/Lektivar) @ R3 59.04 \u2192 58.75 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $59.04 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit (Omega 500F, $58.75 at 16 fl oz)); Cobra @ V4/V5 fb Domark @ R3 None \u2192 12.23 (none \u2192 Cobra $2.70 + Domark $9.53 (the soybean program cost workbook's retailer quotes, their median)); Endura @ Sporecaster 41.32 \u2192 33.43 (priced as Endura @ R3); Heads Up @ planting (seed treatment) None \u2192 6.0 (none \u2192 the soybean program cost workbook's retailer quotes, their median, $6.00/acre); Heads Up @ planting (seed treatment) fb Domark @ R3 None \u2192 15.53 (none \u2192 Heads Up $6.00 + Domark $9.53 (the soybean program cost workbook's retailer quotes, their median))"
       },
       {
         "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
@@ -254,7 +294,7 @@
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
         "result": "info",
-        "detail": "field SD at the default severity (32): 0.0962 / 0.0983 / 0.0981 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 6 of 8 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.004, expected net by at most $0.60, 0 of 8 programs change rank, 6 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $1.31, 0 of 8 programs change rank, 6 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.020, expected net by at most $7.38, 0 of 8 programs change rank, 6 expected to pay; \u00d7 2: chance to break even by at most 0.013, expected net by at most $4.19, 2 of 8 programs change rank, 6 expected to pay."
+        "detail": "field SD at the default severity (32): 0.0962 / 0.0983 / 0.0981 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 9 of 11 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.004, expected net by at most $0.60, 0 of 11 programs change rank, 9 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $1.31, 0 of 11 programs change rank, 9 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.020, expected net by at most $7.38, 2 of 11 programs change rank, 9 expected to pay; \u00d7 2: chance to break even by at most 0.013, expected net by at most $4.19, 2 of 11 programs change rank, 9 expected to pay."
       }
     ]
   },
@@ -518,7 +558,7 @@
     {
       "id": 6,
       "name": "Miravis Neo @ R3",
-      "rate": "16 fl oz",
+      "rate": "13.7 fl oz",
       "applications": 1,
       "at_planting": false,
       "parts": [
@@ -526,12 +566,12 @@
           "product": "miravis-neo",
           "name": "Miravis Neo",
           "unit": "fl oz",
-          "rate": 16.0,
+          "rate": 13.7,
           "uses": 1,
-          "default_application_cost": 27.69
+          "default_application_cost": 23.71
         }
       ],
-      "default_cost": 27.69,
+      "default_cost": 23.71,
       "trials": 9,
       "years": 3,
       "thin": true,
@@ -551,7 +591,7 @@
     {
       "id": 7,
       "name": "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3",
-      "rate": "16 fl oz ea.",
+      "rate": "16 + 13.7 fl oz",
       "applications": 2,
       "at_planting": false,
       "parts": [
@@ -567,12 +607,12 @@
           "product": "miravis-neo",
           "name": "Miravis Neo",
           "unit": "fl oz",
-          "rate": 16.0,
+          "rate": 13.7,
           "uses": 1,
-          "default_application_cost": 27.69
+          "default_application_cost": 23.71
         }
       ],
-      "default_cost": 86.44,
+      "default_cost": 82.46,
       "trials": 12,
       "years": 3,
       "thin": false,
@@ -643,10 +683,10 @@
           "unit": "fl oz",
           "rate": 5.0,
           "uses": 1,
-          "default_application_cost": null
+          "default_application_cost": 9.53
         }
       ],
-      "default_cost": null,
+      "default_cost": 12.23,
       "trials": 7,
       "years": 2,
       "thin": true,
@@ -711,10 +751,10 @@
           "unit": "application",
           "rate": 1.0,
           "uses": 1,
-          "default_application_cost": null
+          "default_application_cost": 6.0
         }
       ],
-      "default_cost": null,
+      "default_cost": 6.0,
       "trials": 8,
       "years": 2,
       "thin": true,
@@ -746,7 +786,7 @@
           "unit": "application",
           "rate": 1.0,
           "uses": 1,
-          "default_application_cost": null
+          "default_application_cost": 6.0
         },
         {
           "product": "domark",
@@ -754,10 +794,10 @@
           "unit": "fl oz",
           "rate": 5.0,
           "uses": 1,
-          "default_application_cost": null
+          "default_application_cost": 9.53
         }
       ],
-      "default_cost": null,
+      "default_cost": 15.53,
       "trials": 8,
       "years": 2,
       "thin": true,

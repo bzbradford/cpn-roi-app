@@ -2,7 +2,7 @@
   "crop": "soybean-foliar",
   "name": "Soybean: foliar diseases",
   "parameters_version": "2026-12-19-cc0787e",
-  "products_version": "2026-12-20-be3ea40",
+  "products_version": "2026-12-20-95cb92e",
   "products": [
     {
       "id": "adastrio",
@@ -13,7 +13,13 @@
       "rate": 8.0,
       "default_price": 2.5,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Adastrio 8 fl oz': U.S. median $20.00/acre at 8 fl oz (9 quotes, $14.27\u2013$21.63) \u00f7 8 = $2.5000/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Adastrio 8 fl oz': U.S. median $20.00/acre at 8 fl oz (9 quotes, $14.27\u2013$21.63) \u00f7 8 = $2.5000/fl oz",
+      "default_price_quotes": {
+        "count": 9,
+        "low": 1.78375,
+        "high": 2.70375
+      },
       "default_application_cost": 20.0,
       "programs": [
         1
@@ -29,7 +35,13 @@
       "rate": 14.0,
       "default_price": 0.8243333333333333,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Affiance 15 fl oz': U.S. median $12.365/acre at 15 fl oz (2 quotes, $8.79\u2013$15.94) \u00f7 15 = $0.8243/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Affiance 15 fl oz': U.S. median $12.365/acre at 15 fl oz (2 quotes, $8.79\u2013$15.94) \u00f7 15 = $0.8243/fl oz",
+      "default_price_quotes": {
+        "count": 2,
+        "low": 0.586,
+        "high": 1.0626666666666666
+      },
       "default_application_cost": 11.54,
       "programs": [
         2
@@ -45,7 +57,13 @@
       "rate": 6.8,
       "default_price": 2.264705882352941,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Aproach Prima 6.8 fl oz': U.S. median $15.40/acre at 6.8 fl oz (11 quotes, $11.58\u2013$23.75) \u00f7 6.8 = $2.2647/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Aproach Prima 6.8 fl oz': U.S. median $15.40/acre at 6.8 fl oz (11 quotes, $11.58\u2013$23.75) \u00f7 6.8 = $2.2647/fl oz",
+      "default_price_quotes": {
+        "count": 11,
+        "low": 1.7029411764705882,
+        "high": 3.4926470588235294
+      },
       "default_application_cost": 15.4,
       "programs": [
         3
@@ -62,6 +80,8 @@
       "default_price": null,
       "default_price_basis": null,
       "default_price_source": null,
+      "default_price_detail": null,
+      "default_price_quotes": null,
       "default_application_cost": null,
       "programs": [
         4
@@ -80,7 +100,13 @@
       "rate": 8.0,
       "default_price": 2.93,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Delaro Complete 8 fl oz': U.S. median $23.44/acre at 8 fl oz (15 quotes, $18.15\u2013$32.60) \u00f7 8 = $2.9300/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Delaro Complete 8 fl oz': U.S. median $23.44/acre at 8 fl oz (15 quotes, $18.15\u2013$32.60) \u00f7 8 = $2.9300/fl oz",
+      "default_price_quotes": {
+        "count": 15,
+        "low": 2.26875,
+        "high": 4.075
+      },
       "default_application_cost": 23.44,
       "programs": [
         5,
@@ -99,6 +125,8 @@
       "default_price": null,
       "default_price_basis": null,
       "default_price_source": null,
+      "default_price_detail": null,
+      "default_price_quotes": null,
       "default_application_cost": null,
       "programs": [
         23
@@ -116,7 +144,13 @@
       "rate": 5.0,
       "default_price": 3.71,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Lucento, 5 fl oz': U.S. median $18.55/acre at 5 fl oz (13 quotes, $15.94\u2013$23.21) \u00f7 5 = $3.7100/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Lucento, 5 fl oz': U.S. median $18.55/acre at 5 fl oz (13 quotes, $15.94\u2013$23.21) \u00f7 5 = $3.7100/fl oz",
+      "default_price_quotes": {
+        "count": 13,
+        "low": 3.1879999999999997,
+        "high": 4.642
+      },
       "default_application_cost": 18.55,
       "programs": [
         10
@@ -132,7 +166,13 @@
       "rate": 13.7,
       "default_price": 1.7306569343065694,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Miravis Neo 13.7 fl oz': U.S. median $23.71/acre at 13.7 fl oz (12 quotes, $18.73\u2013$28.59) \u00f7 13.7 = $1.7307/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Miravis Neo 13.7 fl oz': U.S. median $23.71/acre at 13.7 fl oz (12 quotes, $18.73\u2013$28.59) \u00f7 13.7 = $1.7307/fl oz",
+      "default_price_quotes": {
+        "count": 12,
+        "low": 1.3671532846715329,
+        "high": 2.086861313868613
+      },
       "default_application_cost": 23.71,
       "programs": [
         11
@@ -148,7 +188,13 @@
       "rate": 13.7,
       "default_price": 1.4598540145985401,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Miravis Top 13.7 fl oz': U.S. median $20.00/acre at 13.7 fl oz (9 quotes, $15.52\u2013$23.17) \u00f7 13.7 = $1.4599/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Miravis Top 13.7 fl oz': U.S. median $20.00/acre at 13.7 fl oz (9 quotes, $15.52\u2013$23.17) \u00f7 13.7 = $1.4599/fl oz",
+      "default_price_quotes": {
+        "count": 9,
+        "low": 1.1328467153284671,
+        "high": 1.691240875912409
+      },
       "default_application_cost": 20.0,
       "programs": [
         12,
@@ -167,6 +213,8 @@
       "default_price": null,
       "default_price_basis": null,
       "default_price_source": null,
+      "default_price_detail": null,
+      "default_price_quotes": null,
       "default_application_cost": null,
       "programs": [
         15
@@ -185,7 +233,13 @@
       "rate": 6.0,
       "default_price": 1.2,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Quadris 6 fl oz': U.S. median $7.20/acre at 6 fl oz (5 quotes, $2.70\u2013$11.07) \u00f7 6 = $1.2000/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Quadris 6 fl oz': U.S. median $7.20/acre at 6 fl oz (5 quotes, $2.70\u2013$11.07) \u00f7 6 = $1.2000/fl oz",
+      "default_price_quotes": {
+        "count": 5,
+        "low": 0.45,
+        "high": 1.845
+      },
       "default_application_cost": 7.2,
       "programs": [
         16
@@ -201,7 +255,13 @@
       "rate": 8.0,
       "default_price": 2.925,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Revytek 8 fl oz': U.S. median $23.40/acre at 8 fl oz (11 quotes, $20.38\u2013$29.87) \u00f7 8 = $2.9250/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Revytek 8 fl oz': U.S. median $23.40/acre at 8 fl oz (11 quotes, $20.38\u2013$29.87) \u00f7 8 = $2.9250/fl oz",
+      "default_price_quotes": {
+        "count": 11,
+        "low": 2.5475,
+        "high": 3.73375
+      },
       "default_application_cost": 23.4,
       "programs": [
         17
@@ -217,7 +277,13 @@
       "rate": 5.0,
       "default_price": 2.398,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Topguard EQ 5 fl oz': U.S. median $11.99/acre at 5 fl oz (7 quotes, $6.25\u2013$20.23) \u00f7 5 = $2.3980/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Topguard EQ 5 fl oz': U.S. median $11.99/acre at 5 fl oz (7 quotes, $6.25\u2013$20.23) \u00f7 5 = $2.3980/fl oz",
+      "default_price_quotes": {
+        "count": 7,
+        "low": 1.25,
+        "high": 4.046
+      },
       "default_application_cost": 11.99,
       "programs": [
         18
@@ -234,6 +300,8 @@
       "default_price": null,
       "default_price_basis": null,
       "default_price_source": null,
+      "default_price_detail": null,
+      "default_price_quotes": null,
       "default_application_cost": null,
       "programs": [
         19,
@@ -253,7 +321,13 @@
       "rate": 13.7,
       "default_price": 1.4766423357664236,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Trivapro 13.7 oz': U.S. median $20.23/acre at 13.7 fl oz (15 quotes, $15.10\u2013$25.71) \u00f7 13.7 = $1.4766/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Trivapro 13.7 oz': U.S. median $20.23/acre at 13.7 fl oz (15 quotes, $15.10\u2013$25.71) \u00f7 13.7 = $1.4766/fl oz",
+      "default_price_quotes": {
+        "count": 15,
+        "low": 1.102189781021898,
+        "high": 1.8766423357664235
+      },
       "default_application_cost": 20.23,
       "programs": [
         20
@@ -269,7 +343,13 @@
       "rate": 7.0,
       "default_price": 3.242857142857143,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Velytma, 7 fl oz': U.S. median $22.70/acre at 7 fl oz (17 quotes, $18.76\u2013$28.26) \u00f7 7 = $3.2429/fl oz",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Velytma, 7 fl oz': U.S. median $22.70/acre at 7 fl oz (17 quotes, $18.76\u2013$28.26) \u00f7 7 = $3.2429/fl oz",
+      "default_price_quotes": {
+        "count": 17,
+        "low": 2.68,
+        "high": 4.037142857142857
+      },
       "default_application_cost": 22.7,
       "programs": [
         21
@@ -286,6 +366,8 @@
       "default_price": null,
       "default_price_basis": null,
       "default_price_source": null,
+      "default_price_detail": null,
+      "default_price_quotes": null,
       "default_application_cost": null,
       "programs": [
         22
@@ -304,6 +386,8 @@
       "default_price": null,
       "default_price_basis": null,
       "default_price_source": null,
+      "default_price_detail": null,
+      "default_price_quotes": null,
       "default_application_cost": null,
       "programs": [
         23
@@ -322,7 +406,13 @@
       "rate": 12.0,
       "default_price": 0.7304761904761905,
       "default_price_basis": "survey",
-      "default_price_source": "2024\u201325 U.S. fungicide cost summary, 2025-04-01, column 'Generic azox+propi 10.5 fl oz': U.S. median $7.67/acre at 10.5 fl oz (5 quotes, $4.32\u2013$8.61) \u00f7 10.5 = $0.7305/fl oz; a generic of the same active ingredients",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Generic azox+propi 10.5 fl oz': U.S. median $7.67/acre at 10.5 fl oz (5 quotes, $4.32\u2013$8.61) \u00f7 10.5 = $0.7305/fl oz; a generic of the same active ingredients",
+      "default_price_quotes": {
+        "count": 5,
+        "low": 0.4114285714285715,
+        "high": 0.82
+      },
       "default_application_cost": 8.77,
       "programs": [
         8,
@@ -333,7 +423,7 @@
       ]
     }
   ],
-  "default_price_change_limit": 10.0,
+  "default_price_change_limit": 25.0,
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",

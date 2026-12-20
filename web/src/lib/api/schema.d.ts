@@ -309,7 +309,7 @@ export interface components {
             };
             /**
              * Default Price Change
-             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @description Percent added to every default product price (−25 to 25; default 0): moves the defaults, not the prices given in `product_prices`.
              * @default 0
              */
             default_price_change: number;
@@ -344,7 +344,7 @@ export interface components {
             };
             /**
              * Default Price Change
-             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @description Percent added to every default product price (−25 to 25; default 0): moves the defaults, not the prices given in `product_prices`.
              * @default 0
              */
             default_price_change: number;
@@ -499,7 +499,7 @@ export interface components {
             };
             /**
              * Default Price Change
-             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @description Percent added to every default product price (−25 to 25; default 0): moves the defaults, not the prices given in `product_prices`.
              * @default 0
              */
             default_price_change: number;
@@ -539,7 +539,7 @@ export interface components {
             };
             /**
              * Default Price Change
-             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @description Percent added to every default product price (−25 to 25; default 0): moves the defaults, not the prices given in `product_prices`.
              * @default 0
              */
             default_price_change: number;
@@ -598,10 +598,20 @@ export interface components {
             default_price: number | null;
             /**
              * Default Price Basis
-             * @description survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per unit; supplier: a supplier's price; null: no default price.
+             * @description survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per application divided by its rate; retailer: the median of retailer quotes (the soybean program cost workbook); supplier: a supplier's price; null: no default price.
              */
-            default_price_basis: ("survey" | "legacy" | "supplier") | null;
-            /** Default Price Source */
+            default_price_basis: ("survey" | "legacy" | "retailer" | "supplier") | null;
+            /**
+             * Default Price Detail
+             * @description The default price's full provenance (file, column or row, quotes, arithmetic); null: none.
+             */
+            default_price_detail: string | null;
+            /** @description The quotes behind the default price: how many and their range, $ per the product's unit; null where they aren't known. */
+            default_price_quotes: components["schemas"]["Quotes"] | null;
+            /**
+             * Default Price Source
+             * @description Where the default price comes from, for a user: the source by name and date; null: none.
+             */
             default_price_source: string | null;
             /**
              * Generic
@@ -1230,12 +1240,19 @@ export interface components {
             default_price: number | null;
             /**
              * Default Price Basis
-             * @description survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per application divided by its rate; supplier: a supplier's price; null: no default price.
+             * @description survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per application divided by its rate; retailer: the median of retailer quotes (the soybean program cost workbook); supplier: a supplier's price; null: no default price.
              */
-            default_price_basis: ("survey" | "legacy" | "supplier") | null;
+            default_price_basis: ("survey" | "legacy" | "retailer" | "supplier") | null;
+            /**
+             * Default Price Detail
+             * @description The default price's full provenance, for the record: the file, column or row, the quotes and the arithmetic; null: no default price.
+             */
+            default_price_detail?: string | null;
+            /** @description The quotes behind the default price: how many and their range, $ per the product's unit (a per-acre quote divided by the rate it was quoted at); null where they aren't known. */
+            default_price_quotes?: components["schemas"]["Quotes"] | null;
             /**
              * Default Price Source
-             * @description Where the default price comes from.
+             * @description Where the default price comes from, for a user: the source by name and date ('2024–25 U.S. fungicide cost summary'); null: no default price.
              */
             default_price_source?: string | null;
             /**
@@ -1363,7 +1380,7 @@ export interface components {
             "delaro-complete"?: number | null;
             /**
              * Domark
-             * @description Domark: $ per fl oz (no default price).
+             * @description Domark: $ per fl oz (default $1.9053/fl oz).
              */
             domark?: number | null;
             /**
@@ -1393,7 +1410,7 @@ export interface components {
             "headline-amp"?: number | null;
             /**
              * Heads-Up
-             * @description Heads Up: $ per application (no default price).
+             * @description Heads Up: $ per application (default $6.0000/application).
              */
             "heads-up"?: number | null;
             /**
@@ -1680,6 +1697,27 @@ export interface components {
              */
             trials: number | null;
         };
+        /**
+         * Quotes
+         * @description The price quotes behind a default price.
+         */
+        Quotes: {
+            /**
+             * Count
+             * @description How many quotes.
+             */
+            count: number;
+            /**
+             * High
+             * @description The highest, $ per the product's unit.
+             */
+            high: number;
+            /**
+             * Low
+             * @description The lowest, $ per the product's unit.
+             */
+            low: number;
+        };
         /** RoiResponse */
         RoiResponse: {
             /**
@@ -1830,7 +1868,7 @@ export interface components {
             };
             /**
              * Default Price Change
-             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @description Percent added to every default product price (−25 to 25; default 0): moves the defaults, not the prices given in `product_prices`.
              * @default 0
              */
             default_price_change: number;
@@ -1865,7 +1903,7 @@ export interface components {
             };
             /**
              * Default Price Change
-             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @description Percent added to every default product price (−25 to 25; default 0): moves the defaults, not the prices given in `product_prices`.
              * @default 0
              */
             default_price_change: number;
@@ -1937,7 +1975,7 @@ export interface components {
             };
             /**
              * Default Price Change
-             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @description Percent added to every default product price (−25 to 25; default 0): moves the defaults, not the prices given in `product_prices`.
              * @default 0
              */
             default_price_change: number;
@@ -1972,7 +2010,7 @@ export interface components {
             };
             /**
              * Default Price Change
-             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @description Percent added to every default product price (−25 to 25; default 0): moves the defaults, not the prices given in `product_prices`.
              * @default 0
              */
             default_price_change: number;

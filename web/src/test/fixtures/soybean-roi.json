@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
-  "parameters_version": "2026-12-19-a3bbf32",
-  "products_version": "2026-12-20-be3ea40",
+  "parameters_version": "2026-12-19-86a29f6",
+  "products_version": "2026-12-20-95cb92e",
   "default_price_change": 0.0,
   "prices": [
     {
@@ -32,10 +32,10 @@
       "generic": null,
       "unit": "fl oz",
       "rate": 5.0,
-      "price": null,
+      "price": 1.9052734375,
       "source": "default",
-      "default_price": null,
-      "application_cost": null
+      "default_price": 1.9052734375,
+      "application_cost": 9.53
     },
     {
       "product": "endura",
@@ -54,21 +54,21 @@
       "generic": null,
       "unit": "application",
       "rate": 1.0,
-      "price": null,
+      "price": 6.0,
       "source": "default",
-      "default_price": null,
-      "application_cost": null
+      "default_price": 6.0,
+      "application_cost": 6.0
     },
     {
       "product": "miravis-neo",
       "name": "Miravis Neo",
       "generic": null,
       "unit": "fl oz",
-      "rate": 16.0,
+      "rate": 13.7,
       "price": 1.7306569343065694,
       "source": "default",
       "default_price": 1.7306569343065694,
-      "application_cost": 27.69
+      "application_cost": 23.71
     },
     {
       "product": "fluazinam",
@@ -325,11 +325,193 @@
       ]
     },
     {
+      "program_id": 9,
+      "program": "Cobra @ V4/V5 fb Domark @ R3",
+      "rate": "8 + 5 fl oz",
+      "applications": 2,
+      "product_cost": 12.23,
+      "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "cobra",
+          "name": "Cobra",
+          "unit": "fl oz",
+          "rate": 8.0,
+          "uses": 1,
+          "price": 0.3375,
+          "price_source": "default",
+          "application_cost": 2.7
+        },
+        {
+          "product": "domark",
+          "name": "Domark",
+          "unit": "fl oz",
+          "rate": 5.0,
+          "uses": 1,
+          "price": 1.9052734375,
+          "price_source": "default",
+          "application_cost": 9.53
+        }
+      ],
+      "application_cost": 20.0,
+      "total_cost": 32.23,
+      "yield_benefit": 5.451,
+      "yield_benefit_low": -2.194,
+      "yield_benefit_high": 13.885,
+      "net_benefit": 33.18,
+      "net_benefit_low": -58.56,
+      "net_benefit_high": 134.39,
+      "net_benefit_inner_low": -28.73,
+      "net_benefit_inner_high": 97.22,
+      "breakeven_cost": 65.41,
+      "breakeven_probability": 0.5733,
+      "field_sd": 0.13014862053292223,
+      "trials": 7,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "outside_observed_range",
+          "message": "Yield 55 bu/acre is outside this program's trials (29.3\u201354.1 bu/acre): the estimate extrapolates.",
+          "input": "yield",
+          "value": 55.0,
+          "observed_min": 29.2679,
+          "observed_max": 54.0939
+        },
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 7 trials in all (under 10), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null
+        }
+      ]
+    },
+    {
+      "program_id": 13,
+      "program": "Heads Up @ planting (seed treatment)",
+      "rate": "seed treatment",
+      "applications": 0,
+      "product_cost": 6.0,
+      "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "heads-up",
+          "name": "Heads Up",
+          "unit": "application",
+          "rate": 1.0,
+          "uses": 1,
+          "price": 6.0,
+          "price_source": "default",
+          "application_cost": 6.0
+        }
+      ],
+      "application_cost": 0.0,
+      "total_cost": 6.0,
+      "yield_benefit": 3.196,
+      "yield_benefit_low": -2.755,
+      "yield_benefit_high": 9.635,
+      "net_benefit": 32.36,
+      "net_benefit_low": -39.06,
+      "net_benefit_high": 109.62,
+      "net_benefit_inner_low": -15.54,
+      "net_benefit_inner_high": 81.57,
+      "breakeven_cost": 38.36,
+      "breakeven_probability": 0.6057,
+      "field_sd": 0.13014862053292223,
+      "trials": 8,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "outside_observed_range",
+          "message": "Yield 55 bu/acre is outside this program's trials (29.3\u201354.1 bu/acre): the estimate extrapolates.",
+          "input": "yield",
+          "value": 55.0,
+          "observed_min": 29.2679,
+          "observed_max": 54.0939
+        },
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 8 trials in all (under 10), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null
+        }
+      ]
+    },
+    {
+      "program_id": 14,
+      "program": "Heads Up @ planting (seed treatment) fb Domark @ R3",
+      "rate": "seed treatment fb 5 fl oz",
+      "applications": 1,
+      "product_cost": 15.53,
+      "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "heads-up",
+          "name": "Heads Up",
+          "unit": "application",
+          "rate": 1.0,
+          "uses": 1,
+          "price": 6.0,
+          "price_source": "default",
+          "application_cost": 6.0
+        },
+        {
+          "product": "domark",
+          "name": "Domark",
+          "unit": "fl oz",
+          "rate": 5.0,
+          "uses": 1,
+          "price": 1.9052734375,
+          "price_source": "default",
+          "application_cost": 9.53
+        }
+      ],
+      "application_cost": 10.0,
+      "total_cost": 25.53,
+      "yield_benefit": 4.023,
+      "yield_benefit_low": -1.886,
+      "yield_benefit_high": 10.404,
+      "net_benefit": 22.74,
+      "net_benefit_low": -48.17,
+      "net_benefit_high": 99.32,
+      "net_benefit_inner_low": -24.79,
+      "net_benefit_inner_high": 71.55,
+      "breakeven_cost": 48.27,
+      "breakeven_probability": 0.5468,
+      "field_sd": 0.13014862053292223,
+      "trials": 8,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "outside_observed_range",
+          "message": "Yield 55 bu/acre is outside this program's trials (29.3\u201354.1 bu/acre): the estimate extrapolates.",
+          "input": "yield",
+          "value": 55.0,
+          "observed_min": 29.2679,
+          "observed_max": 54.0939
+        },
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 8 trials in all (under 10), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null
+        }
+      ]
+    },
+    {
       "program_id": 6,
       "program": "Miravis Neo @ R3",
-      "rate": "16 fl oz",
+      "rate": "13.7 fl oz",
       "applications": 1,
-      "product_cost": 27.69,
+      "product_cost": 23.71,
       "cost_source": "default",
       "product_cost_from": "parts",
       "parts": [
@@ -337,25 +519,25 @@
           "product": "miravis-neo",
           "name": "Miravis Neo",
           "unit": "fl oz",
-          "rate": 16.0,
+          "rate": 13.7,
           "uses": 1,
           "price": 1.7306569343065694,
           "price_source": "default",
-          "application_cost": 27.69
+          "application_cost": 23.71
         }
       ],
       "application_cost": 10.0,
-      "total_cost": 37.69,
+      "total_cost": 33.71,
       "yield_benefit": 4.169,
       "yield_benefit_low": -1.441,
       "yield_benefit_high": 10.203,
-      "net_benefit": 12.34,
-      "net_benefit_low": -54.98,
-      "net_benefit_high": 84.74,
-      "net_benefit_inner_low": -32.72,
-      "net_benefit_inner_high": 58.55,
+      "net_benefit": 16.32,
+      "net_benefit_low": -51.0,
+      "net_benefit_high": 88.72,
+      "net_benefit_inner_low": -28.74,
+      "net_benefit_inner_high": 62.53,
       "breakeven_cost": 50.03,
-      "breakeven_probability": 0.4959,
+      "breakeven_probability": 0.5161,
       "field_sd": 0.13014862053292223,
       "trials": 9,
       "thin": true,
@@ -427,9 +609,9 @@
     {
       "program_id": 7,
       "program": "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3",
-      "rate": "16 fl oz ea.",
+      "rate": "16 + 13.7 fl oz",
       "applications": 2,
-      "product_cost": 86.44,
+      "product_cost": 82.46,
       "cost_source": "default",
       "product_cost_from": "parts",
       "parts": [
@@ -447,82 +629,54 @@
           "product": "miravis-neo",
           "name": "Miravis Neo",
           "unit": "fl oz",
-          "rate": 16.0,
+          "rate": 13.7,
           "uses": 1,
           "price": 1.7306569343065694,
           "price_source": "default",
-          "application_cost": 27.69
+          "application_cost": 23.71
         }
       ],
       "application_cost": 20.0,
-      "total_cost": 106.44,
+      "total_cost": 102.46,
       "yield_benefit": 6.988,
       "yield_benefit_low": 1.063,
       "yield_benefit_high": 13.363,
-      "net_benefit": -22.59,
-      "net_benefit_low": -93.68,
-      "net_benefit_high": 53.91,
-      "net_benefit_inner_low": -70.18,
-      "net_benefit_inner_high": 26.23,
+      "net_benefit": -18.61,
+      "net_benefit_low": -89.7,
+      "net_benefit_high": 57.89,
+      "net_benefit_inner_low": -66.2,
+      "net_benefit_inner_high": 30.21,
       "breakeven_cost": 83.85,
-      "breakeven_probability": 0.315,
+      "breakeven_probability": 0.3294,
       "field_sd": 0.13014862053292223,
       "trials": 12,
       "thin": false,
       "flags": []
     }
   ],
-  "left_out": [
-    {
-      "program_id": 9,
-      "program": "Cobra @ V4/V5 fb Domark @ R3",
-      "reason": "no_default_cost",
-      "message": "No default price for Domark: give its price in product_prices (or the program's cost in costs) to include it.",
-      "products": [
-        "domark"
-      ]
-    },
-    {
-      "program_id": 13,
-      "program": "Heads Up @ planting (seed treatment)",
-      "reason": "no_default_cost",
-      "message": "No default price for Heads Up: give its price in product_prices (or the program's cost in costs) to include it.",
-      "products": [
-        "heads-up"
-      ]
-    },
-    {
-      "program_id": 14,
-      "program": "Heads Up @ planting (seed treatment) fb Domark @ R3",
-      "reason": "no_default_cost",
-      "message": "No default price for Heads Up, Domark: give their prices in product_prices (or the program's cost in costs) to include it.",
-      "products": [
-        "heads-up",
-        "domark"
-      ]
-    }
-  ],
+  "left_out": [],
   "by_pressure_class": [
     {
       "pressure_class": "none-or-trace",
       "name": "None or trace",
       "severity": 0.0,
-      "programs": 8,
+      "programs": 11,
       "n_expected_to_pay": 0,
       "expected_to_pay": [],
-      "best_program_id": 2,
-      "best_program": "Cobra @ V4/V5",
-      "best_net_benefit": -5.14,
-      "best_breakeven_probability": 0.3039
+      "best_program_id": 13,
+      "best_program": "Heads Up @ planting (seed treatment)",
+      "best_net_benefit": -2.74,
+      "best_breakeven_probability": 0.3973
     },
     {
       "pressure_class": "low",
       "name": "Low",
       "severity": 11.0,
-      "programs": 8,
-      "n_expected_to_pay": 1,
+      "programs": 11,
+      "n_expected_to_pay": 2,
       "expected_to_pay": [
-        2
+        2,
+        13
       ],
       "best_program_id": 2,
       "best_program": "Cobra @ V4/V5",
@@ -533,14 +687,17 @@
       "pressure_class": "moderate-or-high",
       "name": "Moderate or high",
       "severity": 32.0,
-      "programs": 8,
-      "n_expected_to_pay": 6,
+      "programs": 11,
+      "n_expected_to_pay": 9,
       "expected_to_pay": [
         5,
         12,
         4,
         2,
         3,
+        9,
+        13,
+        14,
         6
       ],
       "best_program_id": 5,
