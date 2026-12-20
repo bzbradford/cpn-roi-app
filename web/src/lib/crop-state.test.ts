@@ -12,31 +12,29 @@ describe('CropState', () => {
   it('starts at the defaults with every program included', () => {
     const s = new CropState(spec)
     expect(s.valid).toBe(true)
-    expect(s.programs).toHaveLength(spec.programs.length)
     expect(s.costsChanged).toBe(false)
   })
 
-  it('leaves out a program whose product price is cleared, and totals the rest', () => {
+  it('leaves out a program whose product price is cleared, and prices the rest', () => {
     const s = new CropState(spec)
     const first = spec.programs[0]!
     const product = s.prices.products.find((p) => p.id === first.parts[0]!.product)!
     s.prices.store.enter(product, null)
     s.values.application_cost = 12
-    expect(s.programs.map((p) => p.program.id)).not.toContain(first.id)
+    expect(s.costs[first.id]).toBeNull()
     const second = spec.programs.find((p) => p.parts.every((part) => part.product !== product.id))!
-    const included = s.programs.find((p) => p.program.id === second.id)
-    expect(included?.totalCost).toBeCloseTo(second.default_cost! + 12 * second.applications)
+    expect(s.costs[second.id]).toBe(second.default_cost)
     expect(s.costsChanged).toBe(true)
     expect(s.request?.product_prices).toEqual({ [product.id]: null })
   })
 
-  it('reports invalid inputs, and includes no programs without an application cost', () => {
+  it('reports invalid inputs', () => {
     const s = new CropState(spec)
     s.values.yield = null
     s.values.application_cost = null
     expect(s.valid).toBe(false)
     expect(s.errors.yield).toBe('Enter a yield')
-    expect(s.programs).toEqual([])
+    expect(s.request).toBeNull()
   })
 
   it('prices programs from their products at the defaults', () => {
@@ -124,7 +122,6 @@ describe('CropState checks', () => {
     expect(s.selected[product.programs[0]!]).toBe(true)
     expect(s.programSelection).toBe('some')
     expect(s.request?.programs).toBeUndefined()
-    expect(s.programs).toHaveLength(spec.programs.length)
     s.prices.checkAll(true)
     expect(s.programSelection).toBe('all')
   })

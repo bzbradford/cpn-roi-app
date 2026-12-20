@@ -5,7 +5,13 @@ import { describe, expect, it } from 'vitest'
 import CostInput from './CostInput.svelte'
 
 // A stand-in for the bound props: the component writes value and error back through these
-function setup(props: { value: number | null; placeholder?: string; fill?: string; describedby?: string }) {
+function setup(props: {
+  value: number | null
+  placeholder?: string
+  fill?: string
+  describedby?: string
+  decimals?: number
+}) {
   const bound = $state({ value: props.value, error: null as string | null })
   render(CostInput, {
     props: {
@@ -25,6 +31,7 @@ function setup(props: { value: number | null; placeholder?: string; fill?: strin
       placeholder: props.placeholder,
       fill: props.fill,
       describedby: props.describedby,
+      decimals: props.decimals,
     },
   })
   return { box: screen.getByRole('textbox') as HTMLInputElement, bound }
@@ -49,6 +56,18 @@ describe('CostInput', () => {
     expect(box.value).toBe('8.')
     await fireEvent.blur(box)
     expect(box.value).toBe('8.00')
+  })
+
+  it('with more decimals (a price per unit), keeps and shows up to that many places, at least the cent', async () => {
+    const { box, bound } = setup({ value: 0.3375, decimals: 4 })
+    expect(box.value).toBe('0.3375')
+    await fireEvent.input(box, { target: { value: '1.73065' } })
+    expect(bound.value).toBe(1.7307)
+    await fireEvent.blur(box)
+    expect(box.value).toBe('1.7307')
+    await fireEvent.input(box, { target: { value: '2.9' } })
+    await fireEvent.blur(box)
+    expect(box.value).toBe('2.90')
   })
 
   it('takes a typed dollar sign', async () => {

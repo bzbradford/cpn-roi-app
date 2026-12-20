@@ -20,7 +20,6 @@ import {
   halves,
   tabMarker,
   passesNote,
-  totalCost,
 } from './inputs'
 
 const input = (over: Partial<InputSpec> = {}): InputSpec => ({
@@ -132,11 +131,6 @@ describe('inputError', () => {
 })
 
 describe('costs', () => {
-  it('adds the application cost once per sprayer pass', () => {
-    expect(totalCost(program({ applications: 2 }), 40, 10)).toBe(60)
-    expect(totalCost(program({ applications: 0, at_planting: true }), 22.98, 10)).toBe(22.98)
-  })
-
   it('says how a program goes on when it isn’t one sprayer pass', () => {
     expect(passesNote(program())).toBe('')
     expect(passesNote(program({ applications: 2 }))).toBe('2 sprayer passes')
@@ -161,6 +155,15 @@ describe('costs', () => {
     expect(formatCost(12.5)).toBe('12.50')
     expect(formatCost(0)).toBe('0.00')
     expect(formatCost(null)).toBe('')
+    // to more places (a price per unit): at least the cent, trailing zeros past it dropped
+    expect(parseCost('0.33754', 4).value).toBe(0.3375)
+    expect(parseCost('1.73065', 4).value).toBe(1.7307)
+    expect(formatCost(0.3375, 4)).toBe('0.3375')
+    expect(formatCost(2.93, 4)).toBe('2.93')
+    expect(formatCost(1.7307, 4)).toBe('1.7307')
+    expect(formatCost(1.5, 4)).toBe('1.50')
+    expect(formatCost(3, 4)).toBe('3.00')
+    expect(formatCost(0.123, 4)).toBe('0.123')
   })
 })
 

@@ -10,8 +10,8 @@ import {
   enterPrice,
   formatChange,
   formatPrice,
+  priceDecimals,
   fromApplication,
-  missingPrices,
   ordered,
   priceIssues,
   priceLookup,
@@ -130,15 +130,6 @@ describe('a program’s cost from its parts', () => {
     expect(programCosts(programs, priceOf)).toEqual({ 1: 23.44, 3: 46.88, 4: 27.69, 6: null })
     expect(programCost(programs[3]!.parts, priceLookup(products, { domark: 2.5 }, 0))).toBe(27.69 + 12.5)
   })
-
-  it('names the programs without a cost and the products that cause it', () => {
-    expect(missingPrices(programs, priceOf)).toEqual([{ program: 6, products: ['domark'] }])
-    const none = priceLookup(products, { 'miravis-neo': null }, 0)
-    expect(missingPrices(programs, none)).toEqual([
-      { program: 4, products: ['miravis-neo'] },
-      { program: 6, products: ['miravis-neo', 'domark'] },
-    ])
-  })
 })
 
 describe('prices', () => {
@@ -151,7 +142,7 @@ describe('prices', () => {
     expect(adjustedDefault(delaro, -10)).toBeCloseTo(2.637, 12)
   })
 
-  it('keeps the adjustment to whole percents in −10 to 10', () => {
+  it('keeps the adjustment to whole percents in −25 to 25', () => {
     expect(clampChange(3.4)).toBe(3)
     expect(clampChange(-30)).toBe(-25)
     expect(clampChange(26)).toBe(25)
@@ -165,13 +156,23 @@ describe('prices', () => {
     expect(fromApplication(12, headsUp)).toBe(12)
   })
 
-  it('shows prices to the cent in either view', () => {
-    expect(shownPrice(neo.default_price, neo, 'unit')).toBe(1.73)
+  it('shows prices per unit to 4 places, per application to the cent', () => {
+    expect(shownPrice(neo.default_price, neo, 'unit')).toBe(1.7307)
+    expect(shownPrice(2.7 / 8, delaro, 'unit')).toBe(0.3375) // Cobra's $2.70 at 8 fl oz
+    expect(formatPrice(2.7 / 8, delaro, 'unit')).toBe('$0.3375/fl oz')
+    expect(formatPrice(neo.default_price, neo, 'unit')).toBe('$1.7307/fl oz')
+    expect(priceDecimals(delaro, 'unit')).toBe(4)
+    expect(priceDecimals(delaro, 'application')).toBe(2)
+    expect(priceDecimals(headsUp, 'unit')).toBe(2)
     expect(shownPrice(neo.default_price, neo, 'application')).toBe(27.69)
     expect(shownPrice(null, neo, 'unit')).toBeNull()
     expect(formatPrice(delaro.default_price, delaro, 'unit')).toBe('$2.93/fl oz')
     expect(formatPrice(delaro.default_price, delaro, 'application')).toBe('$23.44/acre')
     expect(formatPrice(12, headsUp, 'unit')).toBe('$12.00/acre')
+    // a product priced per application shows its application cost (half-up) in both views
+    expect(shownPrice(6.125, headsUp, 'unit')).toBe(6.13)
+    expect(shownPrice(6.125, headsUp, 'application')).toBe(6.13)
+    expect(formatPrice(6.125, headsUp, 'unit')).toBe('$6.13/acre')
     expect(formatPrice(null, delaro, 'unit')).toBe('')
     expect(priceUnit(delaro, 'unit')).toBe('$/fl oz')
     expect(priceUnit(headsUp, 'unit')).toBe('$/acre')
@@ -185,16 +186,21 @@ describe('prices', () => {
   it('takes a typed price per unit or per application, and keeps the default when its shown value is retyped', () => {
     expect(enterPrice({}, delaro, 3.1, 'unit', 0)).toEqual({ 'delaro-complete': 3.1 })
     expect(enterPrice({}, delaro, 24, 'application', 0)).toEqual({ 'delaro-complete': 3 })
-    // the default shows as $1.73/fl oz; retyping it keeps the full-precision default, not 1.73
-    expect(enterPrice({}, neo, 1.73, 'unit', 0)).toEqual({})
+    // the default shows as $1.7307/fl oz; retyping it keeps the full-precision default, not 1.7307
+    expect(enterPrice({}, neo, 1.7307, 'unit', 0)).toEqual({})
+    expect(enterPrice({}, neo, 1.73, 'unit', 0)).toEqual({ 'miravis-neo': 1.73 })
     expect(enterPrice({ 'miravis-neo': 2 }, neo, 27.69, 'application', 0)).toEqual({})
     // with the adjustment, the default's shown value is the moved one
-    expect(enterPrice({}, delaro, roundCents(2.93 * 1.03), 'unit', 3)).toEqual({})
+    expect(enterPrice({}, delaro, 3.0179, 'unit', 3)).toEqual({}) // 2.93 × 1.03 = 3.0179
     expect(enterPrice({}, delaro, 2.93, 'unit', 3)).toEqual({ 'delaro-complete': 2.93 })
     // cleared: null where there was a default; nothing to keep where there wasn't
     expect(enterPrice({}, delaro, null, 'unit', 0)).toEqual({ 'delaro-complete': null })
     expect(enterPrice({ domark: 2 }, domark, null, 'unit', 0)).toEqual({})
     expect(enterPrice({}, headsUp, 12, 'application', 0)).toEqual({ 'heads-up': 12 })
+    // a half-cent default priced per application: retyping its shown cost keeps it, in either view
+    const halfCent = { ...headsUp, default_price: 6.125 }
+    expect(enterPrice({}, halfCent, 6.13, 'unit', 0)).toEqual({})
+    expect(enterPrice({}, halfCent, 6.13, 'application', 0)).toEqual({})
   })
 })
 
@@ -298,7 +304,7 @@ describe('notes', () => {
       { text: 'A water-dispersible granule.' },
     ])
     expect(productNote(priced, programs, 'unit')[0]?.text).toBe(
-      '2024–25 U.S. fungicide cost summary: 9 quotes, $2.30–$3.88 per fl oz',
+      '2024–25 U.S. fungicide cost summary: 9 quotes, $2.30–$3.875 per fl oz',
     )
     // before the API sends the quotes, the source as it is
     const legacy = product({ id: 'w', name: 'W', default_price: 2, default_price_source: 'a survey' })

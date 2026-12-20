@@ -8,6 +8,7 @@
     PRICE_CHANGE,
     formatChange,
     formatPrice,
+    priceDecimals,
     perApplication,
     priceEdited,
     productNote,
@@ -178,6 +179,7 @@
                   placeholder={store.view === 'application' || perApplication(product)
                     ? '$/acre'
                     : `$/${product.unit}`}
+                  decimals={priceDecimals(product, store.view)}
                   bind:value={() => store.shown(product), (v) => store.enter(product, v ?? null)}
                   bind:error={() => error, (e) => (store.priceErrors[product.id] = e)}
                   describedby={[error ? `${id}-error` : blank ? `${id}-status` : '', `${id}-note`]

@@ -1,13 +1,15 @@
 /**
  * Product prices (D40, D41): one price per product per unit ($/fl oz, $/oz), shared by every crop, and the
  * one rule that turns prices into a program's product cost. A program names its parts (a product, the rate
- * it was applied at in that crop's trials, and how many times); its product cost is Σ uses × round(price ×
- * rate, 2), each application priced to the cent (L18), null when any part has no price. This is the API's
- * `products.program_cost`, float for float, so the web's numbers match the API's.
+ * it was applied at in that crop's trials, and how many times); its product cost is Σ uses × one
+ * application's cost, each application (price × rate) to the cent, half-up (L18), the sum then to the cent;
+ * null when any part has no price. This is the API's `products.program_cost`, float for float, so the web's
+ * numbers match the API's.
  *
  * A price the user entered is used as entered; a default price is moved by the default-price adjustment
- * (−25% to +25%). Prices are kept per unit at full precision; the cost tab shows them per unit or per
- * application (price × this crop's rate), and a price typed per application is stored as price ÷ rate.
+ * (−25% to +25%). Prices are kept per unit at full precision; the cost tab shows them per unit (to 4 places:
+ * catalog prices per unit have fractions of a cent) or per application (price × this crop's rate, to the cent),
+ * and a price typed per application is stored as price ÷ rate.
  * Products with the unit "application" (no per-acre rate: a seed treatment, a rate per 100 gal of spray)
  * are priced per application, rate 1, so the two views agree.
  *
@@ -17,7 +19,7 @@
  */
 import type { components } from './api/schema'
 import { formatDollars, formatNumber } from './format'
-import type { Costs, Selection, TabIssues } from './inputs'
+import { formatCost, roundTo, type Costs, type Selection, type TabIssues } from './inputs'
 import type { TipLine } from './tip'
 
 type Schemas = components['schemas']
@@ -165,21 +167,33 @@ export function fromApplication(price: number, product: Pick<Product, 'unit' | '
   return perApplication(product) ? price : price / product.rate
 }
 
+/** Places a price per unit shows and takes: catalog prices have fractions of a cent ($0.3375/fl oz) */
+export const UNIT_DECIMALS = 4
+
 /**
- * A price as the box shows it in a view, to the cent: per unit, the price rounded; per application, one
- * application's cost (the amount a program is charged per use). Null stays null
+ * The places a product's box shows and takes in a view: to the cent per application (L18, costs per acre)
+ * and for a product priced per application; `UNIT_DECIMALS` per unit
  */
-export function shownPrice(price: number | null, product: Product, view: PriceView): number | null {
-  if (price === null) return null
-  return view === 'application'
-    ? applicationCost(price, perApplication(product) ? 1 : product.rate)
-    : roundCents(price)
+export function priceDecimals(product: Pick<Product, 'unit'>, view: PriceView): number {
+  return view === 'application' || perApplication(product) ? 2 : UNIT_DECIMALS
 }
 
 /**
- * The user's prices after typing `typed` (to the cent) into a product's box in a view. Typing what the box
- * shows for the default (adjusted) keeps the default, at full precision and still moved by the adjustment;
- * clearing a product without a default keeps it as it is; anything else is the user's price, per unit
+ * A price as the box shows it in a view: per application, one application's cost (the amount a program is
+ * charged per use), to the cent; per unit, the price to `UNIT_DECIMALS` places. A product priced per
+ * application shows its application cost in both views. Null stays null
+ */
+export function shownPrice(price: number | null, product: Product, view: PriceView): number | null {
+  if (price === null) return null
+  if (perApplication(product)) return applicationCost(price, 1)
+  return view === 'application' ? applicationCost(price, product.rate) : roundTo(price, UNIT_DECIMALS)
+}
+
+/**
+ * The user's prices after typing `typed` (at the view's places, `priceDecimals`) into a product's box in a
+ * view. Typing what the box shows for the default (adjusted) keeps the default, at full precision and still
+ * moved by the adjustment; clearing a product without a default keeps it as it is; anything else is the
+ * user's price, per unit
  */
 export function enterPrice(
   user: UserPrices,
@@ -205,11 +219,16 @@ export function priceUnit(product: Pick<Product, 'unit'>, view: PriceView): stri
   return view === 'application' || perApplication(product) ? '$/acre' : `$/${product.unit}`
 }
 
-/** A price in a view with its unit: "$2.93/fl oz", "$23.44/acre"; "" for none */
+/** A price in a view with its unit, as the box shows it: "$2.93/fl oz", "$0.3375/fl oz", "$23.44/acre"; "" for none */
 export function formatPrice(price: number | null, product: Product, view: PriceView): string {
   const shown = shownPrice(price, product, view)
   if (shown === null) return ''
-  return `${formatDollars(shown)}/${priceUnit(product, view).slice(2)}`
+  return `${dollarsTo(shown, priceDecimals(product, view))}/${priceUnit(product, view).slice(2)}`
+}
+
+/** "$1,234.50" to the cent; with more places, as a price box shows it: "$0.3375" */
+function dollarsTo(x: number, decimals: number): string {
+  return decimals > 2 ? `$${formatCost(x, decimals)}` : formatDollars(x)
 }
 
 /** A product's rate in this crop: "8 fl oz", "13.7 fl oz"; "" for a product priced per application */
@@ -276,9 +295,9 @@ export function quotesLabel(
 ): string {
   const asApplication = view === 'application' || perApplication(product)
   const shown = (x: number) =>
-    formatDollars(
-      asApplication ? applicationCost(x, perApplication(product) ? 1 : product.rate) : roundCents(x),
-    )
+    asApplication
+      ? formatDollars(applicationCost(x, perApplication(product) ? 1 : product.rate))
+      : dollarsTo(roundTo(x, UNIT_DECIMALS), UNIT_DECIMALS)
   const low = shown(quotes.low)
   const high = shown(quotes.high)
   const range = low === high ? low : `${low}–${high}`
@@ -366,17 +385,6 @@ export function checkProducts(
 /** The products without a price, among these, in their order */
 export function unpriced<T extends Product>(products: readonly T[], user: UserPrices, change: number): T[] {
   return products.filter((p) => effectivePrice(p, user, change) === null)
-}
-
-/** The programs that have no cost, each with the ids of the products that cause it (in part order) */
-export function missingPrices(
-  programs: readonly PricedProgram[],
-  priceOf: (id: string) => number | null,
-): { program: number; products: string[] }[] {
-  return programs.flatMap((p) => {
-    const products = [...new Set(p.parts.map((part) => part.product))].filter((id) => priceOf(id) === null)
-    return products.length ? [{ program: p.id, products }] : []
-  })
 }
 
 // --- the cost tab ---------------------------------------------------------------------------------------------

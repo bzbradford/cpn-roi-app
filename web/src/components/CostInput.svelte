@@ -4,8 +4,9 @@
   import { formatCost, parseCost } from '@/lib/inputs'
 
   // A dollar cost box. While typing, the text stays as typed ("12.", "12.345"); a usable entry sets `value`
-  // (rounded to the cent), an unusable one sets `error` and leaves `value` at the last usable cost. On leaving
-  // the box a usable entry shows to the cent ("12.50"). A "$" sits inside the box's left edge once it holds a
+  // (rounded to the cent, or to `decimals` places), an unusable one sets `error` and leaves `value` at the last
+  // usable cost. On leaving the box a usable entry shows to the cent ("12.50"; with more `decimals`, up to
+  // that many places, trailing zeros past the cent dropped: "0.3375"). A "$" sits inside the box's left edge once it holds a
   // cost (the placeholder says the unit while it's empty), and an empty box takes the `fill` background
   let {
     id,
@@ -13,6 +14,7 @@
     error = $bindable(null),
     placeholder = '$/acre',
     fill = 'bg-yellow/20',
+    decimals = 2,
     describedby,
     class: extra,
   }: {
@@ -22,6 +24,8 @@
     placeholder?: string
     /** Background classes for the box while it's empty */
     fill?: string
+    /** Places a typed cost keeps and shows: 2 (to the cent, L18) unless a price per unit needs more */
+    decimals?: number
     /** Ids of what describes the box (its error, notes), outside it */
     describedby?: string
     /** Classes for the box's wrapper, to place it */
@@ -29,12 +33,12 @@
   } = $props()
 
   // Follows value when something else sets it (a reset), but not while the typed text already means it
-  let text = $state(formatCost(value ?? null))
+  let text = $state(untrack(() => formatCost(value ?? null, decimals)))
   $effect(() => {
     const v = value ?? null
     untrack(() => {
-      if (parseCost(text).value !== v) {
-        text = formatCost(v)
+      if (parseCost(text, decimals).value !== v) {
+        text = formatCost(v, decimals)
         error = null
       }
     })
@@ -42,13 +46,13 @@
 
   function input(typed: string) {
     text = typed
-    const parsed = parseCost(typed)
+    const parsed = parseCost(typed, decimals)
     error = parsed.error
     if (!parsed.error) value = parsed.value
   }
 
   function blur() {
-    if (!error) text = formatCost(value ?? null)
+    if (!error) text = formatCost(value ?? null, decimals)
   }
 </script>
 

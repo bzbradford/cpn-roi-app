@@ -63,7 +63,6 @@ describe('ProductPrices, shared across the crops', () => {
     const f = new CropPrices([neoFoliar], foliar, store)
     expect(m.costs).toEqual({ 1: 23.71, 2: null })
     expect(f.costs).toEqual({ 7: 55.38 }) // 2 × round(27.6905…, 2)
-    expect(m.missing).toEqual([{ program: 2, products: ['domark'] }])
 
     store.view = 'application'
     store.enter(neoMold, 27.4) // per application at 13.7 fl oz: $2/fl oz
@@ -76,7 +75,6 @@ describe('ProductPrices, shared across the crops', () => {
     store.view = 'unit'
     store.enter(domark, 3)
     expect(m.costs).toEqual({ 1: 27.4, 2: 42.4 })
-    expect(m.missing).toEqual([])
   })
 
   it('the adjustment moves the defaults, not the user’s prices, and stays in range', () => {

@@ -30,11 +30,6 @@ export function inputError(value: number | null, input: InputSpec): string | nul
 /** Product cost per program id; null: some product of it has no price, so the program is left out */
 export type Costs = Record<number, number | null>
 
-/** A program's total cost per acre: its product cost plus the application cost for each sprayer pass */
-export function totalCost(program: ProgramSpec, productCost: number, applicationCost: number): number {
-  return productCost + applicationCost * program.applications
-}
-
 /**
  * How a program goes on, beside its rate, when it isn't one sprayer pass: "at planting, no sprayer pass",
  * "at planting + 1 sprayer pass", "2 sprayer passes"; "" for a single pass
@@ -47,20 +42,32 @@ export function passesNote(program: ProgramSpec): string {
 }
 
 /**
- * A cost the user typed, rounded to the cent (a dollar sign allowed): null when blank; an error when
- * negative or not a number
+ * A cost the user typed, rounded to the cent (or to `decimals` places: a price per unit), a dollar sign
+ * allowed: null when blank; an error when negative or not a number
  */
-export function parseCost(text: string): { value: number | null; error: string | null } {
+export function parseCost(text: string, decimals = 2): { value: number | null; error: string | null } {
   if (text.trim() === '') return { value: null, error: null }
   const value = parseNumber(text.replace('$', ''))
   if (value === null) return { value: null, error: 'Not a number' }
   if (value < 0) return { value: null, error: 'Can’t be negative' }
-  return { value: Math.round(value * 100) / 100, error: null }
+  return { value: roundTo(value, decimals), error: null }
 }
 
-/** A cost as its box shows it, always to the cent (L18): 12.5 → "12.50"; "" for none */
-export function formatCost(value: number | null): string {
-  return value === null ? '' : value.toFixed(2)
+/** x rounded to `decimals` places, as a typed cost is (`parseCost`) */
+export function roundTo(x: number, decimals: number): number {
+  const scale = 10 ** decimals
+  return Math.round(x * scale) / scale
+}
+
+/**
+ * A cost as its box shows it: to the cent (L18): 12.5 → "12.50"; with more `decimals` (a price per unit), at
+ * least to the cent and up to that many places, trailing zeros past the cent dropped: 0.3375 → "0.3375",
+ * 2.93 → "2.93"; "" for none
+ */
+export function formatCost(value: number | null, decimals = 2): string {
+  if (value === null) return ''
+  const text = value.toFixed(Math.max(decimals, 2))
+  return decimals > 2 ? text.replace(/(\.\d\d\d*?)0+$/, '$1') : text
 }
 
 /** Which programs the user can use (checked), by program id; the rest show muted in the results */

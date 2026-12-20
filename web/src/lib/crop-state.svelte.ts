@@ -1,5 +1,5 @@
 import type { RoiRequest } from './api/client'
-import type { CropSpec, ProgramSpec } from './catalog'
+import type { CropSpec } from './catalog'
 import { APPLICATION_COST, SHARED_FIELD, type CropId } from './catalog'
 import {
   buildRoiRequest,
@@ -7,19 +7,12 @@ import {
   fieldInputs,
   findDisease,
   inputError,
-  totalCost,
   type Costs,
   type Selection,
   type TabIssues,
 } from './inputs'
 import { CropPrices, productPrices, type ProductPrices } from './product-prices.svelte'
 import { CUSTOM, findClass, severityFor } from './pressure'
-
-export interface IncludedProgram {
-  program: ProgramSpec
-  productCost: number
-  totalCost: number
-}
 
 /** Field inputs held in common by the crops of one group (SHARED_FIELD): the store, and which inputs */
 export interface SharedField {
@@ -97,8 +90,6 @@ export class CropState {
   /** Why each input can't be used, by name (null when it can) */
   readonly errors: Record<string, string | null>
   readonly valid: boolean
-  /** Programs with a cost, with their total cost; empty while the application cost is unusable */
-  readonly programs: IncludedProgram[]
   /** True when any field input (every input but the application cost) differs from its default */
   readonly fieldChanged: boolean
   /**
@@ -136,15 +127,6 @@ export class CropState {
       Object.values(this.errors).every((e) => e === null) &&
         this.prices.products.every((p) => this.prices.store.priceErrors[p.id] == null),
     )
-    this.programs = $derived.by(() => {
-      const appl = this.values[APPLICATION_COST]
-      if (appl == null || this.errors[APPLICATION_COST]) return []
-      return spec.programs.flatMap((p) => {
-        const cost = this.prices.costs[p.id]
-        if (cost == null) return []
-        return [{ program: p, productCost: cost, totalCost: totalCost(p, cost, appl) }]
-      })
-    })
     this.fieldChanged = $derived(
       this.pressureClass !== spec.default_pressure_class ||
         this.disease !== null ||

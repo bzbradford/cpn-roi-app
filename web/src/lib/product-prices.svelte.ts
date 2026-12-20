@@ -10,7 +10,6 @@ import {
   clampChange,
   effectivePrice,
   enterPrice,
-  missingPrices,
   ordered,
   priceIssues,
   priceLookup,
@@ -38,7 +37,7 @@ export class ProductPrices {
   priceErrors: Record<string, string | null> = $state({})
   /** Whether the boxes show and take prices per unit or per application */
   view: PriceView = $state('application')
-  /** The default-price adjustment, percent (−10 to 10, whole) */
+  /** The default-price adjustment, percent (−25 to 25, whole) */
   #change = $state(0)
 
   get change(): number {
@@ -54,12 +53,12 @@ export class ProductPrices {
     return effectivePrice(product, this.prices, this.change)
   }
 
-  /** What a product's box shows in the current view, to the cent */
+  /** What a product's box shows in the current view (to the cent per application, 4 places per unit) */
   shown(product: Product): number | null {
     return shownPrice(this.priceOf(product), product, this.view)
   }
 
-  /** A price typed into a product's box in the current view (to the cent; null when cleared) */
+  /** A price typed into a product's box in the current view (at the view's places; null when cleared) */
   enter(product: Product, typed: number | null) {
     this.prices = enterPrice(this.prices, product, typed, this.view, this.change)
   }
@@ -115,8 +114,6 @@ export class CropPrices {
   readonly selected: Selection
   /** Whether every product of the crop is checked, none or some */
   readonly selection: 'all' | 'none' | 'some'
-  /** The programs without a cost, and the products that cause it */
-  readonly missing: { program: number; products: string[] }[]
   /** True when any of the crop's prices is the user's, the adjustment isn't 0, or a typed price is unusable */
   readonly changed: boolean
   /** The request's price fields */
@@ -130,7 +127,6 @@ export class CropPrices {
     this.costs = $derived(programCosts(programs, priceOf))
     this.selected = $derived(programSelection(programs, store.checks))
     this.selection = $derived(productSelectionState(this.products, store.checks))
-    this.missing = $derived(missingPrices(programs, priceOf))
     this.changed = $derived(
       store.change !== 0 ||
         this.products.some((p) => Object.hasOwn(store.prices, p.id) || store.priceErrors[p.id] != null),
