@@ -14,8 +14,11 @@
     rateLabel,
     type PriceView,
   } from '@/lib/products'
+  import { everyTick } from '@/lib/slider'
+  import { flattenTip } from '@/lib/tip'
 
   import CostInput from './CostInput.svelte'
+  import Slider from './Slider.svelte'
   import Tip from './Tip.svelte'
 
   let { crop }: { crop: CropState } = $props()
@@ -47,22 +50,26 @@
 
   const listNote =
     'One price per product, shared by every crop tab: a price you enter reaches every program, on every tab, that uses the product, at that program’s rate. Prices default to U.S. median prices from cost surveys; change them to your local prices. Per application is one application at this crop’s rate ($/acre); per unit is per fl oz or oz. Uncheck the products you can’t use: the programs that use them stay in the results, grayed out below the rest. A program with a product without a price is left out of the results.'
-  const changeNote =
-    'Moves every default price up or down by up to 10%, on every crop tab. Prices you typed stay as you typed them.'
+  const changeNote = `Moves every default price up or down by up to ${PRICE_CHANGE.max}%, on every crop tab. Prices you typed stay as you typed them.`
+  const changeTicks = everyTick(PRICE_CHANGE.min, PRICE_CHANGE.max, 5)
+  const changeLabels = [PRICE_CHANGE.min, 0, PRICE_CHANGE.max].map((v) => ({
+    value: v,
+    text: formatChange(v),
+  }))
   const viewItem =
     'px-2.5 py-0.5 text-sm first:rounded-l-full last:rounded-r-full hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600 data-[state=checked]:bg-brand-50 data-[state=checked]:font-semibold data-[state=checked]:text-brand-800'
 </script>
 
 <!-- The cost tab's content (CropPanel holds the tabs and the reset). The application cost on one line, its
      box at the right edge in line with the price boxes. Then the product prices: the per-application or
-     per-unit switch and the default-price adjustment, then one product a row pair: its name and its price
-     box, the box in the same place on every row; then its rate in this crop and the price in the other
+     per-unit switch, then one product a row pair: its name and its price box, the box in the same place on every row; then its rate in this crop and the price in the other
      view, with an empty box's note ("No default price", or "Enter a price" once a price is cleared) or the
      box's error right-aligned below the box (CostInput shades an empty box). A product's note (its
      default's source, the programs here that use it) follows the pointer over its name (dotted underline)
      and is read with its price box (an sr-only description), so the rows carry no info buttons. Between sm
      and lg (the panel above the results) the products run in two tables side by side, each half with its
-     headings; elsewhere the second half's headings are only for screen readers, so the two read as one list -->
+     headings; elsewhere the second half's headings are only for screen readers, so the two read as one
+     list. Last, the default-price adjustment, below every price it moves -->
 <div class="space-y-4">
   {#if appl}
     {@const applError = applTyped ?? crop.errors[APPLICATION_COST] ?? null}
@@ -104,25 +111,6 @@
         <RadioGroup.Item value="unit" class={viewItem}>per unit</RadioGroup.Item>
       </RadioGroup.Root>
     </div>
-
-    <div class="text-sm">
-      <div class="flex items-baseline justify-between gap-2">
-        <label for={`${ids}-change`} class="text-ink-muted">
-          <Tip text={changeNote}>Default prices</Tip>
-        </label>
-        <span class="font-semibold tabular-nums" aria-hidden="true">{formatChange(store.change)}</span>
-      </div>
-      <input
-        id={`${ids}-change`}
-        type="range"
-        class="w-full accent-brand-600"
-        min={PRICE_CHANGE.min}
-        max={PRICE_CHANGE.max}
-        step={PRICE_CHANGE.step}
-        bind:value={() => store.change, (v) => (store.change = Number(v))}
-        aria-valuetext={`Default prices ${formatChange(store.change)}`}
-      />
-    </div>
   </div>
 
   <div class="sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-6">
@@ -163,7 +151,7 @@
           {@const price = store.priceOf(product)}
           {@const blank = price === null}
           {@const cleared = blank && priceEdited(product, store.prices)}
-          {@const note = productNote(product, prices.programs)}
+          {@const note = productNote(product, prices.programs, store.view)}
           {@const detail = perApplication(product)
             ? 'per application'
             : [rateLabel(product), formatPrice(price, product, other[store.view])]
@@ -196,7 +184,7 @@
                     .filter(Boolean)
                     .join(' ')}
                 />
-                <span id={`${id}-note`} class="sr-only">{note}</span>
+                <span id={`${id}-note`} class="sr-only">{flattenTip(note)}</span>
               </td>
             </tr>
             <tr>
@@ -217,5 +205,26 @@
         {/each}
       </table>
     {/each}
+  </div>
+
+  <div class="text-sm">
+    <div class="flex items-baseline justify-between gap-2">
+      <label for={`${ids}-change`} class="text-ink-muted">
+        <Tip text={changeNote}>Default prices</Tip>
+      </label>
+      <span class="font-semibold tabular-nums" aria-hidden="true">{formatChange(store.change)}</span>
+    </div>
+    <Slider
+      id={`${ids}-change`}
+      class="mt-1"
+      min={PRICE_CHANGE.min}
+      max={PRICE_CHANGE.max}
+      step={PRICE_CHANGE.step}
+      value={store.change}
+      ticks={changeTicks}
+      labels={changeLabels}
+      oninput={(v) => (store.change = v)}
+      valuetext={`Default prices ${formatChange(store.change)}`}
+    />
   </div>
 </div>

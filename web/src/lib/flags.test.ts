@@ -145,25 +145,27 @@ describe('left out and costs', () => {
     )
     const corn2 = (cornRoi as RoiResponse).results.find((x) => x.parts.length === 2)!
     expect(productCostNote(corn2)).toMatch(/^Product cost \$[\d.]+\/acre: \$[\d.]+ Xyway LFR \+ \$[\d.]+ \w+/)
-    expect(resultNote(corn2, corn as CropSpec)).toMatch(
-      /^Tested in .*\nProduct cost .*\. At planting \+ 1 sprayer pass\.$/,
-    )
+    const note = resultNote(corn2, corn as CropSpec)
+    expect(note[0]?.label).toBe('Trials')
+    expect(note.at(-1)?.label).toBe('Product cost')
+    expect(note.at(-1)?.text).toMatch(/^\$[\d.]+\/acre: .*\. At planting \+ 1 sprayer pass\.$/)
   })
 
   it('tells a program’s trials, few when they are, and by disease for a crop with diseases', () => {
     const cobra = spec.programs.find((x) => x.name === 'Cobra @ V4/V5')!
-    expect(programNote(cobra, spec)).toBe('Tested in 13 trials over 4 years.')
+    expect(programNote(cobra, spec)).toEqual([{ label: 'Trials', text: '13 over 4 years.' }])
     const cornSpec = corn as CropSpec
     const adastrio = cornSpec.programs.find((x) => x.name === 'Adastrio (foliar)')!
-    expect(programNote(adastrio, cornSpec)).toBe(
-      'Tested in 56 trials over 4 years. Trials by disease: southern rust 15, gray leaf spot 11, ' +
-        'northern corn leaf blight 6, tar spot 5, curvularia leaf spot 5.',
-    )
+    expect(programNote(adastrio, cornSpec)).toEqual([
+      { label: 'Trials', text: '56 over 4 years.' },
+      {
+        label: 'By disease',
+        text: 'southern rust 15, gray leaf spot 11, northern corn leaf blight 6, tar spot 5, curvularia leaf spot 5.',
+      },
+    ])
     const thin = cornSpec.programs.find((x) => x.thin)!
-    expect(programNote(thin, cornSpec)).toMatch(
-      new RegExp(
-        `^Tested in ${thin.trials} trials over ${thin.years} years: few trials \\(under ${cornSpec.thin_below}\\)`,
-      ),
+    expect(programNote(thin, cornSpec)[0]?.text).toMatch(
+      new RegExp(`^${thin.trials} over ${thin.years} years: few \\(under ${cornSpec.thin_below}\\)`),
     )
   })
 })

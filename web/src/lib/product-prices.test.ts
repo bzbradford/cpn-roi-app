@@ -83,7 +83,8 @@ describe('ProductPrices, shared across the crops', () => {
     store.change = 4.6
     expect(store.change).toBe(5)
     store.change = 40
-    expect(store.change).toBe(10)
+    expect(store.change).toBe(25)
+    store.change = 10
     expect(m.costs[1]).toBe(26.08) // 23.71 × 1.1 = 26.081
     expect(store.view).toBe('application') // growers know $/acre
     store.view = 'unit'

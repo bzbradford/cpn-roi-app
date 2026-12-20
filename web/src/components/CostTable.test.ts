@@ -8,6 +8,7 @@ import { renderInApp } from '../test/render'
 import type { CropSpec } from '@/lib/catalog'
 import { CropState } from '@/lib/crop-state.svelte'
 import { productNote } from '@/lib/products'
+import { flattenTip } from '@/lib/tip'
 
 import CostTable from './CostTable.svelte'
 
@@ -88,8 +89,8 @@ it('reads a product’s note (its default, the programs using it) with its price
   renderInApp(CostTable, { crop })
   const delaro = crop.prices.products.find((p) => p.id === 'delaro-complete')!
   const box = screen.getByRole('textbox', { name: delaro.name })
-  const note = productNote(delaro, spec.programs)
-  expect(note).toMatch(/\nUsed in Delaro Complete/)
+  const note = flattenTip(productNote(delaro, spec.programs, crop.prices.store.view))
+  expect(note).toMatch(/Programs: Delaro Complete/)
   expect(box).toHaveAccessibleDescription(note)
 })
 
