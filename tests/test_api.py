@@ -64,7 +64,7 @@ def test_programs_say_their_parts_and_planting(client: TestClient) -> None:
         ("endura", 8, 2, 33.43)
     ]
     seed = programs["Heads Up @ planting (seed treatment)"]
-    assert seed["default_cost"] is None and seed["parts"][0]["unit"] == "application"
+    assert seed["default_cost"] == 6.0 and seed["parts"][0]["unit"] == "application"
     assert seed["at_planting"] and seed["applications"] == 0
     assert not programs["Cobra @ V4/V5"]["at_planting"]
     assert "Cobra @ R1" not in programs  # under 5 trials at DIX 20 or more (D21): not published
@@ -416,7 +416,11 @@ def test_the_crop_spec_lists_its_products(client: TestClient) -> None:
     corn = {x["id"]: x for x in client.get("/v1/crops/corn").json()["products"]}
     assert corn["quilt-xcel"]["default_application_cost"] == 14.27 and corn["quilt-xcel"]["rate"] == 10.5
     soy = {x["id"]: x for x in client.get("/v1/crops/soybean").json()["products"]}
-    assert soy["miravis-neo"]["rate"] == 16 and soy["heads-up"]["unit"] == "application"
+    assert soy["miravis-neo"]["rate"] == 13.7 and soy["heads-up"]["unit"] == "application"
+    endura, domark = soy["endura"], soy["domark"]
+    assert endura["default_price_source"] == "2024–25 U.S. fungicide cost summary"
+    assert "Endura 8 oz/A" in endura["default_price_detail"] and endura["default_price_quotes"]["count"] == 4
+    assert domark["default_price_basis"] == "retailer" and domark["default_price_quotes"]["count"] == 2
 
 
 def test_product_prices_through_the_api(client: TestClient) -> None:
@@ -429,10 +433,10 @@ def test_product_prices_through_the_api(client: TestClient) -> None:
     out = r.json()
     assert out["default_price_change"] == 5 and out["products_version"] == load_products().version
     prices = {x["product"]: x for x in out["prices"]}
-    assert prices["miravis-neo"]["source"] == "user" and prices["miravis-neo"]["application_cost"] == 32.0
+    assert prices["miravis-neo"]["source"] == "user" and prices["miravis-neo"]["application_cost"] == 27.4
     assert prices["endura"]["price"] == pytest.approx(prices["endura"]["default_price"] * 1.05)
     results = {x["program"]: x for x in out["results"]}
-    assert results["Miravis Neo @ R3"]["product_cost"] == 32.0
+    assert results["Miravis Neo @ R3"]["product_cost"] == 27.4
     cobra_domark = results["Cobra @ V4/V5 fb Domark @ R3"]  # Domark priced: now included
     assert cobra_domark["product_cost"] == pytest.approx(application_cost(2.70 / 8 * 1.05, 8) + 10.0)
     assert [x["product"] for x in cobra_domark["parts"]] == ["cobra", "domark"]

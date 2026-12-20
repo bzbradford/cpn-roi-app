@@ -545,11 +545,11 @@ def test_at_the_defaults_each_program_is_priced_from_its_parts() -> None:
 
 
 def test_a_price_reaches_every_program_that_uses_it_in_every_crop() -> None:
-    """Miravis Neo is in corn (13.7 fl oz), white mold (16, alone and after fluazinam) and soybean foliar."""
+    """Miravis Neo is in corn, white mold (alone and after fluazinam) and soybean foliar, 13.7 fl oz in each."""
     prices = {"miravis-neo": 2.0}
     want = {"corn": {"Miravis Neo (foliar)": 27.40}, "soybean-foliar": {"Miravis Neo @ R3": 27.40},
-            "soybean": {"Miravis Neo @ R3": 32.00,
-                        "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": 58.75 + 32.00}}  # fmt: skip
+            "soybean": {"Miravis Neo @ R3": 27.40,
+                        "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": 58.75 + 27.40}}  # fmt: skip
     for crop, programs in want.items():
         calc = calculate(crop, product_prices=prices)
         got = {r.program: r for r in calc.results}
@@ -559,7 +559,7 @@ def test_a_price_reaches_every_program_that_uses_it_in_every_crop() -> None:
         assert others and all(r.cost_source == "default" for r in others)
         (mn,) = [x for x in calc.prices if x.product == "miravis-neo"]
         assert mn.price == 2.0 and mn.source == "user"
-        assert mn.application_cost == {"soybean": 32.0}.get(crop, 27.4)
+        assert mn.application_cost == 27.4
 
 
 def test_a_null_price_leaves_out_every_program_that_uses_it() -> None:
