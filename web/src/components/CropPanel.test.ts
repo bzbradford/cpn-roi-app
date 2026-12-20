@@ -8,6 +8,8 @@ import soybean from '../test/fixtures/soybean-spec.json'
 import { fakeFetch } from '../test/fetch'
 import { renderInApp, stubResizeObserver } from '../test/render'
 import type { CropSpec } from '@/lib/catalog'
+import { resetSharedFields } from '@/lib/crop-state.svelte'
+import { resetPanelTabs } from '@/lib/panel-tabs.svelte'
 import { summarize } from '@/lib/summary'
 import type { RoiResponse } from '@/lib/api/client'
 
@@ -21,7 +23,11 @@ beforeEach(() => {
   fetch = fakeFetch(() => [200, roi])
   vi.stubGlobal('fetch', fetch)
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  resetPanelTabs()
+  resetSharedFields()
+})
 
 it('asks the calculator and shows the answer above the result views', async () => {
   renderInApp(CropPanel, { spec })
@@ -74,7 +80,7 @@ it('marks the cost tab when a cost on it needs fixing, so it can’t hide', asyn
   expect(screen.getByRole('tab', { name: 'Program costs (1 to fix)' })).toBeInTheDocument()
 })
 
-it('marks the cost tab when checked programs have no default cost', () => {
+it('marks the cost tab when programs have no default cost', () => {
   const soy = soybean as CropSpec
   const n = soy.programs.filter((p) => p.default_cost === null).length
   renderInApp(CropPanel, { spec: soy })
@@ -87,4 +93,15 @@ it('asks the user to fix an unusable input instead of calculating', async () => 
   await fireEvent.input(screen.getByRole('textbox', { name: /^Yield/ }), { target: { value: '' } })
   expect(screen.getByText('Fix the highlighted inputs to update the results.')).toBeInTheDocument()
   expect(screen.getByText('Enter a yield')).toBeInTheDocument()
+})
+
+it('keeps the inputs tab and the results view when the crop changes', async () => {
+  const first = renderInApp(CropPanel, { spec })
+  await fireEvent.click(screen.getByRole('tab', { name: 'Program costs' }))
+  await fireEvent.click(await screen.findByRole('tab', { name: 'Table' }))
+  first.unmount()
+  // a new panel (another crop's, or this one's again) opens on the same tabs
+  renderInApp(CropPanel, { spec })
+  expect(screen.getByRole('tab', { name: /^Program costs/ })).toHaveAttribute('aria-selected', 'true')
+  expect(await screen.findByRole('tab', { name: 'Table' })).toHaveAttribute('aria-selected', 'true')
 })

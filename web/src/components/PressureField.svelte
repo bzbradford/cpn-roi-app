@@ -4,7 +4,7 @@
   import type { CropState } from '@/lib/crop-state.svelte'
   import { CUSTOM, classDetail, scaleLine, severityInput } from '@/lib/pressure'
 
-  import InfoTip from './InfoTip.svelte'
+  import Tip from './Tip.svelte'
   import NumberField from './NumberField.svelte'
 
   // The disease pressure: a class (provisional, PLAN Q6), or a custom value of the crop's severity input
@@ -36,8 +36,7 @@
   <div class="space-y-1.5">
     <div>
       <div class="flex items-center gap-1">
-        <span id={`${id}-label`} class="font-semibold">Disease pressure</span>
-        <InfoTip text={about} label="disease pressure" />
+        <span id={`${id}-label`} class="font-semibold"><Tip text={about}>Disease pressure</Tip></span>
       </div>
       <p id={`${id}-scale`} class="text-sm text-ink-muted">
         {scaleLine(spec, input)}

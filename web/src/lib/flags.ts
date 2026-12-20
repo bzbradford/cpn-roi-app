@@ -147,6 +147,24 @@ export function leftOutLines(items: LeftOut[]): { reason: string; programs: stri
   })
 }
 
+/**
+ * A program's note in the cost list: the trials behind it (few, when they are; for a crop with diseases, how
+ * many had each, most first), then where its default cost comes from, a line each
+ */
+export function programNote(p: ProgramSpec, spec: CropSpec): string {
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+  const tested =
+    `Tested in ${plural(p.trials, 'trial')} over ${plural(p.years, 'year')}` +
+    (p.thin ? `: few trials (under ${spec.thin_below}), so its estimate is less certain.` : '.')
+  const byDisease = (spec.diseases ?? [])
+    .map((d) => ({ name: d.name.toLowerCase(), n: p.disease_trials?.[d.id] ?? 0 }))
+    .filter((d) => d.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .map((d) => `${d.name} ${d.n}`)
+  const trials = byDisease.length ? `${tested} Trials by disease: ${byDisease.join(', ')}.` : tested
+  return `${trials}\n${costNote(p)}`
+}
+
 /** The note for a program's cost: its source and the program's notes. A program without a default cost
  * whose notes already say why ("No default cost: …") gets what to do after them, not a second "no default" */
 export function costNote(p: ProgramSpec): string {
@@ -157,7 +175,9 @@ export function costNote(p: ProgramSpec): string {
   const source =
     p.default_cost === null
       ? 'No default cost is published for this program: enter your cost to include it.'
-      : `Default cost: ${p.default_cost_source ?? 'source not recorded'}.`
+      : p.default_cost_basis === 'legacy'
+        ? 'Default cost: the earlier calculator’s, from its cost surveys.'
+        : `Default cost: ${p.default_cost_source ?? 'source not recorded'}.`
   return [source, ...notes].join(' ')
 }
 

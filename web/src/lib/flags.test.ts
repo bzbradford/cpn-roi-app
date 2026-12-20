@@ -10,6 +10,7 @@ import type { CropSpec } from './catalog'
 import {
   cautionSentence,
   costNote,
+  programNote,
   flagLegend,
   flagMarks,
   flagTags,
@@ -114,6 +115,28 @@ describe('left out and costs', () => {
     )
     expect(costNote(f('OxiDate 2.0 @ R3'))).not.toMatch(/No default cost is published/)
     expect(costNote(f('Quadris @ R3'))).toMatch(/^Default cost: 2024–25 U\.S\. fungicide cost summary/)
+    expect(costNote(p('Cobra @ V4/V5'))).toBe(
+      'Default cost: the earlier calculator’s, from its cost surveys.',
+    )
+  })
+
+  it('tells a program’s trials, few when they are, and by disease for a crop with diseases', () => {
+    const cobra = spec.programs.find((x) => x.name === 'Cobra @ V4/V5')!
+    expect(programNote(cobra, spec)).toBe(
+      'Tested in 13 trials over 4 years.\nDefault cost: the earlier calculator’s, from its cost surveys.',
+    )
+    const cornSpec = corn as CropSpec
+    const adastrio = cornSpec.programs.find((x) => x.name === 'Adastrio (foliar)')!
+    expect(programNote(adastrio, cornSpec).split('\n')[0]).toBe(
+      'Tested in 56 trials over 4 years. Trials by disease: southern rust 15, gray leaf spot 11, ' +
+        'northern corn leaf blight 6, tar spot 5, curvularia leaf spot 5.',
+    )
+    const thin = cornSpec.programs.find((x) => x.thin)!
+    expect(programNote(thin, cornSpec)).toMatch(
+      new RegExp(
+        `^Tested in ${thin.trials} trials over ${thin.years} years: few trials \\(under ${cornSpec.thin_below}\\)`,
+      ),
+    )
   })
 })
 

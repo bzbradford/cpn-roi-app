@@ -6,7 +6,7 @@
   import { classCaution } from '@/lib/pressure'
   import { describeInputs, summarize } from '@/lib/summary'
 
-  import InfoTip from './InfoTip.svelte'
+  import Tip from './Tip.svelte'
 
   // checked: the checked programs' results; empty when none is checked (noneChecked) or every checked one
   // is left out by a blank cost. The caution starts with the crop's own, when the API gives one (e.g.
@@ -99,8 +99,7 @@
         <dt
           class="flex min-h-5 items-center gap-1 text-xs font-semibold tracking-wide text-ink-muted uppercase"
         >
-          Best chance to break even
-          <InfoTip label="the chance to break even" text={result.probability_note} />
+          <Tip text={result.probability_note}>Best chance to break even</Tip>
         </dt>
         <dd class="mt-0.5">
           <span class="text-xl font-bold sm:text-2xl">

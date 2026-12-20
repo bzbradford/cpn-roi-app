@@ -5,7 +5,7 @@
   import { formatDollars, formatNumber, formatProbability, formatSignedDollars } from '@/lib/format'
 
   import FlagTags from './FlagTags.svelte'
-  import InfoTip from './InfoTip.svelte'
+  import Tip from './Tip.svelte'
 
   // rows: checked programs first, then the unchecked (muted) ones
   let {
@@ -109,16 +109,10 @@
           <span class="block font-normal">({innerPct}% and {pct}% intervals)</span>
         </th>
         <th scope="col" class="py-2 pr-3 text-right font-semibold">
-          <span class="inline-flex items-center gap-1">
-            Breakeven cost
-            <InfoTip label="breakeven cost" text={breakevenCostNote} />
-          </span>
+          <Tip text={breakevenCostNote}>Breakeven cost</Tip>
         </th>
         <th scope="col" class="py-2 text-right font-semibold">
-          <span class="inline-flex items-center gap-1">
-            Chance to break even
-            <InfoTip label="the chance to break even" text={result.probability_note} />
-          </span>
+          <Tip text={result.probability_note}>Chance to break even</Tip>
         </th>
       </tr>
     </thead>

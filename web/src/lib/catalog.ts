@@ -14,6 +14,16 @@ export const CROP_LABELS: Record<CropId, string> = {
   alfalfa: 'Alfalfa',
 }
 
+/**
+ * Crops of one commodity share its field inputs, so a field's numbers carry between them: both soybean crops
+ * (white mold and foliar diseases) take one yield and sale price, published the same (`SOYBEAN_INPUTS` in the
+ * pipeline's publish step)
+ */
+export const SHARED_FIELD: Partial<Record<CropId, { group: string; inputs: readonly string[] }>> = {
+  soybean: { group: 'soybean', inputs: ['yield', 'price'] },
+  'soybean-foliar': { group: 'soybean', inputs: ['yield', 'price'] },
+}
+
 /** The input every crop has that belongs with the costs rather than the field inputs */
 export const APPLICATION_COST = 'application_cost'
 

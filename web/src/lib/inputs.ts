@@ -49,13 +49,21 @@ export function passesNote(program: ProgramSpec): string {
   return n === 1 ? '' : passes
 }
 
-/** A cost the user typed: null (left out) when blank; an error when negative or not a number */
+/**
+ * A cost the user typed, rounded to the cent (a dollar sign allowed): null when blank; an error when
+ * negative or not a number
+ */
 export function parseCost(text: string): { value: number | null; error: string | null } {
   if (text.trim() === '') return { value: null, error: null }
-  const value = parseNumber(text)
+  const value = parseNumber(text.replace('$', ''))
   if (value === null) return { value: null, error: 'Not a number' }
   if (value < 0) return { value: null, error: 'Cost can’t be negative' }
-  return { value, error: null }
+  return { value: Math.round(value * 100) / 100, error: null }
+}
+
+/** A cost as its box shows it, always to the cent (L18): 12.5 → "12.50"; "" for none */
+export function formatCost(value: number | null): string {
+  return value === null ? '' : value.toFixed(2)
 }
 
 /** Which programs the user can use (checked), by program id; the rest show muted in the results */
@@ -160,20 +168,38 @@ export interface TabIssues {
 }
 
 /**
- * The cost tab's issues: product costs and the application cost that can't be used, and checked programs
- * with no default cost and none entered (they stay out of the results until the user enters one)
+ * The cost tab's issues: product costs and the application cost that can't be used, and programs with no
+ * cost, checked or not (no default and none entered, or cleared): they stay out of the results until the
+ * user enters one. Unchecking, not clearing, is how to set a program aside, so a blank cost always counts
  */
 export function costIssues(
   programs: ProgramSpec[],
-  selected: Selection,
   costs: Costs,
   costErrors: Record<number, string | null>,
   applicationError: string | null,
 ): TabIssues {
   return {
     errors: programs.filter((p) => costErrors[p.id] != null).length + (applicationError ? 1 : 0),
-    needCost: programs.filter((p) => p.default_cost === null && selected[p.id] && costs[p.id] == null).length,
+    needCost: programs.filter((p) => costs[p.id] == null).length,
   }
+}
+
+/** The line under the product costs heading: how many programs are checked, whose costs, and how many need one */
+export function costSummary(
+  programs: ProgramSpec[],
+  selected: Selection,
+  costs: Costs,
+  changed: boolean,
+): string {
+  const checked = programs.filter((p) => selected[p.id]).length
+  const { needCost } = costIssues(programs, costs, {}, null)
+  return [
+    `${checked} of ${programs.length} programs checked`,
+    changed ? 'your costs' : 'default costs',
+    needCost ? `${needCost} need${needCost === 1 ? 's' : ''} a cost` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /**

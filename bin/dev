@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The API (uvicorn, reloading) and the web app (Vite, proxying /api to the API) together.
+# The API (uvicorn, reloading on code and parameter changes) and the web app (Vite, proxying /api to
+# the API) together.
 # Each takes the first free port from its default: the API from 8000 (API_PORT overrides the start),
 # the web app from 5173 (Vite moves on by itself). Vite is told which port the API got.
 # Ctrl-C stops both.
@@ -28,7 +29,9 @@ PY
 api_port=$(free_port "${API_PORT:-8000}")
 [[ $api_port != "${API_PORT:-8000}" ]] && echo "bin/dev: port ${API_PORT:-8000} is busy; API on :$api_port"
 
-uv run uvicorn cpn_roi.api.app:app --reload --port "$api_port" &
+# Reloads on code (src/) and on republished parameters (params/, JSON): watchfiles (a dev dependency)
+uv run uvicorn cpn_roi.api.app:app --reload --reload-dir src --reload-dir params --reload-include '*.json' \
+  --port "$api_port" &
 api=$!
 trap 'kill $api 2>/dev/null || true' EXIT INT TERM
 

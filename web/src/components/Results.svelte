@@ -9,11 +9,12 @@
   import { csvFileName, resultsCsv } from '@/lib/csv'
   import { flagLegend, leftOutLines } from '@/lib/flags'
   import { otherClassesNote, payingByClass } from '@/lib/pressure'
+  import { panelTabs, type ResultsView } from '@/lib/panel-tabs.svelte'
   import type { RoiQuery } from '@/lib/roi-query.svelte'
   import { WhatIfState } from '@/lib/what-if.svelte'
 
   import Chart from './Chart.svelte'
-  import InfoTip from './InfoTip.svelte'
+  import Tip from './Tip.svelte'
   import ResultsTable from './ResultsTable.svelte'
   import Sources from './Sources.svelte'
   import Summary from './Summary.svelte'
@@ -27,7 +28,6 @@
   const stale = $derived(query.loading || !crop.valid || query.error !== null)
   // svelte-ignore state_referenced_locally
   const whatIf = new WhatIfState(crop)
-  let view = $state('ranking')
   // checked programs first; unchecked ones muted, below them
   const arranged = $derived(result ? arrange(result.results, crop.selected) : null)
   const legend = $derived(result ? flagLegend(result.results) : [])
@@ -97,7 +97,7 @@
           </div>
         {/if}
 
-        <Tabs.Root bind:value={view}>
+        <Tabs.Root bind:value={() => panelTabs.results, (v) => (panelTabs.results = v as ResultsView)}>
           <div class="flex items-end justify-between gap-4 border-b border-line">
             <Tabs.List
               class="flex gap-4 overflow-x-auto overflow-y-hidden sm:gap-6"
@@ -128,11 +128,8 @@
           <Tabs.Content value="ranking" class="pt-4">
             <p class="mb-2 text-sm text-ink-muted">
               Each band is the {Math.round(result.level * 100)}% interval for a program’s expected net
-              benefit; the dot is the estimate. The number on the right is the chance to break even.
-              <InfoTip
-                label="the chance to break even"
-                text={result.probability_note}
-              />{#if arranged.muted.size}{' '}
+              benefit; the dot is the estimate. The number on the right is the
+              <Tip text={result.probability_note}>chance to break even</Tip>.{#if arranged.muted.size}{' '}
                 Programs you haven’t checked are grayed out at the bottom.{/if}
             </p>
             <Chart
@@ -171,7 +168,7 @@
           </Tabs.Content>
 
           <Tabs.Content value="whatif" class="pt-4">
-            {#if view === 'whatif'}
+            {#if panelTabs.results === 'whatif'}
               <WhatIf {crop} state={whatIf} />
             {/if}
           </Tabs.Content>

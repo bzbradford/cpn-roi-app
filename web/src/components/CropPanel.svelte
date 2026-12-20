@@ -3,8 +3,9 @@
   import { tick } from 'svelte'
 
   import type { CropId, CropSpec } from '@/lib/catalog'
-  import { CropState } from '@/lib/crop-state.svelte'
+  import { CropState, sharedField } from '@/lib/crop-state.svelte'
   import { fieldInputs, tabMarker } from '@/lib/inputs'
+  import { panelTabs, type InputsTab } from '@/lib/panel-tabs.svelte'
   import { RoiQuery } from '@/lib/roi-query.svelte'
 
   import ChoiceField from './ChoiceField.svelte'
@@ -18,7 +19,7 @@
 
   // The panel is keyed by crop in App, so the spec never changes under one state
   // svelte-ignore state_referenced_locally
-  const crop = new CropState(spec)
+  const crop = new CropState(spec, sharedField(spec))
   // svelte-ignore state_referenced_locally
   const query = new RoiQuery(spec.crop as CropId)
 
@@ -27,17 +28,17 @@
   })
   $effect(() => () => query.dispose())
 
-  // The inputs in two tabs, so the panel stays short: the field, and the programs and their costs
-  let tab = $state<'field' | 'costs'>('field')
+  // The inputs in two tabs, so the panel stays short: the field, and the programs and their costs. The tab
+  // chosen is shared by every crop's panel (panelTabs), so switching crops doesn't flip it
   const markers = $derived({ field: tabMarker(crop.fieldIssues), costs: tabMarker(crop.costIssues) })
 
   // A reset remounts the tab's content, so a preset field leaves its Custom choice and typed costs clear. The
   // button goes away with the changes, so focus moves to the tab rather than falling to the page
   let resets = $state({ field: 0, costs: 0 })
   const triggers: Record<'field' | 'costs', HTMLElement | null> = $state({ field: null, costs: null })
-  const changed = $derived(tab === 'field' ? crop.fieldChanged : crop.costsChanged)
+  const changed = $derived(panelTabs.inputs === 'field' ? crop.fieldChanged : crop.costsChanged)
   async function reset() {
-    const which = tab
+    const which = panelTabs.inputs
     if (which === 'field') crop.resetField()
     else crop.resetCosts()
     resets[which]++
@@ -68,7 +69,7 @@
   class="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-6 2xl:grid-cols-[22rem_minmax(0,1fr)]"
 >
   <section class="rounded-lg border border-line bg-surface-raised p-4" aria-label="Your inputs">
-    <Tabs.Root bind:value={() => tab, (v) => (tab = v as 'field' | 'costs')}>
+    <Tabs.Root bind:value={() => panelTabs.inputs, (v) => (panelTabs.inputs = v as InputsTab)}>
       <div class="flex items-end justify-between gap-2 border-b border-line">
         <Tabs.List class="flex gap-5" aria-label="Inputs">
           <Tabs.Trigger value="field" class={trigger} bind:ref={triggers.field}>
@@ -83,7 +84,9 @@
             type="button"
             class="mb-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
             title="Reset to the defaults"
-            aria-label={tab === 'field' ? 'Reset your field to the defaults' : 'Reset costs to the defaults'}
+            aria-label={panelTabs.inputs === 'field'
+              ? 'Reset your field to the defaults'
+              : 'Reset costs to the defaults'}
             onclick={reset}
           >
             <!-- a counterclockwise circular arrow -->

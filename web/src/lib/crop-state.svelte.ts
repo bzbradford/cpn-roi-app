@@ -1,6 +1,6 @@
 import type { RoiRequest } from './api/client'
 import type { CropSpec, ProgramSpec } from './catalog'
-import { APPLICATION_COST } from './catalog'
+import { APPLICATION_COST, SHARED_FIELD, type CropId } from './catalog'
 import {
   buildRoiRequest,
   costIssues,
@@ -24,11 +24,61 @@ export interface IncludedProgram {
   totalCost: number
 }
 
+/** Field inputs held in common by the crops of one group (SHARED_FIELD): the store, and which inputs */
+export interface SharedField {
+  values: Record<string, number | null>
+  names: readonly string[]
+}
+
+// not reactive itself: the stores in it are
+const stores: Record<string, Record<string, number | null>> = {}
+
+/** The shared field for a crop's group, made at its defaults by the group's first crop; undefined for a crop without one */
+export function sharedField(spec: CropSpec): SharedField | undefined {
+  const share = SHARED_FIELD[spec.crop as CropId]
+  if (!share) return undefined
+  let values = stores[share.group]
+  if (!values) {
+    const fresh = $state(Object.fromEntries(share.inputs.map((n) => [n, spec.inputs[n]?.default ?? null])))
+    stores[share.group] = fresh
+    values = fresh
+  }
+  return { values, names: share.inputs }
+}
+
+/** Forget the shared stores (tests: they outlive a panel) */
+export function resetSharedFields() {
+  for (const group of Object.keys(stores)) delete stores[group]
+}
+
+/** A crop's values: the shared names go to the group's store, the rest to the crop's own */
+function fieldValues(
+  own: Record<string, number | null>,
+  shared: SharedField | undefined,
+): Record<string, number | null> {
+  const store = (k: string | symbol) =>
+    typeof k === 'string' && shared?.names.includes(k) ? shared.values : own
+  return new Proxy({} as Record<string, number | null>, {
+    get: (_, k) => Reflect.get(store(k), k),
+    set: (_, k, v) => Reflect.set(store(k), k, v),
+    has: (_, k) => Reflect.has(store(k), k),
+    ownKeys: () => [...new Set([...Reflect.ownKeys(own), ...(shared?.names ?? [])])],
+    getOwnPropertyDescriptor: (_, k) =>
+      Reflect.has(store(k), k)
+        ? { value: Reflect.get(store(k), k), writable: true, enumerable: true, configurable: true }
+        : undefined,
+  })
+}
+
 /** One crop's inputs and cost choices, as the user edits them. Logic lives in inputs.ts; this is the glue. */
 export class CropState {
   readonly spec: CropSpec
-  /** Input values by name; null while the field is blank */
-  values: Record<string, number | null> = $state({})
+  /**
+   * Input values by name; null while the field is blank. The shared ones (`SharedField`: both soybean crops'
+   * yield and price) read and write the store every crop of the group holds, the rest this crop's own
+   */
+  readonly values: Record<string, number | null>
+  #own: Record<string, number | null> = $state({})
   /** Product cost by program id; null leaves the program out */
   costs: Costs = $state({})
   /** Programs the user can use; unchecked ones stay in the results, muted and listed last */
@@ -64,9 +114,16 @@ export class CropState {
   /** The calculator request for the current choices; null while any input is unusable */
   readonly request: RoiRequest | null
 
-  constructor(spec: CropSpec) {
+  constructor(spec: CropSpec, shared?: SharedField) {
     this.spec = spec
-    this.reset()
+    this.values = fieldValues(this.#own, shared)
+    // a shared value already set (the other crop of the group, changed) stays
+    for (const [name, value] of Object.entries(defaultValues(spec)))
+      if (!shared?.names.includes(name)) this.#own[name] = value
+    this.disease = null
+    this.choosePressure(this.spec.default_pressure_class ?? CUSTOM)
+    this.costs = defaultCosts(this.spec.programs)
+    this.selected = selectAll(this.spec.programs)
     this.errors = $derived(
       Object.fromEntries(
         Object.entries(spec.inputs).map(([name, input]) => [
@@ -104,26 +161,12 @@ export class CropState {
       needCost: 0,
     })
     this.costIssues = $derived(
-      costIssues(
-        spec.programs,
-        this.selected,
-        this.costs,
-        this.costErrors,
-        this.errors[APPLICATION_COST] ?? null,
-      ),
+      costIssues(spec.programs, this.costs, this.costErrors, this.errors[APPLICATION_COST] ?? null),
     )
     this.selection = $derived(selectionState(spec.programs, this.selected))
     this.request = $derived(
       this.valid ? buildRoiRequest(spec, this.values, this.costs, this.pressureClass, this.disease) : null,
     )
-  }
-
-  reset() {
-    this.values = defaultValues(this.spec)
-    this.disease = null
-    this.choosePressure(this.spec.default_pressure_class ?? CUSTOM)
-    this.costs = defaultCosts(this.spec.programs)
-    this.selected = selectAll(this.spec.programs)
   }
 
   /** Check or uncheck every program */

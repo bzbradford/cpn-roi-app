@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import corn from '../test/fixtures/corn-spec.json'
+import foliar from '../test/fixtures/soybean-foliar-spec.json'
 import soybean from '../test/fixtures/soybean-spec.json'
 import type { CropSpec } from './catalog'
-import { CropState } from './crop-state.svelte'
+import { CropState, resetSharedFields, sharedField } from './crop-state.svelte'
 
 const spec = corn as CropSpec
 
@@ -151,4 +152,44 @@ it('never sends a stale disease for a crop without diseases', () => {
   const s = new CropState(soybean as CropSpec)
   s.disease = 'tar-spot'
   expect(s.request).not.toHaveProperty('disease')
+})
+
+describe('a field shared by the soybean crops', () => {
+  afterEach(() => resetSharedFields())
+  const whiteMold = soybean as CropSpec
+  const foliarSpec = foliar as CropSpec
+  const panel = (spec: CropSpec) => new CropState(spec, sharedField(spec))
+
+  it('carries yield and price between them, and nothing else', () => {
+    const a = panel(whiteMold)
+    const b = panel(foliarSpec)
+    a.values.yield = 70
+    b.values.price = 11.5
+    expect(b.values.yield).toBe(70)
+    expect(a.values.price).toBe(11.5)
+    a.values.application_cost = 14
+    expect(b.values.application_cost).toBe(10)
+    expect(a.values[whiteMold.severity_input]).not.toBe(b.values[foliarSpec.severity_input])
+    expect(b.fieldChanged).toBe(true) // the shared change counts for both
+    expect(b.request?.inputs).toMatchObject({ yield: 70, price: 11.5 })
+  })
+
+  it('keeps a shared value for a crop opened after it changed, and resets it for both', () => {
+    const a = panel(whiteMold)
+    a.values.yield = 70
+    const b = panel(foliarSpec)
+    expect(b.values.yield).toBe(70)
+    b.resetField()
+    expect(a.values.yield).toBe(whiteMold.inputs.yield!.default)
+  })
+
+  it('lists the shared names among a crop’s values', () => {
+    const a = panel(whiteMold)
+    expect(Object.keys(a.values)).toEqual(expect.arrayContaining(['yield', 'price', 'application_cost']))
+    expect({ ...a.values }.yield).toBe(whiteMold.inputs.yield!.default)
+  })
+
+  it('leaves corn on its own', () => {
+    expect(sharedField(spec)).toBeUndefined()
+  })
 })

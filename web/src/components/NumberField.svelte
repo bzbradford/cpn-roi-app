@@ -5,7 +5,7 @@
   import type { InputSpec } from '@/lib/catalog'
   import { parseNumber, presetLabel, presetName } from '@/lib/inputs'
 
-  import InfoTip from './InfoTip.svelte'
+  import Tip from './Tip.svelte'
 
   let {
     id,
@@ -56,9 +56,10 @@
 
 <div class="space-y-1.5">
   <div class="flex items-center gap-1">
-    <label id={`${id}-label`} for={id} class="font-semibold">{input.label}</label>
+    <label id={`${id}-label`} for={id} class="font-semibold">
+      <Tip text={input.description}>{input.label}</Tip>
+    </label>
     <span class="text-sm text-ink-muted">({input.unit})</span>
-    <InfoTip text={input.description} label={input.label} />
   </div>
 
   {#if presets.length}

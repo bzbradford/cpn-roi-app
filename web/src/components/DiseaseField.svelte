@@ -2,7 +2,7 @@
   import type { CropState } from '@/lib/crop-state.svelte'
   import { DISEASE_HELP, MIXED, diseaseHint, diseaseOptions } from '@/lib/inputs'
 
-  import InfoTip from './InfoTip.svelte'
+  import Tip from './Tip.svelte'
 
   // The main disease (D27), for a crop with diseases: it sets which control each program is credited with,
   // and what the disease pressure below measures
@@ -15,8 +15,7 @@
 {#if options.length}
   <div class="space-y-1.5">
     <div class="flex items-center gap-1">
-      <label for={id} class="font-semibold">Main disease</label>
-      <InfoTip text={DISEASE_HELP} label="the main disease" />
+      <label for={id} class="font-semibold"><Tip text={DISEASE_HELP}>Main disease</Tip></label>
     </div>
     <select
       {id}

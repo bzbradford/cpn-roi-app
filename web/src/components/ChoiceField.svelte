@@ -3,7 +3,7 @@
 
   import type { InputSpec } from '@/lib/catalog'
 
-  import InfoTip from './InfoTip.svelte'
+  import Tip from './Tip.svelte'
 
   let {
     id,
@@ -16,8 +16,7 @@
 
 <div class="space-y-1.5">
   <div class="flex items-center gap-1">
-    <span id={`${id}-label`} class="font-semibold">{input.label}</span>
-    <InfoTip text={input.description} label={input.label} />
+    <span id={`${id}-label`} class="font-semibold"><Tip text={input.description}>{input.label}</Tip></span>
   </div>
   <RadioGroup.Root
     class="flex gap-2"

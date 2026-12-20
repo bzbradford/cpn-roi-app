@@ -22,6 +22,7 @@ dev = [
     "pytest>=8",
     "ruff>=0.12",
     "scipy>=1.18.1",
+    "watchfiles>=1.3.0",
 ]
 summaries = [
     "matplotlib>=3.11.2",

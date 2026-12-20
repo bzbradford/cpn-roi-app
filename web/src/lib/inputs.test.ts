@@ -18,6 +18,8 @@ import {
   presetName,
   buildRoiRequest,
   costIssues,
+  formatCost,
+  costSummary,
   halves,
   tabMarker,
   passesNote,
@@ -158,6 +160,14 @@ describe('costs', () => {
     expect(parseCost('x').error).toBe('Not a number')
     expect(parseCost('12.50')).toEqual({ value: 12.5, error: null })
   })
+
+  it('rounds a cost to the cent and shows it to the cent', () => {
+    expect(parseCost('12.345').value).toBe(12.35)
+    expect(parseCost('$8').value).toBe(8)
+    expect(formatCost(12.5)).toBe('12.50')
+    expect(formatCost(0)).toBe('0.00')
+    expect(formatCost(null)).toBe('')
+  })
 })
 
 describe('buildRoiRequest', () => {
@@ -247,17 +257,26 @@ describe('presets', () => {
 describe('cost tab issues and markers', () => {
   const a = program({ id: 1, default_cost: 10 })
   const b = program({ id: 2, default_cost: null })
-  it('counts unusable costs and checked programs needing one', () => {
-    expect(costIssues([a, b], { 1: true, 2: true }, { 1: 10, 2: null }, {}, null)).toEqual({
-      errors: 0,
-      needCost: 1,
+  it('counts unusable costs and programs needing one, checked or not', () => {
+    expect(costIssues([a, b], { 1: 10, 2: null }, {}, null)).toEqual({ errors: 0, needCost: 1 })
+    expect(costIssues([a, b], { 1: null, 2: null }, {}, null).needCost).toBe(2) // a cleared cost counts too
+    expect(costIssues([a, b], { 1: 10, 2: 5 }, { 1: 'Not a number' }, 'Enter')).toEqual({
+      errors: 2,
+      needCost: 0,
     })
-    expect(costIssues([a, b], { 1: true, 2: false }, { 1: 10, 2: null }, {}, null).needCost).toBe(0)
-    expect(costIssues([a, b], { 1: true, 2: true }, { 1: 10, 2: 5 }, { 1: 'Not a number' }, 'Enter')).toEqual(
-      {
-        errors: 2,
-        needCost: 0,
-      },
+  })
+  it('sums up the checked programs, whose costs, and how many need one', () => {
+    const c = program({ id: 3, default_cost: 12 })
+    const all = { 1: true, 2: true, 3: true }
+    expect(costSummary([a, b, c], all, { 1: 10, 2: null, 3: 12 }, false)).toBe(
+      '3 of 3 programs checked · default costs · 1 needs a cost',
+    )
+    expect(costSummary([a, b, c], all, { 1: 10, 2: 5, 3: 12 }, true)).toBe(
+      '3 of 3 programs checked · your costs',
+    )
+    // unchecked or cleared, a program without a cost still needs one
+    expect(costSummary([a, b, c], { 1: false, 2: false, 3: true }, { 1: null, 2: null, 3: 12 }, true)).toBe(
+      '1 of 3 programs checked · your costs · 2 need a cost',
     )
   })
   it('marks errors first, then programs needing a cost, else nothing', () => {
