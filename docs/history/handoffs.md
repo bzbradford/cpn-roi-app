@@ -2,6 +2,37 @@
 
 The handoffs `PLAN.md` carried at the end of each session, moved here verbatim when `PLAN.md` was reorganised (2026-12-14), newest first. Their open *Next* items were carried into `PLAN.md`'s current handoff; what is done is recorded here and in git history.
 
+## 2026-12-19, session 24: the maintainer's dev-server review of the cost tab (one row per program, a shared cost box, notes on underlined text), the two soybean crops' shared yield and price, tabs kept across crops, the API reloading on parameter changes; D40 planned (one cost per product); the branch merged into `main`
+
+*Done* (branch `session-22-soybean-foliar-2025`, merged into `main`, not pushed; the web app, `bin/dev` and the records; no parameter file changed):
+- **Cost tab** (`CostTable.svelte`), reviewed in the dev server step by step:
+  - Two rows per program: the name and its cost box, then the rate, with "No default cost" (none published) or "Enter a cost" (a default cleared) right-aligned under the box until a cost is entered.
+  - No total column. The application cost sits on one line with its box at the right edge, lined up with the product boxes; "Product cost" is the same size.
+  - The summary line and the tab's marker count every program without a cost, checked or not (the checkbox, not a blank cost, is how to set a program aside).
+- **`CostInput.svelte`**, the dollar box for the product costs and the application cost:
+  - a "$" inside it once it holds a cost, and the text centred;
+  - rounded to the cent as typed (`parseCost`), shown to the cent on leaving (`formatCost`), a typed "$" allowed;
+  - a placeholder and a fill (light yellow) while empty.
+
+  An unusable application cost clears its value, so the results wait.
+- **`Tip.svelte`** replaces `InfoTip` (deleted): notes on the dotted-underlined text, with a pointing cursor. The note follows the pointer (`lib/cursor.ts`); opened by keyboard, it sits by the text. Every former (i) is now a tip: field labels, both cost headings, the results' "Breakeven cost" and "Chance to break even", the summary. The program names in the cost list aren't tab stops; their note is read with the cost box.
+- **Program notes** (`programNote`, `flags.ts`): trials and years (few when thin, under the crop's `thin_below`), trials by disease for corn, then the default cost's source. A legacy default now reads "the earlier calculator's, from its cost surveys".
+- **The two soybean crops share yield and sale price** (`SHARED_FIELD` in `catalog.ts`, the store in `crop-state.svelte.ts`): a change on one shows on the other; reset resets both. Everything else stays per crop.
+- **The inputs tab and the results view are one choice across crops** (`lib/panel-tabs.svelte.ts`), so switching crops no longer flips them.
+- **`bin/dev` reloads the API on `params/*.json` changes too** (`watchfiles`, a dev dependency). The dev server had been serving white mold's file from before its 2026-12-19 republish (yield up to 80).
+- **D40** (the maintainer): one cost per product, a checkbox per product, generics last. Planned, not started: `docs/plans/20261219-product-costs.md` (pipeline and republish, API, web; about 1.5 sessions). The legacy app had one cost per program too.
+- Tests for each of the above (195 web tests); `bin/ci` passes.
+
+*Start here next session:*
+1. **Push `main`** (this branch merged; sessions 22–24), then **deploy** (*Deploy and share* 1). Delete the merged branches: `session-19-plan-review`, `session-20-adoption-rules`, `trial-data-zeros-and-scales`, `session-22-soybean-foliar-2025`.
+2. **The rest of the maintainer's dev-server review** (the results side of the soybean foliar tab), then the tests tightened. Open from it: the pressure line reads "…main foliar disease, late in the season in an untreated field": drop ", late in the season" from `publish`'s `severity_scale` at the next publish.
+3. **Republish when the maintainer's prices arrive:** the supplier's prices replace `costs.py`'s rules for soybean foliar (costs don't enter the fit), and L34's corn and white mold defaults at their next publish (Quilt Xcel's $10.50 is its rate). Record the C4 failure in soybean foliar's parameter-file notes then. D40's republish could take them in the same go (its plan, *Order and size*).
+4. **D40, one cost per product**, when the maintainer schedules it (`docs/plans/20261219-product-costs.md`).
+5. **Chase F14 and F8 (DI46) with the trial teams** (the three 2026 trials behind the moderate class's spread; 2024 MS Stoneville behind C4), then rerun `validate soybean-foliar`.
+6. **Redeploy the trial summaries** (`bin/publish-summaries`): the exports changed twice (names, generics and codes on 2026-12-18; OxiDate's spelling on 2026-12-19).
+7. **For the trial teams** (`trial-data/questions.md`): Badge 28.8 fl oz/A in 12 trials against the protocol's 1.5 pt (F18); F22 (OK and PA Quilt Xcel without codes, KY's OxiDate 5.0 and spray volume, LA's checks at the generic's codes, IN Vincennes' swapped codes, DE's compiled numbers); F5 (2024–26 identities).
+8. **Small, from the fit:** two-pass programs are no better than one R3 spray (different trial sets; they pay nowhere at the defaults); 2023 IN Vincennes' Topsin at 4.5 fl oz/A (the cooperator's application error, DI54) pools into the mix program for want of a label range; soybean label ranges are missing for many kept products. Corn's `report.md` has one stale sentence on the additives until corn's next run. `docs/methods.md`'s header and §6.1 still cite corn `fcdd326` (live: session 21's `0626648`); §6.2's published line is white mold's `10f1dfd`, but its form and REML paragraphs still describe `fd79ded` (proportional scale): bring them up to date.
+
 ## 2026-12-19, session 23: soybean foliar decided (D39, Q17 answered), published (`2026-12-19-f4af054`), served by the API and in the web app for the maintainer's review; validated (fails C4 in the low class only); interim default costs from the 2024–25 cost survey
 
 *Done* (branch `session-22-soybean-foliar-2025`, not pushed, not merged; every step committed):

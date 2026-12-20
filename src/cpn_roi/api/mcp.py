@@ -14,6 +14,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 from ..efficacy import EfficacyParams, QueryError, efficacy_crops, load_efficacy, query
 from ..params import CROPS, load_params
+from ..products import PRICE_CHANGE_LIMIT, ProductCatalog, load_products
 from ..service import DEFAULT_LEVEL, InputError, calculate, sweep
 from . import models
 
@@ -38,7 +39,7 @@ INSTRUCTIONS = """Crop Protection Network fungicide return-on-investment calcula
 soybean (foliar diseases) and alfalfa), from multi-year university fungicide trials. Results are estimates,
 not predictions: report the numbers as the tool returns them, with their intervals, the probability note and
 the source, say which inputs were defaults, and pass on each program's flags (inputs outside its trials, few trials) and any
-programs left out (no default cost)."""
+programs left out (a product without a price)."""
 
 mcp_server = MCPServer("cpn-fungicide-roi", instructions=INSTRUCTIONS)
 
@@ -52,9 +53,11 @@ def list_crops() -> list[models.CropSummary]:
 @mcp_server.tool()
 def get_crop(crop: Crop) -> models.CropSpecOut:
     """A crop's inputs (units, ranges, defaults, presets), the severity scale in words, disease-pressure
-    classes, fungicide programs (ids, rates, sprayer passes and whether applied at planting, default costs
-    or null with their basis, trials, observed input ranges), the thin-data thresholds and data sources. Use
-    it to find program ids, classes and sensible inputs before calculate_roi."""
+    classes, its products (ids, units, rate in this crop, default price per unit or null, with the basis and
+    source, and the programs that use each), fungicide programs (ids, rates, sprayer passes and whether
+    applied at planting, their parts (product, rate, uses) and default cost from the default prices, trials,
+    observed input ranges), the thin-data thresholds and data sources. Use it to find program and product
+    ids, classes and sensible inputs before calculate_roi."""
     return models.crop_spec(crop)
 
 
@@ -75,13 +78,21 @@ instead of calling sweep_roi.
 
 inputs: by name, any left out take their defaults (listed in defaults_applied). Severity and defoliation
 are percentages (5 = 5%); soybean (white mold) severity is the white mold disease index (DIX, 0–100);
-soybean-foliar severity is the main foliar disease's, % of leaf area late in the season. Inputs per crop:
+soybean-foliar severity is the main foliar disease's, % of leaf area. Inputs per crop:
 {_inputs_help()}
 
 pressure_class: a class id instead of the severity input (not both); the result is calculated at the
 class's representative severity (given in pressure_class in the result).
-costs: product cost overrides by program id ($/acre for the whole program); null leaves a program out. A
-program without a default cost (default_cost null in get_crop) is left out unless given a cost.
+product_prices: prices by product id (get_crop's products), in $ per the product's unit: per fl oz or oz
+of product, or per acre per application for a product whose unit is "application". A price reaches every
+program that uses the product, at that program's rate (a program's product cost is the sum over its parts of
+uses × one application's cost: price × rate, to the cent, half-up). null leaves out every program that
+uses the product. A product with no default price (default_price null) leaves its programs out unless given a price here. When the user gives
+a price per acre for one application, divide it by the product's rate in this crop to get the price per unit.
+default_price_change: percent (−{PRICE_CHANGE_LIMIT:g} to {PRICE_CHANGE_LIMIT:g}) added to every default price, e.g. 5 when prices have risen about
+5% since the defaults' survey; it does not change prices given in product_prices.
+costs: overrides by program id ($/acre for the whole program's products), used in place of its products'
+prices; null leaves a program out. Prefer product_prices: one price serves every program.
 programs: only these program ids. level: confidence level of the intervals (default {DEFAULT_LEVEL}).
 disease: the main disease in the field, where the crop offers a choice (get_crop's diseases; corn: e.g.
 "tar-spot"): each program's control of that disease is used instead of its control over the trials' mix, and
@@ -96,6 +107,8 @@ def calculate_roi(
     programs: list[int] | None = None,
     level: float = DEFAULT_LEVEL,
     disease: str | None = None,
+    product_prices: dict[str, float | None] | None = None,
+    default_price_change: float = 0.0,
 ) -> models.RoiResponse:
     try:
         calc = calculate(
@@ -106,6 +119,8 @@ def calculate_roi(
             level=level,
             pressure_class=pressure_class,
             disease=disease,
+            product_prices=product_prices,
+            default_price_change=default_price_change,
         )
     except InputError as e:
         raise ToolError(f"Invalid request: {e}") from e
@@ -123,12 +138,15 @@ def sweep_roi(
     programs: list[int] | None = None,
     level: float = DEFAULT_LEVEL,
     disease: str | None = None,
+    product_prices: dict[str, float | None] | None = None,
+    default_price_change: float = 0.0,
 ) -> models.SweepResponse:
     """How each program's results change across values of one input, every other input held fixed: for
     what-if questions ("what if severity is higher?", "at what price does this program pay?").
 
     vary: an input name (as in calculate_roi). values: in that input's units, sorted ascending (default: about 20 round
-    values across its range). Other arguments (disease included) as in calculate_roi. Returns one series per program, with
+    values across its range). Other arguments (disease, product_prices and default_price_change included) as
+    in calculate_roi. Returns one series per program, with
     an entry per value: expected yield preserved, net benefit with its interval, the chance to break even,
     and the program's observed range of the varied input (values outside it extrapolate)."""
     try:
@@ -142,10 +160,20 @@ def sweep_roi(
             level=level,
             pressure_class=pressure_class,
             disease=disease,
+            product_prices=product_prices,
+            default_price_change=default_price_change,
         )
     except InputError as e:
         raise ToolError(f"Invalid request: {e}") from e
     return models.sweep_response(sw)
+
+
+@mcp_server.tool()
+def get_products() -> ProductCatalog:
+    """The product catalog: every product the crops' programs use (ids, names, generics' active ingredients,
+    units), with one default price per unit for every crop, its basis (survey, legacy, retailer, supplier or null) and source.
+    calculate_roi's product_prices take these ids; get_crop gives each product's rate in that crop."""
+    return load_products()
 
 
 @mcp_server.tool()

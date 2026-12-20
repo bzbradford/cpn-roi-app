@@ -1,7 +1,371 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "parameters_version": "2026-12-17-0626648",
+  "parameters_version": "2026-12-20-6dfda77",
+  "products_version": "2026-12-20-809fe39",
+  "products": [
+    {
+      "id": "adastrio",
+      "name": "Adastrio",
+      "generic": null,
+      "active_ingredients": "azoxystrobin + flutriafol + fluindapyr",
+      "unit": "fl oz",
+      "rate": 8.0,
+      "default_price": 2.5,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Adastrio 8 fl oz': U.S. median $20.00/acre at 8 fl oz (9 quotes, $14.27\u2013$21.63) \u00f7 8 = $2.5000/fl oz",
+      "default_price_quotes": {
+        "count": 9,
+        "low": 1.78375,
+        "high": 2.70375
+      },
+      "default_application_cost": 20.0,
+      "programs": [
+        1
+      ],
+      "notes": []
+    },
+    {
+      "id": "aproach-prima",
+      "name": "Aproach Prima",
+      "generic": null,
+      "active_ingredients": "picoxystrobin + cyproconazole",
+      "unit": "fl oz",
+      "rate": 6.8,
+      "default_price": 2.264705882352941,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Aproach Prima 6.8 fl oz': U.S. median $15.40/acre at 6.8 fl oz (11 quotes, $11.58\u2013$23.75) \u00f7 6.8 = $2.2647/fl oz",
+      "default_price_quotes": {
+        "count": 11,
+        "low": 1.7029411764705882,
+        "high": 3.4926470588235294
+      },
+      "default_application_cost": 15.4,
+      "programs": [
+        2
+      ],
+      "notes": []
+    },
+    {
+      "id": "delaro",
+      "name": "Delaro",
+      "generic": null,
+      "active_ingredients": "prothioconazole + trifloxystrobin",
+      "unit": "fl oz",
+      "rate": 8.0,
+      "default_price": 2.36375,
+      "default_price_basis": "legacy",
+      "default_price_source": "The earlier calculator's default (the 2024\u201325 U.S. fungicide cost summary)",
+      "default_price_detail": "the legacy calculator's corn default for Delaro ($18.91/acre at 8 fl oz; Legacy app defaults, described as U.S. median prices (survey year unconfirmed, L11)) \u00f7 8 = $2.3638/fl oz; the median of 6 quotes, $1.9925\u2013$3.2812/fl oz (survey: 'Delaro')",
+      "default_price_quotes": {
+        "count": 6,
+        "low": 1.9925,
+        "high": 3.28125
+      },
+      "default_application_cost": 18.91,
+      "programs": [
+        3
+      ],
+      "notes": [
+        "The 2024\u201325 U.S. fungicide cost summary's 'Delaro' column gives no rate (U.S. median $18.905/acre): the legacy default, $18.91 at 8 fl oz, is that median read at 8 fl oz."
+      ]
+    },
+    {
+      "id": "delaro-complete",
+      "name": "Delaro Complete",
+      "generic": null,
+      "active_ingredients": "prothioconazole + trifloxystrobin + fluopyram",
+      "unit": "fl oz",
+      "rate": 8.0,
+      "default_price": 2.93,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Delaro Complete 8 fl oz': U.S. median $23.44/acre at 8 fl oz (15 quotes, $18.15\u2013$32.60) \u00f7 8 = $2.9300/fl oz",
+      "default_price_quotes": {
+        "count": 15,
+        "low": 2.26875,
+        "high": 4.075
+      },
+      "default_application_cost": 23.44,
+      "programs": [
+        4
+      ],
+      "notes": []
+    },
+    {
+      "id": "headline-amp",
+      "name": "Headline AMP",
+      "generic": null,
+      "active_ingredients": "pyraclostrobin + metconazole",
+      "unit": "fl oz",
+      "rate": 10.0,
+      "default_price": 1.452,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Headline AMP 10 fl oz': U.S. median $14.52/acre at 10 fl oz (14 quotes, $7.75\u2013$22.15) \u00f7 10 = $1.4520/fl oz",
+      "default_price_quotes": {
+        "count": 14,
+        "low": 0.775,
+        "high": 2.215
+      },
+      "default_application_cost": 14.52,
+      "programs": [
+        5
+      ],
+      "notes": []
+    },
+    {
+      "id": "lucento",
+      "name": "Lucento",
+      "generic": null,
+      "active_ingredients": "bixafen + flutriafol",
+      "unit": "fl oz",
+      "rate": 5.0,
+      "default_price": 3.71,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Lucento, 5 fl oz': U.S. median $18.55/acre at 5 fl oz (13 quotes, $15.94\u2013$23.21) \u00f7 5 = $3.7100/fl oz",
+      "default_price_quotes": {
+        "count": 13,
+        "low": 3.1879999999999997,
+        "high": 4.642
+      },
+      "default_application_cost": 18.55,
+      "programs": [
+        7,
+        20
+      ],
+      "notes": []
+    },
+    {
+      "id": "miravis-neo",
+      "name": "Miravis Neo",
+      "generic": null,
+      "active_ingredients": "pydiflumetofen + azoxystrobin + propiconazole",
+      "unit": "fl oz",
+      "rate": 13.7,
+      "default_price": 1.7306569343065694,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Miravis Neo 13.7 fl oz': U.S. median $23.71/acre at 13.7 fl oz (12 quotes, $18.73\u2013$28.59) \u00f7 13.7 = $1.7307/fl oz",
+      "default_price_quotes": {
+        "count": 12,
+        "low": 1.3671532846715329,
+        "high": 2.086861313868613
+      },
+      "default_application_cost": 23.71,
+      "programs": [
+        8
+      ],
+      "notes": []
+    },
+    {
+      "id": "proline",
+      "name": "Proline",
+      "generic": null,
+      "active_ingredients": "prothioconazole",
+      "unit": "fl oz",
+      "rate": 5.7,
+      "default_price": 4.628947368421052,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Proline 5.7 fl oz': U.S. median $26.385/acre at 5.7 fl oz (6 quotes, $20.63\u2013$32.80) \u00f7 5.7 = $4.6289/fl oz",
+      "default_price_quotes": {
+        "count": 6,
+        "low": 3.619298245614035,
+        "high": 5.75438596491228
+      },
+      "default_application_cost": 26.39,
+      "programs": [
+        10
+      ],
+      "notes": []
+    },
+    {
+      "id": "quadris",
+      "name": "Quadris",
+      "generic": null,
+      "active_ingredients": "azoxystrobin",
+      "unit": "fl oz",
+      "rate": 6.0,
+      "default_price": 1.2,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Quadris 6 fl oz': U.S. median $7.20/acre at 6 fl oz (5 quotes, $2.70\u2013$11.07) \u00f7 6 = $1.2000/fl oz",
+      "default_price_quotes": {
+        "count": 5,
+        "low": 0.45,
+        "high": 1.845
+      },
+      "default_application_cost": 7.2,
+      "programs": [
+        11
+      ],
+      "notes": []
+    },
+    {
+      "id": "quilt-xcel",
+      "name": "Quilt Xcel",
+      "generic": null,
+      "active_ingredients": "azoxystrobin + propiconazole",
+      "unit": "fl oz",
+      "rate": 10.5,
+      "default_price": 1.359047619047619,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Quilt Xcel 10.5 fl oz': U.S. median $14.27/acre at 10.5 fl oz (10 quotes, $9.06\u2013$22.10) \u00f7 10.5 = $1.3590/fl oz",
+      "default_price_quotes": {
+        "count": 10,
+        "low": 0.8628571428571429,
+        "high": 2.104761904761905
+      },
+      "default_application_cost": 14.27,
+      "programs": [
+        12
+      ],
+      "notes": []
+    },
+    {
+      "id": "revytek",
+      "name": "Revytek",
+      "generic": null,
+      "active_ingredients": "mefentrifluconazole + pyraclostrobin + fluxapyroxad",
+      "unit": "fl oz",
+      "rate": 8.0,
+      "default_price": 2.925,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Revytek 8 fl oz': U.S. median $23.40/acre at 8 fl oz (11 quotes, $20.38\u2013$29.87) \u00f7 8 = $2.9250/fl oz",
+      "default_price_quotes": {
+        "count": 11,
+        "low": 2.5475,
+        "high": 3.73375
+      },
+      "default_application_cost": 23.4,
+      "programs": [
+        13
+      ],
+      "notes": []
+    },
+    {
+      "id": "tilt",
+      "name": "Tilt",
+      "generic": null,
+      "active_ingredients": "propiconazole",
+      "unit": "fl oz",
+      "rate": 4.0,
+      "default_price": 0.8075,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Tilt 4 fl oz': U.S. median $3.23/acre at 4 fl oz (5 quotes, $1.70\u2013$3.69) \u00f7 4 = $0.8075/fl oz",
+      "default_price_quotes": {
+        "count": 5,
+        "low": 0.425,
+        "high": 0.9225
+      },
+      "default_application_cost": 3.23,
+      "programs": [
+        14
+      ],
+      "notes": []
+    },
+    {
+      "id": "topguard-eq",
+      "name": "Topguard EQ",
+      "generic": null,
+      "active_ingredients": "flutriafol + azoxystrobin",
+      "unit": "fl oz",
+      "rate": 5.0,
+      "default_price": 2.398,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Topguard EQ 5 fl oz': U.S. median $11.99/acre at 5 fl oz (7 quotes, $6.25\u2013$20.23) \u00f7 5 = $2.3980/fl oz",
+      "default_price_quotes": {
+        "count": 7,
+        "low": 1.25,
+        "high": 4.046
+      },
+      "default_application_cost": 11.99,
+      "programs": [
+        15,
+        19
+      ],
+      "notes": []
+    },
+    {
+      "id": "trivapro",
+      "name": "Trivapro",
+      "generic": null,
+      "active_ingredients": "benzovindiflupyr + azoxystrobin + propiconazole",
+      "unit": "fl oz",
+      "rate": 13.7,
+      "default_price": 1.4766423357664236,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Trivapro 13.7 oz': U.S. median $20.23/acre at 13.7 fl oz (15 quotes, $15.10\u2013$25.71) \u00f7 13.7 = $1.4766/fl oz",
+      "default_price_quotes": {
+        "count": 15,
+        "low": 1.102189781021898,
+        "high": 1.8766423357664235
+      },
+      "default_application_cost": 20.23,
+      "programs": [
+        16,
+        21
+      ],
+      "notes": []
+    },
+    {
+      "id": "veltyma",
+      "name": "Veltyma",
+      "generic": null,
+      "active_ingredients": "pyraclostrobin + mefentrifluconazole",
+      "unit": "fl oz",
+      "rate": 7.0,
+      "default_price": 3.242857142857143,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Velytma, 7 fl oz': U.S. median $22.70/acre at 7 fl oz (17 quotes, $18.76\u2013$28.26) \u00f7 7 = $3.2429/fl oz",
+      "default_price_quotes": {
+        "count": 17,
+        "low": 2.68,
+        "high": 4.037142857142857
+      },
+      "default_application_cost": 22.7,
+      "programs": [
+        17
+      ],
+      "notes": []
+    },
+    {
+      "id": "xyway-lfr",
+      "name": "Xyway LFR",
+      "generic": null,
+      "active_ingredients": "flutriafol",
+      "unit": "fl oz",
+      "rate": 15.2,
+      "default_price": 1.511842105263158,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Xyway LFR 15.2 fl oz': U.S. median $22.98/acre at 15.2 fl oz (9 quotes, $21.97\u2013$24.94) \u00f7 15.2 = $1.5118/fl oz",
+      "default_price_quotes": {
+        "count": 9,
+        "low": 1.4453947368421052,
+        "high": 1.6407894736842108
+      },
+      "default_application_cost": 22.98,
+      "programs": [
+        18,
+        19,
+        20,
+        21
+      ],
+      "notes": []
+    }
+  ],
+  "default_price_change_limit": 25.0,
   "yield_units": "bu/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -11,24 +375,23 @@
     "input": "severity",
     "k": 1.0,
     "log_variance": [
-      -9.46195654563966,
-      0.8212629302108727,
-      0.022489654167537343
+      -9.44296184539336,
+      0.8171497419577953,
+      0.021748573039704344
     ],
-    "at_zero": 0.008817840565181171,
+    "at_zero": 0.008901985629439956,
     "by_class": {
-      "none-or-trace": 0.009807153843687648,
-      "low": 0.01639242777410438,
-      "moderate": 0.03049218400725045,
-      "high": 0.05649630774110364
+      "none-or-trace": 0.009893516404494599,
+      "low": 0.01647753573148784,
+      "moderate": 0.030529764400054064,
+      "high": 0.05632857305548807
     }
   },
-  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.473), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 87.875 (largest relative error 0.005), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0088 at 0, 0.0118 at 1, 0.0191 at 5, 0.0342 at 20, 0.0473 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors). Besides it, a random slope by site on disease_diff (variance 0.2243) (D30): a new site's response per unit of that term departs from its program's, so a field's variance gains the term's `field_variance` \u00d7 its value at the inputs\u00b2, which grows with the disease the program prevents; not included in the SDs above.",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.470), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 87.875 (largest relative error 0.0049), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0089 at 0, 0.0119 at 1, 0.0192 at 5, 0.0342 at 20, 0.0472 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors). Besides it, a random slope by site on disease_diff (variance 0.2242) (D30): a new site's response per unit of that term departs from its program's, so a field's variance gains the term's `field_variance` \u00d7 its value at the inputs\u00b2, which grows with the disease the program prevents; not included in the SDs above.",
   "model": "ln(1 + benefit) = b0 + b1 \u00b7 10 \u00b7 [log(1 + S / 10) \u2212 log(1 + \u03b8 \u00b7 S / 10)] / 100 (the disease averted on a log damage scale), S the untreated severity (% leaf area (untreated))",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019\u20132025",
-    "cost_source": "Legacy app defaults, described as U.S. median prices (survey year unconfirmed, L11); programs new to the refit: each program's default_cost_source (null: no default, the user gives the cost)",
     "citation": "Crop Protection Network. 2024. Corn Fungicide Return on Investment Calculator. Corn Disease Working Group.",
     "doi": "10.31274/cpn-20240724-0",
     "notes": [
@@ -51,10 +414,10 @@
     ],
     "caution": null,
     "trials": 221,
-    "rows": 1726,
+    "rows": 1729,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
-    "data_export": "corn-foliar, exported 2026-12-16",
-    "pipeline_commit": "d49fadc9fbdaaea5cef6f985208e087252d00bee",
+    "data_export": "corn-foliar, exported 2026-12-19",
+    "pipeline_commit": "67619b04ee13818d35b9e72781d0afc9baca98de",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -69,17 +432,17 @@
       {
         "name": "posterior means beside REML (a diagnostic, D28)",
         "result": "info",
-        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.46 over 38 program terms; 0 over 0.5"
+        "detail": "max |posterior mean \u2212 REML| / REML SE = 0.45 over 38 program terms; 0 over 0.5"
       },
       {
         "name": "sampler convergence",
         "result": "passed",
-        "detail": "max split R-hat 1.0047 (\u2264 1.01), min ESS 1041 (\u2265 400), divergences 0"
+        "detail": "max split R-hat 1.0042 (\u2264 1.01), min ESS 1191 (\u2265 400), divergences 0"
       },
       {
         "name": "the field variance's closed form against the posterior (D21)",
         "result": "passed",
-        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.005 over S 0\u201387.875 (limit 0.02)"
+        "detail": "log E[\u03c3\u00b2(S)] quadratic in log(1 + S/k): largest relative error 0.0049 over S 0\u201387.875 (limit 0.02)"
       },
       {
         "name": "signs (L9, L25): terms against the common fit or the expected sign",
@@ -97,9 +460,14 @@
         "detail": "13 programs change rank: Aproach Prima (foliar), Delaro (foliar), Headline AMP (foliar), Lucento (foliar), Miravis Neo (foliar), Proline (foliar), Quadris (foliar), Quilt Xcel (foliar), Topguard EQ (foliar), Trivapro (foliar), Xyway LFR (at planting) fb Lucento (foliar), Xyway LFR (at planting) fb Topguard EQ (foliar), Xyway LFR (at planting) fb Trivapro (foliar)"
       },
       {
+        "name": "product parts and default costs (D40, D41)",
+        "result": "info",
+        "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 19 of 19 programs priced at the catalog's defaults (2026-12-20-be3ea40); against the pre-D41 defaults: Quilt Xcel (foliar) 10.5 \u2192 14.27 (L34: the legacy $10.50 is the rate (10.5 fl oz), not a price; the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit, $14.27 at 10.5)"
+      },
+      {
         "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
         "result": "info",
-        "detail": "none-or-trace (0.1): published 0.0092, REML 0.0084; low (2.6): published 0.0152, REML 0.0147; moderate (9.6): published 0.0248, REML 0.0245; high (36.6): published 0.0453, REML 0.0445"
+        "detail": "none-or-trace (0.1): published 0.0093, REML 0.0084; low (2.6): published 0.0153, REML 0.0147; moderate (9.6): published 0.0248, REML 0.0245; high (36.6): published 0.0452, REML 0.0444"
       },
       {
         "name": "realism of shape (checks.REALISM_RULE (1), (2), (5)): smooth, monotone in severity, intervals that never collapse, over every input's published range, without a disease named and with each disease",
@@ -119,7 +487,7 @@
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
         "result": "info",
-        "detail": "field SD at the default severity (9.6): 0.0246 / 0.0248 / 0.0247 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 10 of 19 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.003, expected net by at most $0.18, 0 of 19 programs change rank, 10 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.26, 0 of 19 programs change rank, 10 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.002, expected net by at most $0.15, 0 of 19 programs change rank, 10 expected to pay; \u00d7 2: chance to break even by at most 0.001, expected net by at most $0.14, 0 of 19 programs change rank, 10 expected to pay."
+        "detail": "field SD at the default severity (9.6): 0.0247 / 0.0248 / 0.0248 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 10 of 19 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.003, expected net by at most $0.16, 2 of 19 programs change rank, 10 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.25, 2 of 19 programs change rank, 10 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.002, expected net by at most $0.13, 2 of 19 programs change rank, 10 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.21, 0 of 19 programs change rank, 10 expected to pay."
       }
     ]
   },
@@ -465,9 +833,17 @@
       "rate": "8 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "adastrio",
+          "name": "Adastrio",
+          "unit": "fl oz",
+          "rate": 8.0,
+          "uses": 1,
+          "default_application_cost": 20.0
+        }
+      ],
       "default_cost": 20.0,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Adastrio, 8 fl oz)",
       "trials": 56,
       "years": 4,
       "thin": false,
@@ -496,9 +872,17 @@
       "rate": "6.8 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "aproach-prima",
+          "name": "Aproach Prima",
+          "unit": "fl oz",
+          "rate": 6.8,
+          "uses": 1,
+          "default_application_cost": 15.4
+        }
+      ],
       "default_cost": 15.4,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Aproach Prima, 6.8 fl oz)",
       "trials": 40,
       "years": 3,
       "thin": false,
@@ -527,9 +911,17 @@
       "rate": "8 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "delaro",
+          "name": "Delaro",
+          "unit": "fl oz",
+          "rate": 8.0,
+          "uses": 1,
+          "default_application_cost": 18.91
+        }
+      ],
       "default_cost": 18.91,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Delaro, 8 fl oz)",
       "trials": 41,
       "years": 2,
       "thin": false,
@@ -558,9 +950,17 @@
       "rate": "8 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "delaro-complete",
+          "name": "Delaro Complete",
+          "unit": "fl oz",
+          "rate": 8.0,
+          "uses": 1,
+          "default_application_cost": 23.44
+        }
+      ],
       "default_cost": 23.44,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Delaro Complete, 8 fl oz)",
       "trials": 94,
       "years": 5,
       "thin": false,
@@ -589,9 +989,17 @@
       "rate": "10 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "headline-amp",
+          "name": "Headline AMP",
+          "unit": "fl oz",
+          "rate": 10.0,
+          "uses": 1,
+          "default_application_cost": 14.52
+        }
+      ],
       "default_cost": 14.52,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Headline AMP, 10 fl oz)",
       "trials": 130,
       "years": 7,
       "thin": false,
@@ -620,9 +1028,17 @@
       "rate": "5 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "lucento",
+          "name": "Lucento",
+          "unit": "fl oz",
+          "rate": 5.0,
+          "uses": 1,
+          "default_application_cost": 18.55
+        }
+      ],
       "default_cost": 18.55,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Lucento, 5 fl oz)",
       "trials": 90,
       "years": 5,
       "thin": false,
@@ -651,9 +1067,17 @@
       "rate": "13.7 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "miravis-neo",
+          "name": "Miravis Neo",
+          "unit": "fl oz",
+          "rate": 13.7,
+          "uses": 1,
+          "default_application_cost": 23.71
+        }
+      ],
       "default_cost": 23.71,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Miravis Neo, 13.7 fl oz)",
       "trials": 98,
       "years": 7,
       "thin": false,
@@ -682,9 +1106,17 @@
       "rate": "5.7 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "proline",
+          "name": "Proline",
+          "unit": "fl oz",
+          "rate": 5.7,
+          "uses": 1,
+          "default_application_cost": 26.39
+        }
+      ],
       "default_cost": 26.39,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Proline, 5.7 fl oz)",
       "trials": 46,
       "years": 3,
       "thin": false,
@@ -713,9 +1145,17 @@
       "rate": "6 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "quadris",
+          "name": "Quadris",
+          "unit": "fl oz",
+          "rate": 6.0,
+          "uses": 1,
+          "default_application_cost": 7.2
+        }
+      ],
       "default_cost": 7.2,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Quadris, 6 fl oz)",
       "trials": 35,
       "years": 3,
       "thin": false,
@@ -744,10 +1184,18 @@
       "rate": "10.5 fl oz",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 10.5,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Quilt Xcel, 10.5 fl oz)",
-      "trials": 33,
+      "parts": [
+        {
+          "product": "quilt-xcel",
+          "name": "Quilt Xcel",
+          "unit": "fl oz",
+          "rate": 10.5,
+          "uses": 1,
+          "default_application_cost": 14.27
+        }
+      ],
+      "default_cost": 14.27,
+      "trials": 35,
       "years": 2,
       "thin": false,
       "disease_trials": {
@@ -775,9 +1223,17 @@
       "rate": "8 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "revytek",
+          "name": "Revytek",
+          "unit": "fl oz",
+          "rate": 8.0,
+          "uses": 1,
+          "default_application_cost": 23.4
+        }
+      ],
       "default_cost": 23.4,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Revytek, 8 fl oz)",
       "trials": 48,
       "years": 3,
       "thin": false,
@@ -806,9 +1262,17 @@
       "rate": "4 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "tilt",
+          "name": "Tilt",
+          "unit": "fl oz",
+          "rate": 4.0,
+          "uses": 1,
+          "default_application_cost": 3.23
+        }
+      ],
       "default_cost": 3.23,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Tilt, 4 fl oz)",
       "trials": 36,
       "years": 6,
       "thin": false,
@@ -837,9 +1301,17 @@
       "rate": "5 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "topguard-eq",
+          "name": "Topguard EQ",
+          "unit": "fl oz",
+          "rate": 5.0,
+          "uses": 1,
+          "default_application_cost": 11.99
+        }
+      ],
       "default_cost": 11.99,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Topguard EQ, 5 fl oz)",
       "trials": 43,
       "years": 5,
       "thin": false,
@@ -868,9 +1340,17 @@
       "rate": "13.7 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "trivapro",
+          "name": "Trivapro",
+          "unit": "fl oz",
+          "rate": 13.7,
+          "uses": 1,
+          "default_application_cost": 20.23
+        }
+      ],
       "default_cost": 20.23,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Trivapro, 13.7 fl oz)",
       "trials": 148,
       "years": 7,
       "thin": false,
@@ -899,9 +1379,17 @@
       "rate": "7 fl oz",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "veltyma",
+          "name": "Veltyma",
+          "unit": "fl oz",
+          "rate": 7.0,
+          "uses": 1,
+          "default_application_cost": 22.7
+        }
+      ],
       "default_cost": 22.7,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Veltyma, 7 fl oz)",
       "trials": 178,
       "years": 7,
       "thin": false,
@@ -930,9 +1418,17 @@
       "rate": "15.2 fl oz",
       "applications": 0,
       "at_planting": true,
+      "parts": [
+        {
+          "product": "xyway-lfr",
+          "name": "Xyway LFR",
+          "unit": "fl oz",
+          "rate": 15.2,
+          "uses": 1,
+          "default_application_cost": 22.98
+        }
+      ],
       "default_cost": 22.98,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Xyway LFR, 15.2 fl oz)",
       "trials": 71,
       "years": 4,
       "thin": false,
@@ -961,9 +1457,25 @@
       "rate": "15.2 + 5 fl oz",
       "applications": 1,
       "at_planting": true,
+      "parts": [
+        {
+          "product": "xyway-lfr",
+          "name": "Xyway LFR",
+          "unit": "fl oz",
+          "rate": 15.2,
+          "uses": 1,
+          "default_application_cost": 22.98
+        },
+        {
+          "product": "topguard-eq",
+          "name": "Topguard EQ",
+          "unit": "fl oz",
+          "rate": 5.0,
+          "uses": 1,
+          "default_application_cost": 11.99
+        }
+      ],
       "default_cost": 34.97,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Xyway LFR + Topguard EQ, 15.2 + 5 fl oz)",
       "trials": 39,
       "years": 3,
       "thin": false,
@@ -992,9 +1504,25 @@
       "rate": "15.2 + 5 fl oz",
       "applications": 1,
       "at_planting": true,
+      "parts": [
+        {
+          "product": "xyway-lfr",
+          "name": "Xyway LFR",
+          "unit": "fl oz",
+          "rate": 15.2,
+          "uses": 1,
+          "default_application_cost": 22.98
+        },
+        {
+          "product": "lucento",
+          "name": "Lucento",
+          "unit": "fl oz",
+          "rate": 5.0,
+          "uses": 1,
+          "default_application_cost": 18.55
+        }
+      ],
       "default_cost": 41.53,
-      "default_cost_basis": "derived",
-      "default_cost_source": "derived from legacy defaults: Xyway LFR ($22.98, 15.2 fl oz) + Lucento ($18.55, 5 fl oz)",
       "trials": 13,
       "years": 3,
       "thin": false,
@@ -1025,9 +1553,25 @@
       "rate": "15.2 + 13.7 fl oz",
       "applications": 1,
       "at_planting": true,
+      "parts": [
+        {
+          "product": "xyway-lfr",
+          "name": "Xyway LFR",
+          "unit": "fl oz",
+          "rate": 15.2,
+          "uses": 1,
+          "default_application_cost": 22.98
+        },
+        {
+          "product": "trivapro",
+          "name": "Trivapro",
+          "unit": "fl oz",
+          "rate": 13.7,
+          "uses": 1,
+          "default_application_cost": 20.23
+        }
+      ],
       "default_cost": 43.21,
-      "default_cost_basis": "derived",
-      "default_cost_source": "derived from legacy defaults: Xyway LFR ($22.98, 15.2 fl oz) + Trivapro ($20.23, 13.7 fl oz)",
       "trials": 5,
       "years": 3,
       "thin": true,

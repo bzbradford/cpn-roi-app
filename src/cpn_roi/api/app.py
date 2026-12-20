@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from .. import __version__
 from ..efficacy import EfficacyParams, QueryError, efficacy_crops, load_efficacy, query
 from ..params import CROPS, PARAMS_DIR
+from ..products import ProductCatalog, load_products
 from ..service import InputError, calculate, sweep
 from . import models
 from .mcp import mcp_server, mcp_transport_security
@@ -26,6 +27,8 @@ The Crop Protection Network's fungicide return-on-investment calculator, from mu
 fungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide
 program's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to
 break even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.
+Product costs come from one price per product and unit (`/v1/products`), shared by every crop: give your
+prices in `product_prices`, or move every default price at once with `default_price_change` (±25%).
 
 The models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are
 its posterior summaries, and every number here is a closed-form calculation from them. The chance to break
@@ -118,6 +121,18 @@ def get_parameters(crop: str) -> dict[str, Any]:
     return json.loads((PARAMS_DIR / f"{_crop_or_404(crop)}.json").read_text())
 
 
+@app.get(
+    "/v1/products",
+    tags=["crops"],
+    summary="The product catalog: every product's default price per unit",
+    description="Every product the crops' programs use, with one default price per unit for every crop (D41), "
+    "its basis and source. A request's `product_prices` takes these ids; each crop spec lists its own "
+    "products with their rates there.",
+)
+def get_products() -> ProductCatalog:
+    return load_products()
+
+
 @app.get("/v1/efficacy", tags=["efficacy"], summary="List the crops with fungicide efficacy by disease")
 def list_efficacy() -> list[models.EfficacySummary]:
     return [models.efficacy_summary(load_efficacy(c)) for c in efficacy_crops()]
@@ -172,6 +187,8 @@ def run_roi(crop: str, body: BaseModel) -> models.RoiResponse:
         level=data["level"],
         pressure_class=data["pressure_class"],
         disease=data.get("disease"),
+        product_prices=models.given_prices(body),
+        default_price_change=data["default_price_change"],
     )
     return models.roi_response(calc)
 
@@ -200,6 +217,8 @@ def _sweep_endpoint(crop: str) -> Callable[..., models.SweepResponse]:
             level=data["level"],
             pressure_class=data["pressure_class"],
             disease=data.get("disease"),
+            product_prices=models.given_prices(body),
+            default_price_change=data["default_price_change"],
         )
         return models.sweep_response(sw)
 

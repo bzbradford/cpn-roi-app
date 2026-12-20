@@ -2,11 +2,13 @@
  * Caveats on results, from the API: few trials behind a program's estimate (thin_data), few of its trials
  * with the disease the user named (thin_disease_data, D27), or an input outside the range of the program's
  * trials (outside_observed_range: the estimate extrapolates, L12); programs left out of the results, and
- * why; where a program's default cost comes from.
+ * why; what's behind a program's estimate and its product cost.
  */
 import type { Disease, LeftOut, ProgramResult, ResultFlag } from './api/client'
 import type { CropSpec, ProgramSpec } from './catalog'
-import { formatWithUnit } from './format'
+import { formatDollars, formatWithUnit } from './format'
+import { passesNote, type Selection } from './inputs'
+import type { TipLine } from './tip'
 
 export type FlagKind = ResultFlag['kind']
 
@@ -135,50 +137,102 @@ export function leadersCaution(
   return sentences.length ? sentences.join(' ') : null
 }
 
-/** Programs left out, grouped by why, with what to do: one line per reason */
-export function leftOutLines(items: LeftOut[]): { reason: string; programs: string[] }[] {
-  const why: Record<LeftOut['reason'], string> = {
-    no_default_cost: 'No default cost: enter one on the Program costs tab to include',
-    cost_null: 'Cost cleared: enter one on the Program costs tab to include',
-  }
-  return (['no_default_cost', 'cost_null'] as const).flatMap((reason) => {
-    const programs = items.filter((x) => x.reason === reason).map((x) => x.program)
-    return programs.length ? [{ reason: why[reason], programs }] : []
-  })
+/** "Domark", "Domark and Heads Up", "A, B and C" */
+export function listNames(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 }
 
 /**
- * A program's note in the cost list: the trials behind it (few, when they are; for a crop with diseases, how
- * many had each, most first), then where its default cost comes from, a line each
+ * The programs left out that the results should name: those the user has checked (`selected`: a program
+ * with a product unchecked is set aside on purpose, so it needs no "enter a price"); a program missing from
+ * `selected` counts as checked
  */
-export function programNote(p: ProgramSpec, spec: CropSpec): string {
+export function checkedLeftOut(items: readonly LeftOut[], selected: Selection = {}): LeftOut[] {
+  return items.filter((x) => selected[x.program_id] !== false)
+}
+
+/**
+ * Programs left out, grouped by why, with what to do: one line per reason and products. The products whose
+ * price the user cleared and those without a default price are named apart: "Price of Folicur cleared; no
+ * default prices for Topsin 4.5 FL and Viatude: enter them on the Program costs tab to include".
+ * `productName` names a product by id (the response's `prices`); an id it doesn't know stays as it is
+ */
+export function leftOutLines(
+  items: readonly LeftOut[],
+  productName: (id: string) => string = (id) => id,
+): { reason: string; programs: string[] }[] {
+  const lines = new Map<string, string[]>()
+  for (const x of items) {
+    const cleared = x.products_cleared
+    const missing = x.products_without_default
+    const n = cleared.length + missing.length
+    const clauses: string[] = []
+    if (cleared.length)
+      clauses.push(
+        `${cleared.length === 1 ? 'price' : 'prices'} of ${listNames(cleared.map(productName))} cleared`,
+      )
+    if (missing.length)
+      clauses.push(
+        `no default ${missing.length === 1 ? 'price' : 'prices'} for ${listNames(missing.map(productName))}`,
+      )
+    const said = clauses.join('; ')
+    const reason =
+      x.reason === 'cost_null' || n === 0
+        ? 'Cost cleared: enter one on the Program costs tab to include'
+        : `${said[0]!.toUpperCase()}${said.slice(1)}: enter ${n === 1 ? 'one' : 'them'} on the Program costs tab to include`
+    lines.set(reason, [...(lines.get(reason) ?? []), x.program])
+  }
+  return [...lines].map(([reason, programs]) => ({ reason, programs }))
+}
+
+/**
+ * A program's trials, for its note on its name in the results: how many (few, when they are) and, for a
+ * crop with diseases, how many had each, most first. "**Trials:** 56 over 4 years", "**By disease:**
+ * southern rust 15, gray leaf spot 11"
+ */
+export function programNote(p: ProgramSpec, spec: CropSpec): TipLine[] {
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-  const tested =
-    `Tested in ${plural(p.trials, 'trial')} over ${plural(p.years, 'year')}` +
-    (p.thin ? `: few trials (under ${spec.thin_below}), so its estimate is less certain.` : '.')
+  const trials =
+    `${p.trials} over ${plural(p.years, 'year')}` +
+    (p.thin ? `: few (under ${spec.thin_below}), so its estimate is less certain.` : '.')
   const byDisease = (spec.diseases ?? [])
     .map((d) => ({ name: d.name.toLowerCase(), n: p.disease_trials?.[d.id] ?? 0 }))
     .filter((d) => d.n > 0)
     .sort((a, b) => b.n - a.n)
     .map((d) => `${d.name} ${d.n}`)
-  const trials = byDisease.length ? `${tested} Trials by disease: ${byDisease.join(', ')}.` : tested
-  return `${trials}\n${costNote(p)}`
+  const lines: TipLine[] = [{ label: 'Trials', text: trials }]
+  if (byDisease.length) lines.push({ label: 'By disease', text: `${byDisease.join(', ')}.` })
+  return lines
 }
 
-/** The note for a program's cost: its source and the program's notes. A program without a default cost
- * whose notes already say why ("No default cost: …") gets what to do after them, not a second "no default" */
-export function costNote(p: ProgramSpec): string {
-  const notes = p.notes ?? []
-  if (p.default_cost === null && notes.some((n) => n.startsWith('No default cost'))) {
-    return [...notes, 'Enter your cost to include it.'].join(' ')
-  }
-  const source =
-    p.default_cost === null
-      ? 'No default cost is published for this program: enter your cost to include it.'
-      : p.default_cost_basis === 'legacy'
-        ? 'Default cost: the earlier calculator’s, from its cost surveys.'
-        : `Default cost: ${p.default_cost_source ?? 'source not recorded'}.`
-  return [source, ...notes].join(' ')
+/**
+ * What a result's product cost is made of, from its parts: "$46.88/acre: 2 × $23.44 Delaro Complete."; a
+ * tank mix's products joined by "+"; "(your price)" after a part priced by the user. An override says so
+ * instead
+ */
+function costMakeUp(r: ProgramResult): string {
+  const total = `${formatDollars(r.product_cost)}/acre`
+  if (r.product_cost_from === 'override' || r.parts.length === 0)
+    return `${total}: your cost for the program.`
+  const parts = r.parts.map((part) => {
+    const each = part.application_cost === null ? 'no price' : formatDollars(part.application_cost)
+    const uses = part.uses === 1 ? '' : `${part.uses} × `
+    const yours = part.price_source === 'user' ? ' (your price)' : ''
+    return `${uses}${each} ${part.name}${yours}`
+  })
+  return `${total}: ${parts.join(' + ')}.`
+}
+
+/**
+ * A result's note on its name, a line each: the trials behind it, then its product cost's make-up and how it
+ * goes on when that isn't one sprayer pass ("At planting, no sprayer pass.")
+ */
+export function resultNote(r: ProgramResult, spec?: CropSpec): TipLine[] {
+  const p = spec?.programs.find((x) => x.id === r.program_id)
+  const passes = p ? passesNote(p) : ''
+  const cost = passes ? `${costMakeUp(r)} ${passes[0]!.toUpperCase()}${passes.slice(1)}.` : costMakeUp(r)
+  return [...(p && spec ? programNote(p, spec) : []), { label: 'Product cost', text: cost }]
 }
 
 function round(v: number): number {

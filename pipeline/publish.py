@@ -44,15 +44,20 @@ What is published (the orchestrated decision of session 7, docs/decisions.md D16
   fit's class threshold (`class_thin_below`); the severity input's scale in words (`SEVERITY_SCALE`); each
   program's observed input ranges (L12) and data summary (thin under 10 trials, D14, `thin_below`);
 - programs meeting D14's minimum data (fit.json `data.publish`); their ids are the legacy app's where the
-  program matches one (`LEGACY` maps), new ids after the legacy ones otherwise (`NEW`); default costs are
-  the legacy defaults where the program matches, derived from the legacy defaults of its parts where that
-  is defensible (`NEW`, recorded in `default_cost_source`), and null otherwise (missing is null, never 0:
-  the user gives the cost), with `default_cost_basis` legacy, derived or null; `applications` counts
-  sprayer passes, and `at_planting` marks a program with a part applied at planting (no pass);
+  program matches one (`LEGACY` maps), new ids after the legacy ones otherwise (`NEW`); their rate text and
+  sprayer passes the legacy program's or `NEW`'s (`RATE_FIX` corrects a legacy text: Endura is a dry
+  product, oz; white mold's Miravis Neo and alfalfa's Quadris at the pricing sheet's rates); `at_planting` marks a program with a part applied at planting (no pass);
+- each program's parts (D40, D41): its products, the rate per application and the uses
+  (`pipeline/products.py`, `PARTS`). No default cost is stored: the API prices each program from the
+  product catalog (`params/products.json`, written by `pipeline.products`, published first). Publishing
+  stops when a part names no catalog product, a product has two rates in the crop, a rate text doesn't
+  agree with the parts, the sprayed uses aren't the passes (`products.problems`), or a program's cost at
+  the catalog's default prices differs from its pre-D41 default other than by the listed moves
+  (`products.cost_moves`; recorded as an `info` check, never a stop);
 - a crop without a legacy app (soybean foliar, D39) has its own base (`BASES`: name, inputs, no citation)
-  in place of the legacy app's, ids from 1 (`SURVEY_IDS`, fixed so they never move), and its default costs,
-  rates and passes from the cost survey (`pipeline/costs.py`, `default_cost_basis` survey or null), the
-  survey's file and checksum in `provenance.cost_source`;
+  in place of the legacy app's, ids from 1 (`SURVEY_IDS`, fixed so they never move), its rate texts from
+  its parts (`products.rate_text`) and its passes from its parts (`products.passes`), checked against
+  fit.json's;
 - the crop's display name (`NAMES`, D39: the two soybean crops named by disease), else the legacy app's;
 - inputs: the legacy app's (labels, units, ranges), the severity input's default the default class's
   representative severity (`DEFAULT_CLASS`: moderate pressure for every crop, the maintainer's choice;
@@ -86,9 +91,10 @@ from pathlib import Path
 import numpy as np
 
 from cpn_roi.params import PARAMS_DIR, CropParams, parse_params
+from cpn_roi.products import ProductCatalog, default_prices, load_products, program_cost
 from cpn_roi.roi import benefit, economics
-from pipeline import costs as cost_survey
 from pipeline import import_legacy
+from pipeline import products as catalog_build
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "pipeline" / "build"
@@ -115,18 +121,17 @@ SENSITIVITY = {
     "program-SD priors × 2": ({"program_scale": 2.0}, 4),
 }
 
-# ── per crop: names, ids, costs ──
+# ── per crop: names, ids, rates ──
 
 
 @dataclass(frozen=True)
 class New:
-    """A program new to the published set: its id, rate, passes and default cost (a sum of legacy
-    programs' defaults with multipliers, or None: no defensible default)."""
+    """A program new to the published set: its id, rate text, sprayer passes and a note. Its parts are in
+    `pipeline/products.py` (`PARTS`)."""
 
     id: int
     rate: str
     applications: int
-    cost_parts: tuple[tuple[str, float], ...] | None = None
     note: str = ""
 
 
@@ -170,36 +175,33 @@ NEW = {
             20,
             "15.2 + 5 fl oz",
             1,
-            (("Xyway LFR", 1), ("Lucento", 1)),
             "The trials applied Xyway LFR at 5.9–8.35 fl oz; the default cost prices it at the legacy 15.2 fl oz.",
         ),
         "Xyway LFR (at planting) fb Trivapro (foliar)": New(
-            21,
-            "15.2 + 13.7 fl oz",
-            1,
-            (("Xyway LFR", 1), ("Trivapro", 1)),
-            "The trials applied Xyway LFR at 11.4–15.2 fl oz.",
+            21, "15.2 + 13.7 fl oz", 1, "The trials applied Xyway LFR at 11.4–15.2 fl oz."
         ),
     },
     "soybean": {
-        "Cobra @ V4/V5 fb Domark @ R3": New(9, "8 + 5 fl oz", 2, None, "No legacy default for Domark."),
-        "Endura @ R1": New(10, "8 oz", 1, (("Endura @ R3", 1),), "The same product and rate as Endura @ R3."),
-        "Endura @ R2": New(11, "8 oz", 1, (("Endura @ R3", 1),), "The same product and rate as Endura @ R3."),
+        "Cobra @ V4/V5 fb Domark @ R3": New(9, "8 + 5 fl oz", 2),
+        "Endura @ R1": New(10, "8 oz", 1, "The same product and rate as Endura @ R3."),
+        "Endura @ R2": New(11, "8 oz", 1, "The same product and rate as Endura @ R3."),
         "Endura @ Sporecaster": New(
             12,
             "8 oz",
             1,
-            (("Endura @ R3", 1),),
             "Sprayed when the Sporecaster model advised (stage not recorded); priced as Endura @ R3.",
         ),
         "Heads Up @ planting (seed treatment)": New(
-            13, "seed treatment", 0, None, "A seed treatment: no sprayer pass; no legacy default cost."
+            13, "seed treatment", 0, "A seed treatment: no sprayer pass; priced per acre."
         ),
         "Heads Up @ planting (seed treatment) fb Domark @ R3": New(
-            14, "seed treatment fb 5 fl oz", 1, None, "No legacy default for Heads Up or Domark."
+            14,
+            "seed treatment fb 5 fl oz",
+            1,
+            "Heads Up is a seed treatment: no sprayer pass; priced per acre.",
         ),
         "fluazinam (Omega/Lektivar) @ R1 fb R3": New(
-            15, "16 fl oz ea.", 2, (("Omega @ R3", 2),), "Two applications of Omega @ R3's product and rate."
+            15, "16 fl oz ea.", 2, "Two applications of fluazinam @ R3's product and rate."
         ),
     },
     "alfalfa": {},
@@ -207,8 +209,8 @@ NEW = {
 }
 
 # Crops without a legacy app (D39): published name → id, from 1 in fit.json's order at the first publish
-# (2026-12-19), fixed here so an id never moves; a new program takes the next free id. Rates, passes and
-# default costs come from the cost survey's rules (`pipeline/costs.py`, `RULES`).
+# (2026-12-19), fixed here so an id never moves; a new program takes the next free id. Rate texts come from
+# the parts (`products.rate_text`), passes are the parts' uses.
 SURVEY_IDS = {
     "soybean-foliar": {
         "Adastrio @ R3": 1,
@@ -235,6 +237,19 @@ SURVEY_IDS = {
         "Viatude @ R3": 22,
         "chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3": 23,
     },
+}
+
+# Legacy rate texts corrected: Endura is a water-dispersible granule, dosed in oz of dry product (the legacy
+# app wrote fl oz; the republish of 2026-12-20). Miravis Neo in white mold and Quadris in alfalfa are priced at
+# the pricing sheet's rate, for now (`pipeline/products.py`, PARTS; the maintainer, 2026-12-20).
+RATE_FIX = {
+    "soybean": {
+        "Endura @ R1 fb R3": "8 oz ea.",
+        "Endura @ R3": "8 oz",
+        "Miravis Neo @ R3": "13.7 fl oz",
+        "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": "16 + 13.7 fl oz",
+    },
+    "alfalfa": {"Quadris": "6 fl oz/a"},
 }
 
 # The crop's display name where it isn't the legacy app's (D39 (1): the two soybean crops by disease).
@@ -439,12 +454,13 @@ NOTES = {
         "Pressure classes are corn's (under 1%, 1–5%, 5–20%, 20% or more), provisional (Q6).",
         "Programs pooled across label rates, with partial pooling between programs (D14); programs under 10 "
         "trials are published thin (Aproach Prima @ R3, Miravis Top @ R3 fb R5, OxiDate 2.0 @ R3; D39 (3)).",
-        "OxiDate 2.0's rate is per 100 gal of spray (128 fl oz/100 gal), not per acre: it has no default cost, "
-        "and the user gives it.",
-        "Default costs are interim (D39 (6)): the 2024–25 U.S. fungicide cost summary's U.S. medians at the "
-        "trials' rates, times the applications; null where a product has no reliable price (the user gives "
-        "the cost). The maintainer's price request will replace them at a republish (costs don't enter the "
-        "fit).",
+        "OxiDate 2.0's rate is per 100 gal of spray (128 fl oz/100 gal), not per acre: it is priced per "
+        "application, with no default price: the user gives it.",
+        "Default product costs come from the product catalog (params/products.json, D41): one price per "
+        "product and unit for every crop, the 2024–25 U.S. fungicide cost summary's U.S. medians where it "
+        "prices the product; none where a product has no reliable price (the user gives it). They are "
+        "interim (D39 (6)) until the maintainer's price request is answered, and a catalog publish replaces "
+        "them (costs don't enter the fit).",
         "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare."
         "benefit_sampling_cov, scale 'unit').",
         COVARIATE_NOTE["soybean-foliar"],
@@ -486,7 +502,7 @@ SEVERITY_INPUT = {
 SEVERITY_SCALE = {  # what the severity input measures, in words (for the UI and the chat agent)
     "corn": "% of ear-leaf area with disease",
     "soybean": "white mold disease index (DIX, 0–100)",
-    "soybean-foliar": "% of leaf area with the main foliar disease, late in the season",
+    "soybean-foliar": "% of leaf area with the main foliar disease",
     "alfalfa": "% defoliation",
 }
 
@@ -559,7 +575,7 @@ BASES = {
                 "program.",
             },
         },
-        "provenance": {"cost_source": None, "citation": None, "doi": None},
+        "provenance": {"citation": None, "doi": None},
         "programs": [],
     },
 }  # fmt: skip
@@ -674,45 +690,58 @@ def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
 
 
 @dataclass(frozen=True)
-class Cost:
-    """A published program's default cost (null: none), its basis and source, rate, passes and notes."""
+class Spec:
+    """A published program's rate text, sprayer passes, parts and notes."""
 
-    default: float | None
-    basis: str | None  # "legacy", "derived", "survey" or None (no default)
-    source: str | None
     rate: str
     applications: int
+    parts: list[dict]
     notes: list[str]
 
 
-def cost(
-    crop: str, name: str, legacy: dict, survey: dict[str, cost_survey.ProgramCost] | None = None
-) -> Cost:
-    """The default cost and what goes with it for a published program. `survey`: a crop's survey costs
-    (`cost_survey.program_costs`), for a crop priced by the cost survey."""
-    if survey is not None:
-        c = survey[name]
-        return Cost(c.default, c.basis, c.source, c.rate, c.applications, list(c.notes))
+def program_spec(crop: str, name: str, legacy: dict, catalog: ProductCatalog) -> Spec:
+    """The rate text, passes, parts and notes of a published program: the legacy program's (`LEGACY`), a
+    new one's (`NEW`), or, for a crop without a legacy app, from its parts."""
+    if crop not in SURVEY_IDS and name not in LEGACY[crop] and name not in NEW[crop]:
+        raise PublishError(
+            f"{crop}: {name} is neither a legacy program nor in NEW: give it an id and its parts"
+        )
+    try:
+        parts = catalog_build.parts(crop, name)
+    except catalog_build.CatalogError as e:
+        raise PublishError(str(e)) from e
+    if crop in SURVEY_IDS:
+        applications = catalog_build.passes(name, parts)
+        return Spec(catalog_build.rate_text(crop, name, catalog), applications, parts, [])
     lp = {p["name"]: p for p in legacy["programs"]}
     if name in LEGACY[crop]:
         p = lp[LEGACY[crop][name]]
-        src = f"legacy default ({p['name']}, {p['rate']})"
-        return Cost(p["default_cost"], "legacy", src, p["rate"], p["applications"], [])
-    new = NEW[crop].get(name)
-    if new is None:
-        raise PublishError(
-            f"{crop}: {name} is neither a legacy program nor in NEW: give it an id and a cost rule"
-        )
-    notes = [new.note] if new.note else []
-    if new.cost_parts is None:
-        return Cost(None, None, None, new.rate, new.applications, notes)
-    parts = [(lp[n], k) for n, k in new.cost_parts]
-    total = round(sum(p["default_cost"] * k for p, k in parts), 2)
-    src = "derived from legacy defaults: " + " + ".join(
-        f"{'' if k == 1 else f'{k:g} × '}{p['name']} (${p['default_cost']:.2f}, {p['rate']})"
-        for p, k in parts
+        return Spec(RATE_FIX.get(crop, {}).get(name, p["rate"]), p["applications"], parts, [])
+    new = NEW[crop][name]
+    return Spec(new.rate, new.applications, parts, [new.note] if new.note else [])
+
+
+def cost_check(crop: str, programs: list[dict], catalog: ProductCatalog) -> dict:
+    """The parts against the catalog and the program texts (`products.problems`), and the default costs at
+    the catalog's prices against the pre-D41 ones (`products.cost_moves`): publishing stops on a problem in
+    the parts; the moves, listed or not, are a diagnostic (`info`): a new price is not a wrong number."""
+    found = catalog_build.problems(crop, programs, catalog)
+    moves, unlisted = catalog_build.cost_moves(crop, programs, catalog)
+    if found:
+        raise PublishError("; ".join(found))
+    prices = default_prices(catalog)
+    priced = sum(program_cost(catalog_build.as_parts(p["parts"]), prices) is not None for p in programs)
+    detail = (
+        f"every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; "
+        f"{priced} of {len(programs)} programs priced at the catalog's defaults ({catalog.version})"
     )
-    return Cost(total, "derived", src, new.rate, new.applications, notes)
+    if crop in catalog_build.PREVIOUS:
+        detail += "; against the pre-D41 defaults: " + (
+            "; ".join(f"{m['program']} {m['old']} → {m['new']} ({m['why']})" for m in moves) or "no moves"
+        )
+        if unlisted:
+            detail += "; not in MOVES: " + "; ".join(unlisted)
+    return {"name": "product parts and default costs (D40, D41)", "result": "info", "detail": detail}
 
 
 def at_planting(name: str, applications: int) -> bool:
@@ -895,18 +924,22 @@ def behaviour_checks(fj: dict) -> list[dict]:
     ]
 
 
-def pays_check(params: CropParams) -> dict:
+def pays_check(params: CropParams, catalog: ProductCatalog | None = None) -> dict:
     """(d) of the behaviour checks: programs that pay nowhere, or everywhere, over the severity input's
-    range at the default yield, price and costs (expected net benefit), from the published parameters."""
+    range at the default yield, price and costs (expected net benefit; `catalog`'s default prices, the one
+    the crop file is built against; default `params/products.json`), from the published parameters."""
+    catalog = catalog or load_products()
+    prices = default_prices(catalog)
     sev = params.severity_input
     spec = params.inputs[sev]
     base = {k: v.default for k, v in params.inputs.items()}
     grid = np.linspace(spec.min, spec.max, 21)
     nowhere, everywhere = [], []
     for p in params.programs:
-        if p.default_cost is None:
+        product = program_cost(p.parts, prices)
+        if product is None:
             continue
-        total = p.default_cost + base["application_cost"] * p.applications
+        total = product + base["application_cost"] * p.applications
         nets = [
             economics(
                 benefit(params.form, p, {**base, sev: float(s)}, params.field_sd),
@@ -923,7 +956,8 @@ def pays_check(params: CropParams) -> dict:
     return {
         "name": f"pays nowhere or everywhere (L26) over {sev} {spec.min:g}–{spec.max:g} {spec.unit} at the defaults",
         "result": "info",
-        "detail": f"nowhere: {', '.join(nowhere) or 'none'}; everywhere: {', '.join(everywhere) or 'none'}",
+        "detail": f"nowhere: {', '.join(nowhere) or 'none'}; everywhere: {', '.join(everywhere) or 'none'} "
+        f"(default prices of catalog {catalog.version})",
     }
 
 
@@ -964,10 +998,10 @@ def field_sd_check(params: CropParams, reml_at) -> tuple[dict, list[dict]]:
     return check, rows
 
 
-def served(params: CropParams) -> list[dict]:
-    """What the API serves at the defaults (the default pressure class, yield, price and costs): per priced
-    program its rank, expected net benefit with its 95% interval and chance to break even, from the
-    service's own results (one implementation)."""
+def served(params: CropParams, catalog: ProductCatalog | None = None) -> list[dict]:
+    """What the API serves at the defaults (the default pressure class, yield, price and costs, the
+    default prices of `catalog`, default `params/products.json`): per priced program its rank, expected net benefit with its 95% interval and
+    chance to break even, from the service's own results (one implementation)."""
     from cpn_roi import service
 
     values = {k: v.default for k, v in params.inputs.items()}
@@ -976,7 +1010,8 @@ def served(params: CropParams) -> list[dict]:
         if params.default_pressure_class is not None
         else None
     )
-    results, _ = service._results(params, params.programs, {}, values, service.DEFAULT_LEVEL, klass)
+    pr = service.pricing(catalog=catalog or load_products())
+    results, _ = service._results(params, params.programs, {}, pr, values, service.DEFAULT_LEVEL, klass)
     return [
         {
             "program": r.program,
@@ -1050,9 +1085,12 @@ def build(
     legacy: dict,
     fitted: dict,
     priors: dict | None = None,
+    catalog: ProductCatalog | None = None,
 ) -> dict:
     """The parameter file's content. `fitted`: the published model's fit, {"trials", "rows"}; `priors`: the
-    Bayesian model's (`bayes.Priors.to_dict`)."""
+    Bayesian model's (`bayes.Priors.to_dict`); `catalog`: the product catalog the parts are checked against
+    (default `params/products.json`)."""
+    catalog = catalog or load_products()
     form = fj["model"]["form"]
     terms = form_terms(form)
     if form["terms"] != [t["name"] for t in terms]:
@@ -1073,13 +1111,13 @@ def build(
 
     programs = []
     published = [p for p in fj["programs"] if (p.get("data") or {}).get("publish")]
-    priced, survey_prov = None, None
-    if crop in SURVEY_IDS:
-        survey = cost_survey.read_survey()
-        priced = cost_survey.program_costs(crop, published, survey)
-        survey_prov = survey.provenance()
     for p in published:
-        c = cost(crop, p["name"], legacy, priced)
+        c = program_spec(crop, p["name"], legacy, catalog)
+        fitted_passes = p.get("applications")
+        if crop in SURVEY_IDS and fitted_passes is not None and int(fitted_passes) != c.applications:
+            raise PublishError(
+                f"{crop}: {p['name']}: {fitted_passes} applications in the fit, {c.applications} in its parts"
+            )
         if crop in SURVEY_IDS:
             if p["name"] not in SURVEY_IDS[crop]:
                 raise PublishError(f"{crop}: {p['name']} has no id in SURVEY_IDS: give it the next free one")
@@ -1101,9 +1139,7 @@ def build(
                 "rate": c.rate,
                 "applications": c.applications,
                 "at_planting": at_planting(p["name"], c.applications),
-                "default_cost": c.default,
-                "default_cost_basis": c.basis,
-                "default_cost_source": c.source,
+                "parts": c.parts,
                 "theta": theta(crop, p) if "diseases" not in fj else dict(extra["theta"]),
                 "theta_se": {theta_key(crop, k): float(v) for k, v in extra["theta_se"].items()},
                 "theta_gradient": {
@@ -1122,20 +1158,10 @@ def build(
             }
         )
     programs.sort(key=lambda x: x["id"])
+    checks = [*checks, cost_check(crop, programs, catalog)]
     years = [x["data"] for x in programs]
     src = fj["source"]
     lprov = legacy["provenance"]
-    if survey_prov is not None:
-        cost_source = (
-            f"{survey_prov['title']} ({survey_prov['file']}, created {survey_prov['created']}, sha256 "
-            f"{survey_prov['sha256']}): {survey_prov['value']}, at the trials' rates, interim (D39 (6)); "
-            "each program's default_cost_source (null: no default, the user gives the cost)"
-        )
-    else:
-        cost_source = (
-            f"{lprov['cost_source']}; programs new to the refit: each program's default_cost_source (null: no "
-            "default, the user gives the cost)"
-        )
     out = {
         "crop": crop,
         "name": NAMES.get(crop, legacy["name"]),
@@ -1144,7 +1170,6 @@ def build(
             "source": f"pipeline/publish.py: pipeline/build/{crop}/fit.json (the REML fit, D16) and the "
             "Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
             "data_years": f"{min(y['first_year'] for y in years)}–{max(y['last_year'] for y in years)}",
-            "cost_source": cost_source,
             "citation": lprov["citation"],
             "doi": lprov["doi"],
             "references": REFERENCES,
@@ -1374,15 +1399,16 @@ def publish(
     }
     fitted = {"trials": len(set(crop_model.prob.groups["trial"])), "rows": len(crop_model.prob.y)}
     prior_record = priors.to_dict(crop_model.prob)
-    data = build(crop, fj, summary, checks, sampler, legacy, fitted, prior_record)
+    catalog = load_products()  # one catalog for the parts' check, the behaviour checks and the report
+    data = build(crop, fj, summary, checks, sampler, legacy, fitted, prior_record, catalog)
     params = parse_params(versioned(data))  # validate (the checks below need the parsed form)
     field_check, field_rows = field_sd_check(params, reml.field_sd_at)
     data["provenance"]["fit"]["checks"].append(field_check)
     data["provenance"]["fit"]["checks"].extend(realism_check(params, fj, allow_unrealistic))
-    data["provenance"]["fit"]["checks"].append(pays_check(params))
+    data["provenance"]["fit"]["checks"].append(pays_check(params, catalog))
 
     # prior sensitivity: the same model under other prior scales, through the same build and the service
-    base = served(params)
+    base = served(params, catalog)
     sens: dict = {"served": {"published": base}, "run": sensitivity}
     if sensitivity:
         alt_served, alt_sampler = {}, {}
@@ -1393,8 +1419,10 @@ def publish(
                 crop_model.prob, bayes.default_priors(crop_model.prob, **kw), seed=SEED + offset, **SAMPLER
             )
             ss = bayes.posterior_summary(crop_model, ps, published)
-            alt = parse_params(versioned(build(crop, fj, ss, [], sampler, legacy, fitted, prior_record)))
-            alt_served[label] = served(alt)
+            alt = parse_params(
+                versioned(build(crop, fj, ss, [], sampler, legacy, fitted, prior_record, catalog))
+            )
+            alt_served[label] = served(alt, catalog)
             alt_sampler[label] = {k: ss[k] for k in ("max_rhat", "min_ess", "divergences")}
             field_at[label] = alt.field_sd.at(sev_default)  # type: ignore[union-attr]
             for r in field_rows:
@@ -1419,7 +1447,16 @@ def publish(
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     components = bayes.field_components(crop_model.prob, reml, post)
     report(
-        crop, data, agree, summary, fj, field_rows, components, sens, comparison_report(crop, prior_record)
+        crop,
+        data,
+        agree,
+        summary,
+        fj,
+        field_rows,
+        components,
+        sens,
+        comparison_report(crop, prior_record),
+        catalog,
     )
     return path
 
@@ -1463,6 +1500,7 @@ def report(
     components,
     sens: dict,
     comparison: str,
+    catalog: ProductCatalog | None = None,
 ) -> None:
     import pandas as pd
 
@@ -1494,7 +1532,9 @@ def report(
                 "trials": p["data"]["trials"],
                 "thin": p["data"]["thin"],
                 **{f"{t}": v for t, v in p["coefficients"].items()},
-                "default_cost": p["default_cost"],
+                "default_cost": program_cost(
+                    catalog_build.as_parts(p["parts"]), default_prices(catalog or load_products())
+                ),
             }
             for p in data["programs"]
         ]

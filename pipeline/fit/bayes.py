@@ -620,20 +620,24 @@ def _linear_crop(name: str, module, variance: str) -> Crop:
         cost_note = (
             "the legacy default product cost + passes × application cost (programs without one left out)"
         )
-    else:  # no legacy app (soybean foliar, D39): the defaults the crop publishes, its survey costs (`costs`)
-        from pipeline import costs as cost_survey
+    else:  # no legacy app (soybean foliar, D39): the defaults the crop publishes, the catalog's prices (D41)
+        from cpn_roi.products import default_prices, load_products, program_cost
+        from pipeline import products as catalog_build
 
         defaults = {k: float(v) for k, v in module.DEFAULTS_ECON.items()}
         published = [p for p in fj["programs"] if (p.get("data") or {}).get("publish")]
-        costs = {
-            p: c.default + c.applications * defaults["application_cost"]
-            for p, c in cost_survey.program_costs(name, published).items()
-            if c.default is not None and p in set(prob.programs)
-        }
+        prices = default_prices(load_products())
+        costs = {}
+        for p in published:
+            parts = catalog_build.as_parts(catalog_build.parts(name, p["name"]))
+            c = program_cost(parts, prices)
+            if c is not None and p["name"] in set(prob.programs):
+                costs[p["name"]] = c + int(p["applications"]) * defaults["application_cost"]
         unit = "%"
         cost_note = (
-            "the cost survey's default product cost (pipeline/costs.py) + passes × application cost (programs "
-            "without a default cost left out: missing is null, never 0)"
+            "the product catalog's default prices (params/products.json) priced over each program's parts "
+            "(pipeline/products.py) + passes × application cost (programs with a product without a default "
+            "price left out: missing is null, never 0)"
         )
 
     def design(p: str, inputs: dict[str, float]) -> np.ndarray:

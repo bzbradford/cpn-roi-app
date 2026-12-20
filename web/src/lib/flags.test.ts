@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import cornRoi from '../test/fixtures/corn-roi.json'
 import corn from '../test/fixtures/corn-spec.json'
-import foliar from '../test/fixtures/soybean-foliar-spec.json'
 import soyRoi from '../test/fixtures/soybean-roi.json'
 import soybean from '../test/fixtures/soybean-spec.json'
-import type { ProgramResult, RoiResponse } from './api/client'
+import type { LeftOut, ProgramResult, RoiResponse } from './api/client'
 import type { CropSpec } from './catalog'
 import {
   cautionSentence,
-  costNote,
+  checkedLeftOut,
+  listNames,
   programNote,
+  resultNote,
   flagLegend,
   flagMarks,
   flagTags,
@@ -89,53 +90,128 @@ describe('flags', () => {
 })
 
 describe('left out and costs', () => {
-  it('groups the programs left out by why, with what to do', () => {
-    expect(leftOutLines(roi.left_out)).toEqual([
+  const names: Record<string, string> = { domark: 'Domark', 'heads-up': 'Heads Up' }
+  const name = (id: string) => names[id] ?? id
+
+  // White mold prices every program since Domark's and Heads Up's retailer quotes (D41): left-out entries made here
+  const out = (program_id: number, program: string, products: string[]): LeftOut => ({
+    program_id,
+    program,
+    products,
+    products_cleared: [],
+    products_without_default: products,
+    reason: 'no_default_cost',
+    message: 'No default price for a product',
+  })
+  const leftOut = [
+    out(9, 'Cobra @ V4/V5 fb Domark @ R3', ['domark']),
+    out(13, 'Heads Up @ planting (seed treatment)', ['heads-up']),
+    out(14, 'Heads Up @ planting (seed treatment) fb Domark @ R3', ['heads-up', 'domark']),
+  ]
+
+  it('groups the programs left out by why and which products, with what to do', () => {
+    expect(leftOutLines(leftOut, name)).toEqual([
       {
-        reason: 'No default cost: enter one on the Program costs tab to include',
-        programs: roi.left_out.map((x) => x.program),
+        reason: 'No default price for Domark: enter one on the Program costs tab to include',
+        programs: ['Cobra @ V4/V5 fb Domark @ R3'],
+      },
+      {
+        reason: 'No default price for Heads Up: enter one on the Program costs tab to include',
+        programs: ['Heads Up @ planting (seed treatment)'],
+      },
+      {
+        reason: 'No default prices for Heads Up and Domark: enter them on the Program costs tab to include',
+        programs: ['Heads Up @ planting (seed treatment) fb Domark @ R3'],
       },
     ])
-    const cleared = { ...roi.left_out[0]!, reason: 'cost_null' as const }
-    expect(leftOutLines([cleared]).map((l) => l.reason)).toEqual([
+    const cleared: LeftOut = {
+      ...leftOut[0]!,
+      reason: 'price_null',
+      products_cleared: ['domark'],
+      products_without_default: [],
+    }
+    expect(leftOutLines([cleared, cleared], name)).toEqual([
+      {
+        reason: 'Price of Domark cleared: enter one on the Program costs tab to include',
+        programs: [cleared.program, cleared.program],
+      },
+    ])
+    // cleared and without a default, named apart
+    const mixed: LeftOut = {
+      ...leftOut[2]!,
+      reason: 'price_null',
+      products: ['heads-up', 'cobra', 'domark'],
+      products_cleared: ['heads-up', 'cobra'],
+      products_without_default: ['domark'],
+    }
+    expect(leftOutLines([mixed], name).map((l) => l.reason)).toEqual([
+      'Prices of Heads Up and cobra cleared; no default price for Domark: enter them on the Program costs tab to include',
+    ])
+    const override = {
+      ...leftOut[0]!,
+      reason: 'cost_null' as const,
+      products: [],
+      products_without_default: [],
+    }
+    expect(leftOutLines([override]).map((l) => l.reason)).toEqual([
       'Cost cleared: enter one on the Program costs tab to include',
     ])
     expect(leftOutLines([])).toEqual([])
   })
 
-  it('says where a default cost comes from, or that there is none', () => {
-    const p = (name: string) => spec.programs.find((x) => x.name === name)!
-    expect(costNote(p('Heads Up @ planting (seed treatment)'))).toMatch(/^No default cost is published/)
-    expect(costNote(p('Endura @ Sporecaster'))).toMatch(
-      /^Default cost: derived from legacy defaults.*Endura @ R3\.$/,
+  it('names only the programs left out that the user has checked', () => {
+    // Domark unchecked: its programs are set aside on purpose, no "enter a price" for them
+    const selected = { 9: false, 13: true, 14: false }
+    expect(checkedLeftOut(leftOut, selected).map((x) => x.program_id)).toEqual([13])
+    // a program the selection doesn't list counts as checked
+    expect(checkedLeftOut(leftOut, {}).map((x) => x.program_id)).toEqual([9, 13, 14])
+    expect(checkedLeftOut(leftOut).map((x) => x.program_id)).toEqual([9, 13, 14])
+  })
+
+  it('lists names in words', () => {
+    expect(listNames([])).toBe('')
+    expect(listNames(['A'])).toBe('A')
+    expect(listNames(['A', 'B', 'C'])).toBe('A, B and C')
+  })
+
+  it('tells what a product cost is made of', () => {
+    const r = byName('Endura @ R3')
+    const cost = (x: ProgramResult) => resultNote(x).at(-1)
+    expect(cost(r)).toEqual({ label: 'Product cost', text: '$35.72/acre: $35.72 Endura.' })
+    const twice: ProgramResult = {
+      ...r,
+      product_cost: 46.88,
+      parts: [
+        { ...r.parts[0]!, name: 'Delaro Complete', uses: 2, application_cost: 23.44, price_source: 'user' },
+      ],
+    }
+    expect(cost(twice)?.text).toBe('$46.88/acre: 2 × $23.44 Delaro Complete (your price).')
+    expect(cost({ ...r, product_cost_from: 'override' })?.text).toBe(
+      '$35.72/acre: your cost for the program.',
     )
-    const f = (name: string) => (foliar as CropSpec).programs.find((x) => x.name === name)!
-    expect(costNote(f('OxiDate 2.0 @ R3'))).toMatch(
-      /^No default cost: its rate is per 100 gal.*Enter your cost to include it\.$/,
-    )
-    expect(costNote(f('OxiDate 2.0 @ R3'))).not.toMatch(/No default cost is published/)
-    expect(costNote(f('Quadris @ R3'))).toMatch(/^Default cost: 2024–25 U\.S\. fungicide cost summary/)
-    expect(costNote(p('Cobra @ V4/V5'))).toBe(
-      'Default cost: the earlier calculator’s, from its cost surveys.',
-    )
+    const corn2 = (cornRoi as RoiResponse).results.find((x) => x.parts.length === 2)!
+    expect(cost(corn2)?.text).toMatch(/^\$[\d.]+\/acre: \$[\d.]+ Xyway LFR \+ \$[\d.]+ \w+/)
+    const note = resultNote(corn2, corn as CropSpec)
+    expect(note[0]?.label).toBe('Trials')
+    expect(note.at(-1)?.label).toBe('Product cost')
+    expect(note.at(-1)?.text).toMatch(/^\$[\d.]+\/acre: .*\. At planting \+ 1 sprayer pass\.$/)
   })
 
   it('tells a program’s trials, few when they are, and by disease for a crop with diseases', () => {
     const cobra = spec.programs.find((x) => x.name === 'Cobra @ V4/V5')!
-    expect(programNote(cobra, spec)).toBe(
-      'Tested in 13 trials over 4 years.\nDefault cost: the earlier calculator’s, from its cost surveys.',
-    )
+    expect(programNote(cobra, spec)).toEqual([{ label: 'Trials', text: '13 over 4 years.' }])
     const cornSpec = corn as CropSpec
     const adastrio = cornSpec.programs.find((x) => x.name === 'Adastrio (foliar)')!
-    expect(programNote(adastrio, cornSpec).split('\n')[0]).toBe(
-      'Tested in 56 trials over 4 years. Trials by disease: southern rust 15, gray leaf spot 11, ' +
-        'northern corn leaf blight 6, tar spot 5, curvularia leaf spot 5.',
-    )
+    expect(programNote(adastrio, cornSpec)).toEqual([
+      { label: 'Trials', text: '56 over 4 years.' },
+      {
+        label: 'By disease',
+        text: 'southern rust 15, gray leaf spot 11, northern corn leaf blight 6, tar spot 5, curvularia leaf spot 5.',
+      },
+    ])
     const thin = cornSpec.programs.find((x) => x.thin)!
-    expect(programNote(thin, cornSpec)).toMatch(
-      new RegExp(
-        `^Tested in ${thin.trials} trials over ${thin.years} years: few trials \\(under ${cornSpec.thin_below}\\)`,
-      ),
+    expect(programNote(thin, cornSpec)[0]?.text).toMatch(
+      new RegExp(`^${thin.trials} over ${thin.years} years: few \\(under ${cornSpec.thin_below}\\)`),
     )
   })
 })

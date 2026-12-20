@@ -5,7 +5,13 @@ import { describe, expect, it } from 'vitest'
 import CostInput from './CostInput.svelte'
 
 // A stand-in for the bound props: the component writes value and error back through these
-function setup(props: { value: number | null; placeholder?: string; fill?: string; describedby?: string }) {
+function setup(props: {
+  value: number | null
+  placeholder?: string
+  fill?: string
+  describedby?: string
+  decimals?: number
+}) {
   const bound = $state({ value: props.value, error: null as string | null })
   render(CostInput, {
     props: {
@@ -25,6 +31,7 @@ function setup(props: { value: number | null; placeholder?: string; fill?: strin
       placeholder: props.placeholder,
       fill: props.fill,
       describedby: props.describedby,
+      decimals: props.decimals,
     },
   })
   return { box: screen.getByRole('textbox') as HTMLInputElement, bound }
@@ -51,6 +58,18 @@ describe('CostInput', () => {
     expect(box.value).toBe('8.00')
   })
 
+  it('with more decimals (a price per unit), keeps and shows up to that many places, at least the cent', async () => {
+    const { box, bound } = setup({ value: 0.3375, decimals: 4 })
+    expect(box.value).toBe('0.3375')
+    await fireEvent.input(box, { target: { value: '1.73065' } })
+    expect(bound.value).toBe(1.7307)
+    await fireEvent.blur(box)
+    expect(box.value).toBe('1.7307')
+    await fireEvent.input(box, { target: { value: '2.9' } })
+    await fireEvent.blur(box)
+    expect(box.value).toBe('2.90')
+  })
+
   it('takes a typed dollar sign', async () => {
     const { box, bound } = setup({ value: null })
     await fireEvent.input(box, { target: { value: '$7' } })
@@ -60,7 +79,7 @@ describe('CostInput', () => {
   it('flags an unusable entry, keeps it in the box and the last usable cost in value', async () => {
     const { box, bound } = setup({ value: 10, describedby: 'cost-error' })
     await fireEvent.input(box, { target: { value: '-3' } })
-    expect(bound.error).toBe('Cost can’t be negative')
+    expect(bound.error).toBe('Can’t be negative')
     expect(bound.value).toBe(10)
     expect(box).toHaveAttribute('aria-invalid', 'true')
     expect(box).toHaveAttribute('aria-describedby', 'cost-error')

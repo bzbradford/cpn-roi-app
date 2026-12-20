@@ -756,3 +756,71 @@ The maintainer asked for one yield and price input for both soybean crops (`publ
 - **Refit** (`pipeline.fit.soybean`) on the 2026-12-19 export (product tables of 2026-12-18; OxiDate's spelling, 26 white mold treatment rows) and session 22's shared rules (form selection counts realism (1), (2), (5); zero at zero reported only). Against fit.json of 2026-12-17: the rows identical but for the spelling (157 rows, 25 trials, 11 published programs); the form (linear in disease_diff, log scale), every coefficient and covariance, θ, the variance components, field SD and calibration (passed, joint p 0.251) identical to 1e-6. The one change is a rejected candidate's count: the form through the origin has 15 realism violations under the new rule (was 30), still not admissible.
 - **Bayesian model** (`pipeline.fit.bayes soybean`) and **publish** (from clean commit 14703c4): the posterior identical (same seed, same problem): R-hat 1.0012, ESS 2772, calibration p 0.251, kink 0.00; publish.md differs from 52c76bb's only in the version, dates and fit.json's hash.
 - **The file against `2026-12-17-52c76bb`:** `name` "Soybean: white mold" (was "Soybean (white mold)"), `inputs.yield.max` 100 (was 80), the version, provenance (export date and checksums, fit and publish dates, pipeline commit) and `form.chosen_by`'s rule text. Programs, coefficients, field SD and classes unchanged. Served at the defaults (moderate or high, 55 bu/acre, $12/bu): 0 / 1 / 6 of 8 priced programs pay by class; Endura @ R3 +$79.65 (95% +$5.90 to +$158.87), chance 0.72. `bin/types`: the OpenAPI maximum and description, the soybean fixtures.
+
+## The product catalog and the republish for parts (D40, D41, 2026-12-20)
+
+**The catalog** (`pipeline/products.py` → `params/products.json`, `2026-12-20-be3ea40`, from clean commit b230842): 33 products, one default price per product and unit for every crop. 24 priced: 21 from the 2024–25 U.S. fungicide cost summary (U.S. median ÷ its column's rate: Adastrio, Affiance, Aproach, Aproach Prima, Delaro Complete, Endura (per oz), Headline AMP, Lucento, Miravis Neo, Miravis Top, Priaxor, Proline, Quadris, Quilt Xcel, Revytek, Tilt, Topguard EQ, Trivapro, Veltyma, Xyway LFR, the generic azoxystrobin + propiconazole, fluazinam from Omega 500F), 3 from a legacy default per unit (Delaro: its column gives no rate; Cobra; Headline, which the summary prices only as Headline SC). 9 without: Badge SC, chlorothalonil 720, Domark, Folicur, Heads Up and OxiDate 2.0 (per application), Topsin 4.5 FL, Viatude. Each product's source: `docs/source-data.md`, *Product prices*.
+
+**Cents.** One application is priced to the cent, half-up (`cpn_roi.products.application_cost`, floor(price × rate × 100 + 0.5 + 1e-6) / 100). Python's `round` gave Proline $26.38 from the summary's $26.385 (stored as 26.38499…) and would have moved its default; the half-up rule keeps $26.39 and makes Endura's $33.425 $33.43.
+
+**The defaults that moved** (at the catalog's prices against each crop file's last default; `pipeline/products.py`, `MOVES`; every other program's default is unchanged to the cent):
+
+| Crop | Program | Was | Now | Why |
+| --- | --- | --- | --- | --- |
+| corn | Quilt Xcel (foliar) | $10.50 | $14.27 | L34: the legacy default was the rate; the summary's median |
+| white mold | Delaro Complete @ R3 | $27.03 | $23.44 | the summary's price (corn's and soybean foliar's) in place of the retailer quotes (L35) |
+| white mold | Endura @ R3 | $41.32 | $33.43 | the summary's $33.425 at 8 oz (4 quotes, $4.48–$48.96) |
+| white mold | Endura @ Sporecaster | $41.32 | $33.43 | as Endura @ R3 |
+| white mold | Endura @ R1 fb R3 | $82.64 | $66.86 | 2 × Endura |
+| white mold | Miravis Neo @ R3 | $27.92 | $27.69 | the summary's $1.7307/fl oz at white mold's 16 fl oz |
+| white mold | fluazinam @ R3 | $59.04 | $58.75 | the summary's Omega 500F |
+| white mold | fluazinam @ R1 fb Miravis Neo @ R3 | $86.96 | $86.44 | $58.75 + $27.69 |
+| alfalfa | Aproach | $13.59 | $10.23 | the summary's $1.705/fl oz (priced at 8) at 6 fl oz |
+| alfalfa | Priaxor | $17.81 | $15.28 | the summary's $3.82/fl oz (priced at 5) at 4 fl oz |
+| alfalfa | Quadris | $14.77 | $10.80 | the summary's $1.20/fl oz at alfalfa's 9 fl oz |
+
+**The republish** (`pipeline.publish`, from clean commit b230842; corn from 67619b0): each program's `parts` in place of `default_cost`, `default_cost_basis`, `default_cost_source`; no `provenance.cost_source`; a new `info` check, *product parts and default costs*, with the moves. With it the waiting text fixes: Endura's rate "8 oz" (white mold, `RATE_FIX`), soybean foliar's severity scale "% of leaf area with the main foliar disease" (without ", late in the season"). For white mold, soybean foliar and alfalfa the posteriors are identical to the files replaced (same seed, same problems; every coefficient, covariance, θ and field SD the same): the differences are the parts, the cost fields, the version, publish date and commit, and the checks that depend on costs. Corn's model moved a little, on data (below).
+
+- **White mold** `2026-12-19-a3bbf32` (was `2026-12-19-10f1dfd`): at the defaults still 6 of 8 priced programs expected to pay; prior sensitivity's rank-change counts trade places between the program-SD × 0.5 and × 2 lines (2 of 8 change rank under × 2, was under × 0.5).
+- **Soybean foliar** `2026-12-19-cc0787e` (was `2026-12-19-f4af054`): no cost moves; its program notes on missing costs moved to the products' notes in the catalog.
+- **Alfalfa** `2026-12-17-e130e6f` (was `2026-12-16-52195fb`; `--allow-miscalibration`, as since 2026-12-12): its fit.json of 2026-12-17 on the same rows (the export's product tables re-exported; their checksums in the file), with `form.scale` and `provenance.references`, schema fields added since its last publish. Pays nowhere: none (was Aproach, now $10.23); still no program expected to pay at the defaults. `bayes.md` is stale for this fit.json (the comparison report, not the publish).
+- **Corn** `2026-12-20-6dfda77` (was `2026-12-17-0626648`): **refitted, not costs only.** Its fit.json predated the 2026-12-19 export (fit.json is checked against the ingest), and that export carries the 2026-12-18 Ontario fix (D38, trial-data: 2019–20 ON Chatham-Kent's 'Quilt' is Quilt Xcel; "Corn's Quilt Xcel program gains these 2 trials at its next refit"). `pipeline.fit.corn` (50 min) on it: 1729 rows (was 1726), 234 trials; the same 19 programs, form, terms and choices; Quilt Xcel 35 trials (was 33; θ 0.566, was 0.512); calibration passes (p 0.884); every coefficient within 0.11 of its SE of the last publish (the largest Quilt Xcel's intercept); field SD at no disease 0.0214 (was 0.0214); R-hat 1.0042, ESS 1191. At the same prices the served answer at the defaults moves by at most $0.55/acre in expected net and 0.008 in the chance to break even; 10 programs expected to pay before and after; Quilt Xcel 6th → 8th, Headline AMP and Veltyma swap. With its new price ($14.27, was $10.50) Quilt Xcel is the one cost move. `bayes.md` is stale for this fit.json (the comparison report).
+
+## The catalog's sources and quotes, Domark and Heads Up priced, the pricing sheet's rates (D41, 2026-12-20)
+
+The maintainer's decisions of 2026-12-20 on the catalog: the default-price adjustment widens to ±25% (`PRICE_CHANGE_LIMIT`); Domark and Heads Up take the soybean program cost workbook's retailer quotes (a new basis, `retailer`); white mold prices Miravis Neo, and alfalfa Quadris, at the pricing sheet's "Rate to price at" (`docs/plans/20261218-product-prices.csv`), for now (the rate basis is the maintainer's to settle); each product's source is written for users, with the full provenance and the quotes beside it.
+
+**The catalog** `2026-12-20-95cb92e` (was `2026-12-20-be3ea40`; from clean commit bd71864):
+- `default_price_source` is now short and for users ("2024–25 U.S. fungicide cost summary", "Retailer quotes (soybean program costs, 2025)", "The earlier calculator's default (its 2025 alfalfa cost survey)"); `default_price_detail` keeps the file, column or row, quotes and arithmetic; `default_price_quotes` gives `{count, low, high}` in $ per the product's unit (a per-acre quote ÷ the rate it was quoted at) for the summary's prices, the retailer prices, and the legacy defaults known to be a median of quotes (Cobra: the retailer workbook's 3; Delaro: the summary's rate-less column, 6, read at 8 fl oz). Headline's (the 2025 alfalfa cost survey's 9 quotes) are not read: null.
+- **The retailer workbook** (`trial-data/data/costs/raw/soybean-program-costs.xlsx`, created 2025-04-25, SHA-256 as in the manifest; `pipeline.costs.read_retailer`, sheet "Product Price Points"): each quote per gallon, oz or 200 oz read as $ per unit and checked against the workbook's own median at the row's rate. **Domark** $1.9053/fl oz: 2 quotes, $243.75 and $244.00/gal ($1.9043 and $1.9062/fl oz), $9.53 at 5 fl oz. **Heads Up** $6.00 per application: 1 quote, $2,400 per 200 oz ($12.00/oz) at the workbook's 0.5 oz/acre. (The check catches one row the catalog doesn't use: Lucento's median, $17.62, uses only the second of its two prices.)
+- **Endura's quotes:** 4 in the summary, $4.48, $31.25, $35.60 and $48.96/acre at 8 oz; the $4.48 looks like a price per oz (the median would be $35.60 without it). Kept, per the maintainer; noted on the product.
+
+**The defaults that moved** (against `PREVIOUS`, the pre-D41 defaults; `MOVES`):
+
+| Crop | Program | Pre-D41 | Catalog be3ea40 | Now | Why |
+| --- | --- | --- | --- | --- | --- |
+| white mold | Miravis Neo @ R3 | $27.92 | $27.69 | $23.71 | at 13.7 fl oz, the pricing sheet's rate (was 16) |
+| white mold | fluazinam @ R1 fb Miravis Neo @ R3 | $86.96 | $86.44 | $82.46 | $58.75 + Miravis Neo's $23.71 |
+| white mold | Cobra @ V4/V5 fb Domark @ R3 | none | none | $12.23 | $2.70 + Domark $9.53 |
+| white mold | Heads Up @ planting (seed treatment) | none | none | $6.00 | Heads Up's retailer quote |
+| white mold | Heads Up @ planting fb Domark @ R3 | none | none | $15.53 | $6.00 + $9.53 |
+| alfalfa | Quadris | $14.77 | $10.80 | $7.20 | at 6 fl oz, the pricing sheet's rate (was 9) |
+
+**The republish, costs only** (`pipeline.publish`, from clean commit c25846c): the posteriors are identical to the files replaced (every coefficient, covariance, θ and field SD); the parts, rate texts ("13.7 fl oz", "16 + 13.7 fl oz"; alfalfa "6 fl oz/a", `RATE_FIX`), the cost-dependent checks, the commit and the version change.
+- **White mold** `2026-12-19-86a29f6` (was `2026-12-19-a3bbf32`): every program priced (11 of 11, was 8); at the default class and costs 9 of 11 expected to pay; Endura @ R3 first.
+- **Alfalfa** `2026-12-17-1f092e4` (was `2026-12-17-e130e6f`; `--allow-miscalibration`, as since 2026-12-12): still no program expected to pay at the defaults; Quadris ($7.20) now first.
+
+## Endura's per-oz quote read per acre: the catalog `2026-12-20-809fe39` (2026-12-20)
+
+The maintainer: one of the 2024–25 U.S. cost summary's four Endura quotes, MW10's $4.48 "at 8 oz/A", is a price per oz ($0.56/oz against the other quotes' $3.91–$6.12/oz; MW10's other cells are per-acre prices). The survey reader now reads it as $4.48 × 8 = $35.84/acre (`pipeline/costs.py`, `QUOTE_FIX`: the workbook's own median is checked on the cells as written, the fixed cell must still hold $4.48, and the column's median is recomputed). Endura's median is $35.72 at 8 oz ($4.4650/oz; the summary printed $33.425); its quotes $31.25–$48.96.
+
+**The catalog** `2026-12-20-809fe39` (was `2026-12-20-95cb92e`). No crop republished: the programs are priced from the catalog when served (D41).
+
+| Crop | Program | Before | Now |
+| --- | --- | --- | --- |
+| white mold | Endura @ R3 | $33.43 | $35.72 |
+| white mold | Endura @ Sporecaster | $33.43 | $35.72 |
+| white mold | Endura @ R1 fb R3 | $66.86 | $71.44 |
+
+The white mold file's publish-time check details still cite the earlier catalog and Endura's $33.43 until its next publish.
+

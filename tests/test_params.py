@@ -34,8 +34,7 @@ def test_published_programs_are_complete(crop: str) -> None:
         assert x.data.trials >= 5 and x.data.years >= 2  # D14's minimum to publish
         assert x.data.thin == (x.data.trials < p.thin_below)
         assert p.severity_input in x.observed_ranges
-        if x.default_cost is not None:
-            assert x.default_cost_source
+        assert x.parts  # priced from its products (D40, D41)
 
 
 def test_soybean_keeps_its_intercept() -> None:
@@ -96,15 +95,20 @@ def test_rejects_gaps_between_classes() -> None:
         parse_params(d)
 
 
-def test_a_null_default_cost_is_allowed_a_negative_one_is_not() -> None:
+def test_parts_are_required_and_valid() -> None:
     d = data("corn")
-    d["programs"][0]["default_cost"] = None
-    with pytest.raises(ValidationError, match="default_cost_basis"):
-        parse_params(d)  # a basis without a cost
-    d["programs"][0]["default_cost_basis"] = None
-    assert parse_params(d).programs[0].default_cost is None
-    d["programs"][0]["default_cost"] = -1
-    with pytest.raises(ValidationError):
+    d["programs"][0]["parts"] = []
+    with pytest.raises(ValidationError, match="parts"):
+        parse_params(d)
+    d["programs"][0]["parts"] = [{"product": "adastrio", "rate": 0, "uses": 1}]
+    with pytest.raises(ValidationError, match="rate"):
+        parse_params(d)
+    d["programs"][0]["parts"] = [{"product": "adastrio", "rate": 8, "uses": 0}]
+    with pytest.raises(ValidationError, match="uses"):
+        parse_params(d)
+    d["programs"][0]["default_cost"] = 20.0  # per-program defaults left the crop files (D41)
+    d["programs"][0]["parts"] = [{"product": "adastrio", "rate": 8, "uses": 1}]
+    with pytest.raises(ValidationError, match="default_cost"):
         parse_params(d)
 
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RoiResponse } from '@/lib/api/client'
   import type { CropSpec } from '@/lib/catalog'
+  import { formatChange } from '@/lib/products'
 
   let { result, spec, defaults }: { result: RoiResponse; spec: CropSpec; defaults: string[] } = $props()
 
@@ -12,6 +13,9 @@
   {#if defaults.length}
     <p>Using default values for: {defaults.join(', ')}.</p>
   {/if}
+  {#each result.notes ?? [] as note (note)}
+    <p>{note}</p>
+  {/each}
   <p>
     Estimates from university fungicide trials, not predictions.
     {#if result.source.citation}{result.source.citation}{/if}
@@ -32,8 +36,12 @@
     <dl class="mt-1.5 grid gap-x-4 gap-y-1 sm:grid-cols-[max-content_1fr]">
       {#if p.data_years}<dt class="font-semibold">Trial years</dt>
         <dd>{p.data_years}</dd>{/if}
-      {#if p.cost_source}<dt class="font-semibold">Default costs</dt>
-        <dd>{p.cost_source}</dd>{/if}
+      <dt class="font-semibold">Default prices</dt>
+      <dd>
+        Product catalog {result.products_version}{#if result.default_price_change}, moved {formatChange(
+            result.default_price_change,
+          )}{/if}
+      </dd>
       <dt class="font-semibold">Parameters</dt>
       <dd>{result.parameters_version}</dd>
       {#if result.source.notes.length}

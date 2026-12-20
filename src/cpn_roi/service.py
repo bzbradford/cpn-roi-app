@@ -11,10 +11,17 @@ given. Where the crop offers it (corn, D27), a request may name the main disease
 disease replaces its θ over the trials' mix (`for_disease`), and the severity is that disease's. Each
 program's result is flagged when an input lies outside that program's trials (L12), its data are thin
 (D14), few of its trials fall in the pressure class used (D21), or few rated the disease named (D27); a
-program with no default
-cost and no cost given is left out, with the reason. Each calculation also says, per pressure class, which
-of its programs would pay in that class with the other inputs as given (`by_pressure_class`): where
-programs pay, without a second call.
+program with a product that has no price is left out, with the reason. Each calculation also says, per
+pressure class, which of its programs would pay in that class with the other inputs as given
+(`by_pressure_class`): where programs pay, without a second call.
+
+Product costs (D40, D41): a program's product cost is priced from its parts (`params.Part`: product, rate,
+uses) at the product catalog's prices per unit (`products.program_cost`), so a price given once reaches every
+program that uses the product. `product_prices` gives prices ($ per the product's unit; null leaves out every
+program that uses the product); `default_price_change` (percent, ±`PRICE_CHANGE_LIMIT`) moves the catalog's
+default prices, never a price given. A program's `costs` entry ($/acre for its products) overrides the
+parts' sum. The result echoes the prices used (each `default` or `user`), the adjustment and the catalog's
+version, and each program's parts with their cost per application.
 """
 
 from __future__ import annotations
@@ -25,6 +32,15 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from .params import CROPS, CropParams, DiseaseOption, NumberInput, PressureClass, Program, load_params
+from .products import (
+    PRICE_CHANGE_LIMIT,
+    ProductCatalog,
+    application_cost,
+    crop_rates,
+    load_products,
+    ordered,
+    program_cost,
+)
 from .roi import Economics, ProbabilityBasis, benefit, class_benefit, economics
 
 DEFAULT_LEVEL = 0.95
@@ -32,8 +48,10 @@ INNER_LEVEL = 0.80  # the inner interval every result also carries (net_benefit_
 
 FlagKind = Literal["outside_observed_range", "thin_data", "thin_disease_data"]
 UNKNOWN_DISEASE = "unknown"
-LeftOutReason = Literal["cost_null", "no_default_cost"]
+LeftOutReason = Literal["cost_null", "price_null", "no_default_cost"]
 SeverityGivenAs = Literal["pressure_class", "value", "default"]
+PriceSource = Literal["default", "user"]
+ProductCostFrom = Literal["parts", "override"]
 
 
 class InputError(ValueError):
@@ -57,13 +75,133 @@ class Flag:
 
 
 @dataclass(frozen=True)
+class PartCost:
+    """One product of a program, priced: its price per unit used and one application's cost (None: no
+    price)."""
+
+    product: str
+    name: str
+    unit: str
+    rate: float
+    uses: int
+    price: float | None
+    price_source: PriceSource
+    application_cost: float | None  # one application, $/acre, to the cent
+
+
+@dataclass(frozen=True)
+class PriceUsed:
+    """A product of the crop with the price the calculation used ($ per its unit) and its cost per
+    application at the crop's rate."""
+
+    product: str
+    name: str
+    generic: str | None
+    unit: str
+    rate: float  # in this crop
+    price: float | None
+    source: PriceSource
+    default_price: float | None  # the catalog's, before the adjustment
+    application_cost: float | None
+
+
+@dataclass(frozen=True)
+class Pricing:
+    """The prices a calculation uses: the catalog's defaults moved by `change` percent, then the user's."""
+
+    catalog: ProductCatalog
+    prices: dict[str, float | None]
+    user: frozenset[str]
+    change: float
+
+    def source(self, product: str) -> PriceSource:
+        return "user" if product in self.user else "default"
+
+
+def pricing(
+    product_prices: Mapping[str, float | None] | None = None,
+    default_price_change: float = 0.0,
+    catalog: ProductCatalog | None = None,
+) -> Pricing:
+    """Prices per product: the catalog's defaults moved by `default_price_change` percent, replaced by the
+    given ones (`price_problems` validates them first)."""
+    catalog = catalog or load_products()
+    given = dict(product_prices or {})
+    k = 1 + default_price_change / 100
+    prices = {p.id: None if p.default_price is None else p.default_price * k for p in catalog.products}
+    prices |= given
+    return Pricing(catalog, prices, frozenset(given), default_price_change)
+
+
+def price_problems(
+    catalog: ProductCatalog, product_prices: Mapping[str, float | None], change: float
+) -> dict[str, str]:
+    problems: dict[str, str] = {}
+    known = catalog.by_id
+    for pid, price in product_prices.items():
+        if pid not in known:
+            problems[f"product_prices.{pid}"] = "unknown product id; the crop spec lists its products' ids"
+        elif price is not None and (price < 0 or not math.isfinite(price)):
+            problems[f"product_prices.{pid}"] = "must not be negative"
+    if not -PRICE_CHANGE_LIMIT <= change <= PRICE_CHANGE_LIMIT:
+        problems["default_price_change"] = (
+            f"must be between {-PRICE_CHANGE_LIMIT:g} and {PRICE_CHANGE_LIMIT:g} (%)"
+        )
+    return problems
+
+
+def part_costs(program: Program, pr: Pricing) -> list[PartCost]:
+    by = pr.catalog.by_id
+    out = []
+    for part in program.parts:
+        prod = by[part.product]
+        price = pr.prices.get(part.product)
+        out.append(
+            PartCost(
+                product=part.product,
+                name=prod.name,
+                unit=prod.unit,
+                rate=part.rate,
+                uses=part.uses,
+                price=price,
+                price_source=pr.source(part.product),
+                application_cost=None if price is None else application_cost(price, part.rate),
+            )
+        )
+    return out
+
+
+def prices_used(params: CropParams, pr: Pricing) -> list[PriceUsed]:
+    """The crop's products (catalog order: branded A–Z, then generics) with the prices used."""
+    rates = crop_rates(params.programs)
+    by = pr.catalog.by_id
+    out = []
+    for prod in ordered(by[pid] for pid in rates):
+        price = pr.prices.get(prod.id)
+        out.append(
+            PriceUsed(
+                product=prod.id,
+                name=prod.name,
+                generic=prod.generic,
+                unit=prod.unit,
+                rate=rates[prod.id],
+                price=price,
+                source=pr.source(prod.id),
+                default_price=prod.default_price,
+                application_cost=None if price is None else application_cost(price, rates[prod.id]),
+            )
+        )
+    return out
+
+
+@dataclass(frozen=True)
 class ProgramResult:
     program_id: int
     program: str
     rate: str
     applications: int
     product_cost: float
-    cost_source: str  # "default" or "user"
+    cost_source: str  # "default": every part at its default price; "user": the override, or a price given
     application_cost: float  # for all applications
     total_cost: float
     economics: Economics
@@ -73,6 +211,8 @@ class ProgramResult:
     trials: int = 0
     thin: bool = False
     flags: list[Flag] = field(default_factory=list)
+    parts: list[PartCost] = field(default_factory=list)
+    product_cost_from: ProductCostFrom = "parts"
 
 
 @dataclass(frozen=True)
@@ -81,6 +221,9 @@ class LeftOut:
     program: str
     reason: LeftOutReason
     message: str
+    products: list[str] = field(default_factory=list)  # the products without a price (ids): the two below
+    products_cleared: list[str] = field(default_factory=list)  # set to null by the request
+    products_without_default: list[str] = field(default_factory=list)  # no default price, none given
 
 
 @dataclass(frozen=True)
@@ -114,6 +257,10 @@ class Calculation:
     pressure_class: PressureClass | None = None  # the class given (or the default one), else None
     by_pressure_class: list[ClassSummary] = field(default_factory=list)
     disease: DiseaseOption | None = None  # the disease named (D27); None: unknown, the trials' mix
+    products_version: str = ""
+    default_price_change: float = 0.0
+    prices: list[PriceUsed] = field(default_factory=list)  # the crop's products, catalog order
+    notes: list[str] = field(default_factory=list)
 
 
 def check_input(name: str, value: float, spec: NumberInput) -> str | None:
@@ -178,14 +325,19 @@ def calculate(
     pressure_class: str | None = None,
     by_class: bool = True,
     disease: str | None = None,
+    product_prices: Mapping[str, float | None] | None = None,
+    default_price_change: float = 0.0,
 ) -> Calculation:
     """Rank a crop's programs by expected net benefit.
 
     inputs: by parameter-file name; missing or None takes the default (listed in `defaults_applied`).
     pressure_class: a class id instead of a value of the severity input (not both); the class's
       representative severity is used.
-    costs: product cost overrides by program id; None leaves that program out. A program without a default
-      cost needs one here, or it is left out.
+    costs: product cost overrides by program id ($/acre for the program's products, in place of its parts'
+      sum); None leaves that program out.
+    product_prices: $ per the product's unit, by catalog product id; None leaves out every program that uses
+      the product. A product without a default price needs one here, or its programs are left out.
+    default_price_change: percent (−25 to 25) applied to the catalog's default prices, not to given ones.
     programs: only these program ids (default: all).
     by_class: also summarise, per pressure class, which programs would pay at its representative severity
       and the other inputs as given (`by_pressure_class`; the sweep leaves it out).
@@ -247,16 +399,28 @@ def calculate(
     for pid in selected:
         if pid not in by_id:
             problems[f"programs.{pid}"] = "unknown program id"
+    catalog = load_products()
+    given = dict(product_prices or {})
+    problems |= price_problems(catalog, given, default_price_change)
     if problems:
         raise InputError(problems)
 
+    pr = pricing(given, default_price_change, catalog)
     chosen = [for_disease(params, by_id[pid], named) for pid in selected]
-    results, left_out = _results(params, chosen, costs, values, level, klass, named)
+    results, left_out = _results(params, chosen, costs, pr, values, level, klass, named)
     summaries = (
-        [_class_summary(params, k, chosen, costs, values, level, named) for k in params.pressure_classes]
+        [_class_summary(params, k, chosen, costs, pr, values, level, named) for k in params.pressure_classes]
         if by_class
         else []
     )
+    notes = []
+    for p in chosen:
+        both = [x.product for x in p.parts if x.product in pr.user]
+        if p.id in costs and costs[p.id] is not None and both:
+            notes.append(
+                f"{p.name} (program {p.id}): its cost in `costs` is used in place of its products' prices, "
+                f"so the price given for {', '.join(both)} does not change it."
+            )
     return Calculation(
         crop=crop,
         parameters_version=params.version,
@@ -272,6 +436,10 @@ def calculate(
         pressure_class=klass,
         by_pressure_class=summaries,
         disease=named,
+        products_version=catalog.version,
+        default_price_change=default_price_change,
+        prices=prices_used(params, pr),
+        notes=notes,
     )
 
 
@@ -307,6 +475,7 @@ def _results(
     params: CropParams,
     programs: Sequence[Program],
     costs: Mapping[int, float | None],
+    pr: Pricing,
     values: Mapping[str, float],
     level: float,
     klass: PressureClass | None = None,
@@ -318,11 +487,19 @@ def _results(
     results: list[ProgramResult] = []
     left_out: list[LeftOut] = []
     for p in programs:
-        user = p.id in costs
-        product = costs[p.id] if user else p.default_cost
-        if product is None:
-            left_out.append(_left_out(p, user))
-            continue
+        parts = part_costs(p, pr)
+        override = p.id in costs
+        if override:
+            product = costs[p.id]
+            if product is None:
+                left_out.append(LeftOut(p.id, p.name, "cost_null", "Its cost was set to null."))
+                continue
+        else:
+            product = program_cost(p.parts, pr.prices)
+            if product is None:
+                left_out.append(_left_out(p, parts))
+                continue
+        user = override or any(x.price_source == "user" for x in parts)
         total = product + appl * p.applications
         b = program_benefit(params, p, values, klass)
         e = economics(
@@ -348,6 +525,8 @@ def _results(
                 trials=p.data.trials,
                 thin=p.data.thin or class_thin(params, p, values, klass)[0],
                 flags=flags(params, p, values, klass, disease),
+                parts=parts,
+                product_cost_from="override" if override else "parts",
             )
         )
     results.sort(key=lambda r: r.economics.net_benefit, reverse=True)
@@ -359,12 +538,13 @@ def _class_summary(
     klass: PressureClass,
     programs: Sequence[Program],
     costs: Mapping[int, float | None],
+    pr: Pricing,
     values: Mapping[str, float],
     level: float,
     disease: DiseaseOption | None = None,
 ) -> ClassSummary:
     at = {**values, params.severity_input: klass.representative_severity}
-    results, _ = _results(params, programs, costs, at, level, klass, disease)
+    results, _ = _results(params, programs, costs, pr, at, level, klass, disease)
     return ClassSummary(
         pressure_class=klass,
         severity=klass.representative_severity,
@@ -447,15 +627,45 @@ def flags(
     return out
 
 
-def _left_out(p: Program, user: bool) -> LeftOut:
-    if user:
-        return LeftOut(p.id, p.name, "cost_null", "Its cost was set to null.")
+def _left_out(p: Program, parts: Sequence[PartCost]) -> LeftOut:
+    """A program priced from its parts with a part that has no price: set to null by the request
+    (`price_null`, whatever its other parts), else without a default price (`no_default_cost`). The
+    message names both groups: "The prices of A and B were cleared; C has no default price: ..." """
+    cleared = list(dict.fromkeys(x.product for x in parts if x.price is None and x.price_source == "user"))
+    missing = list(dict.fromkeys(x.product for x in parts if x.price is None and x.price_source == "default"))
+    names = {x.product: x.name for x in parts}
+    clauses = []
+    if cleared:
+        clauses.append(
+            f"The price of {_list_names([names[x] for x in cleared])} was cleared"
+            if len(cleared) == 1
+            else f"The prices of {_list_names([names[x] for x in cleared])} were cleared"
+        )
+    if missing:
+        clauses.append(
+            f"{_list_names([names[x] for x in missing])} "
+            f"{'has no default price' if len(missing) == 1 else 'have no default prices'}"
+        )
+    n = len(cleared) + len(missing)
+    message = (
+        "; ".join(clauses)
+        + f": give {'its price' if n == 1 else 'their prices'} in product_prices (or the program's cost in costs) "
+        "to include it."
+    )
     return LeftOut(
         p.id,
         p.name,
-        "no_default_cost",
-        "No default product cost is published for it: give its cost to include it.",
+        "price_null" if cleared else "no_default_cost",
+        message[0].upper() + message[1:],
+        cleared + missing,
+        cleared,
+        missing,
     )
+
+
+def _list_names(names: Sequence[str]) -> str:
+    """ "A", "A and B", "A, B and C"."""
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 MAX_SWEEP_VALUES = 51
@@ -500,6 +710,8 @@ def sweep(
     level: float = DEFAULT_LEVEL,
     pressure_class: str | None = None,
     disease: str | None = None,
+    product_prices: Mapping[str, float | None] | None = None,
+    default_price_change: float = 0.0,
 ) -> Sweep:
     """Calculate across values of one input, every other input held as given (or its default).
 
@@ -525,7 +737,18 @@ def sweep(
     base = dict(inputs or {})
     klass = None if vary == params.severity_input else pressure_class
     calcs = [
-        calculate(crop, {**base, vary: v}, costs, programs, level, klass, by_class=False, disease=disease)
+        calculate(
+            crop,
+            {**base, vary: v},
+            costs,
+            programs,
+            level,
+            klass,
+            by_class=False,
+            disease=disease,
+            product_prices=product_prices,
+            default_price_change=default_price_change,
+        )
         for v in chosen
     ]
     return Sweep(vary=vary, values=chosen, calculations=calcs)

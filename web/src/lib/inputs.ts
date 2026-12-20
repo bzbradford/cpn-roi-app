@@ -1,5 +1,6 @@
 import type { Disease, RoiRequest } from './api/client'
 import { APPLICATION_COST, type CropSpec, type InputSpec, type ProgramSpec } from './catalog'
+import type { PriceRequest } from './products'
 
 /** Every input's default value, by input name */
 export function defaultValues(spec: CropSpec): Record<string, number> {
@@ -26,17 +27,8 @@ export function inputError(value: number | null, input: InputSpec): string | nul
   return null
 }
 
-/** Product cost per program id; null means the program is left out */
+/** Product cost per program id; null: some product of it has no price, so the program is left out */
 export type Costs = Record<number, number | null>
-
-export function defaultCosts(programs: ProgramSpec[]): Costs {
-  return Object.fromEntries(programs.map((p) => [p.id, p.default_cost]))
-}
-
-/** A program's total cost per acre: its product cost plus the application cost for each sprayer pass */
-export function totalCost(program: ProgramSpec, productCost: number, applicationCost: number): number {
-  return productCost + applicationCost * program.applications
-}
 
 /**
  * How a program goes on, beside its rate, when it isn't one sprayer pass: "at planting, no sprayer pass",
@@ -50,53 +42,56 @@ export function passesNote(program: ProgramSpec): string {
 }
 
 /**
- * A cost the user typed, rounded to the cent (a dollar sign allowed): null when blank; an error when
- * negative or not a number
+ * A cost the user typed, rounded to the cent (or to `decimals` places: a price per unit), a dollar sign
+ * allowed: null when blank; an error when negative or not a number
  */
-export function parseCost(text: string): { value: number | null; error: string | null } {
+export function parseCost(text: string, decimals = 2): { value: number | null; error: string | null } {
   if (text.trim() === '') return { value: null, error: null }
   const value = parseNumber(text.replace('$', ''))
   if (value === null) return { value: null, error: 'Not a number' }
-  if (value < 0) return { value: null, error: 'Cost can’t be negative' }
-  return { value: Math.round(value * 100) / 100, error: null }
+  if (value < 0) return { value: null, error: 'Can’t be negative' }
+  return { value: roundTo(value, decimals), error: null }
 }
 
-/** A cost as its box shows it, always to the cent (L18): 12.5 → "12.50"; "" for none */
-export function formatCost(value: number | null): string {
-  return value === null ? '' : value.toFixed(2)
+/** x rounded to `decimals` places, as a typed cost is (`parseCost`) */
+export function roundTo(x: number, decimals: number): number {
+  const scale = 10 ** decimals
+  return Math.round(x * scale) / scale
+}
+
+/**
+ * A cost as its box shows it: to the cent (L18): 12.5 → "12.50"; with more `decimals` (a price per unit), at
+ * least to the cent and up to that many places, trailing zeros past the cent dropped: 0.3375 → "0.3375",
+ * 2.93 → "2.93"; "" for none
+ */
+export function formatCost(value: number | null, decimals = 2): string {
+  if (value === null) return ''
+  const text = value.toFixed(Math.max(decimals, 2))
+  return decimals > 2 ? text.replace(/(\.\d\d\d*?)0+$/, '$1') : text
 }
 
 /** Which programs the user can use (checked), by program id; the rest show muted in the results */
 export type Selection = Record<number, boolean>
 
-/** The programs in two halves, the first the longer when the count is odd: the cost list's two columns */
+/** A list in two halves, the first the longer when the count is odd: the price list's two columns */
 export function halves<T>(items: readonly T[]): [T[], T[]] {
   const cut = Math.ceil(items.length / 2)
   return [items.slice(0, cut), items.slice(cut)]
 }
 
-export function selectAll(programs: ProgramSpec[], on = true): Selection {
-  return Object.fromEntries(programs.map((p) => [p.id, on]))
-}
-
-/** For a select-all checkbox: every program checked, none, or some (its mixed state) */
-export function selectionState(programs: ProgramSpec[], selected: Selection): 'all' | 'none' | 'some' {
-  const n = programs.filter((p) => selected[p.id]).length
-  return n === programs.length ? 'all' : n === 0 ? 'none' : 'some'
-}
-
 /**
- * The calculator request for these choices: every input, and cost overrides only where the user changed a
- * default (so the API reports which costs are the user's); null leaves a program out. Unchecked programs
- * are still calculated: the results show them muted, below the checked ones. With a pressure class, the
- * request names the class instead of sending the severity input's value (the API takes one or the other).
- * With a main disease chosen, the request names it, but only for a crop that offers it (the other crops'
- * requests forbid the key); no disease (not sure, mixed) sends nothing.
+ * The calculator request for these choices: every input, and the price fields (`PriceRequest`: the prices
+ * the user changed for the crop's products, the default-price adjustment when it isn't 0), so the API
+ * reports which prices are the user's. Unchecked products send nothing: their programs are still
+ * calculated, and the results show them muted, below the checked ones. With a pressure class, the request
+ * names the class instead of sending the severity input's value (the API takes one or the other). With a
+ * main disease chosen, the request names it, but only for a crop that offers it (the other crops' requests
+ * forbid the key); no disease (not sure, mixed) sends nothing.
  */
 export function buildRoiRequest(
   spec: CropSpec,
   values: Record<string, number | null>,
-  costs: Costs,
+  prices: PriceRequest = { product_prices: {} },
   pressureClass: string | null = null,
   disease: string | null = null,
 ): RoiRequest {
@@ -106,13 +101,8 @@ export function buildRoiRequest(
     const value = values[name]
     if (value != null) inputs[name] = value
   }
-  const overrides: Record<string, number | null> = {}
-  for (const p of spec.programs) {
-    const cost = costs[p.id]
-    if (cost === undefined || cost === p.default_cost) continue
-    overrides[String(p.id)] = cost
-  }
-  const request: RoiRequest = { inputs, costs: overrides }
+  const request: RoiRequest = { inputs, product_prices: { ...prices.product_prices } }
+  if (prices.default_price_change !== undefined) request.default_price_change = prices.default_price_change
   if (pressureClass !== null) request.pressure_class = pressureClass
   const named = findDisease(spec, disease)
   if (named) request.disease = named.id
@@ -161,56 +151,21 @@ export function diseaseHint(spec: CropSpec, id: string | null): string | null {
   return d ? `Disease pressure below is ${d.name.toLowerCase()} severity.` : null
 }
 
-/** What needs the user's attention on an inputs tab: unusable entries, and checked programs still needing a cost */
+/** What needs the user's attention on an inputs tab: unusable entries, and products still needing a price */
 export interface TabIssues {
   errors: number
   needCost: number
 }
 
 /**
- * The cost tab's issues: product costs and the application cost that can't be used, and programs with no
- * cost, checked or not (no default and none entered, or cleared): they stay out of the results until the
- * user enters one. Unchecking, not clearing, is how to set a program aside, so a blank cost always counts
- */
-export function costIssues(
-  programs: ProgramSpec[],
-  costs: Costs,
-  costErrors: Record<number, string | null>,
-  applicationError: string | null,
-): TabIssues {
-  return {
-    errors: programs.filter((p) => costErrors[p.id] != null).length + (applicationError ? 1 : 0),
-    needCost: programs.filter((p) => costs[p.id] == null).length,
-  }
-}
-
-/** The line under the product costs heading: how many programs are checked, whose costs, and how many need one */
-export function costSummary(
-  programs: ProgramSpec[],
-  selected: Selection,
-  costs: Costs,
-  changed: boolean,
-): string {
-  const checked = programs.filter((p) => selected[p.id]).length
-  const { needCost } = costIssues(programs, costs, {}, null)
-  return [
-    `${checked} of ${programs.length} programs checked`,
-    changed ? 'your costs' : 'default costs',
-    needCost ? `${needCost} need${needCost === 1 ? 's' : ''} a cost` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-}
-
-/**
  * The marker on a tab's label, so what's on a hidden tab can't be missed: errors first (they stop the
- * results updating), then programs needing a cost; null when nothing needs attention. `text` is for screen
+ * results updating), then products needing a price; null when nothing needs attention. `text` is for screen
  * readers, beside the visible count.
  */
 export function tabMarker(issues: TabIssues): { count: number; tone: 'error' | 'note'; text: string } | null {
   const { errors, needCost } = issues
   if (errors) return { count: errors, tone: 'error', text: `${errors} to fix` }
   if (needCost)
-    return { count: needCost, tone: 'note', text: `${needCost} need${needCost === 1 ? 's' : ''} a cost` }
+    return { count: needCost, tone: 'note', text: `${needCost} need${needCost === 1 ? 's' : ''} a price` }
   return null
 }

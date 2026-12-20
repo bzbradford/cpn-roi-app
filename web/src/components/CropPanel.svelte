@@ -83,10 +83,12 @@
           <button
             type="button"
             class="mb-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
-            title="Reset to the defaults"
+            title={panelTabs.inputs === 'field'
+              ? 'Reset to the defaults'
+              : 'Reset to the defaults (product prices on every crop tab)'}
             aria-label={panelTabs.inputs === 'field'
               ? 'Reset your field to the defaults'
-              : 'Reset costs to the defaults'}
+              : 'Reset prices and costs to the defaults, on every crop tab'}
             onclick={reset}
           >
             <!-- a counterclockwise circular arrow -->

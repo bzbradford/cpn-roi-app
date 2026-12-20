@@ -78,7 +78,6 @@ class FitProvenance(Strict):
 class Provenance(Strict):
     source: str = Field(description="Where these parameters came from (repository, file, commit or survey).")
     data_years: str | None = Field(None, description="Trial years behind the model, when known.")
-    cost_source: str | None = Field(None, description="Where the default product costs came from.")
     citation: str | None = None
     doi: str | None = None
     references: list[str] = Field(
@@ -281,30 +280,33 @@ class DataSummary(Strict):
     )
 
 
-DefaultCostBasis = Literal["legacy", "derived", "survey"]
+class Part(Strict):
+    """One product of a program (D40): the product (`params/products.json`), the rate per application in
+    this crop's trials (in the product's unit; 1 for a product priced per application), and its uses."""
+
+    product: str = Field(description="The product's id in the product catalog.")
+    rate: float = Field(gt=0, description="Rate per application, in the product's unit.")
+    uses: int = Field(
+        ge=1,
+        description="Applications of the product in the program (R3 fb R5: 2). Not the sprayer passes: a "
+        "seed treatment is one use and no pass.",
+    )
 
 
 class Program(Strict):
     id: int
     name: str
-    rate: str = Field(description="Product rate per application the default cost assumes.")
+    rate: str = Field(description="The program's rates per application, as text ('8 fl oz ea.').")
     applications: int = Field(ge=0, description="Sprayer passes charged the per-application cost.")
     at_planting: bool = Field(
         False,
         description="Part or all of the program is applied at planting (in furrow or on the seed), with no "
         "sprayer pass: `applications` counts the sprayer passes only.",
     )
-    default_cost: float | None = Field(
-        ge=0, description="Product cost, $/acre, for the whole program; null when there is no default."
+    parts: list[Part] = Field(
+        min_length=1,
+        description="The products it is made of; its product cost is priced from them (`products.program_cost`).",
     )
-    default_cost_basis: DefaultCostBasis | None = Field(
-        None,
-        description="legacy: the legacy app's default (its cost surveys); derived: summed from legacy defaults "
-        "of the program's parts; survey: a cost survey's U.S. median for the product, at the trials' rate "
-        "(scaled per unit where the survey priced another rate), times the applications (see "
-        "default_cost_source); null: no default cost.",
-    )
-    default_cost_source: str | None = Field(None, description="Where the default cost comes from.")
     theta: dict[str, float] = Field(
         description="Disease control: the measure with this program as a proportion of untreated (by measure)."
     )
@@ -451,8 +453,9 @@ def _problems(p: CropParams) -> list[str]:
             out.append(f"{where}: each theta_gradient must have one finite value per term")
         if not set(x.data.class_trials) <= {c.id for c in p.pressure_classes}:
             out.append(f"{where}: class_trials names an unknown pressure class")
-        if (x.default_cost is None) != (x.default_cost_basis is None):
-            out.append(f"{where}: default_cost_basis must be null exactly when default_cost is")
+        uses = [part.product for part in x.parts]
+        if len(set(uses)) != len(uses):
+            out.append(f"{where}: a product listed twice in its parts (count it in `uses`)")
         if x.applications == 0 and not x.at_planting:
             out.append(f"{where}: no sprayer pass, so it must be applied at planting")
         if not set(x.observed_ranges) <= set(p.inputs):

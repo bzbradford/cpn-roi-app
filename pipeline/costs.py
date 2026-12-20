@@ -1,6 +1,6 @@
-"""Cost-survey ingest: a fungicide cost summary (xlsx) → per-product U.S. medians → programs' default costs.
+"""Cost-survey ingest: a fungicide cost summary (xlsx) → per-product U.S. medians, $/acre and $ per unit.
 
-    uv run python -m pipeline.costs [crop]      # print the survey's columns, or a crop's default costs
+    uv run python -m pipeline.costs             # print the survey's columns
 
 **The survey.** The 2024–25 U.S. fungicide cost summary (`SURVEY`, created 2025-04-01): one column per
 product, headed with the product and the rate it was priced at ('Adastrio 8 fl oz', 'Lucento, 5 fl oz',
@@ -8,7 +8,10 @@ product, headed with the product and the rate it was priced at ('Adastrio 8 fl o
 The value used is the "U.S.Median" row (the workbook's own `MEDIAN` over the location rows). The quotes are
 the filled cells of the 22 location rows (MW1–12, NE, S1–9); the reader recomputes their median and stops if
 it disagrees with the workbook's, so a misread row or column can't pass. `$ per unit` is the median over the
-heading's rate.
+heading's rate. A heading's unit is read as written, except where `UNIT_READ` corrects it ('Trivapro 13.7 oz'
+is a liquid, fl oz). A cell is read otherwise only where `QUOTE_FIX` says so, checked against the value as
+written: MW10's Endura, $4.48, is a price per oz, read as $35.84/acre at 8 oz; the column's median is then
+recomputed ($35.72, the workbook's $33.425).
 
 **Where it is read from.** `trial-data/data/costs/raw/` (gitignored, backed up outside git, as the trial
 data), verified against the SHA-256 in `trial-data/data/manifest.csv` (committed). Cost surveys are not part
@@ -16,26 +19,16 @@ of the trial-data export contract, so `bin/import-trial-data` doesn't copy them;
 `trial-data/data/<system>/reference/` the same way for their parity checks. The workbook's checksum goes in
 `Survey.provenance()`.
 
-**Default costs (`program_costs`).** Per crop, every published program has a rule (`RULES`): `Priced`, one
-product in one survey column, or `NoDefault`, with the reason (missing is null, never 0: the user gives the
-cost). A program's cost is the product's cost per application, rounded to the cent (L18), times its
-applications. The match is either the same product at the same rate (the column's median) or the same
-product, or a generic of the same active ingredients, at another rate: the median scaled per unit of product
-(the survey's $ per unit × the trials' rate). Units must agree; `UNIT_READ` reads a heading's unit where the
-heading is wrong ('Trivapro 13.7 oz' is a liquid, fl oz). Every published program must have a rule and every
-rule a published program (`CostError` otherwise), so a new program can't publish without a decision on its
-cost.
+**The retailer quotes** (`RETAILER`, `read_retailer`): the soybean program cost workbook (white mold's legacy
+source, L8; created 2025-04-25), its "Product Price Points" sheet: one row per product with the rate it was
+priced at ('Applied Rate', in fl oz or oz) and up to three retailers' prices as quoted ('243.75 per gal',
+'6.23 per oz', '2400 per 200 oz'; '.' for none). Each quote is read as $ per the row's unit (`PER`: a gallon
+is 128 fl oz), and checked against the workbook's own per-acre median ('Median', to the cent).
 
-**Soybean foliar (D39, item 6; interim until the maintainer's price request is answered).** The survey's
-U.S. medians at the trials' rates; Affiance scaled 15 → 14 fl oz, the generic azoxystrobin + propiconazole
-10.5 → 12 fl oz; times the applications (R3 fb R5: two). Null for Viatude, Badge SC (not in the survey, no
-price on file), the chlorothalonil 720 + Folicur + Topsin 4.5 FL mix (no chlorothalonil price), Topsin 4.5 FL
-(its column is 'Topsin M 20 fl oz', 3 quotes from $1.94 to $19.90) and OxiDate 2.0 (rate per 100 gal of spray,
-no per-acre rate). No averages of other products: the single sprays' prices straddle the breakeven product
-cost, so a stand-in would decide the answer (D39). Program names match case-insensitively.
-
-The interface for `pipeline/publish.py`: `program_costs(crop, programs)` → `{name: ProgramCost}`, whose
-fields are publish's `Cost` (default, basis "survey" or None, source, rate, applications, notes).
+**What uses it.** The product catalog (`pipeline/products.py`, D41): each product's default price per unit is
+its column's U.S. median ÷ the column's rate, by the rules there (one column per product; the units must
+agree). Until D41 this module held soybean foliar's per-program cost rules (D39 (6)); they became the
+catalog's per-product rules, with the same matches and the same nulls.
 """
 
 from __future__ import annotations
@@ -46,7 +39,7 @@ import hashlib
 import re
 import statistics
 import sys
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -55,6 +48,9 @@ DATA = ROOT / "trial-data/data"
 MANIFEST = DATA / "manifest.csv"
 SURVEY = DATA / "costs/raw/2024-25_fungicide-costs_US_all.xlsx"
 SURVEY_TITLE = "2024–25 U.S. fungicide cost summary"
+RETAILER = DATA / "costs/raw/soybean-program-costs.xlsx"
+RETAILER_TITLE = "soybean program cost workbook"
+RETAILER_SHEET = "Product Price Points"
 
 MEDIAN_ROW = "U.S.Median"
 LOCATION = re.compile(r"^(MW\d+|NE|S\d+)$")
@@ -68,8 +64,30 @@ HEADING = re.compile(
 UNIT_READ = {"Trivapro 13.7 oz": "fl oz"}
 
 
+@dataclass(frozen=True)
+class QuoteFix:
+    """One survey cell read otherwise: the value as written (checked, so a new workbook can't inherit the fix
+    silently), the value used, and why."""
+
+    written: float
+    used: float
+    why: str
+
+
+# (column heading, location) → the fix. The workbook's own median is checked against the cells as written;
+# the column's median is then recomputed with the fix (the maintainer, 2026-12-20).
+QUOTE_FIX = {
+    ("Endura 8 oz/A", "MW10"): QuoteFix(
+        4.48,
+        4.48 * 8,
+        "a price per oz, not per acre at 8 oz: $0.56/oz against the other quotes' $3.91–$6.12/oz, and MW10's "
+        "other cells are per-acre prices; read as $4.48/oz × 8 oz = $35.84/acre",
+    ),
+}
+
+
 class CostError(ValueError):
-    """A survey that doesn't read as expected, or a program without a cost rule."""
+    """A survey that doesn't read as expected."""
 
 
 # ---- the survey -------------------------------------------------------------------------------------------
@@ -87,6 +105,7 @@ class Column:
     unit: str | None
     median: float | None
     quotes: tuple[float, ...]
+    fixes: tuple[str, ...] = ()  # the cells read otherwise (`QUOTE_FIX`), in words
 
     @property
     def per_unit(self) -> float | None:
@@ -165,7 +184,9 @@ def _number(v) -> float | None:
     return float(v) if isinstance(v, int | float) and not isinstance(v, bool) else None
 
 
-def read_survey(path: Path = SURVEY, title: str = SURVEY_TITLE) -> Survey:
+def read_survey(
+    path: Path = SURVEY, title: str = SURVEY_TITLE, fixes: Mapping[tuple[str, str], QuoteFix] | None = None
+) -> Survey:
     """Read a cost summary workbook's first sheet (see the module docstring). Verified against the
     manifest's checksum when the file is listed there."""
     import openpyxl
@@ -201,13 +222,18 @@ def read_survey(path: Path = SURVEY, title: str = SURVEY_TITLE) -> Survey:
 
     from openpyxl.utils import get_column_letter
 
+    # QUOTE_FIX belongs to the survey it was written for; another workbook (a test's) gets none
+    if fixes is None:
+        fixes = QUOTE_FIX if path.resolve() == SURVEY.resolve() else {}
     columns: dict[str, Column] = {}
+    applied: set[tuple[str, str]] = set()
     for j in range(1, len(header)):
         heading = header[j]
         if heading is None or not str(heading).strip():
             continue
         heading = str(heading).strip()
-        quotes = []
+        quotes: list[float] = []
+        at: dict[str, int] = {}  # location → its quote's index
         for i in locations:
             v = rows[i][j] if j < len(rows[i]) else None
             if v is None or (isinstance(v, str) and not v.strip()):
@@ -215,6 +241,7 @@ def read_survey(path: Path = SURVEY, title: str = SURVEY_TITLE) -> Survey:
             x = _number(v)
             if x is None:
                 raise CostError(f"{path.name}: {heading!r}, {labels[i]}: {v!r} is not a price")
+            at[labels[i]] = len(quotes)
             quotes.append(x)
         median = _number(med_row[j] if j < len(med_row) else None)
         if quotes and (median is None or abs(median - statistics.median(quotes)) > 1e-6):
@@ -224,201 +251,150 @@ def read_survey(path: Path = SURVEY, title: str = SURVEY_TITLE) -> Survey:
             )
         if not quotes:
             median = None
+        # the workbook's median checked on the cells as written; then the fixes, and the median recomputed
+        fixed = []
+        for (h, loc), fix in fixes.items():
+            if h != heading or loc not in at:
+                continue
+            k = at[loc]
+            if abs(quotes[k] - fix.written) > 1e-9:
+                raise CostError(
+                    f"{path.name}: {heading!r}, {loc}: {quotes[k]!r}, not the {fix.written!r} the fix "
+                    "corrects (a new workbook? check QUOTE_FIX)"
+                )
+            quotes[k] = fix.used
+            fixed.append(f"{loc}'s ${fix.written:.2f} read as ${fix.used:.2f}: {fix.why}")
+            applied.add((h, loc))
+        if fixed:
+            median = statistics.median(quotes)
         product, rate, unit = parse_heading(heading)
         if heading in columns:
             raise CostError(f"{path.name}: two columns headed {heading!r}")
         columns[heading] = Column(
-            heading, get_column_letter(j + 1), product, rate, unit, median, tuple(quotes)
+            heading, get_column_letter(j + 1), product, rate, unit, median, tuple(quotes), tuple(fixed)
         )
+    if stale := sorted(set(fixes) - applied):
+        raise CostError(f"{path.name}: fixes for cells not in the survey: {stale}")
     return Survey(path, digest, created.date() if created else None, title, columns)
 
 
-# ---- default costs ----------------------------------------------------------------------------------------
+# ---- the retailer quotes -----------------------------------------------------------------------------------
 
-
-@dataclass(frozen=True)
-class Priced:
-    """One product per application, priced from one survey column at the trials' rate."""
-
-    product: str  # as the published program names it
-    column: str  # the survey column's heading, as written
-    rate: float  # per application, in the trials
-    unit: str
-    applications: int = 1
-    note: str | None = None  # how the match was made, where it isn't the same product (a generic)
-
-
-@dataclass(frozen=True)
-class NoDefault:
-    rate: str
-    reason: str
-    applications: int = 1
-
-
-Rule = Priced | NoDefault
-
-
-@dataclass(frozen=True)
-class ProgramCost:
-    """A program's default cost: the fields of `pipeline.publish.Cost`."""
-
-    default: float | None
-    basis: str | None  # "survey" or None (no default)
-    source: str | None
-    rate: str
-    applications: int
-    notes: list[str]
-
-
-def _p(product: str, column: str, rate: float, unit: str = "fl oz", **kw) -> Priced:
-    return Priced(product, column, rate, unit, **kw)
-
-
-GENERIC_NOTE = "a generic of the same active ingredients"
-SOYBEAN_FOLIAR: dict[str, Rule] = {
-    "Adastrio @ R3": _p("Adastrio", "Adastrio 8 fl oz", 8),
-    "Affiance @ R3": _p("Affiance", "Affiance 15 fl oz", 14),
-    "Aproach Prima @ R3": _p("Aproach Prima", "Aproach Prima 6.8 fl oz", 6.8),
-    "Delaro Complete @ R3": _p("Delaro Complete", "Delaro Complete 8 fl oz", 8),
-    "Delaro Complete @ R5": _p("Delaro Complete", "Delaro Complete 8 fl oz", 8),
-    "Delaro Complete @ R3 fb R5": _p("Delaro Complete", "Delaro Complete 8 fl oz", 8, applications=2),
-    "Generic (azoxystrobin + propiconazole) @ R3": _p(
-        "Generic (azoxystrobin + propiconazole)", "Generic azox+propi 10.5 fl oz", 12, note=GENERIC_NOTE
-    ),
-    "Generic (azoxystrobin + propiconazole) @ R5": _p(
-        "Generic (azoxystrobin + propiconazole)", "Generic azox+propi 10.5 fl oz", 12, note=GENERIC_NOTE
-    ),
-    "Lucento @ R3": _p("Lucento", "Lucento, 5 fl oz", 5),
-    "Miravis Neo @ R3": _p("Miravis Neo", "Miravis Neo 13.7 fl oz", 13.7),
-    "Miravis Top @ R3": _p("Miravis Top", "Miravis Top 13.7 fl oz", 13.7),
-    "Miravis Top @ R5": _p("Miravis Top", "Miravis Top 13.7 fl oz", 13.7),
-    "Miravis Top @ R3 fb R5": _p("Miravis Top", "Miravis Top 13.7 fl oz", 13.7, applications=2),
-    "Quadris @ R3": _p("Quadris", "Quadris 6 fl oz", 6),
-    "Revytek @ R3": _p("Revytek", "Revytek 8 fl oz", 8),
-    "Topguard EQ @ R3": _p("Topguard EQ", "Topguard EQ 5 fl oz", 5),
-    "Trivapro @ R3": _p("Trivapro", "Trivapro 13.7 oz", 13.7),
-    "Veltyma @ R3": _p("Veltyma", "Velytma, 7 fl oz", 7),
-    "Viatude @ R3": NoDefault(
-        "16 fl oz", f"No default cost: Viatude is not in the {SURVEY_TITLE} and no other price is on file."
-    ),
-    "Badge SC @ R3": NoDefault(
-        "1.5 pt (24 fl oz)",
-        f"No default cost: Badge SC is not in the {SURVEY_TITLE} and no other price is on file.",
-    ),
-    "chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3": NoDefault(
-        "36 + 4 + 20 fl oz",
-        f"No default cost: the {SURVEY_TITLE} has no chlorothalonil price, and its Topsin price is "
-        "unreliable (see Topsin 4.5 FL).",
-    ),
-    "Topsin 4.5 FL @ R3": NoDefault(
-        "20 fl oz",
-        f"No default cost: the {SURVEY_TITLE}'s only thiophanate-methyl column is headed 'Topsin M 20 fl oz' "
-        "(Topsin M is a wettable powder), with 3 quotes from $1.94 to $19.90 per acre: too few and too "
-        "spread to use.",
-    ),
-    "OxiDate 2.0 @ R3": NoDefault(
-        "128 fl oz/100 gal of spray",
-        "No default cost: its rate is per 100 gal of spray, not per acre, so a price gives no cost per acre "
-        f"without the spray volume; it is not in the {SURVEY_TITLE}.",
-    ),
+RETAILER_UNITS = {"floz": "fl oz", "oz": "oz"}  # the 'Applied Rate' unit as written → the catalog's
+# A quote's unit as written → (the row unit it needs, how many of that unit it is for)
+PER = {
+    "per gal": ("fl oz", 128.0),
+    "per floz": ("fl oz", 1.0),
+    "per oz": ("oz", 1.0),
+    "per 200 oz": ("oz", 200.0),
 }
-
-RULES: dict[str, dict[str, Rule]] = {"soybean-foliar": SOYBEAN_FOLIAR}
-
-
-def _money(x: float) -> str:
-    return f"${x:.2f}" if abs(round(x, 2) - x) < 1e-9 else f"${x:.3f}"
+QUOTE_COLUMNS = ((3, 4), (8, 9), (13, 14))  # (price, its unit) per retailer, 0-based: D/E, I/J, N/O
+MEDIAN_COLUMN = 21  # V, the workbook's median $/acre at the applied rate, rounded to the cent
 
 
-def _rate(x: float, unit: str) -> str:
-    return f"{x:g} {unit}"
+@dataclass(frozen=True)
+class RetailerRow:
+    """One product of the retailer workbook: its name as written, the rate it was priced at and its unit, the
+    quotes in $ per that unit, and the workbook's median $/acre (None where it gives none)."""
+
+    product: str
+    rate: float
+    unit: str
+    quotes: tuple[float, ...]
+    median_acre: float | None
+
+    @property
+    def per_unit(self) -> float | None:
+        return statistics.median(self.quotes) if self.quotes else None
 
 
-def priced(rule: Priced, survey: Survey) -> ProgramCost:
-    """The cost of a `Priced` rule from the survey, with its source."""
-    col = survey.column(rule.column)
-    unit = UNIT_READ.get(col.heading, col.unit)
-    if col.median is None or col.rate is None or unit is None:
-        raise CostError(f"{rule.product}: column {col.heading!r} has no median or no rate")
-    if unit != rule.unit:
-        raise CostError(
-            f"{rule.product}: column {col.heading!r} is in {unit}, the trials' rate in {rule.unit}"
-        )
-    same_rate = abs(col.rate - rule.rate) < 1e-9
-    per_app = round(col.median if same_rate else col.median / col.rate * rule.rate, 2)
-    total = round(per_app * rule.applications, 2)
-    quotes = f"{col.n_quotes} quote{'' if col.n_quotes == 1 else 's'}, {_money(col.min)}–{_money(col.max)}"
-    created = f", {survey.created:%Y-%m-%d}" if survey.created else ""
-    src = (
-        f"{survey.title}{created}, column '{col.heading}': U.S. median {_money(col.median)}/acre at "
-        f"{_rate(col.rate, unit)} ({quotes})"
-    )
-    if not same_rate:
-        src += f", scaled to {_rate(rule.rate, rule.unit)} (${col.median / col.rate:.4f}/{rule.unit})"
-    if rule.note:
-        src += f"; {rule.note}"
-    if rule.applications > 1:
-        src = f"{rule.applications} × {_money(per_app)}: " + src
-    rate = _rate(rule.rate, rule.unit) + (" ea." if rule.applications > 1 else "")
-    return ProgramCost(total, "survey", src, rate, rule.applications, [])
+@dataclass(frozen=True)
+class Retailer:
+    path: Path
+    sha256: str
+    created: dt.date | None
+    title: str
+    rows: dict[str, RetailerRow] = field(repr=False)
 
-
-def _name(p: str | Mapping) -> str:
-    return p if isinstance(p, str) else str(p["name"])
-
-
-def program_costs(
-    crop: str, programs: Iterable[str | Mapping], survey: Survey | None = None
-) -> dict[str, ProgramCost]:
-    """Each published program's default cost, keyed by the program's name as given. `programs`: names, or
-    fit.json's program records (`name`, and `applications`, checked against the rule's). Raises `CostError`
-    if a program has no rule or a rule no program."""
-    if crop not in RULES:
-        raise CostError(f"{crop}: no cost rules (its default costs come from elsewhere)")
-    rules = {k.casefold(): v for k, v in RULES[crop].items()}
-    programs = list(programs)
-    names = [_name(p) for p in programs]
-    missing = [n for n in names if n.casefold() not in rules]
-    stale = sorted(set(rules) - {n.casefold() for n in names})
-    if missing or stale:
-        raise CostError(
-            f"{crop}: programs without a cost rule: {missing or 'none'}; rules without a published program: "
-            f"{stale or 'none'} (pipeline/costs.py, RULES)"
-        )
-    if survey is None and any(isinstance(r, Priced) for r in rules.values()):
-        survey = read_survey()
-    out: dict[str, ProgramCost] = {}
-    for p in programs:
-        name = _name(p)
-        rule = rules[name.casefold()]
-        if isinstance(rule, NoDefault):
-            c = ProgramCost(None, None, None, rule.rate, rule.applications, [rule.reason])
-        else:
-            assert survey is not None
-            c = priced(rule, survey)
-        fitted = None if isinstance(p, str) else p.get("applications")
-        if fitted is not None and int(fitted) != c.applications:
+    def row(self, product: str) -> RetailerRow:
+        if product not in self.rows:
+            raise CostError(f"{self.path.name}: no product {product!r}")
+        r = self.rows[product]
+        if not r.quotes:
+            raise CostError(f"{self.path.name}: {product!r} has no quotes")
+        if (
+            r.median_acre is None
+            or round(statistics.median(q * r.rate for q in r.quotes), 2) != r.median_acre
+        ):
             raise CostError(
-                f"{crop}: {name}: {p['applications']} applications in the fit, {c.applications} in its "
-                "cost rule"
+                f"{self.path.name}: {product!r}: the quotes' median at {r.rate:g} {r.unit} is not the "
+                f"workbook's {r.median_acre!r}"
             )
-        out[name] = c
-    return out
+        return r
+
+    def provenance(self) -> dict:
+        return {
+            "title": self.title,
+            "file": self.path.name,
+            "sha256": self.sha256,
+            "created": self.created.isoformat() if self.created else None,
+        }
+
+
+def read_retailer(path: Path = RETAILER, title: str = RETAILER_TITLE) -> Retailer:
+    """Read the retailer workbook's price points (see the module docstring), verified against the manifest's
+    checksum when the file is listed there. A row whose quote units it doesn't know is an error."""
+    import openpyxl
+
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path}: the retailer workbook is not here (trial-data/data/ is gitignored and backed up outside "
+            "git: restore it and check it against trial-data/data/manifest.csv)"
+        )
+    digest = sha256(path)
+    want = manifest_sha256(path)
+    if want is not None and want != digest:
+        raise CostError(f"{path.name}: SHA-256 {digest} is not the manifest's {want}")
+    wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    try:
+        created = wb.properties.created
+        rows = list(wb[RETAILER_SHEET].iter_rows(values_only=True))
+    finally:
+        wb.close()
+    if not rows or rows[0][0] != "Product" or rows[0][1] != "Applied Rate":
+        raise CostError(f"{path.name}: {RETAILER_SHEET!r} should start with 'Product', 'Applied Rate'")
+    out: dict[str, RetailerRow] = {}
+    for r in rows[1:]:
+        name = str(r[0]).strip() if r and r[0] is not None else ""
+        rate = _number(r[1]) if len(r) > 1 else None
+        unit = RETAILER_UNITS.get(str(r[2]).strip()) if len(r) > 2 else None
+        if not name or rate is None or unit is None or name in out:
+            continue  # no rate (Puroxi), or a second row of a name (Procidic at 3 and 6 fl oz): not read
+        quotes = []
+        for j, k in QUOTE_COLUMNS:
+            v, per = (r[j], r[k]) if k < len(r) else (None, None)
+            x = _number(v)
+            if x is None:
+                continue
+            if str(per).strip() not in PER:
+                raise CostError(f"{path.name}: {name!r}: a quote {v!r} {per!r} in an unknown unit")
+            need, n = PER[str(per).strip()]
+            if need != unit:
+                raise CostError(f"{path.name}: {name!r}: a quote {per!r}, the rate in {unit}")
+            quotes.append(x / n)
+        median = _number(r[MEDIAN_COLUMN]) if len(r) > MEDIAN_COLUMN else None
+        out[name] = RetailerRow(name, rate, unit, tuple(quotes), median)
+    return Retailer(path, digest, created.date() if created else None, title, out)
 
 
 def main(argv: list[str]) -> None:
-    survey = read_survey()
-    if not argv:
-        print(f"{survey.title} ({survey.path.name}, created {survey.created}, sha256 {survey.sha256[:12]})")
-        for c in survey.columns.values():
-            rate = f"{c.rate:g} {UNIT_READ.get(c.heading, c.unit)}" if c.rate else "no rate"
-            med = f"{c.median:.3f}" if c.median is not None else "-"
-            print(f"  {c.letter:>2} {c.heading:<32} {rate:<12} median {med:>7}  quotes {c.n_quotes:>2}")
-        return
-    for crop in argv:
-        for name, c in program_costs(crop, list(RULES[crop]), survey).items():
-            cost = f"${c.default:.2f}" if c.default is not None else "null"
-            print(f"{name:<66} {cost:>8}  {c.source or c.notes[0]}")
+    survey = read_survey(Path(argv[0])) if argv else read_survey()
+    print(f"{survey.title} ({survey.path.name}, created {survey.created}, sha256 {survey.sha256[:12]})")
+    for c in survey.columns.values():
+        rate = f"{c.rate:g} {UNIT_READ.get(c.heading, c.unit)}" if c.rate else "no rate"
+        med = f"{c.median:.3f}" if c.median is not None else "-"
+        print(f"  {c.letter:>2} {c.heading:<32} {rate:<12} median {med:>7}  quotes {c.n_quotes:>2}")
 
 
 if __name__ == "__main__":

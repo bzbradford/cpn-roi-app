@@ -3,87 +3,106 @@ import { fireEvent, screen } from '@testing-library/svelte'
 import { expect, it } from 'vitest'
 
 import corn from '../test/fixtures/corn-spec.json'
-import soybean from '../test/fixtures/soybean-spec.json'
+import foliar from '../test/fixtures/soybean-foliar-spec.json'
 import { renderInApp } from '../test/render'
 import type { CropSpec } from '@/lib/catalog'
 import { CropState } from '@/lib/crop-state.svelte'
-import { programNote } from '@/lib/flags'
+import { productNote } from '@/lib/products'
+import { flattenTip } from '@/lib/tip'
 
 import CostTable from './CostTable.svelte'
 
 const spec = corn as CropSpec
 
-it('checks and unchecks programs, with a mixed select-all box', async () => {
-  const crop = new CropState(spec)
+it('lists one row per product of the crop, branded A–Z then generics', () => {
+  const crop = new CropState(foliar as CropSpec)
   renderInApp(CostTable, { crop })
-  const all = screen.getByRole('checkbox', { name: /Check all programs/ }) as HTMLInputElement
-  expect(all.checked).toBe(true)
-  const first = spec.programs[0]!
-  await fireEvent.click(screen.getByRole('checkbox', { name: `Check ${first.name}` }))
-  expect(crop.selected[first.id]).toBe(false)
-  expect(all.indeterminate).toBe(true)
-  expect(
-    screen.getByText(
-      `${spec.programs.length - 1} of ${spec.programs.length} programs checked · default costs`,
-    ),
-  ).toBeInTheDocument()
-  await fireEvent.click(all)
-  expect(crop.selection).toBe('all')
+  const boxes = crop.prices.products.map((p) => screen.getByRole('textbox', { name: p.name }))
+  expect(boxes).toHaveLength((foliar as CropSpec).products.length)
+  expect(crop.prices.products.at(-1)!.generic).not.toBeNull()
 })
 
-it('takes a typed cost, flags a bad one, and leaves a program out when cleared', async () => {
+it('checks and unchecks products, with a mixed select-all box', async () => {
   const crop = new CropState(spec)
   renderInApp(CostTable, { crop })
-  const first = spec.programs[0]!
-  const name = new RegExp(first.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-  const box = screen.getByRole('textbox', { name })
-  await fireEvent.input(box, { target: { value: '12.5' } })
-  expect(crop.costs[first.id]).toBe(12.5)
+  const all = screen.getByRole('checkbox', { name: /Check all products/ }) as HTMLInputElement
+  expect(all.checked).toBe(true)
+  const first = crop.prices.products[0]!
+  await fireEvent.click(screen.getByRole('checkbox', { name: `Check ${first.name}` }))
+  expect(crop.prices.store.isChecked(first.id)).toBe(false)
+  for (const id of first.programs) expect(crop.selected[id]).toBe(false)
+  expect(all.indeterminate).toBe(true)
+  const n = spec.products.length
+  expect(screen.getByText(`${n - 1} of ${n} products checked · default prices`)).toBeInTheDocument()
+  await fireEvent.click(all)
+  expect(crop.prices.selection).toBe('all')
+})
+
+it('shows prices per application by default, and per unit by the switch', async () => {
+  const crop = new CropState(spec)
+  renderInApp(CostTable, { crop })
+  const delaro = crop.prices.products.find((p) => p.id === 'delaro-complete')!
+  const box = () => screen.getByRole('textbox', { name: delaro.name })
+  expect(box()).toHaveValue('23.44')
+  await fireEvent.click(screen.getByRole('radio', { name: 'per unit' }))
+  expect(box()).toHaveValue('2.93')
+  await fireEvent.input(box(), { target: { value: '3' } })
+  expect(crop.prices.store.priceOf(delaro)).toBe(3)
+  await fireEvent.click(screen.getByRole('radio', { name: 'per application' }))
+  expect(box()).toHaveValue('24.00')
+})
+
+it('takes a typed price, flags a bad one, and leaves its programs out when cleared', async () => {
+  const crop = new CropState(spec)
+  renderInApp(CostTable, { crop })
+  const first = crop.prices.products[0]!
+  const box = screen.getByRole('textbox', { name: first.name })
   await fireEvent.input(box, { target: { value: '-3' } })
   expect(box).toHaveAttribute('aria-invalid', 'true')
-  expect(box).toHaveAccessibleDescription(expect.stringMatching(/^Cost can’t be negative/))
-  expect(crop.valid).toBe(false) // the results dim instead of quietly using the last cost
+  expect(box).toHaveAccessibleDescription(expect.stringMatching(/^Can’t be negative/))
+  expect(crop.valid).toBe(false) // the results dim instead of quietly using the last price
   await fireEvent.input(box, { target: { value: '' } })
-  expect(crop.costs[first.id]).toBeNull() // a blank cost leaves the program out
-  expect(box).toHaveAttribute('placeholder', '$/acre')
-  expect(box).toHaveAccessibleDescription(expect.stringMatching(/^Enter a cost/))
-  expect(screen.getByText(/1 needs a cost/)).toBeInTheDocument()
+  expect(crop.prices.store.priceOf(first)).toBeNull()
+  for (const id of first.programs) expect(crop.costs[id]).toBeNull()
+  expect(box).toHaveAccessibleDescription(expect.stringMatching(/^Enter a price/))
+  expect(screen.getByText(/1 needs a price/)).toBeInTheDocument()
 })
 
-it('says a program has no default cost until one is entered, and counts it, checked or not', async () => {
-  const soy = soybean as CropSpec
+it('says a product has no default price until one is entered, and counts it, checked or not', async () => {
+  const soy = foliar as CropSpec // white mold prices every product since D41's retailer quotes
   const crop = new CropState(soy)
   renderInApp(CostTable, { crop })
-  const none = soy.programs.filter((p) => p.default_cost === null)
+  const none = crop.prices.products.filter((p) => p.default_price === null)
   const n = none.length
-  expect(screen.getAllByText('No default cost')).toHaveLength(n)
+  expect(screen.getAllByText('No default price')).toHaveLength(n)
   await fireEvent.click(screen.getByRole('checkbox', { name: `Check ${none[0]!.name}` }))
-  expect(screen.getByText(new RegExp(`${n} need${n === 1 ? 's' : ''} a cost`))).toBeInTheDocument()
-  await fireEvent.input(screen.getByRole('textbox', { name: none[0]!.name }), { target: { value: '5' } })
-  expect(screen.queryAllByText('No default cost')).toHaveLength(n - 1)
+  expect(screen.getByText(new RegExp(`${n} need${n === 1 ? 's' : ''} a price`))).toBeInTheDocument()
+  await fireEvent.input(screen.getByRole('textbox', { name: none[0]!.name }), {
+    target: { value: '5' },
+  })
+  expect(screen.queryAllByText('No default price')).toHaveLength(n - 1)
   expect(crop.costIssues.needCost).toBe(n - 1)
 })
 
-it('puts each program’s name beside its cost box, its rate on the row below', () => {
+it('reads a product’s note (its default, the programs using it) with its price box', () => {
   const crop = new CropState(spec)
   renderInApp(CostTable, { crop })
-  const long = spec.programs.find((p) => p.name.includes(' fb '))!
-  const label = screen.getByText(long.name).closest('label')!
-  const box = screen.getByRole('textbox', { name: long.name })
-  expect(label.closest('tr')!.contains(box)).toBe(true)
-  const rows = label.closest('tbody')!.querySelectorAll('tr')
-  expect(rows).toHaveLength(2)
-  expect(rows[1]!.textContent).toContain(long.rate)
-  expect(rows[1]!.querySelector('input')).toBeNull()
+  const delaro = crop.prices.products.find((p) => p.id === 'delaro-complete')!
+  const box = screen.getByRole('textbox', { name: delaro.name })
+  const note = flattenTip(productNote(delaro, spec.programs, crop.prices.store.view))
+  expect(note).toMatch(/Programs: Delaro Complete/)
+  expect(box).toHaveAccessibleDescription(note)
 })
 
-it('reads a program’s cost note with its cost box, not behind an info button', () => {
-  const crop = new CropState(soybean as CropSpec)
+it('moves the default prices by the adjustment slider', async () => {
+  const crop = new CropState(spec)
   renderInApp(CostTable, { crop })
-  const none = (soybean as CropSpec).programs.find((p) => p.default_cost === null)!
-  const box = screen.getByRole('textbox', { name: none.name })
-  expect(box).toHaveAccessibleDescription(programNote(none, soybean as CropSpec)) // it says there is no default cost
-  expect(screen.queryByRole('button', { name: `About ${none.name}’s cost` })).toBeNull()
+  const slider = screen.getByRole('slider', { name: /Default prices/ })
+  await fireEvent.input(slider, { target: { value: '10' } })
+  expect(crop.prices.store.change).toBe(10)
+  expect(slider).toHaveAttribute('aria-valuetext', 'Default prices +10%')
+  const delaro = crop.prices.products.find((p) => p.id === 'delaro-complete')!
+  expect(screen.getByRole('textbox', { name: delaro.name })).toHaveValue('25.78')
 })
 
 it('puts the application cost beside its label, and an unusable entry holds the results', async () => {

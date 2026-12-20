@@ -11,7 +11,21 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from ..efficacy import EfficacyParams
-from ..params import CROPS, CropParams, DefaultCostBasis, NumberInput, PressureClass, load_params
+from ..params import CROPS, CropParams, NumberInput, PressureClass, load_params
+from ..products import (
+    APPLICATION,
+    BASIS_DESCRIPTION,
+    PRICE_CHANGE_LIMIT,
+    PriceBasis,
+    ProductCatalog,
+    Quotes,
+    application_cost,
+    crop_rates,
+    default_prices,
+    load_products,
+    ordered,
+    program_cost,
+)
 from ..roi import ProbabilityBasis, field_sd_at
 from ..service import (
     DEFAULT_LEVEL,
@@ -20,6 +34,9 @@ from ..service import (
     ClassSummary,
     FlagKind,
     LeftOutReason,
+    PriceSource,
+    PriceUsed,
+    ProductCostFrom,
     SeverityGivenAs,
     Sweep,
     choice_only,
@@ -62,26 +79,36 @@ class ObservedRangeOut(Out):
     max: float
 
 
+class PartOut(Out):
+    product: str = Field(
+        description="The product's id (the crop spec's `products`, the request's `product_prices`)."
+    )
+    name: str
+    unit: str = Field(description="The unit of its price and rate; 'application': priced per application.")
+    rate: float = Field(description="Rate per application, in the product's unit (1 for 'application').")
+    uses: int = Field(description="Applications of the product in the program (R3 fb R5: 2).")
+    default_application_cost: float | None = Field(
+        description="One application at the default price, $/acre, to the cent; null: no default price."
+    )
+
+
 class ProgramOut(Out):
     id: int
     name: str
-    rate: str = Field(description="Product rate per application the default cost assumes.")
+    rate: str = Field(description="The program's rates per application, in words ('8 fl oz ea.').")
     applications: int = Field(description="Sprayer passes, each charged the application cost.")
     at_planting: bool = Field(
         description="Part or all of the program is applied at planting (in furrow or on the seed), with no "
         "sprayer pass: `applications` counts the sprayer passes only."
     )
+    parts: list[PartOut] = Field(
+        description="Its products: the product cost is Σ uses × one application's cost."
+    )
     default_cost: float | None = Field(
-        description="Default product cost for the whole program, $/acre; null when none is published "
-        "(give a cost, or the program is left out)."
+        description="Default product cost for the whole program, $/acre, priced from its parts at the "
+        "catalog's default prices; null when a part has no default price (give its price, or the program "
+        "is left out)."
     )
-    default_cost_basis: DefaultCostBasis | None = Field(
-        description="legacy: the legacy calculator's default, from its cost surveys; derived: the sum of the "
-        "legacy defaults of the program's parts; survey: a cost survey's U.S. median for the product at the "
-        "trials' rate, times the applications (default_cost_source names the survey, its column and any "
-        "scaling); null: no default cost."
-    )
-    default_cost_source: str | None
     trials: int = Field(description="Trials behind the program's estimate.")
     years: int
     thin: bool = Field(description="Fewer trials than the crop's threshold: an uncertain estimate.")
@@ -104,7 +131,6 @@ class CheckOut(Out):
 class ProvenanceOut(Out):
     source: str
     data_years: str | None
-    cost_source: str | None
     citation: str | None
     doi: str | None
     notes: list[str]
@@ -189,10 +215,54 @@ class DiseaseOut(Out):
     name: str
 
 
+class CropProductOut(Out):
+    """A product the crop's programs use, as the product catalog has it, with its rate in this crop."""
+
+    id: str = Field(description="The product's id: the key in a request's `product_prices`.")
+    name: str
+    generic: str | None = Field(
+        description="A generic's active ingredients (listed after the branded products); null when branded."
+    )
+    active_ingredients: str | None
+    unit: str = Field(
+        description="The unit its price is per ('fl oz', 'oz'); 'application': priced per acre per application."
+    )
+    rate: float = Field(
+        description="Its rate per application in this crop, in its unit (1 for 'application')."
+    )
+    default_price: float | None = Field(
+        description="Default price, $ per unit (full precision); null: none, the user gives it."
+    )
+    default_price_basis: PriceBasis | None = Field(description=BASIS_DESCRIPTION)
+    default_price_source: str | None = Field(
+        description="Where the default price comes from, for a user: the source by name and date; null: none."
+    )
+    default_price_detail: str | None = Field(
+        description="The default price's full provenance (file, column or row, quotes, arithmetic); null: none."
+    )
+    default_price_quotes: Quotes | None = Field(
+        description="The quotes behind the default price: how many and their range, $ per the product's unit; "
+        "null where they aren't known."
+    )
+    default_application_cost: float | None = Field(
+        description="One application at this crop's rate and the default price, $/acre, to the cent."
+    )
+    programs: list[int] = Field(description="The crop's programs that use it (ids).")
+    notes: list[str] = Field(default_factory=list)
+
+
 class CropSpecOut(Out):
     crop: str
     name: str
     parameters_version: str
+    products_version: str = Field(description="The product catalog's version (`params/products.json`).")
+    products: list[CropProductOut] = Field(
+        description="The products the crop's programs use, branded A–Z, then generics A–Z (D40): one price per "
+        "product and unit, shared by every crop (D41)."
+    )
+    default_price_change_limit: float = Field(
+        description="A request's `default_price_change` (percent) is within ± this."
+    )
     yield_units: str
     probability_basis: ProbabilityBasis
     probability_note: str
@@ -299,7 +369,6 @@ def provenance_out(p: CropParams) -> ProvenanceOut:
     return ProvenanceOut(
         source=pv.source,
         data_years=pv.data_years,
-        cost_source=pv.cost_source,
         citation=pv.citation,
         doi=pv.doi,
         notes=pv.notes,
@@ -313,8 +382,50 @@ def provenance_out(p: CropParams) -> ProvenanceOut:
     )
 
 
+def crop_products(p: CropParams, catalog: ProductCatalog) -> list[CropProductOut]:
+    rates = crop_rates(p.programs)
+    by = catalog.by_id
+    return [
+        CropProductOut(
+            id=x.id,
+            name=x.name,
+            generic=x.generic,
+            active_ingredients=x.active_ingredients,
+            unit=x.unit,
+            rate=rates[x.id],
+            default_price=x.default_price,
+            default_price_basis=x.default_price_basis,
+            default_price_source=x.default_price_source,
+            default_price_detail=x.default_price_detail,
+            default_price_quotes=x.default_price_quotes,
+            default_application_cost=None
+            if x.default_price is None
+            else application_cost(x.default_price, rates[x.id]),
+            programs=[q.id for q in p.programs if any(part.product == x.id for part in q.parts)],
+            notes=x.notes,
+        )
+        for x in ordered(by[pid] for pid in rates)
+    ]
+
+
+def part_out(part, catalog: ProductCatalog) -> PartOut:
+    x = catalog.by_id[part.product]
+    return PartOut(
+        product=x.id,
+        name=x.name,
+        unit=x.unit,
+        rate=part.rate,
+        uses=part.uses,
+        default_application_cost=None
+        if x.default_price is None
+        else application_cost(x.default_price, part.rate),
+    )
+
+
 def crop_spec(crop: str) -> CropSpecOut:
     p = load_params(crop)
+    catalog = load_products()
+    prices = default_prices(catalog)
     basis = _basis(p)
 
     def spec_out(name: str, spec: NumberInput) -> InputSpecOut:
@@ -329,6 +440,9 @@ def crop_spec(crop: str) -> CropSpecOut:
         crop=crop,
         name=p.name,
         parameters_version=p.version,
+        products_version=catalog.version,
+        products=crop_products(p, catalog),
+        default_price_change_limit=PRICE_CHANGE_LIMIT,
         yield_units=p.inputs["yield"].unit,
         probability_basis=basis,
         probability_note=PROBABILITY_NOTES[basis],
@@ -351,9 +465,8 @@ def crop_spec(crop: str) -> CropSpecOut:
                 rate=x.rate,
                 applications=x.applications,
                 at_planting=x.at_planting,
-                default_cost=x.default_cost,
-                default_cost_basis=x.default_cost_basis,
-                default_cost_source=x.default_cost_source,
+                parts=[part_out(part, catalog) for part in x.parts],
+                default_cost=program_cost(x.parts, prices),
                 trials=x.data.trials,
                 years=x.data.years,
                 thin=x.data.thin,
@@ -413,6 +526,40 @@ def _title(crop: str) -> str:
     return "".join(w.capitalize() for w in crop.split("-"))
 
 
+def _product_prices_model() -> type[BaseModel]:
+    """One optional field per catalog product, by its id, so the schema lists the ids, units and defaults."""
+    catalog = load_products()
+    fields: dict[str, Any] = {}
+    for x in ordered(catalog.products):
+        unit = "application" if x.unit == APPLICATION else x.unit
+        default = (
+            f"default ${x.default_price:.4f}/{unit}" if x.default_price is not None else "no default price"
+        )
+        fields[x.id.replace("-", "_")] = (
+            float | None,
+            Field(None, alias=x.id, ge=0, description=f"{x.name}: $ per {unit} ({default})."),
+        )
+    model = create_model(
+        "ProductPrices",
+        __config__=ConfigDict(extra="forbid", populate_by_name=True),
+        **fields,
+    )
+    model.__doc__ = (
+        "Prices by product id, $ per the product's unit; a product left out takes its default, null leaves "
+        "out its programs."
+    )
+    return model
+
+
+ProductPrices = _product_prices_model()
+
+
+def given_prices(body: BaseModel) -> dict[str, float | None]:
+    """The prices a request gave (null included; left out: not given)."""
+    pp = getattr(body, "product_prices", None)
+    return pp.model_dump(by_alias=True, exclude_unset=True) if pp is not None else {}
+
+
 def _request_model(crop: str) -> type[BaseModel]:
     p = load_params(crop)
     title = _title(crop)
@@ -430,13 +577,36 @@ def _request_model(crop: str) -> type[BaseModel]:
         inputs=(inputs, Field(default_factory=inputs)),
         pressure_class=_class_field(p),
         **({"disease": _disease_field(p)} if p.diseases else {}),
+        product_prices=(
+            ProductPrices,
+            Field(
+                default_factory=ProductPrices,
+                description="Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or "
+                "'application' for a product priced per acre per application), by product id. A price reaches "
+                "every program that uses the product, at the program's rate. null leaves out every program "
+                "that uses the product. Products not listed take their default price (moved by "
+                "`default_price_change`); a product without a default price leaves its programs out unless "
+                "given one here. Any catalog product may be given, used by this crop or not.",
+            ),
+        ),
+        default_price_change=(
+            float,
+            Field(
+                0.0,
+                ge=-PRICE_CHANGE_LIMIT,
+                le=PRICE_CHANGE_LIMIT,
+                description=f"Percent added to every default product price (−{PRICE_CHANGE_LIMIT:g} to "
+                f"{PRICE_CHANGE_LIMIT:g}; default 0): moves the "
+                "defaults, not the prices given in `product_prices`.",
+            ),
+        ),
         costs=(
             dict[int, float | None],
             Field(
                 default_factory=dict,
-                description="Product cost overrides, $/acre for the whole program, by program id. "
-                "null leaves the program out. Programs not listed use their default cost; a program without "
-                "a default cost is left out unless it is given one here.",
+                description="Overrides: product cost for the whole program, $/acre, by program id, used in place "
+                "of its products' prices (the response says so when a price of one of its products is given "
+                "too). null leaves the program out. Most requests need `product_prices` instead.",
             ),
         ),
         programs=(
@@ -501,13 +671,34 @@ class FlagOut(Out):
     observed_max: float | None = None
 
 
+class PartCostOut(Out):
+    product: str
+    name: str
+    unit: str
+    rate: float = Field(description="Rate per application, in the product's unit.")
+    uses: int
+    price: float | None = Field(description="The price used, $ per unit.")
+    price_source: PriceSource
+    application_cost: float | None = Field(
+        description="One application's product cost, $/acre, to the cent: the program's product cost is "
+        "Σ uses × this (unless overridden)."
+    )
+
+
 class ProgramResultOut(Out):
     program_id: int
     program: str
     rate: str
     applications: int
     product_cost: float = Field(description="$/acre for the whole program.")
-    cost_source: Literal["default", "user"]
+    cost_source: Literal["default", "user"] = Field(
+        description="default: every product at its default price; user: an override in `costs`, or a price "
+        "given in `product_prices`."
+    )
+    product_cost_from: ProductCostFrom = Field(
+        description="parts: priced from its products (`parts`); override: the request's `costs` for it."
+    )
+    parts: list[PartCostOut] = Field(description="Its products with the prices used.")
     application_cost: float = Field(
         description="Application cost for all of the program's applications, $/acre."
     )
@@ -542,10 +733,39 @@ class LeftOutOut(Out):
     program_id: int
     program: str
     reason: LeftOutReason = Field(
-        description="cost_null: the request set its cost to null; no_default_cost: no default cost is "
-        "published and the request gave none."
+        description="cost_null: the request set its cost to null; price_null: the request set the price of one "
+        "of its products to null; no_default_cost: a product of it has no default price and the request gave "
+        "none."
     )
     message: str
+    products: list[str] = Field(
+        description="The products without a price (ids): products_cleared then products_without_default; "
+        "empty for cost_null."
+    )
+    products_cleared: list[str] = Field(
+        description="Of those, the products whose price the request set to null."
+    )
+    products_without_default: list[str] = Field(
+        description="Of those, the products with no default price and none given."
+    )
+
+
+class ProductPriceOut(Out):
+    product: str
+    name: str
+    generic: str | None
+    unit: str
+    rate: float = Field(description="Its rate per application in this crop.")
+    price: float | None = Field(description="The price used, $ per unit; null: none (its programs left out).")
+    source: PriceSource = Field(
+        description="default: the catalog's default price, moved by default_price_change; user: given."
+    )
+    default_price: float | None = Field(description="The catalog's default price, before the adjustment.")
+    application_cost: float | None = Field(description="One application at this crop's rate, $/acre.")
+
+
+def price_out(x: PriceUsed) -> ProductPriceOut:
+    return ProductPriceOut(**x.__dict__)
 
 
 class SourceOut(Out):
@@ -599,6 +819,18 @@ def class_summary_out(c: ClassSummary) -> ClassSummaryOut:
 class RoiResponse(Out):
     crop: str
     parameters_version: str
+    products_version: str = Field(
+        description="The product catalog's version, whose default prices were used."
+    )
+    default_price_change: float = Field(description="The adjustment applied to the default prices, percent.")
+    prices: list[ProductPriceOut] = Field(
+        description="The crop's products (branded A–Z, then generics) with the prices used."
+    )
+    notes: list[str] = Field(
+        default_factory=list,
+        description="Notes on the request: a program whose `costs` override sets aside a price given for one "
+        "of its products.",
+    )
     inputs: dict[str, float] = Field(description="Every input used, defaults included.")
     defaults_applied: list[str]
     severity_input: str = Field(description="The input the disease pressure sets.")
@@ -645,6 +877,10 @@ def roi_response(calc: Calculation) -> RoiResponse:
     return RoiResponse(
         crop=calc.crop,
         parameters_version=calc.parameters_version,
+        products_version=calc.products_version,
+        default_price_change=calc.default_price_change,
+        prices=[price_out(x) for x in calc.prices],
+        notes=calc.notes,
         inputs=calc.inputs,
         defaults_applied=calc.defaults_applied,
         severity_input=calc.severity_input,
@@ -666,6 +902,8 @@ def roi_response(calc: Calculation) -> RoiResponse:
                 applications=r.applications,
                 product_cost=round(r.product_cost, 2),
                 cost_source=r.cost_source,  # type: ignore[arg-type]
+                product_cost_from=r.product_cost_from,
+                parts=[PartCostOut(**x.__dict__) for x in r.parts],
                 application_cost=round(r.application_cost, 2),
                 total_cost=round(r.total_cost, 2),
                 yield_benefit=round(r.economics.yield_benefit, 3),
@@ -716,6 +954,10 @@ class SweepSeriesOut(Out):
 class SweepResponse(Out):
     crop: str
     parameters_version: str
+    products_version: str
+    default_price_change: float
+    prices: list[ProductPriceOut] = Field(description="The crop's products with the prices used.")
+    notes: list[str] = Field(default_factory=list)
     vary: str = Field(description="The input varied.")
     values: list[float] = Field(description="Its values; each series has one entry per value.")
     inputs: dict[str, float] = Field(description="Every other input used, defaults included.")
@@ -765,6 +1007,10 @@ def sweep_response(sw: Sweep) -> SweepResponse:
     return SweepResponse(
         crop=first.crop,
         parameters_version=first.parameters_version,
+        products_version=first.products_version,
+        default_price_change=first.default_price_change,
+        prices=first.prices,
+        notes=first.notes,
         vary=sw.vary,
         values=sw.values,
         inputs={k: v for k, v in first.inputs.items() if k != sw.vary},

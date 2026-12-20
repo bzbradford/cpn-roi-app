@@ -8,7 +8,6 @@ import {
   diseaseOptions,
   findDisease,
   MIXED,
-  defaultCosts,
   defaultValues,
   fieldInputs,
   inputError,
@@ -17,13 +16,10 @@ import {
   presetLabel,
   presetName,
   buildRoiRequest,
-  costIssues,
   formatCost,
-  costSummary,
   halves,
   tabMarker,
   passesNote,
-  totalCost,
 } from './inputs'
 
 const input = (over: Partial<InputSpec> = {}): InputSpec => ({
@@ -45,8 +41,7 @@ const program = (over: Partial<ProgramSpec> = {}): ProgramSpec => ({
   applications: 1,
   at_planting: false,
   default_cost: 20.23,
-  default_cost_basis: 'legacy',
-  default_cost_source: 'legacy default',
+  parts: [],
   trials: 20,
   years: 3,
   thin: false,
@@ -68,7 +63,6 @@ const spec: CropSpec = {
   provenance: {
     source: '',
     data_years: null,
-    cost_source: null,
     citation: null,
     doi: null,
     notes: [],
@@ -92,15 +86,14 @@ const spec: CropSpec = {
     application_cost: input({ label: 'Application cost', default: 10 }),
   },
   programs: [program(), program({ id: 2, applications: 2, default_cost: 3.23 })],
+  products: [],
+  products_version: 'test',
+  default_price_change_limit: 10,
 }
 
 describe('defaults', () => {
   it('takes every input default', () => {
     expect(defaultValues(spec)).toEqual({ yield: 180, price: 5, application_cost: 10 })
-  })
-
-  it('keeps default costs to the cent (legacy audit L18)', () => {
-    expect(defaultCosts(spec.programs)).toEqual({ 1: 20.23, 2: 3.23 })
   })
 
   it('lists field inputs in order, without the application cost', () => {
@@ -138,11 +131,6 @@ describe('inputError', () => {
 })
 
 describe('costs', () => {
-  it('adds the application cost once per sprayer pass', () => {
-    expect(totalCost(program({ applications: 2 }), 40, 10)).toBe(60)
-    expect(totalCost(program({ applications: 0, at_planting: true }), 22.98, 10)).toBe(22.98)
-  })
-
   it('says how a program goes on when it isn’t one sprayer pass', () => {
     expect(passesNote(program())).toBe('')
     expect(passesNote(program({ applications: 2 }))).toBe('2 sprayer passes')
@@ -167,23 +155,33 @@ describe('costs', () => {
     expect(formatCost(12.5)).toBe('12.50')
     expect(formatCost(0)).toBe('0.00')
     expect(formatCost(null)).toBe('')
+    // to more places (a price per unit): at least the cent, trailing zeros past it dropped
+    expect(parseCost('0.33754', 4).value).toBe(0.3375)
+    expect(parseCost('1.73065', 4).value).toBe(1.7307)
+    expect(formatCost(0.3375, 4)).toBe('0.3375')
+    expect(formatCost(2.93, 4)).toBe('2.93')
+    expect(formatCost(1.7307, 4)).toBe('1.7307')
+    expect(formatCost(1.5, 4)).toBe('1.50')
+    expect(formatCost(3, 4)).toBe('3.00')
+    expect(formatCost(0.123, 4)).toBe('0.123')
   })
 })
 
 describe('buildRoiRequest', () => {
-  it('sends every input and only the costs the user changed', () => {
-    const costs = { ...defaultCosts(spec.programs), 1: 25 }
-    expect(buildRoiRequest(spec, defaultValues(spec), costs)).toEqual({
+  it('sends every input and the price fields', () => {
+    const prices = { product_prices: { domark: 1.9 }, default_price_change: 3 }
+    expect(buildRoiRequest(spec, defaultValues(spec), prices)).toEqual({
       inputs: { yield: 180, price: 5, application_cost: 10 },
-      costs: { '1': 25 },
+      product_prices: { domark: 1.9 },
+      default_price_change: 3,
     })
   })
 
-  it('sends null for a program left out, and leaves out blank inputs', () => {
+  it('sends no adjustment when there is none, and leaves out blank inputs', () => {
     const values = { ...defaultValues(spec), price: null }
-    const req = buildRoiRequest(spec, values, { 1: 20.23, 2: null })
-    expect(req.costs).toEqual({ '2': null })
-    expect(req.inputs).toEqual({ yield: 180, application_cost: 10 })
+    const req = buildRoiRequest(spec, values, { product_prices: { domark: null } })
+    expect(req).toEqual({ inputs: { yield: 180, application_cost: 10 }, product_prices: { domark: null } })
+    expect(req).not.toHaveProperty('costs')
   })
 })
 
@@ -193,10 +191,10 @@ it('sends a pressure class instead of the severity value, never both', () => {
     inputs: { ...spec.inputs, severity: input({ label: 'Severity', unit: '%' }) },
   }
   const values = { ...defaultValues(spec), severity: 2.7 }
-  const req = buildRoiRequest(withSeverity, values, {}, 'low')
+  const req = buildRoiRequest(withSeverity, values, undefined, 'low')
   expect(req.pressure_class).toBe('low')
   expect(req.inputs).not.toHaveProperty('severity')
-  const custom = buildRoiRequest(withSeverity, values, {})
+  const custom = buildRoiRequest(withSeverity, values)
   expect(custom).not.toHaveProperty('pressure_class')
   expect(custom.inputs.severity).toBe(2.7)
 })
@@ -207,21 +205,25 @@ describe('the main disease', () => {
   const values = (sp: CropSpec) => defaultValues(sp)
 
   it('sends no disease when none is chosen (not sure or mixed)', () => {
-    const req = buildRoiRequest(cornSpec, values(cornSpec), {}, 'moderate', null)
+    const req = buildRoiRequest(cornSpec, values(cornSpec), undefined, 'moderate', null)
     expect(req).not.toHaveProperty('disease')
-    expect(buildRoiRequest(cornSpec, values(cornSpec), {}, 'moderate')).not.toHaveProperty('disease')
+    expect(buildRoiRequest(cornSpec, values(cornSpec), undefined, 'moderate')).not.toHaveProperty('disease')
   })
 
   it('sends the chosen disease by id, beside the pressure class', () => {
-    const req = buildRoiRequest(cornSpec, values(cornSpec), {}, 'moderate', 'tar-spot')
+    const req = buildRoiRequest(cornSpec, values(cornSpec), undefined, 'moderate', 'tar-spot')
     expect(req.disease).toBe('tar-spot')
     expect(req.pressure_class).toBe('moderate')
   })
 
   it('never sends a disease for a crop without diseases, or one the crop doesn’t offer', () => {
     expect(soySpec.diseases ?? []).toEqual([])
-    expect(buildRoiRequest(soySpec, values(soySpec), {}, null, 'tar-spot')).not.toHaveProperty('disease')
-    expect(buildRoiRequest(cornSpec, values(cornSpec), {}, null, 'white-mold')).not.toHaveProperty('disease')
+    expect(buildRoiRequest(soySpec, values(soySpec), undefined, null, 'tar-spot')).not.toHaveProperty(
+      'disease',
+    )
+    expect(buildRoiRequest(cornSpec, values(cornSpec), undefined, null, 'white-mold')).not.toHaveProperty(
+      'disease',
+    )
   })
 
   it('offers Not sure / mixed first, then each disease by name; nothing without diseases', () => {
@@ -254,34 +256,10 @@ describe('presets', () => {
   })
 })
 
-describe('cost tab issues and markers', () => {
-  const a = program({ id: 1, default_cost: 10 })
-  const b = program({ id: 2, default_cost: null })
-  it('counts unusable costs and programs needing one, checked or not', () => {
-    expect(costIssues([a, b], { 1: 10, 2: null }, {}, null)).toEqual({ errors: 0, needCost: 1 })
-    expect(costIssues([a, b], { 1: null, 2: null }, {}, null).needCost).toBe(2) // a cleared cost counts too
-    expect(costIssues([a, b], { 1: 10, 2: 5 }, { 1: 'Not a number' }, 'Enter')).toEqual({
-      errors: 2,
-      needCost: 0,
-    })
-  })
-  it('sums up the checked programs, whose costs, and how many need one', () => {
-    const c = program({ id: 3, default_cost: 12 })
-    const all = { 1: true, 2: true, 3: true }
-    expect(costSummary([a, b, c], all, { 1: 10, 2: null, 3: 12 }, false)).toBe(
-      '3 of 3 programs checked · default costs · 1 needs a cost',
-    )
-    expect(costSummary([a, b, c], all, { 1: 10, 2: 5, 3: 12 }, true)).toBe(
-      '3 of 3 programs checked · your costs',
-    )
-    // unchecked or cleared, a program without a cost still needs one
-    expect(costSummary([a, b, c], { 1: false, 2: false, 3: true }, { 1: null, 2: null, 3: 12 }, true)).toBe(
-      '1 of 3 programs checked · your costs · 2 need a cost',
-    )
-  })
-  it('marks errors first, then programs needing a cost, else nothing', () => {
+describe('tab markers', () => {
+  it('marks errors first, then products needing a price, else nothing', () => {
     expect(tabMarker({ errors: 0, needCost: 0 })).toBeNull()
-    expect(tabMarker({ errors: 0, needCost: 1 })).toEqual({ count: 1, tone: 'note', text: '1 needs a cost' })
+    expect(tabMarker({ errors: 0, needCost: 1 })).toEqual({ count: 1, tone: 'note', text: '1 needs a price' })
     expect(tabMarker({ errors: 2, needCost: 3 })).toEqual({ count: 2, tone: 'error', text: '2 to fix' })
   })
 })

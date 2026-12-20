@@ -6,7 +6,12 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   // Relative asset paths, so the build works under any path (Workers, a subfolder, an iframe)
   base: './',
-  plugins: [tailwindcss(), svelte()],
+  // The Svelte inspector (built into vite-plugin-svelte; dev server only, never in the build): Alt+X or the
+  // button at the bottom right, then click an element to open its component in the editor (LAUNCH_EDITOR)
+  plugins: [
+    tailwindcss(),
+    svelte({ inspector: { showToggleButton: 'always', toggleButtonPos: 'bottom-right' } }),
+  ],
   // The API in development (uv run uvicorn cpn_roi.api.app:app, or bin/dev): /api/v1/... → :8000/v1/...
   server: {
     proxy: {

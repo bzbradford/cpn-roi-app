@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from cpn_roi.params import PARAMS_DIR, parse_params
+from cpn_roi.products import load_products
 from pipeline import import_legacy, publish
 
 
@@ -87,20 +88,46 @@ def test_fit_notes_name_the_scale_and_corns_inoculation_term() -> None:
     assert "did not pass" in publish.fit_notes("corn", {"model": {"form": {}}})[0]
 
 
-def test_costs_legacy_derived_and_missing() -> None:
+def test_program_specs_legacy_new_and_from_parts() -> None:
+    catalog = load_products()
     corn = import_legacy.load("corn")
-    c = publish.cost("corn", "Trivapro (foliar)", corn)
-    assert (c.default, c.rate, c.applications, c.basis) == (20.23, "13.7 fl oz", 1, "legacy")
-    assert c.source.startswith("legacy default")
-    c = publish.cost("corn", "Xyway LFR (at planting) fb Lucento (foliar)", corn)
-    assert c.default == pytest.approx(22.98 + 18.55) and c.basis == "derived" and c.notes
+    c = publish.program_spec("corn", "Trivapro (foliar)", corn, catalog)
+    assert (c.rate, c.applications, c.parts) == (
+        "13.7 fl oz",
+        1,
+        [{"product": "trivapro", "rate": 13.7, "uses": 1}],
+    )
+    c = publish.program_spec("corn", "Xyway LFR (at planting) fb Lucento (foliar)", corn, catalog)
+    assert [x["product"] for x in c.parts] == ["xyway-lfr", "lucento"] and c.applications == 1 and c.notes
     soy = import_legacy.load("soybean")
-    c = publish.cost("soybean", "fluazinam (Omega/Lektivar) @ R1 fb R3", soy)
-    assert c.default == pytest.approx(2 * 59.04) and "2 × Omega @ R3" in c.source and c.applications == 2
-    c = publish.cost("soybean", "Heads Up @ planting (seed treatment)", soy)
-    assert (c.default, c.basis, c.source, c.applications) == (None, None, None, 0)  # missing is null, never 0
+    c = publish.program_spec("soybean", "Endura @ R1 fb R3", soy, catalog)
+    assert (c.rate, c.parts) == ("8 oz ea.", [{"product": "endura", "rate": 8.0, "uses": 2}])  # RATE_FIX
+    c = publish.program_spec("soybean", "Heads Up @ planting (seed treatment)", soy, catalog)
+    assert c.applications == 0 and c.parts == [{"product": "heads-up", "rate": 1.0, "uses": 1}]
+    base = publish.crop_base("soybean-foliar")
+    c = publish.program_spec("soybean-foliar", "Delaro Complete @ R3 fb R5", base, catalog)
+    assert (c.rate, c.applications) == ("8 fl oz ea.", 2)
+    c = publish.program_spec(
+        "soybean-foliar", "chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3", base, catalog
+    )
+    assert (c.rate, c.applications) == ("36 + 4 + 20 fl oz", 1)  # a tank mix: one pass
     with pytest.raises(publish.PublishError, match="neither"):
-        publish.cost("corn", "Something new (foliar)", corn)
+        publish.program_spec("corn", "Something new (foliar)", corn, catalog)
+
+
+def test_the_cost_check_stops_on_a_problem() -> None:
+    catalog = load_products()
+    data = json.loads((PARAMS_DIR / "soybean.json").read_text())
+    check = publish.cost_check("soybean", data["programs"], catalog)
+    assert check["result"] == "info" and "Endura @ R3 41.32 → 35.72" in check["detail"]
+    bad = json.loads(json.dumps(data["programs"]))
+    next(p for p in bad if p["name"] == "Endura @ R3")["rate"] = "8 fl oz"  # the legacy spelling
+    with pytest.raises(publish.PublishError, match="Endura's unit, oz"):
+        publish.cost_check("soybean", bad, catalog)
+    bad = json.loads(json.dumps(data["programs"]))
+    next(p for p in bad if p["name"] == "Miravis Neo @ R3")["parts"][0]["rate"] = 16  # two rates in a crop
+    with pytest.raises(publish.PublishError, match="2 rates"):
+        publish.cost_check("soybean", bad, catalog)
 
 
 def test_at_planting_from_the_name() -> None:
@@ -175,6 +202,23 @@ def test_pays_check_reads_the_published_parameters() -> None:
     params = parse_params(json.loads((PARAMS_DIR / "alfalfa.json").read_text()))
     check = publish.pays_check(params)
     assert check["result"] == "info" and check["detail"].startswith("nowhere:")
+    assert check["detail"].endswith(f"(default prices of catalog {load_products().version})")
+
+
+def test_pays_check_and_served_price_from_the_catalog_given() -> None:
+    """The crop file's checks use the catalog `build` checks the parts against, not params/products.json."""
+    params = _soybean()
+    catalog = load_products()
+    free = catalog.model_copy(
+        update={
+            "version": "test-free",
+            "products": [p.model_copy(update={"default_price": 0.0}) for p in catalog.products],
+        }
+    )
+    assert publish.pays_check(params, free)["detail"].endswith("(default prices of catalog test-free)")
+    base = {r["program"]: r["net"] for r in publish.served(params)}
+    given = {r["program"]: r["net"] for r in publish.served(params, free)}
+    assert set(given) >= set(base) and all(given[k] > base[k] for k in base)  # no product cost: more net
 
 
 def test_published_terms_evaluate_as_the_fit_built_them() -> None:

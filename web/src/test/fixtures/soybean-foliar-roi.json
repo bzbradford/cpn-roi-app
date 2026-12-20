@@ -1,6 +1,220 @@
 {
   "crop": "soybean-foliar",
-  "parameters_version": "2026-12-19-f4af054",
+  "parameters_version": "2026-12-19-cc0787e",
+  "products_version": "2026-12-20-809fe39",
+  "default_price_change": 0.0,
+  "prices": [
+    {
+      "product": "adastrio",
+      "name": "Adastrio",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 8.0,
+      "price": 2.5,
+      "source": "default",
+      "default_price": 2.5,
+      "application_cost": 20.0
+    },
+    {
+      "product": "affiance",
+      "name": "Affiance",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 14.0,
+      "price": 0.8243333333333333,
+      "source": "default",
+      "default_price": 0.8243333333333333,
+      "application_cost": 11.54
+    },
+    {
+      "product": "aproach-prima",
+      "name": "Aproach Prima",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 6.8,
+      "price": 2.264705882352941,
+      "source": "default",
+      "default_price": 2.264705882352941,
+      "application_cost": 15.4
+    },
+    {
+      "product": "badge-sc",
+      "name": "Badge SC",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 24.0,
+      "price": null,
+      "source": "default",
+      "default_price": null,
+      "application_cost": null
+    },
+    {
+      "product": "delaro-complete",
+      "name": "Delaro Complete",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 8.0,
+      "price": 2.93,
+      "source": "default",
+      "default_price": 2.93,
+      "application_cost": 23.44
+    },
+    {
+      "product": "folicur",
+      "name": "Folicur",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 4.0,
+      "price": null,
+      "source": "default",
+      "default_price": null,
+      "application_cost": null
+    },
+    {
+      "product": "lucento",
+      "name": "Lucento",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 5.0,
+      "price": 3.71,
+      "source": "default",
+      "default_price": 3.71,
+      "application_cost": 18.55
+    },
+    {
+      "product": "miravis-neo",
+      "name": "Miravis Neo",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 13.7,
+      "price": 1.7306569343065694,
+      "source": "default",
+      "default_price": 1.7306569343065694,
+      "application_cost": 23.71
+    },
+    {
+      "product": "miravis-top",
+      "name": "Miravis Top",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 13.7,
+      "price": 1.4598540145985401,
+      "source": "default",
+      "default_price": 1.4598540145985401,
+      "application_cost": 20.0
+    },
+    {
+      "product": "oxidate-2-0",
+      "name": "OxiDate 2.0",
+      "generic": null,
+      "unit": "application",
+      "rate": 1.0,
+      "price": null,
+      "source": "default",
+      "default_price": null,
+      "application_cost": null
+    },
+    {
+      "product": "quadris",
+      "name": "Quadris",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 6.0,
+      "price": 1.2,
+      "source": "default",
+      "default_price": 1.2,
+      "application_cost": 7.2
+    },
+    {
+      "product": "revytek",
+      "name": "Revytek",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 8.0,
+      "price": 2.925,
+      "source": "default",
+      "default_price": 2.925,
+      "application_cost": 23.4
+    },
+    {
+      "product": "topguard-eq",
+      "name": "Topguard EQ",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 5.0,
+      "price": 2.398,
+      "source": "default",
+      "default_price": 2.398,
+      "application_cost": 11.99
+    },
+    {
+      "product": "topsin-4-5-fl",
+      "name": "Topsin 4.5 FL",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 20.0,
+      "price": null,
+      "source": "default",
+      "default_price": null,
+      "application_cost": null
+    },
+    {
+      "product": "trivapro",
+      "name": "Trivapro",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 13.7,
+      "price": 1.4766423357664236,
+      "source": "default",
+      "default_price": 1.4766423357664236,
+      "application_cost": 20.23
+    },
+    {
+      "product": "veltyma",
+      "name": "Veltyma",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 7.0,
+      "price": 3.242857142857143,
+      "source": "default",
+      "default_price": 3.242857142857143,
+      "application_cost": 22.7
+    },
+    {
+      "product": "viatude",
+      "name": "Viatude",
+      "generic": null,
+      "unit": "fl oz",
+      "rate": 16.0,
+      "price": null,
+      "source": "default",
+      "default_price": null,
+      "application_cost": null
+    },
+    {
+      "product": "chlorothalonil-720",
+      "name": "chlorothalonil 720 (Echo/Equus)",
+      "generic": "chlorothalonil",
+      "unit": "fl oz",
+      "rate": 36.0,
+      "price": null,
+      "source": "default",
+      "default_price": null,
+      "application_cost": null
+    },
+    {
+      "product": "azoxystrobin-propiconazole",
+      "name": "Generic (azoxystrobin + propiconazole)",
+      "generic": "azoxystrobin + propiconazole",
+      "unit": "fl oz",
+      "rate": 12.0,
+      "price": 0.7304761904761905,
+      "source": "default",
+      "default_price": 0.7304761904761905,
+      "application_cost": 8.77
+    }
+  ],
+  "notes": [],
   "inputs": {
     "yield": 55.0,
     "price": 12.0,
@@ -66,6 +280,19 @@
       "applications": 1,
       "product_cost": 11.99,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "topguard-eq",
+          "name": "Topguard EQ",
+          "unit": "fl oz",
+          "rate": 5.0,
+          "uses": 1,
+          "price": 2.398,
+          "price_source": "default",
+          "application_cost": 11.99
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 21.99,
       "yield_benefit": 2.593,
@@ -90,6 +317,19 @@
       "applications": 1,
       "product_cost": 8.77,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "azoxystrobin-propiconazole",
+          "name": "Generic (azoxystrobin + propiconazole)",
+          "unit": "fl oz",
+          "rate": 12.0,
+          "uses": 1,
+          "price": 0.7304761904761905,
+          "price_source": "default",
+          "application_cost": 8.77
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 18.77,
       "yield_benefit": 1.998,
@@ -114,6 +354,19 @@
       "applications": 1,
       "product_cost": 11.54,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "affiance",
+          "name": "Affiance",
+          "unit": "fl oz",
+          "rate": 14.0,
+          "uses": 1,
+          "price": 0.8243333333333333,
+          "price_source": "default",
+          "application_cost": 11.54
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 21.54,
       "yield_benefit": 2.218,
@@ -138,6 +391,19 @@
       "applications": 1,
       "product_cost": 18.55,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "lucento",
+          "name": "Lucento",
+          "unit": "fl oz",
+          "rate": 5.0,
+          "uses": 1,
+          "price": 3.71,
+          "price_source": "default",
+          "application_cost": 18.55
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 28.55,
       "yield_benefit": 2.403,
@@ -162,6 +428,19 @@
       "applications": 1,
       "product_cost": 20.0,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "miravis-top",
+          "name": "Miravis Top",
+          "unit": "fl oz",
+          "rate": 13.7,
+          "uses": 1,
+          "price": 1.4598540145985401,
+          "price_source": "default",
+          "application_cost": 20.0
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 30.0,
       "yield_benefit": 2.485,
@@ -186,6 +465,19 @@
       "applications": 1,
       "product_cost": 8.77,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "azoxystrobin-propiconazole",
+          "name": "Generic (azoxystrobin + propiconazole)",
+          "unit": "fl oz",
+          "rate": 12.0,
+          "uses": 1,
+          "price": 0.7304761904761905,
+          "price_source": "default",
+          "application_cost": 8.77
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 18.77,
       "yield_benefit": 1.539,
@@ -210,6 +502,19 @@
       "applications": 1,
       "product_cost": 7.2,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "quadris",
+          "name": "Quadris",
+          "unit": "fl oz",
+          "rate": 6.0,
+          "uses": 1,
+          "price": 1.2,
+          "price_source": "default",
+          "application_cost": 7.2
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 17.2,
       "yield_benefit": 1.359,
@@ -234,6 +539,19 @@
       "applications": 1,
       "product_cost": 15.4,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "aproach-prima",
+          "name": "Aproach Prima",
+          "unit": "fl oz",
+          "rate": 6.8,
+          "uses": 1,
+          "price": 2.264705882352941,
+          "price_source": "default",
+          "application_cost": 15.4
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 25.4,
       "yield_benefit": 2.037,
@@ -275,6 +593,19 @@
       "applications": 1,
       "product_cost": 23.4,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "revytek",
+          "name": "Revytek",
+          "unit": "fl oz",
+          "rate": 8.0,
+          "uses": 1,
+          "price": 2.925,
+          "price_source": "default",
+          "application_cost": 23.4
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 33.4,
       "yield_benefit": 2.636,
@@ -299,6 +630,19 @@
       "applications": 1,
       "product_cost": 20.0,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "adastrio",
+          "name": "Adastrio",
+          "unit": "fl oz",
+          "rate": 8.0,
+          "uses": 1,
+          "price": 2.5,
+          "price_source": "default",
+          "application_cost": 20.0
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 30.0,
       "yield_benefit": 2.328,
@@ -323,6 +667,19 @@
       "applications": 1,
       "product_cost": 20.23,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "trivapro",
+          "name": "Trivapro",
+          "unit": "fl oz",
+          "rate": 13.7,
+          "uses": 1,
+          "price": 1.4766423357664236,
+          "price_source": "default",
+          "application_cost": 20.23
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 30.23,
       "yield_benefit": 2.303,
@@ -347,6 +704,19 @@
       "applications": 1,
       "product_cost": 23.71,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "miravis-neo",
+          "name": "Miravis Neo",
+          "unit": "fl oz",
+          "rate": 13.7,
+          "uses": 1,
+          "price": 1.7306569343065694,
+          "price_source": "default",
+          "application_cost": 23.71
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 33.71,
       "yield_benefit": 2.516,
@@ -371,6 +741,19 @@
       "applications": 1,
       "product_cost": 22.7,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "veltyma",
+          "name": "Veltyma",
+          "unit": "fl oz",
+          "rate": 7.0,
+          "uses": 1,
+          "price": 3.242857142857143,
+          "price_source": "default",
+          "application_cost": 22.7
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 32.7,
       "yield_benefit": 2.334,
@@ -395,6 +778,19 @@
       "applications": 1,
       "product_cost": 23.44,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "delaro-complete",
+          "name": "Delaro Complete",
+          "unit": "fl oz",
+          "rate": 8.0,
+          "uses": 1,
+          "price": 2.93,
+          "price_source": "default",
+          "application_cost": 23.44
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 33.44,
       "yield_benefit": 2.347,
@@ -419,6 +815,19 @@
       "applications": 1,
       "product_cost": 20.0,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "miravis-top",
+          "name": "Miravis Top",
+          "unit": "fl oz",
+          "rate": 13.7,
+          "uses": 1,
+          "price": 1.4598540145985401,
+          "price_source": "default",
+          "application_cost": 20.0
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 30.0,
       "yield_benefit": 1.981,
@@ -452,6 +861,19 @@
       "applications": 1,
       "product_cost": 23.44,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "delaro-complete",
+          "name": "Delaro Complete",
+          "unit": "fl oz",
+          "rate": 8.0,
+          "uses": 1,
+          "price": 2.93,
+          "price_source": "default",
+          "application_cost": 23.44
+        }
+      ],
       "application_cost": 10.0,
       "total_cost": 33.44,
       "yield_benefit": 2.049,
@@ -476,6 +898,19 @@
       "applications": 2,
       "product_cost": 40.0,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "miravis-top",
+          "name": "Miravis Top",
+          "unit": "fl oz",
+          "rate": 13.7,
+          "uses": 2,
+          "price": 1.4598540145985401,
+          "price_source": "default",
+          "application_cost": 20.0
+        }
+      ],
       "application_cost": 20.0,
       "total_cost": 60.0,
       "yield_benefit": 2.377,
@@ -509,6 +944,19 @@
       "applications": 2,
       "product_cost": 46.88,
       "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "delaro-complete",
+          "name": "Delaro Complete",
+          "unit": "fl oz",
+          "rate": 8.0,
+          "uses": 2,
+          "price": 2.93,
+          "price_source": "default",
+          "application_cost": 23.44
+        }
+      ],
       "application_cost": 20.0,
       "total_cost": 66.88,
       "yield_benefit": 2.144,
@@ -532,31 +980,70 @@
       "program_id": 4,
       "program": "Badge SC @ R3",
       "reason": "no_default_cost",
-      "message": "No default product cost is published for it: give its cost to include it."
+      "message": "Badge SC has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
+      "products": [
+        "badge-sc"
+      ],
+      "products_cleared": [],
+      "products_without_default": [
+        "badge-sc"
+      ]
     },
     {
       "program_id": 15,
       "program": "OxiDate 2.0 @ R3",
       "reason": "no_default_cost",
-      "message": "No default product cost is published for it: give its cost to include it."
+      "message": "OxiDate 2.0 has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
+      "products": [
+        "oxidate-2-0"
+      ],
+      "products_cleared": [],
+      "products_without_default": [
+        "oxidate-2-0"
+      ]
     },
     {
       "program_id": 19,
       "program": "Topsin 4.5 FL @ R3",
       "reason": "no_default_cost",
-      "message": "No default product cost is published for it: give its cost to include it."
+      "message": "Topsin 4.5 FL has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
+      "products": [
+        "topsin-4-5-fl"
+      ],
+      "products_cleared": [],
+      "products_without_default": [
+        "topsin-4-5-fl"
+      ]
     },
     {
       "program_id": 22,
       "program": "Viatude @ R3",
       "reason": "no_default_cost",
-      "message": "No default product cost is published for it: give its cost to include it."
+      "message": "Viatude has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
+      "products": [
+        "viatude"
+      ],
+      "products_cleared": [],
+      "products_without_default": [
+        "viatude"
+      ]
     },
     {
       "program_id": 23,
       "program": "chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3",
       "reason": "no_default_cost",
-      "message": "No default product cost is published for it: give its cost to include it."
+      "message": "Chlorothalonil 720 (Echo/Equus), Folicur and Topsin 4.5 FL have no default prices: give their prices in product_prices (or the program's cost in costs) to include it.",
+      "products": [
+        "chlorothalonil-720",
+        "folicur",
+        "topsin-4-5-fl"
+      ],
+      "products_cleared": [],
+      "products_without_default": [
+        "chlorothalonil-720",
+        "folicur",
+        "topsin-4-5-fl"
+      ]
     }
   ],
   "by_pressure_class": [
@@ -642,8 +1129,8 @@
       "The benefit is an intercept plus the disease the program averts on a log damage scale, 10 \u00b7 [log(1 + S/10) \u2212 log(1 + \u03b8 \u00b7 S/10)] / 100, as corn's: the benefit rises with severity and levels off. Chosen among smooth forms only (realism checks, then calibration in every pressure class and leave-trial-out score; D20, D21).",
       "Pressure classes are corn's (under 1%, 1\u20135%, 5\u201320%, 20% or more), provisional (Q6).",
       "Programs pooled across label rates, with partial pooling between programs (D14); programs under 10 trials are published thin (Aproach Prima @ R3, Miravis Top @ R3 fb R5, OxiDate 2.0 @ R3; D39 (3)).",
-      "OxiDate 2.0's rate is per 100 gal of spray (128 fl oz/100 gal), not per acre: it has no default cost, and the user gives it.",
-      "Default costs are interim (D39 (6)): the 2024\u201325 U.S. fungicide cost summary's U.S. medians at the trials' rates, times the applications; null where a product has no reliable price (the user gives the cost). The maintainer's price request will replace them at a republish (costs don't enter the fit).",
+      "OxiDate 2.0's rate is per 100 gal of spray (128 fl oz/100 gal), not per acre: it is priced per application, with no default price: the user gives it.",
+      "Default product costs come from the product catalog (params/products.json, D41): one price per product and unit for every crop, the 2024\u201325 U.S. fungicide cost summary's U.S. medians where it prices the product; none where a product has no reliable price (the user gives it). They are interim (D39 (6)) until the maintainer's price request is answered, and a catalog publish replaces them (costs don't enter the fit).",
       "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare.benefit_sampling_cov, scale 'unit').",
       "Fitted on the covariate the API evaluates, the disease averted on the log damage scale with each program's pooled \u03b8 on the main foliar disease, not each trial's observed check \u2212 treated difference (D21).",
       "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",

@@ -37,7 +37,7 @@ Earlier parameter generations, for reference: the published 2019–2022 fit (man
 3. Merge and clean: `NMA-results/NMA-final-results/0224/1_DataCleaning/codefor_sources_unification.ipynb` (2019–2022 → `0224_revised_.csv`, 1,154 rows), then `NMA-oldcorn-v2-2025/sanitycheck.ipynb` (→ `corn2023_pipeline1_newcorn.csv`, 2019–2024). The 2025 merge is missing.
 4. Economic fit: `monte_carlo_calcs.R` (θ/τ by ML on a beta, then per-program OLS). Its input `data/joined_1102_nma_v3_ref.csv` is missing.
 
-**Default costs:** the manuscript used `Materials/from …/230929/Treatment costs in corn.xlsx` (product + aerial application). The legacy defaults (Delaro 18.91, Headline AMP 14.52, …) are in neither; their source is unknown (L11).
+**Default costs:** the manuscript used `Materials/from …/230929/Treatment costs in corn.xlsx` (product + aerial application). The legacy defaults (Delaro 18.91, Headline AMP 14.52, …) are in neither; they turned out to be the 2024–25 U.S. fungicide cost summary's medians (L34; Quilt Xcel's $10.50 is its rate). Since D41 every crop's defaults come from one product catalog (below, *Product prices*).
 
 ## Soybean (white mold)
 
@@ -85,6 +85,55 @@ Raw data: `1_data/raw_data/` (105 workbooks, one per trial × cut × variety, 20
 | Merge, name standardisation, cleaning | `trial-data/curation/` adapters into one workbook per trial, with the product list and every problem found recorded (`trial-data/problems.md`, DI#). |
 | Plot → per-trial means and MSE | `pipeline/ingest.py` (arithmetic means, MSE from `value ~ treatment + rep`). Checked against the coordinator's 2019–2022 corn ANOVAs (`trial-data/curation/checks/`: the parity checks for each source; the exceptions are explained in `trial-data/problems.md`, e.g. DI39) and against the legacy per-trial datasets (`pipeline/legacy/compare_ingest.py`). |
 | Fits | Refitted from those tables (`pipeline/fit/`, `docs/methods.md`); the legacy fits are reproduced only for the parity tests (`pipeline/import_legacy.py`). |
-| Default costs | Still the legacy defaults, whose source for corn is unknown (L11); the cost-survey ingest is not built (`PLAN.md`, Phase 4). |
+| Default costs | One product catalog for every crop (D41, 2026-12-20; `pipeline/products.py` → `params/products.json`): a price per product and unit, the 2024–25 U.S. cost summary's where it prices the product (`pipeline/costs.py` reads it); below, *Product prices*. |
 
 So the original analysts' missing code (the upload tool's repos, the soybean cleaning code, the corn merged file and fit script) would now only explain the legacy numbers, not feed ours; the questions about them stay open in `docs/legacy-audit.md` for that purpose.
+
+## Product prices (D41, since 2026-12-20)
+
+Every crop's default product costs come from one catalog, `params/products.json`, written by `pipeline/products.py` (its docstring has the rules). A product has one default price per unit for every crop; each program is priced from its parts (product, rate in that crop, uses). Sources:
+
+- **The 2024–25 U.S. fungicide cost summary** (`trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`, created 2025-04-01, gitignored, SHA-256 in `trial-data/data/manifest.csv`; read by `pipeline/costs.py`): one column per product, priced per acre at the rate in its heading at 22 locations; the "U.S.Median" row ÷ the heading's rate is the price per unit.
+- **The legacy calculator's default costs** (`pipeline/legacy/params/`), ÷ the legacy rate, where a legacy program is the product alone and the summary does not price it.
+- **The soybean program cost workbook's retailer quotes** (`trial-data/data/costs/raw/soybean-program-costs.xlsx`, created 2025-04-25, white mold's legacy source; read by `pipeline/costs.py`, `read_retailer`): their median, where neither of the above prices the product (Domark, Heads Up; the maintainer, 2026-12-20). Its Topsin and OxiDate 2.0 quotes are noted on those products, not used.
+- Unused: the 2025 alfalfa cost survey (alfalfa's legacy source).
+
+Each product carries a short source for users (`default_price_source`), the full provenance (`default_price_detail`) and the number and range of its quotes in $ per unit where known (`default_price_quotes`). The rate a crop prices a product at is the pricing sheet's "Rate to price at" (`docs/plans/20261218-product-prices.csv`), for now.
+
+| Product | Unit | Default price | From |
+| --- | --- | --- | --- |
+| Adastrio | fl oz | $2.5000 | summary, 8 fl oz: $20.00 |
+| Affiance | fl oz | $0.8243 | summary, 15 fl oz: $12.365 (2 quotes) |
+| Aproach | fl oz | $1.7050 | summary, 8 fl oz: $13.64 |
+| Aproach Prima | fl oz | $2.2647 | summary, 6.8 fl oz: $15.40 |
+| Badge SC | fl oz | none | not in the summary (label rate 1.5 pt = 24 fl oz) |
+| Cobra | fl oz | $0.3375 | legacy: white mold's Cobra @ V4/V5, $2.70 at 8 fl oz (the retailer workbook's 3 quotes, $2.65–$9.61) |
+| Delaro | fl oz | $2.3638 | legacy: corn's Delaro, $18.91 at 8 fl oz (the summary's column gives no rate; its median, $18.905 over 6 quotes, read at 8 fl oz) |
+| Delaro Complete | fl oz | $2.9300 | summary, 8 fl oz: $23.44 |
+| Domark | fl oz | $1.9053 | retailer quotes, 5 fl oz: $9.53 (2 quotes, $243.75 and $244.00/gal) |
+| Endura | oz | $4.4650 | summary, 8 oz: $35.72, the median of its 4 quotes with MW10's $4.48 read as a price per oz ($35.84/acre; `costs.QUOTE_FIX`; the summary's own median $33.425) |
+| Folicur | fl oz | none | not in the summary (its generic tebuconazole column is a proxy, D39) |
+| Headline | fl oz | $1.6017 | legacy: alfalfa's Headline, $9.61 at 6 fl oz (the summary prices Headline SC; the trials used the EC) |
+| Headline AMP | fl oz | $1.4520 | summary, 10 fl oz: $14.52 |
+| Heads Up | application | $6.00 | retailer quote: $12.00/oz at the workbook's 0.5 oz/acre (1 quote); a seed treatment, its rate not recorded in the trials |
+| Lucento | fl oz | $3.7100 | summary, 5 fl oz: $18.55 |
+| Miravis Neo | fl oz | $1.7307 | summary, 13.7 fl oz: $23.71 |
+| Miravis Top | fl oz | $1.4599 | summary, 13.7 fl oz: $20.00 |
+| OxiDate 2.0 | application | none | rate per 100 gal of spray, no per-acre rate; not in the summary |
+| Priaxor | fl oz | $3.8200 | summary, 5 fl oz: $19.10 |
+| Proline | fl oz | $4.6289 | summary, 5.7 fl oz: $26.385 |
+| Quadris | fl oz | $1.2000 | summary, 6 fl oz: $7.20 |
+| Quilt Xcel | fl oz | $1.3590 | summary, 10.5 fl oz: $14.27 |
+| Revytek | fl oz | $2.9250 | summary, 8 fl oz: $23.40 |
+| Tilt | fl oz | $0.8075 | summary, 4 fl oz: $3.23 |
+| Topguard EQ | fl oz | $2.3980 | summary, 5 fl oz: $11.99 |
+| Topsin 4.5 FL | fl oz | none | the summary's 'Topsin M 20 fl oz' (a wettable powder; 3 quotes, $1.94–$19.90) is unreliable |
+| Trivapro | fl oz | $1.4766 | summary, '13.7 oz' (read as fl oz): $20.23 |
+| Veltyma | fl oz | $3.2429 | summary, 7 fl oz: $22.70 |
+| Viatude | fl oz | none | not in the summary |
+| Xyway LFR | fl oz | $1.5118 | summary, 15.2 fl oz: $22.98 |
+| Generic (azoxystrobin + propiconazole) | fl oz | $0.7305 | summary's 'Generic azox+propi', 10.5 fl oz: $7.67 |
+| chlorothalonil 720 (Echo/Equus) | fl oz | none | no chlorothalonil column in the summary |
+| fluazinam (Omega/Lektivar) | fl oz | $3.6719 | summary's Omega 500F, 16 fl oz: $58.75 (3 quotes) |
+
+The prices are interim: the maintainer's price request (`docs/plans/20261218-product-prices.md`) will replace them with a catalog publish (basis `supplier`).

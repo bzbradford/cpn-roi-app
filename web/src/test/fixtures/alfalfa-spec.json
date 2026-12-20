@@ -1,7 +1,97 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "parameters_version": "2026-12-16-52195fb",
+  "parameters_version": "2026-12-17-1f092e4",
+  "products_version": "2026-12-20-809fe39",
+  "products": [
+    {
+      "id": "aproach",
+      "name": "Aproach",
+      "generic": null,
+      "active_ingredients": "picoxystrobin",
+      "unit": "fl oz",
+      "rate": 6.0,
+      "default_price": 1.705,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Aproach 8 fl oz': U.S. median $13.64/acre at 8 fl oz (4 quotes, $10.64\u2013$20.37) \u00f7 8 = $1.7050/fl oz",
+      "default_price_quotes": {
+        "count": 4,
+        "low": 1.33,
+        "high": 2.54625
+      },
+      "default_application_cost": 10.23,
+      "programs": [
+        1
+      ],
+      "notes": []
+    },
+    {
+      "id": "headline",
+      "name": "Headline",
+      "generic": null,
+      "active_ingredients": "pyraclostrobin",
+      "unit": "fl oz",
+      "rate": 6.0,
+      "default_price": 1.6016666666666666,
+      "default_price_basis": "legacy",
+      "default_price_source": "The earlier calculator's default (its 2025 alfalfa cost survey)",
+      "default_price_detail": "the legacy calculator's alfalfa default for Headline ($9.61/acre at 6 fl oz/a; Legacy app defaults (2025 alfalfa fungicide cost survey, unconfirmed)) \u00f7 6 = $1.6017/fl oz",
+      "default_price_quotes": null,
+      "default_application_cost": 9.61,
+      "programs": [
+        4
+      ],
+      "notes": [
+        "The alfalfa trials used Headline (EC); the 2024\u201325 U.S. fungicide cost summary prices Headline SC ($8.22/acre at 6 fl oz), another formulation, so the legacy price stays."
+      ]
+    },
+    {
+      "id": "priaxor",
+      "name": "Priaxor",
+      "generic": null,
+      "active_ingredients": "fluxapyroxad + pyraclostrobin",
+      "unit": "fl oz",
+      "rate": 4.0,
+      "default_price": 3.8200000000000003,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Priaxor 5 fl oz': U.S. median $19.10/acre at 5 fl oz (11 quotes, $14.71\u2013$25.39) \u00f7 5 = $3.8200/fl oz",
+      "default_price_quotes": {
+        "count": 11,
+        "low": 2.942,
+        "high": 5.078
+      },
+      "default_application_cost": 15.28,
+      "programs": [
+        5
+      ],
+      "notes": []
+    },
+    {
+      "id": "quadris",
+      "name": "Quadris",
+      "generic": null,
+      "active_ingredients": "azoxystrobin",
+      "unit": "fl oz",
+      "rate": 6.0,
+      "default_price": 1.2,
+      "default_price_basis": "survey",
+      "default_price_source": "2024\u201325 U.S. fungicide cost summary",
+      "default_price_detail": "2024\u201325 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01), column 'Quadris 6 fl oz': U.S. median $7.20/acre at 6 fl oz (5 quotes, $2.70\u2013$11.07) \u00f7 6 = $1.2000/fl oz",
+      "default_price_quotes": {
+        "count": 5,
+        "low": 0.45,
+        "high": 1.845
+      },
+      "default_application_cost": 7.2,
+      "programs": [
+        6
+      ],
+      "notes": []
+    }
+  ],
+  "default_price_change_limit": 25.0,
   "yield_units": "dry ton/acre",
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the untreated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
@@ -27,7 +117,6 @@
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2013\u20132020",
-    "cost_source": "Legacy app defaults (2025 alfalfa fungicide cost survey, unconfirmed); programs new to the refit: each program's default_cost_source (null: no default, the user gives the cost)",
     "citation": "Crop Protection Network. 2025. Alfalfa Fungicide Return on Investment Calculator. Alfalfa Pest Management Working Group.",
     "doi": "10.31274/cpn-20250804-0",
     "notes": [
@@ -51,7 +140,7 @@
     "rows": 273,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
     "data_export": "alfalfa-foliar, exported 2026-12-16",
-    "pipeline_commit": "48753ab2db7dc4119d207039e05476edaae88de0",
+    "pipeline_commit": "c25846c6b6f39fd2dce726a32d1169dc1c4ea5b9",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -94,6 +183,11 @@
         "detail": "0 programs change rank"
       },
       {
+        "name": "product parts and default costs (D40, D41)",
+        "result": "info",
+        "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 4 of 4 programs priced at the catalog's defaults (2026-12-20-95cb92e); against the pre-D41 defaults: Aproach 13.59 \u2192 10.23 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $13.59 at 6 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($13.64 at 8 fl oz) at 6); Priaxor 17.81 \u2192 15.28 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $17.81 at 4 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($19.10 at 5 fl oz) at 4); Quadris 14.77 \u2192 7.2 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $14.77 at 9 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit at 6 fl oz, the pricing sheet's rate)"
+      },
+      {
         "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
         "result": "info",
         "detail": "low (1): published 0.0444, REML 0.0413; moderate (7): published 0.0626, REML 0.0591; high (25): published 0.0928, REML 0.0802"
@@ -111,12 +205,12 @@
       {
         "name": "pays nowhere or everywhere (L26) over defoliation 0\u201350 % at the defaults",
         "result": "info",
-        "detail": "nowhere: Aproach; everywhere: none"
+        "detail": "nowhere: none; everywhere: none"
       },
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
         "result": "info",
-        "detail": "field SD at the default severity (7): 0.0588 / 0.0626 / 0.0636 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 0 of 4 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.011, expected net by at most $0.15, 0 of 4 programs change rank, 0 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.04, 0 of 4 programs change rank, 0 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.003, expected net by at most $0.51, 0 of 4 programs change rank, 0 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.21, 0 of 4 programs change rank, 0 expected to pay."
+        "detail": "field SD at the default severity (7): 0.0588 / 0.0626 / 0.0636 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 0 of 4 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.014, expected net by at most $0.15, 0 of 4 programs change rank, 0 expected to pay; \u00d7 2: chance to break even by at most 0.003, expected net by at most $0.04, 0 of 4 programs change rank, 0 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.005, expected net by at most $0.51, 0 of 4 programs change rank, 0 expected to pay; \u00d7 2: chance to break even by at most 0.004, expected net by at most $0.21, 0 of 4 programs change rank, 0 expected to pay."
       }
     ]
   },
@@ -290,9 +384,17 @@
       "rate": "6 fl oz/a",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 13.59,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Aproach, 6 fl oz/a)",
+      "parts": [
+        {
+          "product": "aproach",
+          "name": "Aproach",
+          "unit": "fl oz",
+          "rate": 6.0,
+          "uses": 1,
+          "default_application_cost": 10.23
+        }
+      ],
+      "default_cost": 10.23,
       "trials": 5,
       "years": 4,
       "thin": true,
@@ -319,9 +421,17 @@
       "rate": "6 fl oz/a",
       "applications": 1,
       "at_planting": false,
+      "parts": [
+        {
+          "product": "headline",
+          "name": "Headline",
+          "unit": "fl oz",
+          "rate": 6.0,
+          "uses": 1,
+          "default_application_cost": 9.61
+        }
+      ],
       "default_cost": 9.61,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Headline, 6 fl oz/a)",
       "trials": 11,
       "years": 6,
       "thin": false,
@@ -348,9 +458,17 @@
       "rate": "4 fl oz/a",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 17.81,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Priaxor, 4 fl oz/a)",
+      "parts": [
+        {
+          "product": "priaxor",
+          "name": "Priaxor",
+          "unit": "fl oz",
+          "rate": 4.0,
+          "uses": 1,
+          "default_application_cost": 15.28
+        }
+      ],
+      "default_cost": 15.28,
       "trials": 9,
       "years": 6,
       "thin": true,
@@ -374,12 +492,20 @@
     {
       "id": 6,
       "name": "Quadris",
-      "rate": "9 fl oz/a",
+      "rate": "6 fl oz/a",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 14.77,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Quadris, 9 fl oz/a)",
+      "parts": [
+        {
+          "product": "quadris",
+          "name": "Quadris",
+          "unit": "fl oz",
+          "rate": 6.0,
+          "uses": 1,
+          "default_application_cost": 7.2
+        }
+      ],
+      "default_cost": 7.2,
       "trials": 6,
       "years": 4,
       "thin": true,

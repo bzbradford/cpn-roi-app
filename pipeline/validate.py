@@ -74,6 +74,7 @@ import pandas as pd
 from scipy import linalg
 from scipy.stats import chi2, norm, spearmanr
 
+from cpn_roi.products import default_costs
 from pipeline.fit import prepare, response
 from pipeline.fit import published as pm
 
@@ -583,10 +584,11 @@ def setup(crop: str, scale: str | None = None) -> Setup:
     inp = params["inputs"]
     revenue = float(inp["yield"]["default"]) * float(inp["price"]["default"])
     appl = float(inp["application_cost"]["default"])
+    product = default_costs(params["programs"])  # the catalog's default prices (D41)
     costs = {
-        p["name"]: float(p["default_cost"]) + appl * int(p["applications"])
+        p["name"]: product[p["name"]] + appl * int(p["applications"])  # type: ignore[operator]
         for p in params["programs"]
-        if p.get("default_cost") is not None
+        if product[p["name"]] is not None
     }
     trend = prepare.moderation(rows, scale="unit").trend is not None
     rows = prepare.on_scale(rows, scale)  # corn's and soybean's rows come on their own scale (D37)

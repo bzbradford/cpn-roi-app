@@ -175,10 +175,13 @@ def main(argv: list[str]) -> int:
     inp = pj["inputs"]
     yld, price, appl = (inp[k]["default"] for k in ("yield", "price", "application_cost"))
     revenue = yld * price
+    from cpn_roi.products import default_costs
+
+    product = default_costs(pj["programs"])  # the catalog's default prices (D41)
     costs = {
-        p["name"]: p["default_cost"] + appl * p["applications"]
+        p["name"]: product[p["name"]] + appl * p["applications"]  # type: ignore[operator]
         for p in pj["programs"]
-        if p.get("default_cost") is not None
+        if product[p["name"]] is not None
     }
     default_cls = next(
         c["label"] for c in pj["pressure_classes"] if c["id"] == pj.get("default_pressure_class", "moderate")
