@@ -1,6 +1,6 @@
 # One cost per product (2026-12-19)
 
-**Status:** being built (branch `d40-product-costs`, from 2026-12-20), as amended by D41. The maintainer chose
+**Status:** built (branch `d40-product-costs`, 2026-12-20), as amended by D41; waiting on the maintainer's dev-server review. The maintainer chose
 the direction and the selection rule on 2026-12-19, and the shared per-unit catalog on 2026-12-20.
 
 ## Why

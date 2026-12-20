@@ -47,8 +47,8 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D37 | Under D35's rules: the log response ratio for corn and white mold, corn's inoculation an adjustment, state stays out | adopted; adjustment rule amended by Q19; published 2026-12-17 (corn `0626648`, white mold `52c76bb`) |
 | D38 | Generics grouped by active ingredients; a cooperator's treatment code decides a product (amends D14) | adopted; corn and soybean foliar |
 | D39 | Soybean foliar diseases as a crop of its own (Q17) | being built (`docs/plans/20261218-soybean-foliar-crop.md`) |
-| D40 | One cost per product: programs priced from their products; a checkbox per product; generics listed last | being built, as amended by D41 (`docs/plans/20261219-product-costs.md`) |
-| D41 | One product catalog for every crop: a price per unit, shared across the tabs; per-unit or per-application entry; a default-price adjustment (amends D40) | being built (`docs/plans/20261219-product-costs.md`) |
+| D40 | One cost per product: programs priced from their products; a checkbox per product; generics listed last | built as amended by D41, on `d40-product-costs` for the maintainer's review (`docs/plans/20261219-product-costs.md`) |
+| D41 | One product catalog for every crop: a price per unit, shared across the tabs; per-unit or per-application entry; a default-price adjustment (amends D40) | built (catalog `2026-12-20-be3ea40`), on `d40-product-costs` for the maintainer's review |
 
 ## Decisions
 
