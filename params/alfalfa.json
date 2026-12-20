@@ -1,13 +1,16 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "version": "2026-12-16-52195fb",
+  "version": "2026-12-17-e130e6f",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2013–2020",
-    "cost_source": "Legacy app defaults (2025 alfalfa fungicide cost survey, unconfirmed); programs new to the refit: each program's default_cost_source (null: no default, the user gives the cost)",
     "citation": "Crop Protection Network. 2025. Alfalfa Fungicide Return on Investment Calculator. Alfalfa Pest Management Working Group.",
     "doi": "10.31274/cpn-20250804-0",
+    "references": [
+      "Willbur, J. F., Mitchell, P. D., Fall, M. L., et al. 2019. Meta-analytic and economic approaches for evaluation of pesticide impact on Sclerotinia stem rot control and soybean yield in the North Central United States. Phytopathology 109:1157–1170. doi:10.1094/PHYTO-04-18-0124-R",
+      "Wise, K. A., Smith, D., Freije, A., et al. 2019. Meta-analysis of yield response of foliar fungicide-treated hybrid corn in the United States and Ontario, Canada. PLoS ONE 14:e0217510. doi:10.1371/journal.pone.0217510"
+    ],
     "notes": [
       "Refit from the trial data (D12, D16): a meta-analytic hierarchical model with a program intercept and defoliation slope (pooling removes the legacy odd signs, L25); coefficients and field SD from its posterior, REML as the check.",
       "The suspect 2016 Arlington cut-3 check plot's unit is left out (DI32); trials without a labelled cutting interval have their own term, evaluated at 0 (D15, DI33).",
@@ -30,14 +33,14 @@
       "exported": "2026-12-16",
       "tables": {
         "harvests.csv": "7cd1206fb20ba1edda94abe7ecd0ebb03e48ff91ca5c7dda7a70f55821d7fb88",
-        "ingredients.csv": "da2dcf4aa22f37659371d4b09e5b12cdd5e9f48734215577ea942f7a565b1efe",
+        "ingredients.csv": "834ca15fe02fb15f6cf2b46817ead2879d65b0efcfa9e348d4218acbcc67a33e",
         "label-rates.csv": "cd92c21ab1f68b90bc8bdaea114f5f2af2c9e0aa0a837535bd86fd9b3815b9b8",
         "plots.csv": "428760b09df2437509bdd4cf36f5b43a1e48e4d655adaf32de467e500a59a08e",
-        "products.csv": "7f34849b824a1e5f1542660ceeb15c45a9925ca556e14370b2bf647fc1323c8b",
+        "products.csv": "52d5b82cbcc2146fcbdef48772bfd77c5b2bfcda703b7bf0ee58f77874bc59d3",
         "ratings.csv": "f72c3c98254f14b92a7a3f0841d765c08a88fd07b07c8e470278ab259b97d606",
         "treatments.csv": "678338b28b295248cc162abe3ea7e556663c36093438b083736e8df6357738d0",
         "trial_means.csv": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b",
-        "trials.csv": "c5b11101f79275c6cb72533a6e0b8c993d034e9ebecca8b180d10df5c274c491"
+        "trials.csv": "06472078f55f0e6b6f68ed0cd290b87ba27d4978ea752ce2ab69849266943b5c"
       },
       "ingest_sha256": "b71272543497b9f3ca4fb2a11741250a0c2e03bd9e62c2bfd815a085fecc7774",
       "rows": 409,
@@ -50,9 +53,9 @@
       "model_version": "pipeline.fit.bayes 3",
       "reml_model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity) (pipeline.fit.meta 1)",
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
-      "fitted": "2026-12-16",
-      "published": "2026-12-16",
-      "pipeline_commit": "48753ab2db7dc4119d207039e05476edaae88de0",
+      "fitted": "2026-12-17",
+      "published": "2026-12-20",
+      "pipeline_commit": "b2308425f7d4c7d3dd8521b1c4015f7b666265d2",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -129,6 +132,11 @@
           "detail": "0 programs change rank"
         },
         {
+          "name": "product parts and default costs (D40, D41)",
+          "result": "info",
+          "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 4 of 4 programs priced at the catalog's defaults (2026-12-20-be3ea40); against the pre-D41 defaults: Aproach 13.59 → 10.23 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $13.59 at 6 fl oz → the 2024–25 U.S. fungicide cost summary's U.S. median per unit ($13.64 at 8 fl oz) at 6); Priaxor 17.81 → 15.28 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $17.81 at 4 fl oz → the 2024–25 U.S. fungicide cost summary's U.S. median per unit ($19.10 at 5 fl oz) at 4); Quadris 14.77 → 10.8 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $14.77 at 9 fl oz → the 2024–25 U.S. fungicide cost summary's U.S. median per unit ($7.20 at 6 fl oz) at 9)"
+        },
+        {
           "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
           "result": "info",
           "detail": "low (1): published 0.0444, REML 0.0413; moderate (7): published 0.0626, REML 0.0591; high (25): published 0.0928, REML 0.0802"
@@ -146,12 +154,12 @@
         {
           "name": "pays nowhere or everywhere (L26) over defoliation 0–50 % at the defaults",
           "result": "info",
-          "detail": "nowhere: Aproach; everywhere: none"
+          "detail": "nowhere: none; everywhere: none"
         },
         {
           "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
           "result": "info",
-          "detail": "field SD at the default severity (7): 0.0588 / 0.0626 / 0.0636 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 0 of 4 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.011, expected net by at most $0.15, 0 of 4 programs change rank, 0 expected to pay; × 2: chance to break even by at most 0.003, expected net by at most $0.04, 0 of 4 programs change rank, 0 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.003, expected net by at most $0.51, 0 of 4 programs change rank, 0 expected to pay; × 2: chance to break even by at most 0.003, expected net by at most $0.21, 0 of 4 programs change rank, 0 expected to pay."
+          "detail": "field SD at the default severity (7): 0.0588 / 0.0626 / 0.0636 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 0 of 4 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.011, expected net by at most $0.15, 0 of 4 programs change rank, 0 expected to pay; × 2: chance to break even by at most 0.003, expected net by at most $0.04, 0 of 4 programs change rank, 0 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.005, expected net by at most $0.51, 0 of 4 programs change rank, 0 expected to pay; × 2: chance to break even by at most 0.004, expected net by at most $0.21, 0 of 4 programs change rank, 0 expected to pay."
         }
       ]
     }
@@ -181,7 +189,8 @@
       }
     ],
     "fixed_at_zero": [],
-    "chosen_by": "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE` (1)–(3), (5): smooth, monotone in severity, 0 at 0 within its interval, no collapsed interval; (4), no benefit above the largest observed, is about a program's data and is reported, not counted against a form) is out; 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart."
+    "chosen_by": "0. admissibility (`ADMISSIBILITY`): hinges, caps and steps are out a priori, and a form whose fit fails the realism check (`checks.REALISM_RULE` (1)–(3), (5): smooth, monotone in severity, 0 at 0 within its interval, no collapsed interval; (4), no benefit above the largest observed, is about a program's data and is reported, not counted against a form) is out; 1. calibration (`CALIBRATION_RULE`): a form whose predictions miss the trials' observed mean benefit in a pressure class is out; a form that fixes a term at 0 (through the origin) is eligible only if it beats the form with that term by 2 paired SE in leave-trial-out log score, since fixing a term removes its uncertainty from every interval; 2. the best leave-trial-out log score among the eligible forms; forms within 2 paired SE of it are tied with it, and among those any more than 4 ML AIC units above the lowest drop out, then any whose calibration χ² is more than 2 above the lowest; 3. of the rest, the fewest fixed parameters (counting a profiled constant), then the lower AIC. Steps 1 and the χ² tie-break were added on 2026-12-12 after the published corn model was found to under-predict the moderate class by half; step 0 later that day, after the form it chose (a severity level capped at 2.5%) drew a dogleg in the app's what-if chart.",
+    "scale": "proportion"
   },
   "field_sd": {
     "input": "defoliation",
@@ -350,9 +359,13 @@
       "rate": "6 fl oz/a",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 13.59,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Aproach, 6 fl oz/a)",
+      "parts": [
+        {
+          "product": "aproach",
+          "rate": 6.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "defoliation": 0.6991611056185599
       },
@@ -438,9 +451,13 @@
       "rate": "6 fl oz/a",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 9.61,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Headline, 6 fl oz/a)",
+      "parts": [
+        {
+          "product": "headline",
+          "rate": 6.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "defoliation": 0.6991611056185599
       },
@@ -525,9 +542,13 @@
       "rate": "4 fl oz/a",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 17.81,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Priaxor, 4 fl oz/a)",
+      "parts": [
+        {
+          "product": "priaxor",
+          "rate": 4.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "defoliation": 0.6991611056185599
       },
@@ -612,9 +633,13 @@
       "rate": "9 fl oz/a",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 14.77,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Quadris, 9 fl oz/a)",
+      "parts": [
+        {
+          "product": "quadris",
+          "rate": 9.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "defoliation": 0.6991611056185599
       },

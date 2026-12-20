@@ -1,11 +1,10 @@
 {
   "crop": "soybean",
   "name": "Soybean: white mold",
-  "version": "2026-12-19-10f1dfd",
+  "version": "2026-12-19-a3bbf32",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019–2024",
-    "cost_source": "Legacy app defaults, described as U.S. median prices (check against the soybean program cost workbook, L8); programs new to the refit: each program's default_cost_source (null: no default, the user gives the cost)",
     "citation": "Crop Protection Network. 2025. Soybean White Mold Return on Investment Calculator. North Central Regional Committee on Soybean Diseases (NCERA-137).",
     "doi": "10.31274/cpn-20250918-0",
     "references": [
@@ -55,8 +54,8 @@
       "reml_model": "meta-analytic mixed model (known sampling covariance V0 + REML heterogeneity) (pipeline.fit.meta 1)",
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); the prior CV a smooth trend in the unit's untreated severity (limma-trend: plot CV varies with disease pressure here, F test p = 0.020)",
       "fitted": "2026-12-19",
-      "published": "2026-12-19",
-      "pipeline_commit": "14703c4765e04cafb15827b4ef0e12855830df0e",
+      "published": "2026-12-20",
+      "pipeline_commit": "b2308425f7d4c7d3dd8521b1c4015f7b666265d2",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -130,6 +129,11 @@
           "detail": "11 programs change rank: Cobra @ R1, Cobra @ V4/V5, Delaro Complete @ R3, Endura @ R2, Endura @ R3, Endura @ Sporecaster, Heads Up @ planting (seed treatment), Heads Up @ planting (seed treatment) fb Domark @ R3, Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3"
         },
         {
+          "name": "product parts and default costs (D40, D41)",
+          "result": "info",
+          "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 8 of 11 programs priced at the catalog's defaults (2026-12-20-be3ea40); against the pre-D41 defaults: Delaro Complete @ R3 27.03 → 23.44 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.03 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit (corn's and soybean foliar's)); Endura @ R1 fb R3 82.64 → 66.86 (2 × Endura's: white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) 2 × $41.32 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit); Endura @ R3 41.32 → 33.43 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $41.32 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit, $33.425 at 8 oz); Miravis Neo @ R3 27.92 → 27.69 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.92 at 16 fl oz → the 2024–25 U.S. fungicide cost summary's U.S. median per unit ($23.71 at 13.7 fl oz) at 16 fl oz); fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3 86.96 → 86.44 (the sum of its parts at the summary's prices: fluazinam $58.75 + Miravis Neo $27.69); fluazinam (Omega/Lektivar) @ R3 59.04 → 58.75 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $59.04 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit (Omega 500F, $58.75 at 16 fl oz)); Endura @ Sporecaster 41.32 → 33.43 (priced as Endura @ R3)"
+        },
+        {
           "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
           "result": "info",
           "detail": "none-or-trace (0): published 0.0059, REML 0.0030; low (11): published 0.0411, REML 0.0346; moderate-or-high (32): published 0.0983, REML 0.0937"
@@ -152,7 +156,7 @@
         {
           "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
           "result": "info",
-          "detail": "field SD at the default severity (32): 0.0962 / 0.0983 / 0.0981 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 6 of 8 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.004, expected net by at most $0.60, 0 of 8 programs change rank, 6 expected to pay; × 2: chance to break even by at most 0.004, expected net by at most $1.31, 0 of 8 programs change rank, 6 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.021, expected net by at most $7.38, 2 of 8 programs change rank, 6 expected to pay; × 2: chance to break even by at most 0.013, expected net by at most $4.19, 0 of 8 programs change rank, 6 expected to pay."
+          "detail": "field SD at the default severity (32): 0.0962 / 0.0983 / 0.0981 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 6 of 8 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.004, expected net by at most $0.60, 0 of 8 programs change rank, 6 expected to pay; × 2: chance to break even by at most 0.003, expected net by at most $1.31, 0 of 8 programs change rank, 6 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.020, expected net by at most $7.38, 0 of 8 programs change rank, 6 expected to pay; × 2: chance to break even by at most 0.013, expected net by at most $4.19, 2 of 8 programs change rank, 6 expected to pay."
         }
       ]
     }
@@ -309,9 +313,13 @@
       "rate": "8 fl oz",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 2.7,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Cobra @ V4/V5, 8 fl oz)",
+      "parts": [
+        {
+          "product": "cobra",
+          "rate": 8.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "severity": 0.8332380816020641
       },
@@ -381,9 +389,13 @@
       "rate": "8 fl oz",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 27.03,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Delaro Complete @ R3, 8 fl oz)",
+      "parts": [
+        {
+          "product": "delaro-complete",
+          "rate": 8.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "severity": 0.8453932264169541
       },
@@ -448,12 +460,16 @@
     {
       "id": 4,
       "name": "Endura @ R1 fb R3",
-      "rate": "8 fl oz ea.",
+      "rate": "8 oz ea.",
       "applications": 2,
       "at_planting": false,
-      "default_cost": 82.64,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Endura @ R1 fb R3, 8 fl oz ea.)",
+      "parts": [
+        {
+          "product": "endura",
+          "rate": 8.0,
+          "uses": 2
+        }
+      ],
       "theta": {
         "severity": 0.6502293378412509
       },
@@ -518,12 +534,16 @@
     {
       "id": 5,
       "name": "Endura @ R3",
-      "rate": "8 fl oz",
+      "rate": "8 oz",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 41.32,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Endura @ R3, 8 fl oz)",
+      "parts": [
+        {
+          "product": "endura",
+          "rate": 8.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "severity": 0.6904110426439755
       },
@@ -592,9 +612,13 @@
       "rate": "16 fl oz",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 27.92,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Miravis Neo @ R3, 16 fl oz)",
+      "parts": [
+        {
+          "product": "miravis-neo",
+          "rate": 16.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "severity": 0.895011118212565
       },
@@ -663,9 +687,18 @@
       "rate": "16 fl oz ea.",
       "applications": 2,
       "at_planting": false,
-      "default_cost": 86.96,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Omega @ R1 fb Miravis Neo @ R3, 16 fl oz ea.)",
+      "parts": [
+        {
+          "product": "fluazinam",
+          "rate": 16.0,
+          "uses": 1
+        },
+        {
+          "product": "miravis-neo",
+          "rate": 16.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "severity": 0.7771533753309057
       },
@@ -733,9 +766,13 @@
       "rate": "16 fl oz",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 59.04,
-      "default_cost_basis": "legacy",
-      "default_cost_source": "legacy default (Omega @ R3, 16 fl oz)",
+      "parts": [
+        {
+          "product": "fluazinam",
+          "rate": 16.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "severity": 0.8544001923201172
       },
@@ -803,9 +840,18 @@
       "rate": "8 + 5 fl oz",
       "applications": 2,
       "at_planting": false,
-      "default_cost": null,
-      "default_cost_basis": null,
-      "default_cost_source": null,
+      "parts": [
+        {
+          "product": "cobra",
+          "rate": 8.0,
+          "uses": 1
+        },
+        {
+          "product": "domark",
+          "rate": 5.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "severity": 0.8510135019851219
       },
@@ -865,9 +911,7 @@
       "treatments": [
         "Cobra 8 fl oz/A @ V5 fb Domark 5 fl oz/A @ R3"
       ],
-      "notes": [
-        "No legacy default for Domark."
-      ]
+      "notes": []
     },
     {
       "id": 12,
@@ -875,9 +919,13 @@
       "rate": "8 oz",
       "applications": 1,
       "at_planting": false,
-      "default_cost": 41.32,
-      "default_cost_basis": "derived",
-      "default_cost_source": "derived from legacy defaults: Endura @ R3 ($41.32, 8 fl oz)",
+      "parts": [
+        {
+          "product": "endura",
+          "rate": 8.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "severity": 0.6911470019804715
       },
@@ -947,9 +995,13 @@
       "rate": "seed treatment",
       "applications": 0,
       "at_planting": true,
-      "default_cost": null,
-      "default_cost_basis": null,
-      "default_cost_source": null,
+      "parts": [
+        {
+          "product": "heads-up",
+          "rate": 1.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "severity": 0.9156778241845364
       },
@@ -1010,7 +1062,7 @@
         "Heads Up @ planting [seed treatment]"
       ],
       "notes": [
-        "A seed treatment: no sprayer pass; no legacy default cost."
+        "A seed treatment: no sprayer pass; priced per acre."
       ]
     },
     {
@@ -1019,9 +1071,18 @@
       "rate": "seed treatment fb 5 fl oz",
       "applications": 1,
       "at_planting": true,
-      "default_cost": null,
-      "default_cost_basis": null,
-      "default_cost_source": null,
+      "parts": [
+        {
+          "product": "heads-up",
+          "rate": 1.0,
+          "uses": 1
+        },
+        {
+          "product": "domark",
+          "rate": 5.0,
+          "uses": 1
+        }
+      ],
       "theta": {
         "severity": 0.8907799390247444
       },
@@ -1082,7 +1143,7 @@
         "Heads Up @ planting [seed treatment] fb Domark 5 fl oz/A @ R3"
       ],
       "notes": [
-        "No legacy default for Heads Up or Domark."
+        "Heads Up is a seed treatment: no sprayer pass; priced per acre."
       ]
     }
   ]
