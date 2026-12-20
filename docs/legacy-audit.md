@@ -46,7 +46,7 @@ Status (2026-12-14): **fixed** (corrected in the current code, parameters or app
 | L32 | Yield input described as disease-free | fixed | Q8f |
 | L33 | Soybean default yield of 40 bu/acre | replaced | Q8b: 55 bu/acre |
 | L34 | Default costs: Quilt Xcel's is its rate; white mold's rates and quotes | fixed | D41: the product catalog (`params/products.json`, 2026-12-20): Quilt Xcel $14.27, Endura in oz, white mold's prices the summary's (L35) |
-| L35 | One product, different legacy prices per crop | replaced | D41: one price per product and unit for every crop, from the 2024–25 U.S. cost summary where it prices the product |
+| L35 | One product, different legacy prices per crop | replaced | D41: one price per product and unit for every crop, from the 2024–25 U.S. cost summary where it prices the product; rates per the pricing sheet for now (white mold's Miravis Neo 13.7 fl oz, alfalfa's Quadris 6) |
 
 ## Calculation
 
@@ -209,13 +209,13 @@ Found 2026-12-18 while building the product price list (`docs/plans/20261218-pro
 
 *To do:* with the updated prices the maintainer is collecting (the price list), set the defaults from them at the next publish of corn and white mold, with source and year in `default_cost_source`; until then Quilt Xcel's $10.50 understates its cost by about $3.77/acre.
 
-*Fixed (2026-12-20, D41):* default costs come from the product catalog (`params/products.json`, `pipeline/products.py`), one price per product and unit, the summary's U.S. median ÷ its rate where it prices the product. Quilt Xcel is $1.359/fl oz, $14.27 at 10.5 fl oz. Endura's rate is "8 oz" (its unit, oz). White mold's Delaro Complete and Miravis Neo take the summary's price per fl oz (L35). Miravis Neo stays at 16 fl oz in white mold, the rate the legacy default priced (15 of its 23 trials applied 13.7: the rate to price at is for the maintainer to decide; one rate per product within a crop).
+*Fixed (2026-12-20, D41):* default costs come from the product catalog (`params/products.json`, `pipeline/products.py`), one price per product and unit, the summary's U.S. median ÷ its rate where it prices the product. Quilt Xcel is $1.359/fl oz, $14.27 at 10.5 fl oz. Endura's rate is "8 oz" (its unit, oz). White mold's Delaro Complete and Miravis Neo take the summary's price per fl oz (L35). Miravis Neo stayed at 16 fl oz in white mold, the rate the legacy default priced, until the maintainer chose the pricing sheet's rates for now (2026-12-20): 13.7 fl oz (15 of its 23 trials applied it), $23.71; the rate basis is still theirs to settle.
 
 ### L35. One product, different legacy prices per crop (replaced)
 
 Found 2026-12-20 building the product catalog (D41). The legacy defaults priced the same product from different sources by crop: corn from the 2024–25 U.S. fungicide cost summary (L34), white mold from one to three retailer quotes in the soybean program cost workbook (L8), alfalfa from the 2025 alfalfa cost survey's median $/gal (unconfirmed). Per unit they disagree: Delaro Complete $2.93/fl oz (summary) against $3.38 (white mold); Miravis Neo $1.73 against $1.745; fluazinam (Omega 500F) $3.67 against $3.69; Endura $4.18/oz against $5.17; Quadris $1.20 against alfalfa's $1.64; Aproach $1.705 against $2.265; Priaxor $3.82 against $4.45.
 
-*Replaced (D41):* one price per product and unit for every crop: the summary's where it prices the product, else the legacy default per unit where a legacy program is that product alone (Delaro, whose summary column gives no rate; Cobra; Headline, whose summary column is Headline SC, not the EC the alfalfa trials used), else none. The defaults that moved are listed in `docs/history/pipeline-log.md` (2026-12-20) and `pipeline/products.py` (`MOVES`).
+*Replaced (D41):* one price per product and unit for every crop: the summary's where it prices the product, else the legacy default per unit where a legacy program is that product alone (Delaro, whose summary column gives no rate; Cobra; Headline, whose summary column is Headline SC, not the EC the alfalfa trials used), else the median of the soybean program cost workbook's retailer quotes (Domark, $9.53 at 5 fl oz, 2 quotes; Heads Up, $6.00 per application, 1 quote: the maintainer, 2026-12-20), else none. The same day the maintainer set the rates to the pricing sheet's for now: white mold's Miravis Neo at 13.7 fl oz (was 16, $27.69 → $23.71) and alfalfa's Quadris at 6 (was 9, $10.80 → $7.20). The defaults that moved are listed in `docs/history/pipeline-log.md` (2026-12-20, two entries) and `pipeline/products.py` (`MOVES`).
 
 ## Model behaviour
 

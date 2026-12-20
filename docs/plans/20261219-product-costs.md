@@ -33,9 +33,26 @@ crops use 33 products (corn 16, soybean foliar 19, white mold 7, alfalfa 4; Adas
 Delaro Complete, Lucento, Miravis Neo, Quadris, Revytek, Topguard EQ, Trivapro and Veltyma in more than one).
 A product has one price per unit; each program's parts carry the rate, so a price entered once reaches every
 program in every crop. A switch shows the prices per unit or per application; a default-price adjustment
-(−10% to +10%) moves every default at once. Checks done before starting: every legacy default made of
+(−10% to +10%, widened to ±25% the same day, below) moves every default at once. Checks done before starting: every legacy default made of
 several products or passes is the sum of its parts (Xyway LFR + Topguard EQ, + Lucento 41.53, + Trivapro
 43.21; Endura 2 × 41.32; fluazinam + Miravis Neo 86.96), and no crop applies a product at two rates.
+
+## Amended again (the maintainer, 2026-12-20, after the first review)
+
+- **The default-price adjustment is ±25%** (`PRICE_CHANGE_LIMIT`), and still moves only the prices the user
+  didn't type.
+- **Rates per the pricing sheet** (`docs/plans/20261218-product-prices.csv`, "Rate to price at"), for now:
+  white mold's Miravis Neo at 13.7 fl oz (was 16), alfalfa's Quadris at 6 (was 9). Every other part's rate
+  matches the sheet. The rate basis is for the maintainer to settle (they are asking).
+- **Domark and Heads Up are priced** from the soybean program cost workbook's retailer quotes (a new basis,
+  `retailer`): Domark $9.53 at 5 fl oz (2 quotes), Heads Up $6.00 per application (1 quote, 0.5 oz/acre).
+- **Sources for users, with the quotes:** `default_price_source` is short ("2024–25 U.S. fungicide cost
+  summary", "Retailer quotes (soybean program costs, 2025)"); `default_price_detail` keeps the full
+  provenance; `default_price_quotes` (`{count, low, high}`, $ per unit) gives the quotes' range where known.
+  The tooltip shows the source and the range, not the column or the per-unit arithmetic.
+- Built: catalog `2026-12-20-95cb92e`, white mold `2026-12-19-86a29f6`, alfalfa `2026-12-17-1f092e4`
+  (costs only; `docs/history/pipeline-log.md`). The web's use of the new fields (the tooltip, the slider's
+  range and ticks) is separate work.
 
 ## What changes
 
@@ -45,7 +62,8 @@ several products or passes is the sum of its parts (Xyway LFR + Topguard EQ, + L
   `version`, `provenance`, `products[]`: `id` (slug of the name; generics of their active ingredients),
   `name`, `generic` (active ingredients, null when branded), `active_ingredients`, `unit` (`fl oz`, `oz`, …;
   `application` for a product with no per-acre rate: Heads Up, OxiDate 2.0), `default_price` ($/unit, full
-  precision), `default_price_basis` (`survey`, `legacy`, `supplier` or null), `default_price_source`, `notes`.
+  precision), `default_price_basis` (`survey`, `legacy`, `retailer`, `supplier` or null), `default_price_source`,
+  `default_price_detail`, `default_price_quotes`, `notes`.
 - **The default price, one per product:** the 2024–25 cost summary's U.S. median per unit where it prices the
   product, as `costs.py`'s rules match it now (same product, or a generic of the same active ingredients);
   else the legacy default ÷ the legacy rate, where a legacy program is that product alone; else null. No
@@ -69,7 +87,7 @@ several products or passes is the sum of its parts (Xyway LFR + Topguard EQ, + L
 ### 2. API (`service.calculate` and `sweep`, REST, MCP)
 
 - **`product_prices: {product_id: $/unit | null}`.** Null leaves out every program that uses the product
-  (`left_out` names the product). **`default_price_change`** (percent, −10 to 10, default 0) moves the
+  (`left_out` names the product). **`default_price_change`** (percent, −25 to 25, default 0) moves the
   default prices only; a given price is used as given.
 - **`costs` (per program, $/acre)** stays as an override for outside users and the chat agent; it wins over
   the products' sum (said so in the response when both apply).
@@ -89,7 +107,7 @@ several products or passes is the sum of its parts (Xyway LFR + Topguard EQ, + L
 - **The cost list, per crop tab, one row per product of that crop:** branded A–Z, then generics A–Z. The
   checkbox; the name with its rate in this crop; the price box (`CostInput`), per unit or per application by
   the switch (per application = price × this crop's rate; `application` products are the same either way);
-  "No default price" / "Enter a price" when empty. The adjustment as a slider (−10% to +10%, steps of 1%)
+  "No default price" / "Enter a price" when empty. The adjustment as a slider (−25% to +25%, steps of 1%)
   above the list.
 - **Checkbox per product (D40):** unchecking a product mutes every program that uses it, in every crop. A
   program counts as checked only if all its products are. Unchecked programs stay in the results, grayed out
