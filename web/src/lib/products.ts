@@ -108,9 +108,13 @@ export function roundCents(x: number): number {
   return Number(k) / 100
 }
 
-/** One application's cost, $/acre, to the cent (L18) */
+/**
+ * One application's cost, $/acre, to the cent (L18), half-up: the API's `products.application_cost`, the same
+ * expression in the same order, so the same doubles give the same cents. The nudge (a millionth of a cent)
+ * absorbs representation error: a survey's $26.385 median (26.38499…) is $26.39
+ */
 export function applicationCost(price: number, rate: number): number {
-  return roundCents(price * rate)
+  return Math.floor(price * rate * 100 + 0.5 + 1e-6) / 100
 }
 
 /** A program's product cost, $/acre: Σ uses × one application's cost; null when any part has no price */

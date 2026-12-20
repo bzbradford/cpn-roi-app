@@ -112,8 +112,9 @@ describe('a program’s cost from its parts', () => {
     expect(programCost(programs[2]!.parts, priceOf)).toBe(27.69)
   })
 
-  it('a tie in an application’s cost rounds to even, as the API does', () => {
-    expect(applicationCost(1.25, 0.5)).toBe(0.62)
+  it('an application’s cost rounds half-up, as the API does', () => {
+    expect(applicationCost(1.25, 0.5)).toBe(0.63) // half-up, as the API
+    expect(applicationCost(26.385, 1)).toBe(26.39) // 26.38499… in binary: the nudge keeps the half cent
   })
 
   it('is null when any part has no price; the rest stay priced', () => {
