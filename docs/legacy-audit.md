@@ -200,14 +200,14 @@ The original alfalfa app defaulted to 40 days; the UI edit notes ask for 30, and
 
 *2026-12-20 (D41):* a program's cost is now priced from its products, one application to the cent, half-up (`cpn_roi.products.application_cost`: floor(price × rate × 100 + 0.5 + 1e-6) / 100). Python's `round` would give Proline's $26.385 median as $26.38 (its double is 26.38499…) where the legacy default and the summary's display say $26.39; the half-up rule with a millionth-of-a-cent nudge gives $26.39, and every client that evaluates the same expression gets the same cents.
 
-### L34. Default costs: Quilt Xcel's is its rate; white mold's rates and quotes (open)
+### L34. Default costs: Quilt Xcel's is its rate; white mold's rates and quotes (fixed)
 
 Found 2026-12-18 while building the product price list (`docs/plans/20261218-product-prices.md`), checking each legacy default against the 2024–25 U.S. fungicide cost summary (`trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`).
 
 - **Corn:** 15 of the 16 single-product legacy defaults are that summary's U.S. medians to the cent (with Delaro's rate-less column read as 8 fl oz), which answers L11's question of the costs' source for corn. The 16th, **Quilt Xcel, is $10.50: its rate (10.5 fl oz), not a price**; the summary's median is $14.27. Published in `params/corn.json` since the first import.
 - **White mold:** the defaults are medians of one to three retailer quotes in the white mold cost workbook (April 2025). `params/soybean.json` writes Endura's rate as "8 fl oz" (Endura is a dry product, in oz), prices Miravis Neo at 16 fl oz where most of its trials applied 13.7, and has Delaro Complete at $27.03 against the summary's $23.44.
 
-*To do:* with the updated prices the maintainer is collecting (the price list), set the defaults from them at the next publish of corn and white mold, with source and year in `default_cost_source`; until then Quilt Xcel's $10.50 understates its cost by about $3.77/acre.
+*To do (as found, done below):* with the updated prices the maintainer is collecting (the price list), set the defaults from them at the next publish of corn and white mold, with their source and year (then planned as the crop files' `default_cost_source`, removed by D41: the catalog's `default_price_source` and `default_price_detail` now say it); until then Quilt Xcel's $10.50 understated its cost by about $3.77/acre.
 
 *Fixed (2026-12-20, D41):* default costs come from the product catalog (`params/products.json`, `pipeline/products.py`), one price per product and unit, the summary's U.S. median ÷ its rate where it prices the product. Quilt Xcel is $1.359/fl oz, $14.27 at 10.5 fl oz. Endura's rate is "8 oz" (its unit, oz). White mold's Delaro Complete and Miravis Neo take the summary's price per fl oz (L35). Miravis Neo stayed at 16 fl oz in white mold, the rate the legacy default priced, until the maintainer chose the pricing sheet's rates for now (2026-12-20): 13.7 fl oz (15 of its 23 trials applied it), $23.71; the rate basis is still theirs to settle.
 

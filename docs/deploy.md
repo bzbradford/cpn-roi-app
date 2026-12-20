@@ -33,6 +33,8 @@ Invocations in the dashboard count an API request twice (the Worker and the Dura
 
 From `worker/` with Docker running: `pnpm install`, then `npx wrangler login` once (a browser login to the CPN account), then `pnpm run deploy` (builds `web/dist`, builds and pushes the image, deploys the Worker). Or from GitHub: the Deploy workflow, with the secrets from step 5 below.
 
+The image bakes in all of `params/`, the product catalog (`params/products.json`) included, so a catalog-only publish (new prices, D41) still needs a redeploy: the running API serves the catalog it was built with.
+
 ## The trial summaries site
 
 The trial summaries (D16), a Quarto book, are their own site at **https://trials.cpn-tools.workers.dev** (D31): a static-assets-only Worker `trials` (`worker/trials.wrangler.jsonc`, in the same pnpm package as the calculator's Worker) serving `pipeline/build/summaries/book/`. The calculator's About page links to it.
