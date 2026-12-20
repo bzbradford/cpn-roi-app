@@ -19,6 +19,8 @@
     oninput,
     valuetext,
     label,
+    mark,
+    markLabel,
     focusable = true,
     class: classes,
   }: {
@@ -35,6 +37,10 @@
     valuetext?: string
     /** An aria-label, when no <label for> names it */
     label?: string
+    /** A value to mark above the track (the default), with a small downward triangle */
+    mark?: number
+    /** The mark's hover text ('Default: 55 bu/acre') */
+    markLabel?: string
     /** false: out of the tab order (a box beside it takes the keyboard) */
     focusable?: boolean
     class?: ClassValue
@@ -46,20 +52,31 @@
 </script>
 
 <div class={classes}>
-  <input
-    {id}
-    type="range"
-    class="slider block w-full"
-    style:--fill={fill}
-    {min}
-    {max}
-    {step}
-    {value}
-    oninput={(e) => oninput(Number(e.currentTarget.value))}
-    aria-valuetext={valuetext}
-    aria-label={label}
-    tabindex={focusable ? undefined : -1}
-  />
+  <div class="relative">
+    {#if mark !== undefined && mark >= min && mark <= max}
+      <!-- above the track, its point just clear of the thumb's top edge; ticks are below -->
+      <span
+        class="absolute -top-1.5 size-0 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent border-t-ink-muted"
+        style:left={at(sliderFraction(mark, min, max))}
+        title={markLabel}
+        aria-hidden="true"
+      ></span>
+    {/if}
+    <input
+      {id}
+      type="range"
+      class="slider block w-full"
+      style:--fill={fill}
+      {min}
+      {max}
+      {step}
+      {value}
+      oninput={(e) => oninput(Number(e.currentTarget.value))}
+      aria-valuetext={valuetext}
+      aria-label={label}
+      tabindex={focusable ? undefined : -1}
+    />
+  </div>
   {#if ticks.length || labels.length}
     <div class="relative" aria-hidden="true">
       <div class="relative h-1.5">

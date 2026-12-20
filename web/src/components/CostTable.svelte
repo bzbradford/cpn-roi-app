@@ -216,13 +216,15 @@
     </div>
     <Slider
       id={`${ids}-change`}
-      class="mt-1"
+      class="mt-2"
       min={PRICE_CHANGE.min}
       max={PRICE_CHANGE.max}
       step={PRICE_CHANGE.step}
       value={store.change}
       ticks={changeTicks}
       labels={changeLabels}
+      mark={0}
+      markLabel="0%: the default prices as published"
       oninput={(v) => (store.change = v)}
       valuetext={`Default prices ${formatChange(store.change)}`}
     />

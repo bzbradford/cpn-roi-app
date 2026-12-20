@@ -3,7 +3,7 @@
   import { untrack } from 'svelte'
 
   import type { InputSpec } from '@/lib/catalog'
-  import { formatNumber } from '@/lib/format'
+  import { formatNumber, formatWithUnit } from '@/lib/format'
   import { parseNumber, presetLabel, presetName } from '@/lib/inputs'
   import { niceTicks } from '@/lib/slider'
 
@@ -105,6 +105,8 @@
         value={value ?? input.default}
         {ticks}
         labels={ends}
+        mark={input.default}
+        markLabel={`Default: ${formatWithUnit(input.default, input.unit)}`}
         oninput={(v) => (value = v)}
         label={`${input.label} slider`}
         focusable={false}
