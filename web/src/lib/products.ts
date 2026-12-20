@@ -241,25 +241,14 @@ export function programList(names: readonly string[]): string {
     .join(', ')
 }
 
-/**
- * The range of quotes behind a survey median, $ per the product's unit: how many, the lowest and highest.
- * The API is adding it to the crop spec's products as `default_price_quotes`
- */
-export interface PriceQuotes {
-  count: number
-  low: number
-  high: number
-}
+/** The quotes behind a default price: how many, and the lowest and highest, in $ per the product's unit */
+export type PriceQuotes = NonNullable<Product['default_price_quotes']>
 
-/**
- * What a product's note needs. `default_price_quotes` is optional and loosely typed so this compiles against
- * the generated types before and after the API adds it (the main session tightens it after `bin/types`);
- * `default_price_source` is the short, grower-facing name of the default's source
- */
+/** What a product's note needs; `default_price_source` is the short, grower-facing name of the default's source */
 export type NoteProduct = Pick<
   Product,
-  'default_price' | 'default_price_source' | 'notes' | 'programs' | 'unit' | 'rate'
-> & { default_price_quotes?: PriceQuotes | null }
+  'default_price' | 'default_price_source' | 'default_price_quotes' | 'notes' | 'programs' | 'unit' | 'rate'
+>
 
 /** Notes longer than this stay out of the tooltip (the rest are about the data, not for growers) */
 const NOTE_MAX = 100

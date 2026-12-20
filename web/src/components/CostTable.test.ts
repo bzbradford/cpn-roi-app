@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/svelte'
 import { expect, it } from 'vitest'
 
 import corn from '../test/fixtures/corn-spec.json'
-import soybean from '../test/fixtures/soybean-spec.json'
+import foliar from '../test/fixtures/soybean-foliar-spec.json'
 import { renderInApp } from '../test/render'
 import type { CropSpec } from '@/lib/catalog'
 import { CropState } from '@/lib/crop-state.svelte'
@@ -15,10 +15,10 @@ import CostTable from './CostTable.svelte'
 const spec = corn as CropSpec
 
 it('lists one row per product of the crop, branded A–Z then generics', () => {
-  const crop = new CropState(soybean as CropSpec)
+  const crop = new CropState(foliar as CropSpec)
   renderInApp(CostTable, { crop })
   const boxes = crop.prices.products.map((p) => screen.getByRole('textbox', { name: p.name }))
-  expect(boxes).toHaveLength((soybean as CropSpec).products.length)
+  expect(boxes).toHaveLength((foliar as CropSpec).products.length)
   expect(crop.prices.products.at(-1)!.generic).not.toBeNull()
 })
 
@@ -69,7 +69,7 @@ it('takes a typed price, flags a bad one, and leaves its programs out when clear
 })
 
 it('says a product has no default price until one is entered, and counts it, checked or not', async () => {
-  const soy = soybean as CropSpec
+  const soy = foliar as CropSpec // white mold prices every product since D41's retailer quotes
   const crop = new CropState(soy)
   renderInApp(CostTable, { crop })
   const none = crop.prices.products.filter((p) => p.default_price === null)

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import roi from '../test/fixtures/corn-roi.json'
 import corn from '../test/fixtures/corn-spec.json'
-import soybean from '../test/fixtures/soybean-spec.json'
+import foliar from '../test/fixtures/soybean-foliar-spec.json'
 import { fakeFetch } from '../test/fetch'
 import { renderInApp, stubResizeObserver } from '../test/render'
 import type { CropSpec } from '@/lib/catalog'
@@ -85,7 +85,7 @@ it('marks the cost tab when a cost on it needs fixing, so it can’t hide', asyn
 })
 
 it('marks the cost tab when products have no default price', () => {
-  const soy = soybean as CropSpec
+  const soy = foliar as CropSpec // white mold prices every product since D41's retailer quotes
   const n = soy.products.filter((p) => p.default_price === null).length
   renderInApp(CropPanel, { spec: soy })
   expect(screen.getByRole('tab', { name: `Program costs (${n} need a price)` })).toBeInTheDocument()

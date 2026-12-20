@@ -42,6 +42,8 @@ function product(over: Partial<Product> & Pick<Product, 'id' | 'name'>): Product
     default_price: null,
     default_price_basis: null,
     default_price_source: null,
+    default_price_detail: null,
+    default_price_quotes: null,
     default_application_cost: null,
     programs: [],
     notes: [],

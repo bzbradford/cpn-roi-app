@@ -4,7 +4,7 @@ import cornRoi from '../test/fixtures/corn-roi.json'
 import corn from '../test/fixtures/corn-spec.json'
 import soyRoi from '../test/fixtures/soybean-roi.json'
 import soybean from '../test/fixtures/soybean-spec.json'
-import type { ProgramResult, RoiResponse } from './api/client'
+import type { LeftOut, ProgramResult, RoiResponse } from './api/client'
 import type { CropSpec } from './catalog'
 import {
   cautionSentence,
@@ -93,8 +93,22 @@ describe('left out and costs', () => {
   const names: Record<string, string> = { domark: 'Domark', 'heads-up': 'Heads Up' }
   const name = (id: string) => names[id] ?? id
 
+  // White mold prices every program since Domark's and Heads Up's retailer quotes (D41): left-out entries made here
+  const out = (program_id: number, program: string, products: string[]): LeftOut => ({
+    program_id,
+    program,
+    products,
+    reason: 'no_default_cost',
+    message: 'No default price for a product',
+  })
+  const leftOut = [
+    out(9, 'Cobra @ V4/V5 fb Domark @ R3', ['domark']),
+    out(13, 'Heads Up @ planting (seed treatment)', ['heads-up']),
+    out(14, 'Heads Up @ planting (seed treatment) fb Domark @ R3', ['heads-up', 'domark']),
+  ]
+
   it('groups the programs left out by why and which products, with what to do', () => {
-    expect(leftOutLines(roi.left_out, name)).toEqual([
+    expect(leftOutLines(leftOut, name)).toEqual([
       {
         reason: 'No price for Domark (no default price): enter one on the Program costs tab to include',
         programs: ['Cobra @ V4/V5 fb Domark @ R3'],
@@ -109,14 +123,14 @@ describe('left out and costs', () => {
         programs: ['Heads Up @ planting (seed treatment) fb Domark @ R3'],
       },
     ])
-    const cleared = { ...roi.left_out[0]!, reason: 'price_null' as const }
+    const cleared = { ...leftOut[0]!, reason: 'price_null' as const }
     expect(leftOutLines([cleared, cleared], name)).toEqual([
       {
         reason: 'No price for Domark (cleared): enter one on the Program costs tab to include',
         programs: [cleared.program, cleared.program],
       },
     ])
-    const override = { ...roi.left_out[0]!, reason: 'cost_null' as const, products: [] }
+    const override = { ...leftOut[0]!, reason: 'cost_null' as const, products: [] }
     expect(leftOutLines([override]).map((l) => l.reason)).toEqual([
       'Cost cleared: enter one on the Program costs tab to include',
     ])
