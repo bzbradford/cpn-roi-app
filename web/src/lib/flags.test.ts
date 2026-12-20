@@ -145,7 +145,7 @@ describe('left out and costs', () => {
 
   it('tells what a product cost is made of', () => {
     const r = byName('Endura @ R3')
-    expect(productCostNote(r)).toBe('Product cost $33.43/acre: $33.43 Endura.')
+    expect(productCostNote(r)).toBe('Product cost $35.72/acre: $35.72 Endura.')
     const twice: ProgramResult = {
       ...r,
       product_cost: 46.88,
@@ -155,7 +155,7 @@ describe('left out and costs', () => {
     }
     expect(productCostNote(twice)).toBe('Product cost $46.88/acre: 2 × $23.44 Delaro Complete (your price).')
     expect(productCostNote({ ...r, product_cost_from: 'override' })).toBe(
-      'Product cost $33.43/acre: your cost for the program.',
+      'Product cost $35.72/acre: your cost for the program.',
     )
     const corn2 = (cornRoi as RoiResponse).results.find((x) => x.parts.length === 2)!
     expect(productCostNote(corn2)).toMatch(/^Product cost \$[\d.]+\/acre: \$[\d.]+ Xyway LFR \+ \$[\d.]+ \w+/)

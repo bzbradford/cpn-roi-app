@@ -118,7 +118,7 @@ The app offers Low 15% / High 30% (and a custom slider 0–50, default 5). `docs
 
 The original API (product + application) gives 112.00; the app's 82.64 + 2 × $10 gives 102.64. The other programs agree. Cobra changed from 8 fl oz to 6 fl oz at R1 (cost scaled to match). Check both against `documents/Soybean program costs.xlsx`.
 
-*Replaced (2026-12-20, D41):* white mold's programs are priced from the product catalog. Endura is priced once, from the 2024–25 U.S. cost summary (U.S. median $33.425 at 8 oz, 4 quotes from $4.48 to $48.96), so Endura @ R3 is $33.43 and R1 fb R3 is 2 × $33.43 = $66.86 (were $41.32 and $82.64). Cobra keeps the legacy price per fl oz (Cobra @ V4/V5, $2.70 at 8 fl oz); the summary has no Cobra.
+*Replaced (2026-12-20, D41):* white mold's programs are priced from the product catalog. Endura is priced once, from the 2024–25 U.S. cost summary (U.S. median $33.425 at 8 oz, 4 quotes from $4.48 to $48.96), so Endura @ R3 is $33.43 and R1 fb R3 is 2 × $33.43 = $66.86 (were $41.32 and $82.64). *Amended (2026-12-20, the maintainer):* one of the summary's quotes, MW10's $4.48, is a price per oz (MW10's other cells are per-acre prices; $0.56/oz against the others' $3.91–$6.12); read as $35.84/acre at 8 oz (`pipeline/costs.py`, `QUOTE_FIX`, checked against the value as written), the median is $35.72: Endura @ R3 $35.72, R1 fb R3 $71.44. Cobra keeps the legacy price per fl oz (Cobra @ V4/V5, $2.70 at 8 fl oz); the summary has no Cobra.
 
 ### L9. Corn: negative disease slopes (open)
 

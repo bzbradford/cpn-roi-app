@@ -111,7 +111,7 @@ Each product carries a short source for users (`default_price_source`), the full
 | Delaro | fl oz | $2.3638 | legacy: corn's Delaro, $18.91 at 8 fl oz (the summary's column gives no rate; its median, $18.905 over 6 quotes, read at 8 fl oz) |
 | Delaro Complete | fl oz | $2.9300 | summary, 8 fl oz: $23.44 |
 | Domark | fl oz | $1.9053 | retailer quotes, 5 fl oz: $9.53 (2 quotes, $243.75 and $244.00/gal) |
-| Endura | oz | $4.1781 | summary, 8 oz: $33.425 (4 quotes, $4.48–$48.96; the $4.48 looks like a price per oz) |
+| Endura | oz | $4.4650 | summary, 8 oz: $35.72, the median of its 4 quotes with MW10's $4.48 read as a price per oz ($35.84/acre; `costs.QUOTE_FIX`; the summary's own median $33.425) |
 | Folicur | fl oz | none | not in the summary (its generic tebuconazole column is a proxy, D39) |
 | Headline | fl oz | $1.6017 | legacy: alfalfa's Headline, $9.61 at 6 fl oz (the summary prices Headline SC; the trials used the EC) |
 | Headline AMP | fl oz | $1.4520 | summary, 10 fl oz: $14.52 |

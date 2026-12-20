@@ -809,3 +809,18 @@ The maintainer's decisions of 2026-12-20 on the catalog: the default-price adjus
 **The republish, costs only** (`pipeline.publish`, from clean commit c25846c): the posteriors are identical to the files replaced (every coefficient, covariance, θ and field SD); the parts, rate texts ("13.7 fl oz", "16 + 13.7 fl oz"; alfalfa "6 fl oz/a", `RATE_FIX`), the cost-dependent checks, the commit and the version change.
 - **White mold** `2026-12-19-86a29f6` (was `2026-12-19-a3bbf32`): every program priced (11 of 11, was 8); at the default class and costs 9 of 11 expected to pay; Endura @ R3 first.
 - **Alfalfa** `2026-12-17-1f092e4` (was `2026-12-17-e130e6f`; `--allow-miscalibration`, as since 2026-12-12): still no program expected to pay at the defaults; Quadris ($7.20) now first.
+
+## Endura's per-oz quote read per acre: the catalog `2026-12-20-809fe39` (2026-12-20)
+
+The maintainer: one of the 2024–25 U.S. cost summary's four Endura quotes, MW10's $4.48 "at 8 oz/A", is a price per oz ($0.56/oz against the other quotes' $3.91–$6.12/oz; MW10's other cells are per-acre prices). The survey reader now reads it as $4.48 × 8 = $35.84/acre (`pipeline/costs.py`, `QUOTE_FIX`: the workbook's own median is checked on the cells as written, the fixed cell must still hold $4.48, and the column's median is recomputed). Endura's median is $35.72 at 8 oz ($4.4650/oz; the summary printed $33.425); its quotes $31.25–$48.96.
+
+**The catalog** `2026-12-20-809fe39` (was `2026-12-20-95cb92e`). No crop republished: the programs are priced from the catalog when served (D41).
+
+| Crop | Program | Before | Now |
+| --- | --- | --- | --- |
+| white mold | Endura @ R3 | $33.43 | $35.72 |
+| white mold | Endura @ Sporecaster | $33.43 | $35.72 |
+| white mold | Endura @ R1 fb R3 | $66.86 | $71.44 |
+
+The white mold file's publish-time check details still cite the earlier catalog and Endura's $33.43 until its next publish.
+

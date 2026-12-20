@@ -59,9 +59,9 @@ def test_programs_say_their_parts_and_planting(client: TestClient) -> None:
     programs = {p["name"]: p for p in spec["programs"]}
     assert programs["Cobra @ V4/V5"]["default_cost"] == 2.70
     endura = programs["Endura @ R1 fb R3"]
-    assert endura["rate"] == "8 oz ea." and endura["default_cost"] == 2 * 33.43
+    assert endura["rate"] == "8 oz ea." and endura["default_cost"] == 2 * 35.72
     assert [(x["product"], x["rate"], x["uses"], x["default_application_cost"]) for x in endura["parts"]] == [
-        ("endura", 8, 2, 33.43)
+        ("endura", 8, 2, 35.72)
     ]
     seed = programs["Heads Up @ planting (seed treatment)"]
     assert seed["default_cost"] == 6.0 and seed["parts"][0]["unit"] == "application"

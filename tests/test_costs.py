@@ -206,7 +206,7 @@ def test_a_quote_fix_reads_one_cell_otherwise_and_recomputes_the_median(tmp_path
     assert c.median == pytest.approx(35.72)
     assert c.fixes and "a price per oz" in c.fixes[0]
     # a cell that no longer holds the value as written, or a fix for an empty cell, stops the read
-    with pytest.raises(CostError, match="not the 4.0"):
+    with pytest.raises(CostError, match=r"not the 4\.0"):
         read_survey(path, fixes={("Endura 8 oz/A", loc): costs.QuoteFix(4.0, 32.0, "x")})
     with pytest.raises(CostError, match="not in the survey"):
         read_survey(path, fixes={("Endura 8 oz/A", LOCATIONS[10]): fix})

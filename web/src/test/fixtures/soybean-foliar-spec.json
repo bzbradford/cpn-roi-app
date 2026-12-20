@@ -2,7 +2,7 @@
   "crop": "soybean-foliar",
   "name": "Soybean: foliar diseases",
   "parameters_version": "2026-12-19-cc0787e",
-  "products_version": "2026-12-20-95cb92e",
+  "products_version": "2026-12-20-809fe39",
   "products": [
     {
       "id": "adastrio",

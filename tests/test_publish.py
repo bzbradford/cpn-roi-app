@@ -119,7 +119,7 @@ def test_the_cost_check_stops_on_a_problem() -> None:
     catalog = load_products()
     data = json.loads((PARAMS_DIR / "soybean.json").read_text())
     check = publish.cost_check("soybean", data["programs"], catalog)
-    assert check["result"] == "info" and "Endura @ R3 41.32 → 33.43" in check["detail"]
+    assert check["result"] == "info" and "Endura @ R3 41.32 → 35.72" in check["detail"]
     bad = json.loads(json.dumps(data["programs"]))
     next(p for p in bad if p["name"] == "Endura @ R3")["rate"] = "8 fl oz"  # the legacy spelling
     with pytest.raises(publish.PublishError, match="Endura's unit, oz"):

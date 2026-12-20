@@ -1385,7 +1385,7 @@ export interface components {
             domark?: number | null;
             /**
              * Endura
-             * @description Endura: $ per oz (default $4.1781/oz).
+             * @description Endura: $ per oz (default $4.4650/oz).
              */
             endura?: number | null;
             /**
