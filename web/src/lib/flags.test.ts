@@ -8,8 +8,8 @@ import type { LeftOut, ProgramResult, RoiResponse } from './api/client'
 import type { CropSpec } from './catalog'
 import {
   cautionSentence,
+  checkedLeftOut,
   listNames,
-  productCostNote,
   programNote,
   resultNote,
   flagLegend,
@@ -98,6 +98,8 @@ describe('left out and costs', () => {
     program_id,
     program,
     products,
+    products_cleared: [],
+    products_without_default: products,
     reason: 'no_default_cost',
     message: 'No default price for a product',
   })
@@ -110,31 +112,60 @@ describe('left out and costs', () => {
   it('groups the programs left out by why and which products, with what to do', () => {
     expect(leftOutLines(leftOut, name)).toEqual([
       {
-        reason: 'No price for Domark (no default price): enter one on the Program costs tab to include',
+        reason: 'No default price for Domark: enter one on the Program costs tab to include',
         programs: ['Cobra @ V4/V5 fb Domark @ R3'],
       },
       {
-        reason: 'No price for Heads Up (no default price): enter one on the Program costs tab to include',
+        reason: 'No default price for Heads Up: enter one on the Program costs tab to include',
         programs: ['Heads Up @ planting (seed treatment)'],
       },
       {
-        reason:
-          'No price for Heads Up and Domark (no default prices): enter them on the Program costs tab to include',
+        reason: 'No default prices for Heads Up and Domark: enter them on the Program costs tab to include',
         programs: ['Heads Up @ planting (seed treatment) fb Domark @ R3'],
       },
     ])
-    const cleared = { ...leftOut[0]!, reason: 'price_null' as const }
+    const cleared: LeftOut = {
+      ...leftOut[0]!,
+      reason: 'price_null',
+      products_cleared: ['domark'],
+      products_without_default: [],
+    }
     expect(leftOutLines([cleared, cleared], name)).toEqual([
       {
-        reason: 'No price for Domark (cleared): enter one on the Program costs tab to include',
+        reason: 'Price of Domark cleared: enter one on the Program costs tab to include',
         programs: [cleared.program, cleared.program],
       },
     ])
-    const override = { ...leftOut[0]!, reason: 'cost_null' as const, products: [] }
+    // cleared and without a default, named apart
+    const mixed: LeftOut = {
+      ...leftOut[2]!,
+      reason: 'price_null',
+      products: ['heads-up', 'cobra', 'domark'],
+      products_cleared: ['heads-up', 'cobra'],
+      products_without_default: ['domark'],
+    }
+    expect(leftOutLines([mixed], name).map((l) => l.reason)).toEqual([
+      'Prices of Heads Up and cobra cleared; no default price for Domark: enter them on the Program costs tab to include',
+    ])
+    const override = {
+      ...leftOut[0]!,
+      reason: 'cost_null' as const,
+      products: [],
+      products_without_default: [],
+    }
     expect(leftOutLines([override]).map((l) => l.reason)).toEqual([
       'Cost cleared: enter one on the Program costs tab to include',
     ])
     expect(leftOutLines([])).toEqual([])
+  })
+
+  it('names only the programs left out that the user has checked', () => {
+    // Domark unchecked: its programs are set aside on purpose, no "enter a price" for them
+    const selected = { 9: false, 13: true, 14: false }
+    expect(checkedLeftOut(leftOut, selected).map((x) => x.program_id)).toEqual([13])
+    // a program the selection doesn't list counts as checked
+    expect(checkedLeftOut(leftOut, {}).map((x) => x.program_id)).toEqual([9, 13, 14])
+    expect(checkedLeftOut(leftOut).map((x) => x.program_id)).toEqual([9, 13, 14])
   })
 
   it('lists names in words', () => {
@@ -145,7 +176,8 @@ describe('left out and costs', () => {
 
   it('tells what a product cost is made of', () => {
     const r = byName('Endura @ R3')
-    expect(productCostNote(r)).toBe('Product cost $35.72/acre: $35.72 Endura.')
+    const cost = (x: ProgramResult) => resultNote(x).at(-1)
+    expect(cost(r)).toEqual({ label: 'Product cost', text: '$35.72/acre: $35.72 Endura.' })
     const twice: ProgramResult = {
       ...r,
       product_cost: 46.88,
@@ -153,12 +185,12 @@ describe('left out and costs', () => {
         { ...r.parts[0]!, name: 'Delaro Complete', uses: 2, application_cost: 23.44, price_source: 'user' },
       ],
     }
-    expect(productCostNote(twice)).toBe('Product cost $46.88/acre: 2 × $23.44 Delaro Complete (your price).')
-    expect(productCostNote({ ...r, product_cost_from: 'override' })).toBe(
-      'Product cost $35.72/acre: your cost for the program.',
+    expect(cost(twice)?.text).toBe('$46.88/acre: 2 × $23.44 Delaro Complete (your price).')
+    expect(cost({ ...r, product_cost_from: 'override' })?.text).toBe(
+      '$35.72/acre: your cost for the program.',
     )
     const corn2 = (cornRoi as RoiResponse).results.find((x) => x.parts.length === 2)!
-    expect(productCostNote(corn2)).toMatch(/^Product cost \$[\d.]+\/acre: \$[\d.]+ Xyway LFR \+ \$[\d.]+ \w+/)
+    expect(cost(corn2)?.text).toMatch(/^\$[\d.]+\/acre: \$[\d.]+ Xyway LFR \+ \$[\d.]+ \w+/)
     const note = resultNote(corn2, corn as CropSpec)
     expect(note[0]?.label).toBe('Trials')
     expect(note.at(-1)?.label).toBe('Product cost')

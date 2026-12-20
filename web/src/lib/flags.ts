@@ -7,7 +7,7 @@
 import type { Disease, LeftOut, ProgramResult, ResultFlag } from './api/client'
 import type { CropSpec, ProgramSpec } from './catalog'
 import { formatDollars, formatWithUnit } from './format'
-import { passesNote } from './inputs'
+import { passesNote, type Selection } from './inputs'
 import type { TipLine } from './tip'
 
 export type FlagKind = ResultFlag['kind']
@@ -144,24 +144,43 @@ export function listNames(names: readonly string[]): string {
 }
 
 /**
- * Programs left out, grouped by why, with what to do: one line per reason and products. `productName`
- * names a product by id (the response's `prices`); an id it doesn't know stays as it is
+ * The programs left out that the results should name: those the user has checked (`selected`: a program
+ * with a product unchecked is set aside on purpose, so it needs no "enter a price"); a program missing from
+ * `selected` counts as checked
+ */
+export function checkedLeftOut(items: readonly LeftOut[], selected: Selection = {}): LeftOut[] {
+  return items.filter((x) => selected[x.program_id] !== false)
+}
+
+/**
+ * Programs left out, grouped by why, with what to do: one line per reason and products. The products whose
+ * price the user cleared and those without a default price are named apart: "Price of Folicur cleared; no
+ * default prices for Topsin 4.5 FL and Viatude: enter them on the Program costs tab to include".
+ * `productName` names a product by id (the response's `prices`); an id it doesn't know stays as it is
  */
 export function leftOutLines(
-  items: LeftOut[],
+  items: readonly LeftOut[],
   productName: (id: string) => string = (id) => id,
 ): { reason: string; programs: string[] }[] {
   const lines = new Map<string, string[]>()
   for (const x of items) {
-    const names = listNames(x.products.map(productName))
-    const n = x.products.length
-    const enter = `enter ${n === 1 ? 'one' : 'them'} on the Program costs tab to include`
+    const cleared = x.products_cleared
+    const missing = x.products_without_default
+    const n = cleared.length + missing.length
+    const clauses: string[] = []
+    if (cleared.length)
+      clauses.push(
+        `${cleared.length === 1 ? 'price' : 'prices'} of ${listNames(cleared.map(productName))} cleared`,
+      )
+    if (missing.length)
+      clauses.push(
+        `no default ${missing.length === 1 ? 'price' : 'prices'} for ${listNames(missing.map(productName))}`,
+      )
+    const said = clauses.join('; ')
     const reason =
       x.reason === 'cost_null' || n === 0
         ? 'Cost cleared: enter one on the Program costs tab to include'
-        : x.reason === 'price_null'
-          ? `No price for ${names} (cleared): ${enter}`
-          : `No price for ${names} (no default ${n === 1 ? 'price' : 'prices'}): ${enter}`
+        : `${said[0]!.toUpperCase()}${said.slice(1)}: enter ${n === 1 ? 'one' : 'them'} on the Program costs tab to include`
     lines.set(reason, [...(lines.get(reason) ?? []), x.program])
   }
   return [...lines].map(([reason, programs]) => ({ reason, programs }))
@@ -203,11 +222,6 @@ function costMakeUp(r: ProgramResult): string {
     return `${uses}${each} ${part.name}${yours}`
   })
   return `${total}: ${parts.join(' + ')}.`
-}
-
-/** A result's product cost in a sentence: "Product cost $46.88/acre: 2 × $23.44 Delaro Complete." */
-export function productCostNote(r: ProgramResult): string {
-  return `Product cost ${costMakeUp(r)}`
 }
 
 /**

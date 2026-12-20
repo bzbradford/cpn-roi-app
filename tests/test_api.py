@@ -443,6 +443,9 @@ def test_product_prices_through_the_api(client: TestClient) -> None:
     left = {x["program"]: x for x in out["left_out"]}
     assert {x["reason"] for x in left.values()} == {"price_null"}
     assert all(x["products"] == ["heads-up"] for x in left.values())
+    assert all(
+        x["products_cleared"] == ["heads-up"] and x["products_without_default"] == [] for x in left.values()
+    )
     # the per-crop products field takes any catalog id, used by the crop or not (prices are shared)
     assert client.post("/v1/roi/corn", json={"product_prices": {"endura": 4.0}}).status_code == 200
     sw = client.post("/v1/roi/soybean/sweep", json={**body, "vary": "price", "values": [10, 12]}).json()

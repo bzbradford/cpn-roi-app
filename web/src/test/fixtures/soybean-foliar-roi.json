@@ -980,8 +980,12 @@
       "program_id": 4,
       "program": "Badge SC @ R3",
       "reason": "no_default_cost",
-      "message": "No default price for Badge SC: give its price in product_prices (or the program's cost in costs) to include it.",
+      "message": "Badge SC has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
       "products": [
+        "badge-sc"
+      ],
+      "products_cleared": [],
+      "products_without_default": [
         "badge-sc"
       ]
     },
@@ -989,8 +993,12 @@
       "program_id": 15,
       "program": "OxiDate 2.0 @ R3",
       "reason": "no_default_cost",
-      "message": "No default price for OxiDate 2.0: give its price in product_prices (or the program's cost in costs) to include it.",
+      "message": "OxiDate 2.0 has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
       "products": [
+        "oxidate-2-0"
+      ],
+      "products_cleared": [],
+      "products_without_default": [
         "oxidate-2-0"
       ]
     },
@@ -998,8 +1006,12 @@
       "program_id": 19,
       "program": "Topsin 4.5 FL @ R3",
       "reason": "no_default_cost",
-      "message": "No default price for Topsin 4.5 FL: give its price in product_prices (or the program's cost in costs) to include it.",
+      "message": "Topsin 4.5 FL has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
       "products": [
+        "topsin-4-5-fl"
+      ],
+      "products_cleared": [],
+      "products_without_default": [
         "topsin-4-5-fl"
       ]
     },
@@ -1007,8 +1019,12 @@
       "program_id": 22,
       "program": "Viatude @ R3",
       "reason": "no_default_cost",
-      "message": "No default price for Viatude: give its price in product_prices (or the program's cost in costs) to include it.",
+      "message": "Viatude has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
       "products": [
+        "viatude"
+      ],
+      "products_cleared": [],
+      "products_without_default": [
         "viatude"
       ]
     },
@@ -1016,8 +1032,14 @@
       "program_id": 23,
       "program": "chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3",
       "reason": "no_default_cost",
-      "message": "No default price for chlorothalonil 720 (Echo/Equus), Folicur, Topsin 4.5 FL: give their prices in product_prices (or the program's cost in costs) to include it.",
+      "message": "Chlorothalonil 720 (Echo/Equus), Folicur and Topsin 4.5 FL have no default prices: give their prices in product_prices (or the program's cost in costs) to include it.",
       "products": [
+        "chlorothalonil-720",
+        "folicur",
+        "topsin-4-5-fl"
+      ],
+      "products_cleared": [],
+      "products_without_default": [
         "chlorothalonil-720",
         "folicur",
         "topsin-4-5-fl"

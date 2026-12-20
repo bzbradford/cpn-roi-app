@@ -577,6 +577,20 @@ def test_a_null_price_leaves_out_every_program_that_uses_it() -> None:
     sf = calculate("soybean-foliar", product_prices={"folicur": None})
     (mix,) = [x for x in sf.left_out if "Folicur" in x.program]
     assert mix.reason == "price_null" and mix.products == ["folicur", "chlorothalonil-720", "topsin-4-5-fl"]
+    assert mix.products_cleared == ["folicur"]
+    assert mix.products_without_default == ["chlorothalonil-720", "topsin-4-5-fl"]
+    assert mix.message.startswith(
+        "The price of Folicur was cleared; chlorothalonil 720 (Echo/Equus) and Topsin 4.5 FL have no default "
+        "prices: give their prices"
+    )
+    # two cleared: one sentence, plural
+    two = calculate(
+        "soybean-foliar", product_prices={"folicur": None, "chlorothalonil-720": None, "topsin-4-5-fl": 1}
+    )
+    (mix,) = [x for x in two.left_out if "Folicur" in x.program]
+    assert set(mix.products_cleared) == {"folicur", "chlorothalonil-720"}
+    assert mix.products_without_default == []
+    assert " and " in mix.message and "were cleared:" in mix.message and "their prices" in mix.message
 
 
 def test_the_adjustment_moves_the_defaults_not_the_prices_given() -> None:

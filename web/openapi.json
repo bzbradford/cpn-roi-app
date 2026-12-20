@@ -2454,7 +2454,23 @@
             },
             "type": "array",
             "title": "Products",
-            "description": "The products without a price (ids); empty for cost_null."
+            "description": "The products without a price (ids): products_cleared then products_without_default; empty for cost_null."
+          },
+          "products_cleared": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Products Cleared",
+            "description": "Of those, the products whose price the request set to null."
+          },
+          "products_without_default": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Products Without Default",
+            "description": "Of those, the products with no default price and none given."
           }
         },
         "additionalProperties": false,
@@ -2464,7 +2480,9 @@
           "program",
           "reason",
           "message",
-          "products"
+          "products",
+          "products_cleared",
+          "products_without_default"
         ],
         "title": "LeftOutOut"
       },

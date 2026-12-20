@@ -7,7 +7,7 @@
   import type { CropState } from '@/lib/crop-state.svelte'
   import { arrange, uncheckedIds } from '@/lib/compare'
   import { csvFileName, resultsCsv } from '@/lib/csv'
-  import { flagLegend, leftOutLines } from '@/lib/flags'
+  import { checkedLeftOut, flagLegend, leftOutLines } from '@/lib/flags'
   import { otherClassesNote, payingByClass } from '@/lib/pressure'
   import { panelTabs, type ResultsView } from '@/lib/panel-tabs.svelte'
   import type { RoiQuery } from '@/lib/roi-query.svelte'
@@ -32,6 +32,8 @@
   const arranged = $derived(result ? arrange(result.results, crop.selected) : null)
   const legend = $derived(result ? flagLegend(result.results) : [])
   const productNames = $derived(new Map(result?.prices.map((p) => [p.product, p.name]) ?? []))
+  // programs left out for want of a price, but not those the user unchecked (set aside on purpose)
+  const leftOut = $derived(result ? checkedLeftOut(result.left_out, crop.selected) : [])
 
   // Where programs would pay at other disease pressure (the response's per-class summary), for the answer
   // when nothing pays at the user's pressure
@@ -87,13 +89,12 @@
           {classNote}
         />
 
-        {#if result.left_out.length}
+        {#if leftOut.length}
           <div class="rounded-md border border-line bg-surface px-3 py-2 text-sm">
             <p class="font-semibold">
-              {result.left_out.length === 1 ? '1 program is' : `${result.left_out.length} programs are`} not in
-              the results
+              {leftOut.length === 1 ? '1 program is' : `${leftOut.length} programs are`} not in the results
             </p>
-            {#each leftOutLines(result.left_out, (id) => productNames.get(id) ?? id) as line (line.reason)}
+            {#each leftOutLines(leftOut, (id) => productNames.get(id) ?? id) as line (line.reason)}
               <p class="mt-0.5 text-ink-muted">{line.reason}: {line.programs.join('; ')}.</p>
             {/each}
           </div>

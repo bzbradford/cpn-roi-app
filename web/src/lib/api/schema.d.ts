@@ -1085,9 +1085,19 @@ export interface components {
             message: string;
             /**
              * Products
-             * @description The products without a price (ids); empty for cost_null.
+             * @description The products without a price (ids): products_cleared then products_without_default; empty for cost_null.
              */
             products: string[];
+            /**
+             * Products Cleared
+             * @description Of those, the products whose price the request set to null.
+             */
+            products_cleared: string[];
+            /**
+             * Products Without Default
+             * @description Of those, the products with no default price and none given.
+             */
+            products_without_default: string[];
             /** Program */
             program: string;
             /** Program Id */

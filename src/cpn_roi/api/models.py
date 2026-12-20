@@ -738,7 +738,16 @@ class LeftOutOut(Out):
         "none."
     )
     message: str
-    products: list[str] = Field(description="The products without a price (ids); empty for cost_null.")
+    products: list[str] = Field(
+        description="The products without a price (ids): products_cleared then products_without_default; "
+        "empty for cost_null."
+    )
+    products_cleared: list[str] = Field(
+        description="Of those, the products whose price the request set to null."
+    )
+    products_without_default: list[str] = Field(
+        description="Of those, the products with no default price and none given."
+    )
 
 
 class ProductPriceOut(Out):

@@ -221,7 +221,9 @@ class LeftOut:
     program: str
     reason: LeftOutReason
     message: str
-    products: list[str] = field(default_factory=list)  # the products without a price (ids)
+    products: list[str] = field(default_factory=list)  # the products without a price (ids): the two below
+    products_cleared: list[str] = field(default_factory=list)  # set to null by the request
+    products_without_default: list[str] = field(default_factory=list)  # no default price, none given
 
 
 @dataclass(frozen=True)
@@ -627,27 +629,43 @@ def flags(
 
 def _left_out(p: Program, parts: Sequence[PartCost]) -> LeftOut:
     """A program priced from its parts with a part that has no price: set to null by the request
-    (`price_null`), else without a default price (`no_default_cost`)."""
-    nulled = list(dict.fromkeys(x.product for x in parts if x.price is None and x.price_source == "user"))
+    (`price_null`, whatever its other parts), else without a default price (`no_default_cost`). The
+    message names both groups: "The prices of A and B were cleared; C has no default price: ..." """
+    cleared = list(dict.fromkeys(x.product for x in parts if x.price is None and x.price_source == "user"))
     missing = list(dict.fromkeys(x.product for x in parts if x.price is None and x.price_source == "default"))
     names = {x.product: x.name for x in parts}
-    if nulled:
-        return LeftOut(
-            p.id,
-            p.name,
-            "price_null",
-            f"The price of {', '.join(names[x] for x in nulled)} was set to null.",
-            nulled + missing,
+    clauses = []
+    if cleared:
+        clauses.append(
+            f"The price of {_list_names([names[x] for x in cleared])} was cleared"
+            if len(cleared) == 1
+            else f"The prices of {_list_names([names[x] for x in cleared])} were cleared"
         )
+    if missing:
+        clauses.append(
+            f"{_list_names([names[x] for x in missing])} "
+            f"{'has no default price' if len(missing) == 1 else 'have no default prices'}"
+        )
+    n = len(cleared) + len(missing)
+    message = (
+        "; ".join(clauses)
+        + f": give {'its price' if n == 1 else 'their prices'} in product_prices (or the program's cost in costs) "
+        "to include it."
+    )
     return LeftOut(
         p.id,
         p.name,
-        "no_default_cost",
-        f"No default price for {', '.join(names[x] for x in missing)}: give "
-        f"{'its price' if len(missing) == 1 else 'their prices'} in product_prices (or the program's cost in "
-        "costs) to include it.",
+        "price_null" if cleared else "no_default_cost",
+        message[0].upper() + message[1:],
+        cleared + missing,
+        cleared,
         missing,
     )
+
+
+def _list_names(names: Sequence[str]) -> str:
+    """ "A", "A and B", "A, B and C"."""
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 MAX_SWEEP_VALUES = 51
