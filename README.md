@@ -28,6 +28,9 @@ The API alone: `uv run uvicorn cpn_roi.api.app:app --reload`, with its docs at `
 ```bash
 curl -s localhost:8000/v1/crops
 curl -s -X POST localhost:8000/v1/roi/corn -H 'content-type: application/json' -d '{}'   # every input at its default
+curl -s localhost:8000/v1/products                                                       # one price per product and unit
+curl -s -X POST localhost:8000/v1/roi/corn -H 'content-type: application/json' \
+  -d '{"product_prices": {"trivapro": 1.6}, "default_price_change": 5}'   # Trivapro at $1.60/fl oz, other defaults +5%
 ```
 
 Running the pipeline needs the trial data, which are not in the repo (`trial-data/README.md`); the published parameter files are. Every command is listed in `CLAUDE.md`, *Commands*.

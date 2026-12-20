@@ -905,10 +905,13 @@ class Econ:
         (default the file's `form.scale`)."""
         inp = params["inputs"]
         appl = float(inp["application_cost"]["default"])
+        from cpn_roi.products import default_costs
+
+        product = default_costs(params["programs"])  # the catalog's default prices (D41)
         costs = {
-            str(p["name"]): float(p["default_cost"]) + appl * int(p["applications"])
+            str(p["name"]): product[str(p["name"])] + appl * int(p["applications"])  # type: ignore[operator]
             for p in params["programs"]
-            if p.get("default_cost") is not None
+            if product[str(p["name"])] is not None
         }
         revenue = float(inp["yield"]["default"]) * float(inp["price"]["default"])
         scale = scale or (params.get("form") or {}).get("scale", "proportion")

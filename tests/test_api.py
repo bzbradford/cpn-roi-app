@@ -7,6 +7,11 @@ from fastapi.testclient import TestClient
 
 from cpn_roi.api.app import app
 from cpn_roi.params import CROPS, load_params
+from cpn_roi.products import application_cost, default_prices, load_products, program_cost
+
+
+def dc(p) -> float | None:
+    return program_cost(p.parts, default_prices(load_products()))
 
 
 @pytest.fixture(scope="module")
@@ -32,7 +37,7 @@ def test_get_crop(client: TestClient) -> None:
     assert body["field_sd"]["at_zero"] > 0 and body["probability_basis"] == "field"
     assert body["provenance"]["checks"] and body["provenance"]["data_export"]
     first = body["programs"][0]
-    assert {"trials", "thin", "observed_ranges", "default_cost_source"} <= set(first)
+    assert {"trials", "thin", "observed_ranges", "parts", "default_cost"} <= set(first)
     assert body["severity_scale"] == "% defoliation"
     assert body["thin_below"] == 10 and body["class_thin_below"] == 5
     assert body["provenance"]["trials"] > 0 and body["provenance"]["rows"] > body["provenance"]["trials"]
@@ -49,12 +54,17 @@ def test_get_crop(client: TestClient) -> None:
     assert client.post("/v1/roi/alfalfa", json={"inputs": {"rfq": 150}}).status_code == 422
 
 
-def test_programs_say_their_cost_basis_and_planting(client: TestClient) -> None:
-    programs = {p["name"]: p for p in client.get("/v1/crops/soybean").json()["programs"]}
-    assert programs["Cobra @ V4/V5"]["default_cost_basis"] == "legacy"
-    assert programs["Endura @ Sporecaster"]["default_cost_basis"] == "derived"
+def test_programs_say_their_parts_and_planting(client: TestClient) -> None:
+    spec = client.get("/v1/crops/soybean").json()
+    programs = {p["name"]: p for p in spec["programs"]}
+    assert programs["Cobra @ V4/V5"]["default_cost"] == 2.70
+    endura = programs["Endura @ R1 fb R3"]
+    assert endura["rate"] == "8 oz ea." and endura["default_cost"] == 2 * 33.43
+    assert [(x["product"], x["rate"], x["uses"], x["default_application_cost"]) for x in endura["parts"]] == [
+        ("endura", 8, 2, 33.43)
+    ]
     seed = programs["Heads Up @ planting (seed treatment)"]
-    assert seed["default_cost"] is None and seed["default_cost_basis"] is None
+    assert seed["default_cost"] is None and seed["parts"][0]["unit"] == "application"
     assert seed["at_planting"] and seed["applications"] == 0
     assert not programs["Cobra @ V4/V5"]["at_planting"]
     assert "Cobra @ R1" not in programs  # under 5 trials at DIX 20 or more (D21): not published
@@ -142,15 +152,15 @@ def test_roi_with_a_pressure_class(client: TestClient) -> None:
 
 def test_left_out_programs_say_why(client: TestClient) -> None:
     params = load_params("soybean")
-    priced = [p.id for p in params.programs if p.default_cost is not None]
-    unpriced = [p.id for p in params.programs if p.default_cost is None]
+    priced = [p.id for p in params.programs if dc(p) is not None]
+    unpriced = [p.id for p in params.programs if dc(p) is None]
     body = client.post("/v1/roi/soybean", json={"costs": {str(priced[0]): None}}).json()
     reasons = {x["program_id"]: x["reason"] for x in body["left_out"]}
     assert reasons == {priced[0]: "cost_null"} | dict.fromkeys(unpriced, "no_default_cost")
 
 
 def test_roi_with_choices(client: TestClient) -> None:
-    ids = [p.id for p in load_params("soybean").programs if p.default_cost is not None][:3]
+    ids = [p.id for p in load_params("soybean").programs if dc(p) is not None][:3]
     r = client.post(
         "/v1/roi/soybean",
         json={
@@ -176,6 +186,9 @@ def test_roi_with_choices(client: TestClient) -> None:
         ({"costs": {"999": 1}}, ["body", "costs", "999"]),
         ({"programs": [999]}, ["body", "programs", "999"]),
         ({"level": 1}, ["body", "level"]),
+        ({"product_prices": {"no-such": 1}}, ["body", "product_prices", "no-such"]),
+        ({"product_prices": {"adastrio": -1}}, ["body", "product_prices", "adastrio"]),
+        ({"default_price_change": 12}, ["body", "default_price_change"]),
     ],
 )
 def test_roi_rejects_bad_requests(client: TestClient, body: dict, loc: list[str]) -> None:
@@ -191,7 +204,7 @@ def test_sweep_matches_single_calculations(client: TestClient) -> None:
     sw = r.json()
     assert sw["values"] == [0, 10, 25]
     assert "severity" not in sw["inputs"] and "severity" not in sw["defaults_applied"]
-    priced = [p for p in load_params("corn").programs if p.default_cost is not None]
+    priced = [p for p in load_params("corn").programs if dc(p) is not None]
     assert [s["program_id"] for s in sw["series"]] == [p.id for p in priced]
     first = next(s for s in sw["series"] if s["program_id"] == priced[0].id)
     assert first["observed_max"] == priced[0].observed_ranges["severity"].max
@@ -253,9 +266,19 @@ def test_mcp_tools(client: TestClient) -> None:
         "get_crop",
         "calculate_roi",
         "sweep_roi",
+        "get_products",
         "get_efficacy",
     ]
     assert "by_pressure_class" in tools[2]["description"]
+    assert "product_prices" in tools[2]["description"] and "default_price_change" in tools[2]["description"]
+
+    priced = {"crop": "corn", "product_prices": {"trivapro": 1.5, "tilt": None}, "default_price_change": -5}
+    result = mcp(client, "tools/call", {"name": "calculate_roi", "arguments": priced}, version=v)
+    assert not result.get("isError")
+    rest = client.post("/v1/roi/corn", json={k: v for k, v in priced.items() if k != "crop"}).json()
+    assert result["structuredContent"] == rest
+    catalog = mcp(client, "tools/call", {"name": "get_products", "arguments": {}}, version=v)
+    assert catalog["structuredContent"]["version"] == load_products().version
 
     result = mcp(
         client,
@@ -345,7 +368,7 @@ def test_soybean_foliar_routes_and_operation_ids(client: TestClient) -> None:
     spec = client.get("/v1/crops/soybean-foliar").json()
     assert spec["response_scale"] == "log" and spec["default_pressure_class"] == "moderate"
     programs = {p["name"]: p for p in spec["programs"]}
-    assert programs["Adastrio @ R3"]["default_cost_basis"] == "survey"
+    assert programs["Adastrio @ R3"]["default_cost"] == 20.0
     assert programs["OxiDate 2.0 @ R3"]["default_cost"] is None
     body = client.post("/v1/roi/soybean-foliar", json={}).json()
     assert body["crop"] == "soybean-foliar" and body["response_scale"] == "log"
@@ -370,3 +393,61 @@ def test_mcp_soybean_foliar_matches_rest(client: TestClient) -> None:
     assert result["structuredContent"] == rest
     crops = mcp(client, "tools/call", {"name": "list_crops", "arguments": {}}, version=v)
     assert "soybean-foliar" in str(crops["structuredContent"])
+
+
+def test_the_crop_spec_lists_its_products(client: TestClient) -> None:
+    catalog = load_products()
+    for crop in CROPS:
+        spec = client.get(f"/v1/crops/{crop}").json()
+        assert spec["products_version"] == catalog.version and spec["default_price_change_limit"] == 10
+        products = spec["products"]
+        used = {x["product"] for p in spec["programs"] for x in p["parts"]}
+        assert {x["id"] for x in products} == used
+        names = [(x["generic"] is not None, x["name"].casefold()) for x in products]
+        assert names == sorted(names)  # branded A–Z, then generics A–Z
+        for x in products:
+            assert x["default_price"] == catalog.by_id[x["id"]].default_price
+            assert x["programs"] == [
+                p["id"] for p in spec["programs"] if x["id"] in {y["product"] for y in p["parts"]}
+            ]
+        for p in spec["programs"]:
+            q = next(q for q in load_params(crop).programs if q.id == p["id"])
+            assert p["default_cost"] == dc(q)
+    corn = {x["id"]: x for x in client.get("/v1/crops/corn").json()["products"]}
+    assert corn["quilt-xcel"]["default_application_cost"] == 14.27 and corn["quilt-xcel"]["rate"] == 10.5
+    soy = {x["id"]: x for x in client.get("/v1/crops/soybean").json()["products"]}
+    assert soy["miravis-neo"]["rate"] == 16 and soy["heads-up"]["unit"] == "application"
+
+
+def test_product_prices_through_the_api(client: TestClient) -> None:
+    body = {
+        "product_prices": {"miravis-neo": 2.0, "domark": 2.0, "heads-up": None},
+        "default_price_change": 5,
+    }
+    r = client.post("/v1/roi/soybean", json=body)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["default_price_change"] == 5 and out["products_version"] == load_products().version
+    prices = {x["product"]: x for x in out["prices"]}
+    assert prices["miravis-neo"]["source"] == "user" and prices["miravis-neo"]["application_cost"] == 32.0
+    assert prices["endura"]["price"] == pytest.approx(prices["endura"]["default_price"] * 1.05)
+    results = {x["program"]: x for x in out["results"]}
+    assert results["Miravis Neo @ R3"]["product_cost"] == 32.0
+    cobra_domark = results["Cobra @ V4/V5 fb Domark @ R3"]  # Domark priced: now included
+    assert cobra_domark["product_cost"] == pytest.approx(application_cost(2.70 / 8 * 1.05, 8) + 10.0)
+    assert [x["product"] for x in cobra_domark["parts"]] == ["cobra", "domark"]
+    left = {x["program"]: x for x in out["left_out"]}
+    assert {x["reason"] for x in left.values()} == {"price_null"}
+    assert all(x["products"] == ["heads-up"] for x in left.values())
+    # the per-crop products field takes any catalog id, used by the crop or not (prices are shared)
+    assert client.post("/v1/roi/corn", json={"product_prices": {"endura": 4.0}}).status_code == 200
+    sw = client.post("/v1/roi/soybean/sweep", json={**body, "vary": "price", "values": [10, 12]}).json()
+    assert sw["prices"] == out["prices"] and sw["default_price_change"] == 5
+
+
+def test_the_product_catalog_route(client: TestClient) -> None:
+    body = client.get("/v1/products").json()
+    assert body["version"] == load_products().version
+    assert len(body["products"]) == len(load_products().products)
+    schema = client.get("/openapi.json").json()["components"]["schemas"]["ProductPrices"]
+    assert set(schema["properties"]) == {p.id for p in load_products().products}

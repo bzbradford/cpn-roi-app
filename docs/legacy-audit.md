@@ -19,10 +19,10 @@ Status (2026-12-14): **fixed** (corrected in the current code, parameters or app
 | L5 | Soybean: every program shares one intercept and slope | replaced | refit, D14, D21: zero-disease trials in, program slopes |
 | L6 | Soybean θ named as a reduction, used as the remainder | fixed | θ described as the proportion remaining; τ dropped, D14 |
 | L7 | Soybean severity scale disagrees with the docs | waiting | DIX labelled; classes provisional, Q6 (project lead) |
-| L8 | Soybean cost of Endura R1 fb R3 differs from the original API | open | legacy cost still published; cost-survey ingest (PLAN, Phase 4) |
+| L8 | Soybean cost of Endura R1 fb R3 differs from the original API | replaced | D41: Endura priced from the 2024–25 cost summary, per oz, one price for every program (L35) |
 | L9 | Corn: negative disease slopes | replaced | partial pooling, D14; the form, D21, D27 |
 | L10 | Corn: Xyway LFR has no sprayer pass | fixed | the refit derives sprayer passes, D14 |
-| L11 | Corn: provenance gaps | waiting | coefficients refitted, D12, D14; the default costs' survey (original analyst) |
+| L11 | Corn: provenance gaps | fixed | coefficients refitted, D12, D14; the default costs are the 2024–25 U.S. cost summary's medians (L34), now the catalog's (D41) |
 | L12 | Severity inputs reach beyond the data | fixed | observed ranges and flags, D18; whether to flag yield is open |
 | L13 | Alfalfa: yield and hay price on the same basis | open | yield labelled dry; the price basis, Q11 |
 | L14 | Units of defoliation and RFQ | kept | verified against the fit; RFQ dropped, D24 |
@@ -45,7 +45,8 @@ Status (2026-12-14): **fixed** (corrected in the current code, parameters or app
 | L31 | Alfalfa: the RFQ term has nothing to act on | replaced | D24; rows without RFQ, Q16 |
 | L32 | Yield input described as disease-free | fixed | Q8f |
 | L33 | Soybean default yield of 40 bu/acre | replaced | Q8b: 55 bu/acre |
-| L34 | Default costs: Quilt Xcel's is its rate; white mold's rates and quotes | open | the product price list (`docs/plans/20261218-product-prices.xlsx`); fix at the next publish of corn and white mold |
+| L34 | Default costs: Quilt Xcel's is its rate; white mold's rates and quotes | fixed | D41: the product catalog (`params/products.json`, 2026-12-20): Quilt Xcel $14.27, Endura in oz, white mold's prices the summary's (L35) |
+| L35 | One product, different legacy prices per crop | replaced | D41: one price per product and unit for every crop, from the 2024–25 U.S. cost summary where it prices the product |
 
 ## Calculation
 
@@ -117,6 +118,8 @@ The app offers Low 15% / High 30% (and a custom slider 0–50, default 5). `docs
 
 The original API (product + application) gives 112.00; the app's 82.64 + 2 × $10 gives 102.64. The other programs agree. Cobra changed from 8 fl oz to 6 fl oz at R1 (cost scaled to match). Check both against `documents/Soybean program costs.xlsx`.
 
+*Replaced (2026-12-20, D41):* white mold's programs are priced from the product catalog. Endura is priced once, from the 2024–25 U.S. cost summary (U.S. median $33.425 at 8 oz, 4 quotes from $4.48 to $48.96), so Endura @ R3 is $33.43 and R1 fb R3 is 2 × $33.43 = $66.86 (were $41.32 and $82.64). Cobra keeps the legacy price per fl oz (Cobra @ V4/V5, $2.70 at 8 fl oz); the summary has no Cobra.
+
 ### L9. Corn: negative disease slopes (open)
 
 `b1 < 0` for Delaro, Quilt Xcel and Revytek: the modelled benefit falls as disease rises. Their SEs are large, so b1 is probably indistinguishable from 0. Ask the original analyst whether to show these as fitted, constrain them, or drop the disease term for those programs.
@@ -144,6 +147,8 @@ Plausibly deliberate (applied in-furrow at planting, no sprayer pass), and "Xywa
 *Second pass:* the coefficients are a 2019–2025 refit (about 1,560 rows, 212 trials), reproduced to 7 decimals for 9 of 17 programs and closely for the rest (`docs/source-data.md`). The script run and merged file are missing. The default costs match neither the manuscript's cost survey nor anything in the corn folder: still unknown.
 
 *Status (2026-12-14):* the coefficients are now refitted from the trial data (D12, D14); the default costs' survey is still unconfirmed (`params/corn.json`, `provenance.cost_source`).
+
+*Status (2026-12-20):* the costs' source is answered by L34 (the 2024–25 U.S. fungicide cost summary's medians); since D41 corn's default costs are priced from the product catalog, which takes those medians per unit (`params/products.json`).
 
 ### L12. Severity inputs reach beyond the data (flagged in the API)
 
@@ -193,6 +198,8 @@ The original alfalfa app defaulted to 40 days; the UI edit notes ask for 30, and
 
 *Status (2026-12-14):* fixed: the API and the web app use the unrounded defaults, shown to the cent (`web/src/lib/format.ts`).
 
+*2026-12-20 (D41):* a program's cost is now priced from its products, one application to the cent, half-up (`cpn_roi.products.application_cost`: floor(price × rate × 100 + 0.5 + 1e-6) / 100). Python's `round` would give Proline's $26.385 median as $26.38 (its double is 26.38499…) where the legacy default and the summary's display say $26.39; the half-up rule with a millionth-of-a-cent nudge gives $26.39, and every client that evaluates the same expression gets the same cents.
+
 ### L34. Default costs: Quilt Xcel's is its rate; white mold's rates and quotes (open)
 
 Found 2026-12-18 while building the product price list (`docs/plans/20261218-product-prices.md`), checking each legacy default against the 2024–25 U.S. fungicide cost summary (`trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`).
@@ -201,6 +208,14 @@ Found 2026-12-18 while building the product price list (`docs/plans/20261218-pro
 - **White mold:** the defaults are medians of one to three retailer quotes in the white mold cost workbook (April 2025). `params/soybean.json` writes Endura's rate as "8 fl oz" (Endura is a dry product, in oz), prices Miravis Neo at 16 fl oz where most of its trials applied 13.7, and has Delaro Complete at $27.03 against the summary's $23.44.
 
 *To do:* with the updated prices the maintainer is collecting (the price list), set the defaults from them at the next publish of corn and white mold, with source and year in `default_cost_source`; until then Quilt Xcel's $10.50 understates its cost by about $3.77/acre.
+
+*Fixed (2026-12-20, D41):* default costs come from the product catalog (`params/products.json`, `pipeline/products.py`), one price per product and unit, the summary's U.S. median ÷ its rate where it prices the product. Quilt Xcel is $1.359/fl oz, $14.27 at 10.5 fl oz. Endura's rate is "8 oz" (its unit, oz). White mold's Delaro Complete and Miravis Neo take the summary's price per fl oz (L35). Miravis Neo stays at 16 fl oz in white mold, the rate the legacy default priced (15 of its 23 trials applied 13.7: the rate to price at is for the maintainer to decide; one rate per product within a crop).
+
+### L35. One product, different legacy prices per crop (replaced)
+
+Found 2026-12-20 building the product catalog (D41). The legacy defaults priced the same product from different sources by crop: corn from the 2024–25 U.S. fungicide cost summary (L34), white mold from one to three retailer quotes in the soybean program cost workbook (L8), alfalfa from the 2025 alfalfa cost survey's median $/gal (unconfirmed). Per unit they disagree: Delaro Complete $2.93/fl oz (summary) against $3.38 (white mold); Miravis Neo $1.73 against $1.745; fluazinam (Omega 500F) $3.67 against $3.69; Endura $4.18/oz against $5.17; Quadris $1.20 against alfalfa's $1.64; Aproach $1.705 against $2.265; Priaxor $3.82 against $4.45.
+
+*Replaced (D41):* one price per product and unit for every crop: the summary's where it prices the product, else the legacy default per unit where a legacy program is that product alone (Delaro, whose summary column gives no rate; Cobra; Headline, whose summary column is Headline SC, not the EC the alfalfa trials used), else none. The defaults that moved are listed in `docs/history/pipeline-log.md` (2026-12-20) and `pipeline/products.py` (`MOVES`).
 
 ## Model behaviour
 

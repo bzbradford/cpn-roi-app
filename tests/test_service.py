@@ -7,7 +7,8 @@ from dataclasses import replace
 import pytest
 
 from cpn_roi import service
-from cpn_roi.params import PARAMS_DIR, load_params, parse_params
+from cpn_roi.params import CROPS, PARAMS_DIR, load_params, parse_params
+from cpn_roi.products import application_cost, default_prices, load_products, program_cost
 from cpn_roi.roi import benefit, economics, expected_benefit
 from cpn_roi.service import InputError, calculate, sweep, sweep_values
 
@@ -23,6 +24,11 @@ def edited(monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(service, "load_params", lambda c: params if c == crop else load_params(c))
 
     return use
+
+
+def dc(p) -> float | None:
+    """A program's default product cost at the catalog's default prices (D41)."""
+    return program_cost(p.parts, default_prices(load_products()))
 
 
 def test_defaults_are_applied_and_listed() -> None:
@@ -53,14 +59,14 @@ def test_results_are_the_core_on_the_published_parameters() -> None:
     calc = calculate("corn", inputs=inputs)
     assert calc.defaults_applied == [] and calc.severity_given_as == "value" and calc.pressure_class is None
     params = load_params("corn")
-    p = next(p for p in params.programs if p.default_cost is not None)
+    p = next(p for p in params.programs if dc(p) is not None)
     r = next(r for r in calc.results if r.program_id == p.id)
-    assert p.default_cost is not None
+    assert dc(p) is not None
     expected = economics(
         benefit(params.form, p, inputs, params.field_sd),
         crop_yield=200,
         price=4.5,
-        total_cost=p.default_cost + 12 * p.applications,
+        total_cost=dc(p) + 12 * p.applications,
     )
     assert r.economics == expected
 
@@ -161,26 +167,25 @@ def test_thin_programs_are_flagged(edited) -> None:
     assert [f.kind for f in r.flags if f.kind == "thin_data"] == ["thin_data"]
 
 
-def test_a_program_without_a_default_cost_needs_one(edited) -> None:
-    def no_cost(d: dict) -> None:
-        d["programs"][0]["default_cost"] = None
-        d["programs"][0]["default_cost_basis"] = None
-        d["programs"][0]["default_cost_source"] = None
-
-    edited("corn", no_cost)
-    p = load_params("corn").programs[0]
-    calc = service.calculate("corn")
-    assert p.id not in {r.program_id for r in calc.results}
-    assert [(x.program_id, x.reason) for x in calc.left_out] == [(p.id, "no_default_cost")]
-    given = service.calculate("corn", costs={p.id: 12.5})
-    r = next(r for r in given.results if r.program_id == p.id)
-    assert r.product_cost == 12.5 and r.cost_source == "user"
+def test_a_program_without_a_default_price_needs_one() -> None:
+    by = {p.name: p for p in load_params("soybean-foliar").programs}
+    p = by["Viatude @ R3"]
+    calc = service.calculate("soybean-foliar", programs=[p.id])
+    assert calc.results == []
+    (lo,) = calc.left_out
+    assert (lo.program_id, lo.reason, lo.products) == (p.id, "no_default_cost", ["viatude"])
+    assert "Viatude" in lo.message
+    given = service.calculate("soybean-foliar", programs=[p.id], product_prices={"viatude": 1.25})
+    (r,) = given.results
+    assert r.product_cost == 20.0 and r.cost_source == "user" and r.product_cost_from == "parts"
     assert given.left_out == []
+    by_cost = service.calculate("soybean-foliar", programs=[p.id], costs={p.id: 12.5})
+    assert by_cost.results[0].product_cost == 12.5 and by_cost.results[0].product_cost_from == "override"
 
 
 def test_cost_overrides_and_left_out_programs() -> None:
     params = load_params("soybean")
-    priced = [p for p in params.programs if p.default_cost is not None]
+    priced = [p for p in params.programs if dc(p) is not None]
     a, b = priced[0], priced[1]
     calc = calculate("soybean", costs={a.id: 5.0, b.id: None})
     assert (b.id, "cost_null") in {(x.program_id, x.reason) for x in calc.left_out}
@@ -192,7 +197,7 @@ def test_cost_overrides_and_left_out_programs() -> None:
 
 def test_by_pressure_class_is_the_calculation_at_each_class() -> None:
     params = load_params("corn")
-    ids = [p.id for p in params.programs if p.default_cost is not None][:5]
+    ids = [p.id for p in params.programs if dc(p) is not None][:5]
     costs = {ids[0]: 1.0, ids[1]: None}
     calc = calculate("corn", inputs={"yield": 220, "severity": 3.3}, costs=costs, programs=ids)
     assert [c.pressure_class.id for c in calc.by_pressure_class] == [k.id for k in params.pressure_classes]
@@ -208,7 +213,7 @@ def test_by_pressure_class_is_the_calculation_at_each_class() -> None:
 
 
 def test_by_pressure_class_without_programs_and_in_sweeps() -> None:
-    unpriced = [p.id for p in load_params("soybean").programs if p.default_cost is None]
+    unpriced = [p.id for p in load_params("soybean").programs if dc(p) is None]
     calc = calculate("soybean", programs=unpriced)
     assert calc.by_pressure_class and all(
         c.programs == 0 and c.best is None and c.expected_to_pay == [] for c in calc.by_pressure_class
@@ -217,7 +222,7 @@ def test_by_pressure_class_without_programs_and_in_sweeps() -> None:
 
 
 def test_program_subset_keeps_each_once() -> None:
-    ids = [p.id for p in load_params("corn").programs if p.default_cost is not None][:3]
+    ids = [p.id for p in load_params("corn").programs if dc(p) is not None][:3]
     calc = calculate("corn", programs=[ids[0], ids[1], ids[0]])
     assert sorted(r.program_id for r in calc.results) == sorted(ids[:2])
 
@@ -225,7 +230,7 @@ def test_program_subset_keeps_each_once() -> None:
 def test_alfalfa_cutting_interval_selects_the_40_day_term() -> None:
     params = load_params("alfalfa")
     p = params.programs[0]
-    assert p.default_cost is not None
+    assert dc(p) is not None
     inputs = {"cutting_interval": 40, "defoliation": 20}
     calc = calculate("alfalfa", inputs=inputs, programs=[p.id])
     expected = economics(
@@ -234,7 +239,7 @@ def test_alfalfa_cutting_interval_selects_the_40_day_term() -> None:
         ),
         crop_yield=1,
         price=150,
-        total_cost=p.default_cost + 10 * p.applications,
+        total_cost=dc(p) + 10 * p.applications,
     )
     assert calc.results[0].economics == expected
     at30 = calculate("alfalfa", inputs={**inputs, "cutting_interval": 30}, programs=[p.id])
@@ -253,6 +258,10 @@ def test_alfalfa_cutting_interval_selects_the_40_day_term() -> None:
         ({"costs": {1: -1.0}}, "costs.1"),
         ({"programs": [999]}, "programs.999"),
         ({"level": 0.3}, "level"),
+        ({"product_prices": {"no-such-product": 1.0}}, "product_prices.no-such-product"),
+        ({"product_prices": {"adastrio": -1.0}}, "product_prices.adastrio"),
+        ({"default_price_change": 10.5}, "default_price_change"),
+        ({"default_price_change": -11}, "default_price_change"),
     ],
 )
 def test_invalid_requests_name_the_problem(kwargs: dict, key: str) -> None:
@@ -463,13 +472,13 @@ def test_log_scale_results_are_the_core_on_the_published_parameters(crop: str) -
     assert calc.results and calc.pressure_class is None
     for r in calc.results:
         p = next(x for x in params.programs if x.id == r.program_id)
-        assert p.default_cost is not None
+        assert dc(p) is not None
         b = benefit(params.form, p, inputs, params.field_sd)
         assert r.economics == economics(
             b,
             crop_yield=inputs["yield"],
             price=inputs["price"],
-            total_cost=p.default_cost + inputs["application_cost"] * p.applications,
+            total_cost=dc(p) + inputs["application_cost"] * p.applications,
         )
         assert expected_benefit(b) > math.expm1(b.mean)
 
@@ -488,9 +497,8 @@ def test_soybean_foliar_defaults_and_costs() -> None:
     by = {p.name: p for p in params.programs}
     assert sorted(p.id for p in params.programs) == list(range(1, len(params.programs) + 1))
     for p in params.programs:
-        assert p.default_cost is None or p.default_cost > 0
-        assert p.default_cost_basis == ("survey" if p.default_cost is not None else None)
-    unpriced = {n for n, p in by.items() if p.default_cost is None}
+        assert dc(p) is None or dc(p) > 0
+    unpriced = {n for n, p in by.items() if dc(p) is None}
     assert unpriced == {
         "Viatude @ R3",
         "Badge SC @ R3",
@@ -502,3 +510,108 @@ def test_soybean_foliar_defaults_and_costs() -> None:
     assert by["Delaro Complete @ R3 fb R5"].applications == 2
     calc = calculate("soybean-foliar")
     assert {x.program_id for x in calc.left_out} == {by[n].id for n in unpriced}
+
+
+# ── product prices (D40, D41) ──
+
+
+def test_at_the_defaults_each_program_is_priced_from_its_parts() -> None:
+    catalog = load_products()
+    for crop in CROPS:
+        calc = calculate(crop)
+        params = load_params(crop)
+        by = {p.id: p for p in params.programs}
+        assert calc.products_version == catalog.version and calc.default_price_change == 0
+        for r in calc.results:
+            p = by[r.program_id]
+            assert r.product_cost == dc(p) and r.cost_source == "default" and r.product_cost_from == "parts"
+            assert [(x.product, x.rate, x.uses) for x in r.parts] == [
+                (x.product, x.rate, x.uses) for x in p.parts
+            ]
+            for x in r.parts:
+                assert x.application_cost == application_cost(catalog.by_id[x.product].default_price, x.rate)
+            assert r.product_cost == pytest.approx(sum(x.uses * x.application_cost for x in r.parts))
+        for lo in calc.left_out:
+            assert lo.reason == "no_default_cost" and lo.products
+            assert all(catalog.by_id[x].default_price is None for x in lo.products)
+        # the echo: the crop's products, branded A–Z then generics, at their default prices
+        assert [x.product for x in calc.prices] == [
+            x.id for x in sorted(
+                (catalog.by_id[i] for i in {pt.product for p in params.programs for pt in p.parts}),
+                key=lambda x: (x.generic is not None, x.name.casefold()),
+            )
+        ]  # fmt: skip
+        assert all(x.source == "default" and x.price == x.default_price for x in calc.prices)
+
+
+def test_a_price_reaches_every_program_that_uses_it_in_every_crop() -> None:
+    """Miravis Neo is in corn (13.7 fl oz), white mold (16, alone and after fluazinam) and soybean foliar."""
+    prices = {"miravis-neo": 2.0}
+    want = {"corn": {"Miravis Neo (foliar)": 27.40}, "soybean-foliar": {"Miravis Neo @ R3": 27.40},
+            "soybean": {"Miravis Neo @ R3": 32.00,
+                        "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": 58.75 + 32.00}}  # fmt: skip
+    for crop, programs in want.items():
+        calc = calculate(crop, product_prices=prices)
+        got = {r.program: r for r in calc.results}
+        for name, cost in programs.items():
+            assert got[name].product_cost == pytest.approx(cost) and got[name].cost_source == "user"
+        others = [r for r in calc.results if r.program not in programs]
+        assert others and all(r.cost_source == "default" for r in others)
+        (mn,) = [x for x in calc.prices if x.product == "miravis-neo"]
+        assert mn.price == 2.0 and mn.source == "user"
+        assert mn.application_cost == {"soybean": 32.0}.get(crop, 27.4)
+
+
+def test_a_null_price_leaves_out_every_program_that_uses_it() -> None:
+    for crop, names in {
+        "corn": {"Xyway LFR (at planting)", "Xyway LFR (at planting) fb Topguard EQ (foliar)",
+                 "Xyway LFR (at planting) fb Lucento (foliar)", "Xyway LFR (at planting) fb Trivapro (foliar)"},
+    }.items():  # fmt: skip
+        calc = calculate(crop, product_prices={"xyway-lfr": None})
+        out = {x.program: x for x in calc.left_out}
+        assert set(out) == names
+        assert all(x.reason == "price_null" and x.products == ["xyway-lfr"] for x in out.values())
+        assert all("Xyway LFR" in x.message for x in out.values())
+        assert not names & {r.program for r in calc.results}
+    # a product with no default named with a null price of another: the null is the reason, both named
+    sf = calculate("soybean-foliar", product_prices={"folicur": None})
+    (mix,) = [x for x in sf.left_out if "Folicur" in x.program]
+    assert mix.reason == "price_null" and mix.products == ["folicur", "chlorothalonil-720", "topsin-4-5-fl"]
+
+
+def test_the_adjustment_moves_the_defaults_not_the_prices_given() -> None:
+    base = {r.program: r for r in calculate("corn").results}
+    up = calculate("corn", default_price_change=10, product_prices={"trivapro": 1.0})
+    got = {r.program: r for r in up.results}
+    assert up.default_price_change == 10
+    catalog = load_products().by_id
+    for name, r in got.items():
+        if name in ("Trivapro (foliar)", "Xyway LFR (at planting) fb Trivapro (foliar)"):
+            continue
+        assert r.product_cost == pytest.approx(
+            sum(x.uses * application_cost(catalog[x.product].default_price * 1.1, x.rate) for x in r.parts)
+        )
+        assert r.product_cost == pytest.approx(base[name].product_cost * 1.1, abs=0.02)
+        assert r.cost_source == "default"
+    assert got["Trivapro (foliar)"].product_cost == 13.70  # given: not moved
+    assert got["Xyway LFR (at planting) fb Trivapro (foliar)"].product_cost == pytest.approx(
+        application_cost(catalog["xyway-lfr"].default_price * 1.1, 15.2) + 13.70
+    )
+    tri = next(x for x in up.prices if x.product == "trivapro")
+    assert (tri.price, tri.source) == (1.0, "user")
+    lu = next(x for x in up.prices if x.product == "lucento")
+    assert lu.price == pytest.approx(lu.default_price * 1.1) and lu.source == "default"
+    down = calculate("corn", default_price_change=-10)
+    assert {r.program: r.product_cost for r in down.results}["Adastrio (foliar)"] == 18.0
+
+
+def test_the_program_override_wins_and_is_noted() -> None:
+    by = {p.name: p for p in load_params("corn").programs}
+    p = by["Xyway LFR (at planting) fb Lucento (foliar)"]
+    calc = calculate("corn", costs={p.id: 30.0}, product_prices={"lucento": 5.0})
+    r = next(r for r in calc.results if r.program_id == p.id)
+    assert r.product_cost == 30.0 and r.product_cost_from == "override" and r.cost_source == "user"
+    assert len(calc.notes) == 1 and "lucento" in calc.notes[0] and str(p.id) in calc.notes[0]
+    alone = next(r for r in calc.results if r.program == "Lucento (foliar)")
+    assert alone.product_cost == 25.0  # the price still reaches the programs without an override
+    assert calculate("corn", costs={p.id: 30.0}).notes == []

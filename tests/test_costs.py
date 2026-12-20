@@ -1,5 +1,6 @@
-"""The cost-survey ingest (pipeline/costs.py): the heading parser, the reader on a small workbook built
-here (the real survey is gitignored; its own test skips without it) and soybean foliar's default costs."""
+"""The cost-survey ingest (pipeline/costs.py): the heading parser and the reader on a small workbook built
+here (the real survey is gitignored; its own test skips without it). The prices drawn from it are the
+product catalog's (tests/test_products.py)."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ import statistics
 import pytest
 
 from pipeline import costs
-from pipeline.costs import CostError, NoDefault, Priced, parse_heading, program_costs, read_survey
+from pipeline.costs import CostError, parse_heading, read_survey
 
 LOCATIONS = [f"MW{i}" for i in range(1, 13)] + ["NE"] + [f"S{i}" for i in range(1, 10)]
 
@@ -110,39 +111,6 @@ QUOTES = {
     "Generic azox+propi 10.5 fl oz": [7.67, 8.61, 7.79, 7.67, 4.32],
 }
 
-EXPECTED = {
-    "Adastrio @ R3": 20.00,
-    "Affiance @ R3": 11.54,
-    "Aproach Prima @ R3": 15.40,
-    "Delaro Complete @ R3": 23.44,
-    "Delaro Complete @ R5": 23.44,
-    "Delaro Complete @ R3 fb R5": 46.88,
-    "Generic (azoxystrobin + propiconazole) @ R3": 8.77,
-    "Generic (azoxystrobin + propiconazole) @ R5": 8.77,
-    "Lucento @ R3": 18.55,
-    "Miravis Neo @ R3": 23.71,
-    "Miravis Top @ R3": 20.00,
-    "Miravis Top @ R5": 20.00,
-    "Miravis Top @ R3 fb R5": 40.00,
-    "Quadris @ R3": 7.20,
-    "Revytek @ R3": 23.40,
-    "Topguard EQ @ R3": 11.99,
-    "Trivapro @ R3": 20.23,
-    "Veltyma @ R3": 22.70,
-    "Viatude @ R3": None,
-    "Badge SC @ R3": None,
-    "chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3": None,
-    "Topsin 4.5 FL @ R3": None,
-    "OxiDate 2.0 @ R3": None,
-}
-
-# soybean foliar's published programs as fit.json named them on 2026-12-19 (OxiDate's spelling as the fit
-# wrote it then: names match case-insensitively), with their applications
-PROGRAMS = [
-    {"name": "Oxidate 2.0 @ R3" if n == "OxiDate 2.0 @ R3" else n, "applications": 2 if "fb" in n else 1}
-    for n in EXPECTED
-]
-
 
 def workbook(path, quotes=QUOTES, median_row=None, created=dt.datetime(2025, 4, 1, 14, 47)):
     """A workbook in the survey's layout: a 'Location' header, 22 location rows, a blank row, the summary
@@ -217,56 +185,6 @@ def test_read_survey_rejects_a_text_quote(tmp_path):
         read_survey(workbook(tmp_path / "bad.xlsx", quotes={"Tilt 4 fl oz": [3.23, "n/a"]}))
 
 
-def test_soybean_foliar_costs(survey):
-    got = program_costs("soybean-foliar", PROGRAMS, survey)
-    assert set(got) == {p["name"] for p in PROGRAMS}
-    for p in PROGRAMS:
-        c = got[p["name"]]
-        want = EXPECTED["OxiDate 2.0 @ R3" if p["name"] == "Oxidate 2.0 @ R3" else p["name"]]
-        assert c.default == want, p["name"]
-        assert c.applications == p["applications"]
-        if want is None:
-            assert c.basis is None and c.source is None
-            assert len(c.notes) == 1 and c.notes[0].startswith("No default cost:")
-        else:
-            assert c.basis == "survey" and c.notes == []
-            assert "2024–25 U.S. fungicide cost summary, 2025-04-01" in c.source
-    assert sum(c.default is not None for c in got.values()) == 18  # and 5 null
-    assert "scaled to 14 fl oz" in got["Affiance @ R3"].source
-    assert "(2 quotes, $8.79–$15.94)" in got["Affiance @ R3"].source
-    assert "scaled to 12 fl oz" in got["Generic (azoxystrobin + propiconazole) @ R3"].source
-    assert "scaled" not in got["Trivapro @ R3"].source  # its '13.7 oz' heading read as fl oz
-    assert got["Delaro Complete @ R3 fb R5"].source.startswith("2 × $23.44: ")
-    assert got["Delaro Complete @ R3 fb R5"].rate == "8 fl oz ea."
-    assert "1.94" in got["Topsin 4.5 FL @ R3"].notes[0]
-    assert "100 gal" in got["Oxidate 2.0 @ R3"].rate
-
-
-def test_every_program_has_a_rule(survey):
-    names = [p["name"] for p in PROGRAMS]
-    with pytest.raises(CostError, match=r"without a cost rule: \['Zorina @ R3'\]"):
-        program_costs("soybean-foliar", [*names, "Zorina @ R3"], survey)
-    with pytest.raises(CostError, match="rules without a published program"):
-        program_costs("soybean-foliar", names[1:], survey)
-    with pytest.raises(CostError, match="applications"):
-        program_costs("soybean-foliar", [{**PROGRAMS[0], "applications": 2}, *PROGRAMS[1:]], survey)
-    with pytest.raises(CostError, match="no cost rules"):
-        program_costs("corn", names, survey)
-
-
-def test_rules_are_consistent():
-    """Every priced rule names a column of the survey with a parsable rate in the rule's unit."""
-    for crop, rules in costs.RULES.items():
-        for name, r in rules.items():
-            assert isinstance(r, Priced | NoDefault), name
-            if isinstance(r, Priced):
-                assert r.column in QUOTES, (crop, name)
-                _, rate, unit = parse_heading(r.column)
-                assert rate is not None
-                assert costs.UNIT_READ.get(r.column, unit) == r.unit, (crop, name)
-                assert r.applications == (2 if " fb " in name else 1)
-
-
 @pytest.mark.skipif(not costs.SURVEY.exists(), reason="the cost survey is gitignored (trial-data/data/)")
 def test_the_real_survey():
     s = read_survey()
@@ -276,8 +194,3 @@ def test_the_real_survey():
         c = s.column(heading)
         assert c.median == pytest.approx(statistics.median(q)), heading
         assert (c.n_quotes, c.min, c.max) == (len(q), min(q), max(q)), heading
-    got = program_costs("soybean-foliar", PROGRAMS, s)
-    assert {n: c.default for n, c in got.items()} == {
-        p["name"]: EXPECTED["OxiDate 2.0 @ R3" if p["name"] == "Oxidate 2.0 @ R3" else p["name"]]
-        for p in PROGRAMS
-    }

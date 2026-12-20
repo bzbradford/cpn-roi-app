@@ -157,10 +157,13 @@ def app_economics() -> tuple[dict[str, float], float, list[str]]:
     p = json.loads((ingest.BUILD.parents[1] / "params" / "alfalfa.json").read_text())
     inp = p["inputs"]
     appl = float(inp["application_cost"]["default"])
+    from cpn_roi.products import default_costs
+
+    product = default_costs(p["programs"])  # the catalog's default prices (D41)
     costs = {
-        q["name"]: float(q["default_cost"]) + appl * int(q["applications"])
+        q["name"]: product[q["name"]] + appl * int(q["applications"])  # type: ignore[operator]
         for q in p["programs"]
-        if q.get("default_cost") is not None
+        if product[q["name"]] is not None
     }
     return (
         costs,

@@ -247,10 +247,13 @@ def served(pub: pm.Published, params: dict) -> pd.DataFrame:
     inp = params["inputs"]
     revenue = float(inp["yield"]["default"]) * float(inp["price"]["default"])
     appl = float(inp["application_cost"]["default"])
+    from cpn_roi.products import default_costs
+
+    product = default_costs(params["programs"])  # the catalog's default prices (D41)
     costs = {
-        p["name"]: float(p["default_cost"]) + appl * int(p["applications"])
+        p["name"]: product[p["name"]] + appl * int(p["applications"])  # type: ignore[operator]
         for p in params["programs"]
-        if p.get("default_cost") is not None and p["name"] in set(map(str, pub.fit.programs))
+        if product[p["name"]] is not None and p["name"] in set(map(str, pub.fit.programs))
     }
     dflt = params["default_pressure_class"]
     pc = next(c for c in params["pressure_classes"] if c["id"] == dflt)

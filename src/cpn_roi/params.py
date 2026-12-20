@@ -78,7 +78,6 @@ class FitProvenance(Strict):
 class Provenance(Strict):
     source: str = Field(description="Where these parameters came from (repository, file, commit or survey).")
     data_years: str | None = Field(None, description="Trial years behind the model, when known.")
-    cost_source: str | None = Field(None, description="Where the default product costs came from.")
     citation: str | None = None
     doi: str | None = None
     references: list[str] = Field(

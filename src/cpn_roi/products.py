@@ -7,14 +7,15 @@ in that crop's trials, and how many times), so a product applied at 13.7 fl oz i
 is one product, one price. A product whose cost per acre can't come from a rate (a seed treatment, a rate per
 100 gal of spray) is priced per application (`unit` "application", its parts at rate 1).
 
-A program's product cost is Σ uses × round(price × rate, 2) over its parts: each application priced to the
-cent (L18), as the cost surveys price one application. Null when any part has no price (missing is null,
+A program's product cost is Σ uses × one application's cost over its parts, each application priced to the
+cent, half-up (`application_cost`, L18), as the cost surveys price one application. Null when any part has no price (missing is null,
 never 0). Every client gets it from `program_cost`, so the web app's arithmetic, the API's and the pipeline's
 checks are the same.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping
 from functools import cache
 from pathlib import Path
@@ -28,6 +29,7 @@ PRODUCTS_FILE = PARAMS_DIR / "products.json"
 
 PriceBasis = Literal["survey", "legacy", "supplier"]
 APPLICATION = "application"  # the unit of a product priced per application ($/acre)
+PRICE_CHANGE_LIMIT = 10.0  # the default-price adjustment, ± this many percent (D41)
 
 
 class Product(Strict):
@@ -99,8 +101,12 @@ def ordered(products: Iterable[Product]) -> list[Product]:
 
 
 def application_cost(price: float, rate: float) -> float:
-    """One application's cost, $/acre, to the cent (L18)."""
-    return round(price * rate, 2)
+    """One application's cost, $/acre, to the cent (L18), half-up: floor(price × rate × 100 + 0.5 + 1e-6) / 100,
+    evaluated in that order. Not Python's `round`: a survey median of a half cent ($26.385, stored as
+    26.38499…) would round down, and `round` breaks exact ties to even, where JavaScript's `Math.round` goes up;
+    the nudge (a millionth of a cent) absorbs the binary representation error, so every client that evaluates
+    the same expression on the same doubles gets the same cents."""
+    return math.floor(price * rate * 100 + 0.5 + 1e-6) / 100
 
 
 def program_cost(parts: Iterable[Part], prices: Mapping[str, float | None]) -> float | None:
@@ -115,10 +121,30 @@ def program_cost(parts: Iterable[Part], prices: Mapping[str, float | None]) -> f
     return round(total, 2)
 
 
+def default_costs(
+    programs: Iterable[Mapping], catalog: ProductCatalog | None = None
+) -> dict[str, float | None]:
+    """Each program's default product cost by name, from a parameter file's program records (dicts with
+    `name` and `parts`), at the catalog's default prices: for the pipeline's reports, which read the files
+    as JSON."""
+    prices = default_prices(catalog or load_products())
+    return {str(p["name"]): program_cost([Part(**x) for x in p["parts"]], prices) for p in programs}
+
+
 def default_prices(catalog: ProductCatalog, change: float = 0.0) -> dict[str, float | None]:
     """Each product's default price, moved by `change` percent (the default-price adjustment, D41)."""
     k = 1 + change / 100
     return {p.id: None if p.default_price is None else p.default_price * k for p in catalog.products}
+
+
+def crop_rates(programs: Iterable) -> dict[str, float]:
+    """Each product a crop's programs use → its rate there (one per crop, `part_problems`), in first use's
+    order."""
+    out: dict[str, float] = {}
+    for prog in programs:
+        for part in prog.parts:
+            out.setdefault(part.product, part.rate)
+    return out
 
 
 def part_problems(programs: Iterable, catalog: ProductCatalog, where: str = "") -> list[str]:

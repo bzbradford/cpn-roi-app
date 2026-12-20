@@ -516,16 +516,16 @@ def test_materiality_threshold():
 def test_econ_from_params():
     params = {
         "inputs": {"application_cost": {"default": 10}, "yield": {"default": 180}, "price": {"default": 5}},
-        "programs": [
-            {"name": "A", "default_cost": 20.0, "applications": 1},
-            {"name": "B", "default_cost": 30.0, "applications": 2},
-            {"name": "C", "default_cost": None, "applications": 1},
+        "programs": [  # priced from the product catalog's default prices (D41): Adastrio $20.00 at 8 fl oz
+            {"name": "A", "parts": [{"product": "adastrio", "rate": 8, "uses": 1}], "applications": 1},
+            {"name": "B", "parts": [{"product": "adastrio", "rate": 8, "uses": 2}], "applications": 2},
+            {"name": "C", "parts": [{"product": "viatude", "rate": 16, "uses": 1}], "applications": 1},
         ],
     }
     e = response.Econ.from_params(params)
-    assert e.costs == {"A": 30.0, "B": 50.0}
+    assert e.costs == {"A": 30.0, "B": 60.0}  # C has no default price: left out
     assert e.revenue == 900.0
-    assert e.threshold == pytest.approx(4.0)
+    assert e.threshold == pytest.approx(4.5)
 
 
 def test_econ_for_a_crop_not_yet_published():
@@ -573,7 +573,9 @@ def test_materiality_on_the_log_scale_prices_the_lognormal_mean():
 def test_econ_reads_the_files_scale():
     params = {
         "inputs": {"application_cost": {"default": 10}, "yield": {"default": 180}, "price": {"default": 5}},
-        "programs": [{"name": "A", "default_cost": 20.0, "applications": 1}],
+        "programs": [
+            {"name": "A", "parts": [{"product": "adastrio", "rate": 8, "uses": 1}], "applications": 1}
+        ],
         "form": {"scale": "log"},
     }
     assert response.Econ.from_params(params).scale == "log"
