@@ -95,6 +95,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The product catalog: every product's default price per unit
+         * @description Every product the crops' programs use, with one default price per unit for every crop (D41), its basis and source. A request's `product_prices` takes these ids; each crop spec lists its own products with their rates there.
+         */
+        get: operations["get_products_v1_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roi/alfalfa": {
         parameters: {
             query?: never;
@@ -282,11 +302,17 @@ export interface components {
         AlfalfaRoiRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
             };
+            /**
+             * Default Price Change
+             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @default 0
+             */
+            default_price_change: number;
             inputs?: components["schemas"]["AlfalfaInputs"];
             /**
              * Level
@@ -299,6 +325,8 @@ export interface components {
              * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5–15%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("low" | "moderate" | "high") | null;
+            /** @description Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not. */
+            product_prices?: components["schemas"]["ProductPrices"];
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -309,11 +337,17 @@ export interface components {
         AlfalfaSweepRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
             };
+            /**
+             * Default Price Change
+             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @default 0
+             */
+            default_price_change: number;
             inputs?: components["schemas"]["AlfalfaInputs"];
             /**
              * Level
@@ -326,6 +360,8 @@ export interface components {
              * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5–15%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("low" | "moderate" | "high") | null;
+            /** @description Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not. */
+            product_prices?: components["schemas"]["ProductPrices"];
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -342,6 +378,26 @@ export interface components {
              * @enum {string}
              */
             vary: "yield" | "price" | "defoliation" | "cutting_interval" | "application_cost";
+        };
+        /** CatalogProvenance */
+        CatalogProvenance: {
+            /** Notes */
+            notes?: string[];
+            /**
+             * Pipeline Commit
+             * @description The pipeline's git commit; '-dirty' when it had changes.
+             */
+            pipeline_commit: string;
+            /**
+             * Published
+             * @description Date of the publish step.
+             */
+            published: string;
+            /**
+             * Sources
+             * @description The price sources behind the defaults (surveys, legacy files).
+             */
+            sources: string[];
         };
         /** CheckOut */
         CheckOut: {
@@ -436,11 +492,17 @@ export interface components {
         CornRoiRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
             };
+            /**
+             * Default Price Change
+             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @default 0
+             */
+            default_price_change: number;
             /**
              * Disease
              * @description The main disease in the field (D27): `gray-leaf-spot`: Gray leaf spot; `southern-rust`: Southern rust; `northern-corn-leaf-blight`: Northern corn leaf blight; `tar-spot`: Tar spot; `curvularia-leaf-spot`: Curvularia leaf spot. Each program's control of it replaces its control over the trials' mix of diseases, and the severity input is that disease's. Default (or `unknown`): the trials' mix.
@@ -458,6 +520,8 @@ export interface components {
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1–5%), 59 trials, median 2.6; `moderate`: Moderate (5–20%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
+            /** @description Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not. */
+            product_prices?: components["schemas"]["ProductPrices"];
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -468,11 +532,17 @@ export interface components {
         CornSweepRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
             };
+            /**
+             * Default Price Change
+             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @default 0
+             */
+            default_price_change: number;
             /**
              * Disease
              * @description The main disease in the field (D27): `gray-leaf-spot`: Gray leaf spot; `southern-rust`: Southern rust; `northern-corn-leaf-blight`: Northern corn leaf blight; `tar-spot`: Tar spot; `curvularia-leaf-spot`: Curvularia leaf spot. Each program's control of it replaces its control over the trials' mix of diseases, and the severity input is that disease's. Default (or `unknown`): the trials' mix.
@@ -490,6 +560,8 @@ export interface components {
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1–5%), 59 trials, median 2.6; `moderate`: Moderate (5–20%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
+            /** @description Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not. */
+            product_prices?: components["schemas"]["ProductPrices"];
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -507,6 +579,60 @@ export interface components {
              */
             vary: "yield" | "price" | "severity" | "application_cost";
         };
+        /**
+         * CropProductOut
+         * @description A product the crop's programs use, as the product catalog has it, with its rate in this crop.
+         */
+        CropProductOut: {
+            /** Active Ingredients */
+            active_ingredients: string | null;
+            /**
+             * Default Application Cost
+             * @description One application at this crop's rate and the default price, $/acre, to the cent.
+             */
+            default_application_cost: number | null;
+            /**
+             * Default Price
+             * @description Default price, $ per unit (full precision); null: none, the user gives it.
+             */
+            default_price: number | null;
+            /**
+             * Default Price Basis
+             * @description survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per unit; supplier: a supplier's price; null: no default price.
+             */
+            default_price_basis: ("survey" | "legacy" | "supplier") | null;
+            /** Default Price Source */
+            default_price_source: string | null;
+            /**
+             * Generic
+             * @description A generic's active ingredients (listed after the branded products); null when branded.
+             */
+            generic: string | null;
+            /**
+             * Id
+             * @description The product's id: the key in a request's `product_prices`.
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes?: string[];
+            /**
+             * Programs
+             * @description The crop's programs that use it (ids).
+             */
+            programs: number[];
+            /**
+             * Rate
+             * @description Its rate per application in this crop, in its unit (1 for 'application').
+             */
+            rate: number;
+            /**
+             * Unit
+             * @description The unit its price is per ('fl oz', 'oz'); 'application': priced per acre per application.
+             */
+            unit: string;
+        };
         /** CropSpecOut */
         CropSpecOut: {
             /**
@@ -518,6 +644,11 @@ export interface components {
             crop: string;
             /** Default Pressure Class */
             default_pressure_class: string | null;
+            /**
+             * Default Price Change Limit
+             * @description A request's `default_price_change` (percent) is within ± this.
+             */
+            default_price_change_limit: number;
             /**
              * Disease Note
              * @description What naming a disease changes, in words.
@@ -565,6 +696,16 @@ export interface components {
             probability_basis: "field" | "mean_response";
             /** Probability Note */
             probability_note: string;
+            /**
+             * Products
+             * @description The products the crop's programs use, branded A–Z, then generics A–Z (D40): one price per product and unit, shared by every crop (D41).
+             */
+            products: components["schemas"]["CropProductOut"][];
+            /**
+             * Products Version
+             * @description The product catalog's version (`params/products.json`).
+             */
+            products_version: string;
             /** Programs */
             programs: components["schemas"]["ProgramOut"][];
             provenance: components["schemas"]["ProvenanceOut"];
@@ -932,16 +1073,21 @@ export interface components {
         LeftOutOut: {
             /** Message */
             message: string;
+            /**
+             * Products
+             * @description The products without a price (ids); empty for cost_null.
+             */
+            products: string[];
             /** Program */
             program: string;
             /** Program Id */
             program_id: number;
             /**
              * Reason
-             * @description cost_null: the request set its cost to null; no_default_cost: no default cost is published and the request gave none.
+             * @description cost_null: the request set its cost to null; price_null: the request set the price of one of its products to null; no_default_cost: a product of it has no default price and the request gave none.
              * @enum {string}
              */
-            reason: "cost_null" | "no_default_cost";
+            reason: "cost_null" | "price_null" | "no_default_cost";
         };
         /** NotFitted */
         NotFitted: {
@@ -959,6 +1105,67 @@ export interface components {
             max: number;
             /** Min */
             min: number;
+        };
+        /** PartCostOut */
+        PartCostOut: {
+            /**
+             * Application Cost
+             * @description One application's product cost, $/acre, to the cent: the program's product cost is Σ uses × this (unless overridden).
+             */
+            application_cost: number | null;
+            /** Name */
+            name: string;
+            /**
+             * Price
+             * @description The price used, $ per unit.
+             */
+            price: number | null;
+            /**
+             * Price Source
+             * @enum {string}
+             */
+            price_source: "default" | "user";
+            /** Product */
+            product: string;
+            /**
+             * Rate
+             * @description Rate per application, in the product's unit.
+             */
+            rate: number;
+            /** Unit */
+            unit: string;
+            /** Uses */
+            uses: number;
+        };
+        /** PartOut */
+        PartOut: {
+            /**
+             * Default Application Cost
+             * @description One application at the default price, $/acre, to the cent; null: no default price.
+             */
+            default_application_cost: number | null;
+            /** Name */
+            name: string;
+            /**
+             * Product
+             * @description The product's id (the crop spec's `products`, the request's `product_prices`).
+             */
+            product: string;
+            /**
+             * Rate
+             * @description Rate per application, in the product's unit (1 for 'application').
+             */
+            rate: number;
+            /**
+             * Unit
+             * @description The unit of its price and rate; 'application': priced per application.
+             */
+            unit: string;
+            /**
+             * Uses
+             * @description Applications of the product in the program (R3 fb R5: 2).
+             */
+            uses: number;
         };
         /** PressureClassOut */
         PressureClassOut: {
@@ -1009,6 +1216,267 @@ export interface components {
              */
             upper: number | null;
         };
+        /** Product */
+        Product: {
+            /**
+             * Active Ingredients
+             * @description Active ingredients, when known.
+             */
+            active_ingredients?: string | null;
+            /**
+             * Default Price
+             * @description Default price, $ per unit (full precision; costs are rounded per application).
+             */
+            default_price: number | null;
+            /**
+             * Default Price Basis
+             * @description survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per application divided by its rate; supplier: a supplier's price; null: no default price.
+             */
+            default_price_basis: ("survey" | "legacy" | "supplier") | null;
+            /**
+             * Default Price Source
+             * @description Where the default price comes from.
+             */
+            default_price_source?: string | null;
+            /**
+             * Generic
+             * @description A generic's active ingredients (D38: generics are grouped by active ingredients, apart from the brand they copy); null for a branded product. Lists put generics after the branded products.
+             */
+            generic?: string | null;
+            /**
+             * Id
+             * @description Stable id, a slug of the name (generics: of the active ingredients).
+             */
+            id: string;
+            /**
+             * Name
+             * @description As the programs name it: 'Delaro Complete', 'Generic (azoxystrobin + propiconazole)'.
+             */
+            name: string;
+            /** Notes */
+            notes?: string[];
+            /**
+             * Unit
+             * @description The unit its price is per and its parts' rates are in ('fl oz', 'oz'); 'application': priced per acre per application (no per-acre rate: a seed treatment, a rate per 100 gal of spray).
+             */
+            unit: string;
+        };
+        /** ProductCatalog */
+        ProductCatalog: {
+            /** Products */
+            products: components["schemas"]["Product"][];
+            provenance: components["schemas"]["CatalogProvenance"];
+            /** Version */
+            version: string;
+        };
+        /** ProductPriceOut */
+        ProductPriceOut: {
+            /**
+             * Application Cost
+             * @description One application at this crop's rate, $/acre.
+             */
+            application_cost: number | null;
+            /**
+             * Default Price
+             * @description The catalog's default price, before the adjustment.
+             */
+            default_price: number | null;
+            /** Generic */
+            generic: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Price
+             * @description The price used, $ per unit; null: none (its programs left out).
+             */
+            price: number | null;
+            /** Product */
+            product: string;
+            /**
+             * Rate
+             * @description Its rate per application in this crop.
+             */
+            rate: number;
+            /**
+             * Source
+             * @description default: the catalog's default price, moved by default_price_change; user: given.
+             * @enum {string}
+             */
+            source: "default" | "user";
+            /** Unit */
+            unit: string;
+        };
+        /**
+         * ProductPrices
+         * @description Prices by product id, $ per the product's unit; a product left out takes its default, null leaves out its programs.
+         */
+        ProductPrices: {
+            /**
+             * Adastrio
+             * @description Adastrio: $ per fl oz (default $2.5000/fl oz).
+             */
+            adastrio?: number | null;
+            /**
+             * Affiance
+             * @description Affiance: $ per fl oz (default $0.8243/fl oz).
+             */
+            affiance?: number | null;
+            /**
+             * Aproach
+             * @description Aproach: $ per fl oz (default $1.7050/fl oz).
+             */
+            aproach?: number | null;
+            /**
+             * Aproach-Prima
+             * @description Aproach Prima: $ per fl oz (default $2.2647/fl oz).
+             */
+            "aproach-prima"?: number | null;
+            /**
+             * Azoxystrobin-Propiconazole
+             * @description Generic (azoxystrobin + propiconazole): $ per fl oz (default $0.7305/fl oz).
+             */
+            "azoxystrobin-propiconazole"?: number | null;
+            /**
+             * Badge-Sc
+             * @description Badge SC: $ per fl oz (no default price).
+             */
+            "badge-sc"?: number | null;
+            /**
+             * Chlorothalonil-720
+             * @description chlorothalonil 720 (Echo/Equus): $ per fl oz (no default price).
+             */
+            "chlorothalonil-720"?: number | null;
+            /**
+             * Cobra
+             * @description Cobra: $ per fl oz (default $0.3375/fl oz).
+             */
+            cobra?: number | null;
+            /**
+             * Delaro
+             * @description Delaro: $ per fl oz (default $2.3638/fl oz).
+             */
+            delaro?: number | null;
+            /**
+             * Delaro-Complete
+             * @description Delaro Complete: $ per fl oz (default $2.9300/fl oz).
+             */
+            "delaro-complete"?: number | null;
+            /**
+             * Domark
+             * @description Domark: $ per fl oz (no default price).
+             */
+            domark?: number | null;
+            /**
+             * Endura
+             * @description Endura: $ per oz (default $4.1781/oz).
+             */
+            endura?: number | null;
+            /**
+             * Fluazinam
+             * @description fluazinam (Omega/Lektivar): $ per fl oz (default $3.6719/fl oz).
+             */
+            fluazinam?: number | null;
+            /**
+             * Folicur
+             * @description Folicur: $ per fl oz (no default price).
+             */
+            folicur?: number | null;
+            /**
+             * Headline
+             * @description Headline: $ per fl oz (default $1.6017/fl oz).
+             */
+            headline?: number | null;
+            /**
+             * Headline-Amp
+             * @description Headline AMP: $ per fl oz (default $1.4520/fl oz).
+             */
+            "headline-amp"?: number | null;
+            /**
+             * Heads-Up
+             * @description Heads Up: $ per application (no default price).
+             */
+            "heads-up"?: number | null;
+            /**
+             * Lucento
+             * @description Lucento: $ per fl oz (default $3.7100/fl oz).
+             */
+            lucento?: number | null;
+            /**
+             * Miravis-Neo
+             * @description Miravis Neo: $ per fl oz (default $1.7307/fl oz).
+             */
+            "miravis-neo"?: number | null;
+            /**
+             * Miravis-Top
+             * @description Miravis Top: $ per fl oz (default $1.4599/fl oz).
+             */
+            "miravis-top"?: number | null;
+            /**
+             * Oxidate-2-0
+             * @description OxiDate 2.0: $ per application (no default price).
+             */
+            "oxidate-2-0"?: number | null;
+            /**
+             * Priaxor
+             * @description Priaxor: $ per fl oz (default $3.8200/fl oz).
+             */
+            priaxor?: number | null;
+            /**
+             * Proline
+             * @description Proline: $ per fl oz (default $4.6289/fl oz).
+             */
+            proline?: number | null;
+            /**
+             * Quadris
+             * @description Quadris: $ per fl oz (default $1.2000/fl oz).
+             */
+            quadris?: number | null;
+            /**
+             * Quilt-Xcel
+             * @description Quilt Xcel: $ per fl oz (default $1.3590/fl oz).
+             */
+            "quilt-xcel"?: number | null;
+            /**
+             * Revytek
+             * @description Revytek: $ per fl oz (default $2.9250/fl oz).
+             */
+            revytek?: number | null;
+            /**
+             * Tilt
+             * @description Tilt: $ per fl oz (default $0.8075/fl oz).
+             */
+            tilt?: number | null;
+            /**
+             * Topguard-Eq
+             * @description Topguard EQ: $ per fl oz (default $2.3980/fl oz).
+             */
+            "topguard-eq"?: number | null;
+            /**
+             * Topsin-4-5-Fl
+             * @description Topsin 4.5 FL: $ per fl oz (no default price).
+             */
+            "topsin-4-5-fl"?: number | null;
+            /**
+             * Trivapro
+             * @description Trivapro: $ per fl oz (default $1.4766/fl oz).
+             */
+            trivapro?: number | null;
+            /**
+             * Veltyma
+             * @description Veltyma: $ per fl oz (default $3.2429/fl oz).
+             */
+            veltyma?: number | null;
+            /**
+             * Viatude
+             * @description Viatude: $ per fl oz (no default price).
+             */
+            viatude?: number | null;
+            /**
+             * Xyway-Lfr
+             * @description Xyway LFR: $ per fl oz (default $1.5118/fl oz).
+             */
+            "xyway-lfr"?: number | null;
+        };
         /** ProgramOut */
         ProgramOut: {
             /**
@@ -1023,16 +1491,9 @@ export interface components {
             at_planting: boolean;
             /**
              * Default Cost
-             * @description Default product cost for the whole program, $/acre; null when none is published (give a cost, or the program is left out).
+             * @description Default product cost for the whole program, $/acre, priced from its parts at the catalog's default prices; null when a part has no default price (give its price, or the program is left out).
              */
             default_cost: number | null;
-            /**
-             * Default Cost Basis
-             * @description legacy: the legacy calculator's default, from its cost surveys; derived: the sum of the legacy defaults of the program's parts; survey: a cost survey's U.S. median for the product at the trials' rate, times the applications (default_cost_source names the survey, its column and any scaling); null: no default cost.
-             */
-            default_cost_basis: ("legacy" | "derived" | "survey") | null;
-            /** Default Cost Source */
-            default_cost_source: string | null;
             /**
              * Disease Trials
              * @description Its trials of each disease the crop offers (by disease id); empty without diseases.
@@ -1054,8 +1515,13 @@ export interface components {
                 [key: string]: components["schemas"]["ObservedRangeOut"];
             };
             /**
+             * Parts
+             * @description Its products: the product cost is Σ uses × one application's cost.
+             */
+            parts: components["schemas"]["PartOut"][];
+            /**
              * Rate
-             * @description Product rate per application the default cost assumes.
+             * @description The program's rates per application, in words ('8 fl oz ea.').
              */
             rate: string;
             /**
@@ -1092,6 +1558,7 @@ export interface components {
             breakeven_probability: number;
             /**
              * Cost Source
+             * @description default: every product at its default price; user: an override in `costs`, or a price given in `product_prices`.
              * @enum {string}
              */
             cost_source: "default" | "user";
@@ -1122,10 +1589,21 @@ export interface components {
             /** Net Benefit Low */
             net_benefit_low: number;
             /**
+             * Parts
+             * @description Its products with the prices used.
+             */
+            parts: components["schemas"]["PartCostOut"][];
+            /**
              * Product Cost
              * @description $/acre for the whole program.
              */
             product_cost: number;
+            /**
+             * Product Cost From
+             * @description parts: priced from its products (`parts`); override: the request's `costs` for it.
+             * @enum {string}
+             */
+            product_cost_from: "parts" | "override";
             /** Program */
             program: string;
             /** Program Id */
@@ -1171,8 +1649,6 @@ export interface components {
             checks: components["schemas"]["CheckOut"][];
             /** Citation */
             citation: string | null;
-            /** Cost Source */
-            cost_source: string | null;
             /**
              * Data Export
              * @description The trial-data export behind the fit (system and date).
@@ -1213,6 +1689,11 @@ export interface components {
             by_pressure_class: components["schemas"]["ClassSummaryOut"][];
             /** Crop */
             crop: string;
+            /**
+             * Default Price Change
+             * @description The adjustment applied to the default prices, percent.
+             */
+            default_price_change: number;
             /** Defaults Applied */
             defaults_applied: string[];
             /** @description The disease named; null: none named (the trials' mix of diseases). */
@@ -1244,10 +1725,20 @@ export interface components {
              * @description Confidence level of the _low/_high intervals.
              */
             level: number;
+            /**
+             * Notes
+             * @description Notes on the request: a program whose `costs` override sets aside a price given for one of its products.
+             */
+            notes?: string[];
             /** Parameters Version */
             parameters_version: string;
             /** @description The class given (or the default one); null when a severity value was given. */
             pressure_class: components["schemas"]["PressureClassOut"] | null;
+            /**
+             * Prices
+             * @description The crop's products (branded A–Z, then generics) with the prices used.
+             */
+            prices: components["schemas"]["ProductPriceOut"][];
             /**
              * Probability Basis
              * @enum {string}
@@ -1255,6 +1746,11 @@ export interface components {
             probability_basis: "field" | "mean_response";
             /** Probability Note */
             probability_note: string;
+            /**
+             * Products Version
+             * @description The product catalog's version, whose default prices were used.
+             */
+            products_version: string;
             /**
              * Response Scale
              * @description The scale `field_sd` and the crop's coefficients are on (the crop spec's `response_scale`, D37).
@@ -1327,11 +1823,17 @@ export interface components {
         SoybeanFoliarRoiRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
             };
+            /**
+             * Default Price Change
+             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @default 0
+             */
+            default_price_change: number;
             inputs?: components["schemas"]["SoybeanFoliarInputs"];
             /**
              * Level
@@ -1344,6 +1846,8 @@ export interface components {
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1–5%), 23 trials, median 2.5; `moderate`: Moderate (5–20%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
+            /** @description Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not. */
+            product_prices?: components["schemas"]["ProductPrices"];
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -1354,11 +1858,17 @@ export interface components {
         SoybeanFoliarSweepRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
             };
+            /**
+             * Default Price Change
+             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @default 0
+             */
+            default_price_change: number;
             inputs?: components["schemas"]["SoybeanFoliarInputs"];
             /**
              * Level
@@ -1371,6 +1881,8 @@ export interface components {
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1–5%), 23 trials, median 2.5; `moderate`: Moderate (5–20%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
+            /** @description Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not. */
+            product_prices?: components["schemas"]["ProductPrices"];
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -1418,11 +1930,17 @@ export interface components {
         SoybeanRoiRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
             };
+            /**
+             * Default Price Change
+             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @default 0
+             */
+            default_price_change: number;
             inputs?: components["schemas"]["SoybeanInputs"];
             /**
              * Level
@@ -1435,6 +1953,8 @@ export interface components {
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5–20 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate-or-high") | null;
+            /** @description Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not. */
+            product_prices?: components["schemas"]["ProductPrices"];
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -1445,11 +1965,17 @@ export interface components {
         SoybeanSweepRequest: {
             /**
              * Costs
-             * @description Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
             };
+            /**
+             * Default Price Change
+             * @description Percent added to every default product price (−10 to 10; default 0): moves the defaults, not the prices given in `product_prices`.
+             * @default 0
+             */
+            default_price_change: number;
             inputs?: components["schemas"]["SoybeanInputs"];
             /**
              * Level
@@ -1462,6 +1988,8 @@ export interface components {
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5–20 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate-or-high") | null;
+            /** @description Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not. */
+            product_prices?: components["schemas"]["ProductPrices"];
             /**
              * Programs
              * @description Only these program ids (default: every program).
@@ -1483,6 +2011,8 @@ export interface components {
         SweepResponse: {
             /** Crop */
             crop: string;
+            /** Default Price Change */
+            default_price_change: number;
             /** Defaults Applied */
             defaults_applied: string[];
             /** @description The disease named; null: the trials' mix. */
@@ -1498,6 +2028,8 @@ export interface components {
             left_out: components["schemas"]["LeftOutOut"][];
             /** Level */
             level: number;
+            /** Notes */
+            notes?: string[];
             /** Parameters Version */
             parameters_version: string;
             /** @description The class that set the severity input, when it is not the one varied. */
@@ -1508,12 +2040,19 @@ export interface components {
              */
             pressure_classes: components["schemas"]["PressureClassOut"][];
             /**
+             * Prices
+             * @description The crop's products with the prices used.
+             */
+            prices: components["schemas"]["ProductPriceOut"][];
+            /**
              * Probability Basis
              * @enum {string}
              */
             probability_basis: "field" | "mean_response";
             /** Probability Note */
             probability_note: string;
+            /** Products Version */
+            products_version: string;
             /**
              * Series
              * @description One per program, in the parameter file's order.
@@ -1723,6 +2262,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_products_v1_products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCatalog"];
                 };
             };
         };

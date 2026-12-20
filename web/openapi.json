@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CPN Fungicide ROI API",
-    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b110%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -111,6 +111,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products": {
+      "get": {
+        "tags": [
+          "crops"
+        ],
+        "summary": "The product catalog: every product's default price per unit",
+        "description": "Every product the crops' programs use, with one default price per unit for every crop (D41), its basis and source. A request's `product_prices` takes these ids; each crop spec lists its own products with their rates there.",
+        "operationId": "get_products_v1_products_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCatalog"
                 }
               }
             }
@@ -655,6 +677,18 @@
             "title": "Pressure Class",
             "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5\u201315%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`."
           },
+          "product_prices": {
+            "$ref": "#/components/schemas/ProductPrices",
+            "description": "Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not."
+          },
+          "default_price_change": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Default Price Change",
+            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "default": 0.0
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -668,7 +702,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -720,6 +754,18 @@
             "title": "Pressure Class",
             "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5\u201315%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`."
           },
+          "product_prices": {
+            "$ref": "#/components/schemas/ProductPrices",
+            "description": "Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not."
+          },
+          "default_price_change": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Default Price Change",
+            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "default": 0.0
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -733,7 +779,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -794,6 +840,43 @@
           "vary"
         ],
         "title": "AlfalfaSweepRequest"
+      },
+      "CatalogProvenance": {
+        "properties": {
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "The price sources behind the defaults (surveys, legacy files)."
+          },
+          "published": {
+            "type": "string",
+            "title": "Published",
+            "description": "Date of the publish step."
+          },
+          "pipeline_commit": {
+            "type": "string",
+            "title": "Pipeline Commit",
+            "description": "The pipeline's git commit; '-dirty' when it had changes."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sources",
+          "published",
+          "pipeline_commit"
+        ],
+        "title": "CatalogProvenance"
       },
       "CheckOut": {
         "properties": {
@@ -1031,6 +1114,18 @@
             "title": "Disease",
             "description": "The main disease in the field (D27): `gray-leaf-spot`: Gray leaf spot; `southern-rust`: Southern rust; `northern-corn-leaf-blight`: Northern corn leaf blight; `tar-spot`: Tar spot; `curvularia-leaf-spot`: Curvularia leaf spot. Each program's control of it replaces its control over the trials' mix of diseases, and the severity input is that disease's. Default (or `unknown`): the trials' mix."
           },
+          "product_prices": {
+            "$ref": "#/components/schemas/ProductPrices",
+            "description": "Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not."
+          },
+          "default_price_change": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Default Price Change",
+            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "default": 0.0
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -1044,7 +1139,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -1117,6 +1212,18 @@
             "title": "Disease",
             "description": "The main disease in the field (D27): `gray-leaf-spot`: Gray leaf spot; `southern-rust`: Southern rust; `northern-corn-leaf-blight`: Northern corn leaf blight; `tar-spot`: Tar spot; `curvularia-leaf-spot`: Curvularia leaf spot. Each program's control of it replaces its control over the trials' mix of diseases, and the severity input is that disease's. Default (or `unknown`): the trials' mix."
           },
+          "product_prices": {
+            "$ref": "#/components/schemas/ProductPrices",
+            "description": "Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not."
+          },
+          "default_price_change": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Default Price Change",
+            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "default": 0.0
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -1130,7 +1237,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -1191,6 +1298,136 @@
         ],
         "title": "CornSweepRequest"
       },
+      "CropProductOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The product's id: the key in a request's `product_prices`."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "generic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generic",
+            "description": "A generic's active ingredients (listed after the branded products); null when branded."
+          },
+          "active_ingredients": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Ingredients"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "description": "The unit its price is per ('fl oz', 'oz'); 'application': priced per acre per application."
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate",
+            "description": "Its rate per application in this crop, in its unit (1 for 'application')."
+          },
+          "default_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Price",
+            "description": "Default price, $ per unit (full precision); null: none, the user gives it."
+          },
+          "default_price_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "survey",
+                  "legacy",
+                  "supplier"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Price Basis",
+            "description": "survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per unit; supplier: a supplier's price; null: no default price."
+          },
+          "default_price_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Price Source"
+          },
+          "default_application_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Application Cost",
+            "description": "One application at this crop's rate and the default price, $/acre, to the cent."
+          },
+          "programs": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Programs",
+            "description": "The crop's programs that use it (ids)."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "generic",
+          "active_ingredients",
+          "unit",
+          "rate",
+          "default_price",
+          "default_price_basis",
+          "default_price_source",
+          "default_application_cost",
+          "programs"
+        ],
+        "title": "CropProductOut",
+        "description": "A product the crop's programs use, as the product catalog has it, with its rate in this crop."
+      },
       "CropSpecOut": {
         "properties": {
           "crop": {
@@ -1204,6 +1441,24 @@
           "parameters_version": {
             "type": "string",
             "title": "Parameters Version"
+          },
+          "products_version": {
+            "type": "string",
+            "title": "Products Version",
+            "description": "The product catalog's version (`params/products.json`)."
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/CropProductOut"
+            },
+            "type": "array",
+            "title": "Products",
+            "description": "The products the crop's programs use, branded A\u2013Z, then generics A\u2013Z (D40): one price per product and unit, shared by every crop (D41)."
+          },
+          "default_price_change_limit": {
+            "type": "number",
+            "title": "Default Price Change Limit",
+            "description": "A request's `default_price_change` (percent) is within \u00b1 this."
           },
           "yield_units": {
             "type": "string",
@@ -1360,6 +1615,9 @@
           "crop",
           "name",
           "parameters_version",
+          "products_version",
+          "products",
+          "default_price_change_limit",
           "yield_units",
           "probability_basis",
           "probability_note",
@@ -2153,14 +2411,23 @@
             "type": "string",
             "enum": [
               "cost_null",
+              "price_null",
               "no_default_cost"
             ],
             "title": "Reason",
-            "description": "cost_null: the request set its cost to null; no_default_cost: no default cost is published and the request gave none."
+            "description": "cost_null: the request set its cost to null; price_null: the request set the price of one of its products to null; no_default_cost: a product of it has no default price and the request gave none."
           },
           "message": {
             "type": "string",
             "title": "Message"
+          },
+          "products": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Products",
+            "description": "The products without a price (ids); empty for cost_null."
           }
         },
         "additionalProperties": false,
@@ -2169,7 +2436,8 @@
           "program_id",
           "program",
           "reason",
-          "message"
+          "message",
+          "products"
         ],
         "title": "LeftOutOut"
       },
@@ -2212,6 +2480,127 @@
           "max"
         ],
         "title": "ObservedRangeOut"
+      },
+      "PartCostOut": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate",
+            "description": "Rate per application, in the product's unit."
+          },
+          "uses": {
+            "type": "integer",
+            "title": "Uses"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "The price used, $ per unit."
+          },
+          "price_source": {
+            "type": "string",
+            "enum": [
+              "default",
+              "user"
+            ],
+            "title": "Price Source"
+          },
+          "application_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Cost",
+            "description": "One application's product cost, $/acre, to the cent: the program's product cost is \u03a3 uses \u00d7 this (unless overridden)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product",
+          "name",
+          "unit",
+          "rate",
+          "uses",
+          "price",
+          "price_source",
+          "application_cost"
+        ],
+        "title": "PartCostOut"
+      },
+      "PartOut": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "description": "The product's id (the crop spec's `products`, the request's `product_prices`)."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "description": "The unit of its price and rate; 'application': priced per application."
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate",
+            "description": "Rate per application, in the product's unit (1 for 'application')."
+          },
+          "uses": {
+            "type": "integer",
+            "title": "Uses",
+            "description": "Applications of the product in the program (R3 fb R5: 2)."
+          },
+          "default_application_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Application Cost",
+            "description": "One application at the default price, $/acre, to the cent; null: no default price."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product",
+          "name",
+          "unit",
+          "rate",
+          "uses",
+          "default_application_cost"
+        ],
+        "title": "PartOut"
       },
       "PressureClassOut": {
         "properties": {
@@ -2295,6 +2684,662 @@
         ],
         "title": "PressureClassOut"
       },
+      "Product": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Stable id, a slug of the name (generics: of the active ingredients)."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "As the programs name it: 'Delaro Complete', 'Generic (azoxystrobin + propiconazole)'."
+          },
+          "generic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generic",
+            "description": "A generic's active ingredients (D38: generics are grouped by active ingredients, apart from the brand they copy); null for a branded product. Lists put generics after the branded products."
+          },
+          "active_ingredients": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Ingredients",
+            "description": "Active ingredients, when known."
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "description": "The unit its price is per and its parts' rates are in ('fl oz', 'oz'); 'application': priced per acre per application (no per-acre rate: a seed treatment, a rate per 100 gal of spray)."
+          },
+          "default_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Price",
+            "description": "Default price, $ per unit (full precision; costs are rounded per application)."
+          },
+          "default_price_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "survey",
+                  "legacy",
+                  "supplier"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Price Basis",
+            "description": "survey: a cost survey's U.S. median per unit; legacy: the legacy calculator's default per application divided by its rate; supplier: a supplier's price; null: no default price."
+          },
+          "default_price_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Price Source",
+            "description": "Where the default price comes from."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "default_price",
+          "default_price_basis"
+        ],
+        "title": "Product"
+      },
+      "ProductCatalog": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CatalogProvenance"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "provenance",
+          "products"
+        ],
+        "title": "ProductCatalog"
+      },
+      "ProductPriceOut": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "title": "Product"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "generic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generic"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate",
+            "description": "Its rate per application in this crop."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "The price used, $ per unit; null: none (its programs left out)."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "default",
+              "user"
+            ],
+            "title": "Source",
+            "description": "default: the catalog's default price, moved by default_price_change; user: given."
+          },
+          "default_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Price",
+            "description": "The catalog's default price, before the adjustment."
+          },
+          "application_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Cost",
+            "description": "One application at this crop's rate, $/acre."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product",
+          "name",
+          "generic",
+          "unit",
+          "rate",
+          "price",
+          "source",
+          "default_price",
+          "application_cost"
+        ],
+        "title": "ProductPriceOut"
+      },
+      "ProductPrices": {
+        "properties": {
+          "adastrio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adastrio",
+            "description": "Adastrio: $ per fl oz (default $2.5000/fl oz)."
+          },
+          "affiance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiance",
+            "description": "Affiance: $ per fl oz (default $0.8243/fl oz)."
+          },
+          "aproach": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aproach",
+            "description": "Aproach: $ per fl oz (default $1.7050/fl oz)."
+          },
+          "aproach-prima": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aproach-Prima",
+            "description": "Aproach Prima: $ per fl oz (default $2.2647/fl oz)."
+          },
+          "badge-sc": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge-Sc",
+            "description": "Badge SC: $ per fl oz (no default price)."
+          },
+          "cobra": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cobra",
+            "description": "Cobra: $ per fl oz (default $0.3375/fl oz)."
+          },
+          "delaro": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delaro",
+            "description": "Delaro: $ per fl oz (default $2.3638/fl oz)."
+          },
+          "delaro-complete": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delaro-Complete",
+            "description": "Delaro Complete: $ per fl oz (default $2.9300/fl oz)."
+          },
+          "domark": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domark",
+            "description": "Domark: $ per fl oz (no default price)."
+          },
+          "endura": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endura",
+            "description": "Endura: $ per oz (default $4.1781/oz)."
+          },
+          "folicur": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folicur",
+            "description": "Folicur: $ per fl oz (no default price)."
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline",
+            "description": "Headline: $ per fl oz (default $1.6017/fl oz)."
+          },
+          "headline-amp": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline-Amp",
+            "description": "Headline AMP: $ per fl oz (default $1.4520/fl oz)."
+          },
+          "heads-up": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heads-Up",
+            "description": "Heads Up: $ per application (no default price)."
+          },
+          "lucento": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lucento",
+            "description": "Lucento: $ per fl oz (default $3.7100/fl oz)."
+          },
+          "miravis-neo": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Miravis-Neo",
+            "description": "Miravis Neo: $ per fl oz (default $1.7307/fl oz)."
+          },
+          "miravis-top": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Miravis-Top",
+            "description": "Miravis Top: $ per fl oz (default $1.4599/fl oz)."
+          },
+          "oxidate-2-0": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oxidate-2-0",
+            "description": "OxiDate 2.0: $ per application (no default price)."
+          },
+          "priaxor": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priaxor",
+            "description": "Priaxor: $ per fl oz (default $3.8200/fl oz)."
+          },
+          "proline": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proline",
+            "description": "Proline: $ per fl oz (default $4.6289/fl oz)."
+          },
+          "quadris": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quadris",
+            "description": "Quadris: $ per fl oz (default $1.2000/fl oz)."
+          },
+          "quilt-xcel": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quilt-Xcel",
+            "description": "Quilt Xcel: $ per fl oz (default $1.3590/fl oz)."
+          },
+          "revytek": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revytek",
+            "description": "Revytek: $ per fl oz (default $2.9250/fl oz)."
+          },
+          "tilt": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tilt",
+            "description": "Tilt: $ per fl oz (default $0.8075/fl oz)."
+          },
+          "topguard-eq": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topguard-Eq",
+            "description": "Topguard EQ: $ per fl oz (default $2.3980/fl oz)."
+          },
+          "topsin-4-5-fl": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topsin-4-5-Fl",
+            "description": "Topsin 4.5 FL: $ per fl oz (no default price)."
+          },
+          "trivapro": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trivapro",
+            "description": "Trivapro: $ per fl oz (default $1.4766/fl oz)."
+          },
+          "veltyma": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Veltyma",
+            "description": "Veltyma: $ per fl oz (default $3.2429/fl oz)."
+          },
+          "viatude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viatude",
+            "description": "Viatude: $ per fl oz (no default price)."
+          },
+          "xyway-lfr": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xyway-Lfr",
+            "description": "Xyway LFR: $ per fl oz (default $1.5118/fl oz)."
+          },
+          "chlorothalonil-720": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chlorothalonil-720",
+            "description": "chlorothalonil 720 (Echo/Equus): $ per fl oz (no default price)."
+          },
+          "fluazinam": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fluazinam",
+            "description": "fluazinam (Omega/Lektivar): $ per fl oz (default $3.6719/fl oz)."
+          },
+          "azoxystrobin-propiconazole": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Azoxystrobin-Propiconazole",
+            "description": "Generic (azoxystrobin + propiconazole): $ per fl oz (default $0.7305/fl oz)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProductPrices",
+        "description": "Prices by product id, $ per the product's unit; a product left out takes its default, null leaves out its programs."
+      },
       "ProgramOut": {
         "properties": {
           "id": {
@@ -2308,7 +3353,7 @@
           "rate": {
             "type": "string",
             "title": "Rate",
-            "description": "Product rate per application the default cost assumes."
+            "description": "The program's rates per application, in words ('8 fl oz ea.')."
           },
           "applications": {
             "type": "integer",
@@ -2320,6 +3365,14 @@
             "title": "At Planting",
             "description": "Part or all of the program is applied at planting (in furrow or on the seed), with no sprayer pass: `applications` counts the sprayer passes only."
           },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartOut"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "Its products: the product cost is \u03a3 uses \u00d7 one application's cost."
+          },
           "default_cost": {
             "anyOf": [
               {
@@ -2330,35 +3383,7 @@
               }
             ],
             "title": "Default Cost",
-            "description": "Default product cost for the whole program, $/acre; null when none is published (give a cost, or the program is left out)."
-          },
-          "default_cost_basis": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "legacy",
-                  "derived",
-                  "survey"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Default Cost Basis",
-            "description": "legacy: the legacy calculator's default, from its cost surveys; derived: the sum of the legacy defaults of the program's parts; survey: a cost survey's U.S. median for the product at the trials' rate, times the applications (default_cost_source names the survey, its column and any scaling); null: no default cost."
-          },
-          "default_cost_source": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Default Cost Source"
+            "description": "Default product cost for the whole program, $/acre, priced from its parts at the catalog's default prices; null when a part has no default price (give its price, or the program is left out)."
           },
           "trials": {
             "type": "integer",
@@ -2406,9 +3431,8 @@
           "rate",
           "applications",
           "at_planting",
+          "parts",
           "default_cost",
-          "default_cost_basis",
-          "default_cost_source",
           "trials",
           "years",
           "thin",
@@ -2445,7 +3469,25 @@
               "default",
               "user"
             ],
-            "title": "Cost Source"
+            "title": "Cost Source",
+            "description": "default: every product at its default price; user: an override in `costs`, or a price given in `product_prices`."
+          },
+          "product_cost_from": {
+            "type": "string",
+            "enum": [
+              "parts",
+              "override"
+            ],
+            "title": "Product Cost From",
+            "description": "parts: priced from its products (`parts`); override: the request's `costs` for it."
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartCostOut"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "Its products with the prices used."
           },
           "application_cost": {
             "type": "number",
@@ -2542,6 +3584,8 @@
           "applications",
           "product_cost",
           "cost_source",
+          "product_cost_from",
+          "parts",
           "application_cost",
           "total_cost",
           "yield_benefit",
@@ -2577,17 +3621,6 @@
               }
             ],
             "title": "Data Years"
-          },
-          "cost_source": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cost Source"
           },
           "citation": {
             "anyOf": [
@@ -2703,7 +3736,6 @@
         "required": [
           "source",
           "data_years",
-          "cost_source",
           "citation",
           "doi",
           "notes",
@@ -2726,6 +3758,32 @@
           "parameters_version": {
             "type": "string",
             "title": "Parameters Version"
+          },
+          "products_version": {
+            "type": "string",
+            "title": "Products Version",
+            "description": "The product catalog's version, whose default prices were used."
+          },
+          "default_price_change": {
+            "type": "number",
+            "title": "Default Price Change",
+            "description": "The adjustment applied to the default prices, percent."
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/ProductPriceOut"
+            },
+            "type": "array",
+            "title": "Prices",
+            "description": "The crop's products (branded A\u2013Z, then generics) with the prices used."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "Notes on the request: a program whose `costs` override sets aside a price given for one of its products."
           },
           "inputs": {
             "additionalProperties": {
@@ -2859,6 +3917,9 @@
         "required": [
           "crop",
           "parameters_version",
+          "products_version",
+          "default_price_change",
+          "prices",
           "inputs",
           "defaults_applied",
           "severity_input",
@@ -3024,6 +4085,18 @@
             "title": "Pressure Class",
             "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1\u20135%), 23 trials, median 2.5; `moderate`: Moderate (5\u201320%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`."
           },
+          "product_prices": {
+            "$ref": "#/components/schemas/ProductPrices",
+            "description": "Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not."
+          },
+          "default_price_change": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Default Price Change",
+            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "default": 0.0
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -3037,7 +4110,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -3090,6 +4163,18 @@
             "title": "Pressure Class",
             "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1\u20135%), 23 trials, median 2.5; `moderate`: Moderate (5\u201320%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`."
           },
+          "product_prices": {
+            "$ref": "#/components/schemas/ProductPrices",
+            "description": "Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not."
+          },
+          "default_price_change": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Default Price Change",
+            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "default": 0.0
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -3103,7 +4188,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -3250,6 +4335,18 @@
             "title": "Pressure Class",
             "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5\u201320 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`."
           },
+          "product_prices": {
+            "$ref": "#/components/schemas/ProductPrices",
+            "description": "Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not."
+          },
+          "default_price_change": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Default Price Change",
+            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "default": 0.0
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -3263,7 +4360,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -3315,6 +4412,18 @@
             "title": "Pressure Class",
             "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5\u201320 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`."
           },
+          "product_prices": {
+            "$ref": "#/components/schemas/ProductPrices",
+            "description": "Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not."
+          },
+          "default_price_change": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": -10.0,
+            "title": "Default Price Change",
+            "description": "Percent added to every default product price (\u221210 to 10; default 0): moves the defaults, not the prices given in `product_prices`.",
+            "default": 0.0
+          },
           "costs": {
             "additionalProperties": {
               "anyOf": [
@@ -3328,7 +4437,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Product cost overrides, $/acre for the whole program, by program id. null leaves the program out. Programs not listed use their default cost; a program without a default cost is left out unless it is given one here."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -3398,6 +4507,29 @@
           "parameters_version": {
             "type": "string",
             "title": "Parameters Version"
+          },
+          "products_version": {
+            "type": "string",
+            "title": "Products Version"
+          },
+          "default_price_change": {
+            "type": "number",
+            "title": "Default Price Change"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/ProductPriceOut"
+            },
+            "type": "array",
+            "title": "Prices",
+            "description": "The crop's products with the prices used."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
           },
           "vary": {
             "type": "string",
@@ -3501,6 +4633,9 @@
         "required": [
           "crop",
           "parameters_version",
+          "products_version",
+          "default_price_change",
+          "prices",
           "vary",
           "values",
           "inputs",
