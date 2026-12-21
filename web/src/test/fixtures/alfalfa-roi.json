@@ -1,6 +1,6 @@
 {
   "crop": "alfalfa",
-  "parameters_version": "2026-12-17-1f092e4",
+  "parameters_version": "2026-12-21-3f5a2af",
   "products_version": "2026-12-20-809fe39",
   "default_price_change": 0.0,
   "prices": [
@@ -76,7 +76,7 @@
     "representative_severity": 7.0,
     "trials": 15,
     "thin": false,
-    "description": "Untreated severity 5\u201315%: 15 trials. Results average over those trials' severities (median 7%, mean 7.317%).",
+    "description": "Non-treated severity 5\u201315%: 15 trials. Results average over those trials' severities (median 7%, mean 7.317%).",
     "severities": [
       5.0,
       5.0,
@@ -332,11 +332,11 @@
       "The evidence is nearly all one Wisconsin research station (provenance.caution; review C, R6). With so few trials the field SD is not pinned down: it still moves by several percent with the priors' scale (the prior-sensitivity check, provenance.fit.checks).",
       "No relative forage quality (RFQ) term or input since 2026-12-13 (D24): in the trials fungicide changes RFQ by under 1%, so the legacy term (\u03b8_rfq \u2212 1) \u00b7 RFQ was a coefficient times almost nothing; it moved no result and more than doubled the uncertainty of the benefit without disease. Rows without an RFQ measurement are still left out of the fit (Q16).",
       "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 defoliation with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
-      "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "The field-to-field spread grows with disease: the field SD is a function of the non-treated severity, estimated with the model (D21, `field_sd`).",
       "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
       "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing reports it beside the REML estimate at every pressure class and how far it moves when the priors' scales are halved and doubled (diagnostics, D28; provenance.fit.checks).",
       "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
-      "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+      "A disease-pressure class stands for its trials: results average over their non-treated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
     "caution": "Nearly all of these trials are from one research station: 13 of the 15 trials (269 of the 273 comparisons) were at Arlington, WI. Results elsewhere may differ."

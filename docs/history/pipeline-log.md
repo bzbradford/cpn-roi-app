@@ -824,3 +824,13 @@ The maintainer: one of the 2024–25 U.S. cost summary's four Endura quotes, MW1
 
 The white mold file's publish-time check details still cite the earlier catalog and Endura's $33.43 until its next publish.
 
+## "Non-treated" in every published text: the four crops and corn's efficacy republished (D42, 2026-12-21)
+
+The trial-data export of 2026-12-21 words the check "non-treated" in treatment names (only `treatments.csv` and `products.csv` changed; the ingested tables are byte-identical). Every crop was refit on the same rows (`fit_rows.csv` unchanged) with the new wording in its scale labels and rules.
+
+- **White mold** `2026-12-21-8ccc680`, **soybean foliar** `2026-12-21-d730e4c`, **alfalfa** `2026-12-21-3f5a2af` (`--allow-miscalibration`, as since 2026-12-12): text only, no number changed. White mold's moderator diagnostics moved by cents ($8.52 → $8.50 median |Δ net|), from the D41 prices since its 2026-12-19 fit.
+- **Corn's efficacy** `2026-12-21-b120f28`: the second pass the order calls for (the 2026-12-17 efficacy fit was on the rows before corn's 2026-12-20 refit): 1,581 rows (was 1,578), one cell 7 → 9 trials; θ moved in the third decimal (severity overall 0.3562 → 0.3564).
+- **Corn** `2026-12-21-bf474e5` (was `2026-12-20-6dfda77`): θ by disease from that efficacy fit, so the coefficients moved a little (the disease-difference slope 0.6870 → 0.6852). At the defaults the ranking is unchanged; expected net moved at most $0.15/acre, the chance to break even at most 0.18 points.
+
+`bayes.md` is stale for every crop (a comparison report, not on the publish path).
+

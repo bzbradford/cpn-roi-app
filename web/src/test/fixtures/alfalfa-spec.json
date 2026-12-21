@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "parameters_version": "2026-12-17-1f092e4",
+  "parameters_version": "2026-12-21-3f5a2af",
   "products_version": "2026-12-20-809fe39",
   "products": [
     {
@@ -112,8 +112,8 @@
       "high": 0.09266552030640615
     }
   },
-  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.259), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 38.75 (largest relative error 0.0077), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0393 at 0, 0.0444 at 1, 0.0576 at 5, 0.0858 at 20, 0.1108 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
-  "model": "benefit = b0 + b_40 \u00b7 [interval = 40] + b_def \u00b7 (1 \u2212 \u03b8) \u00b7 defoliation (untreated defoliation in %; interval_unlabelled evaluated at 0)",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the non-treated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.259), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 38.75 (largest relative error 0.0077), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0393 at 0, 0.0444 at 1, 0.0576 at 5, 0.0858 at 20, 0.1108 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
+  "model": "benefit = b0 + b_40 \u00b7 [interval = 40] + b_def \u00b7 (1 \u2212 \u03b8) \u00b7 defoliation (non-treated defoliation in %; interval_unlabelled evaluated at 0)",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/alfalfa/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2013\u20132020",
@@ -128,19 +128,19 @@
       "The evidence is nearly all one Wisconsin research station (provenance.caution; review C, R6). With so few trials the field SD is not pinned down: it still moves by several percent with the priors' scale (the prior-sensitivity check, provenance.fit.checks).",
       "No relative forage quality (RFQ) term or input since 2026-12-13 (D24): in the trials fungicide changes RFQ by under 1%, so the legacy term (\u03b8_rfq \u2212 1) \u00b7 RFQ was a coefficient times almost nothing; it moved no result and more than doubled the uncertainty of the benefit without disease. Rows without an RFQ measurement are still left out of the fit (Q16).",
       "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 defoliation with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
-      "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "The field-to-field spread grows with disease: the field SD is a function of the non-treated severity, estimated with the model (D21, `field_sd`).",
       "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
       "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing reports it beside the REML estimate at every pressure class and how far it moves when the priors' scales are halved and doubled (diagnostics, D28; provenance.fit.checks).",
       "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
-      "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+      "A disease-pressure class stands for its trials: results average over their non-treated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6)."
     ],
     "caution": "Nearly all of these trials are from one research station: 13 of the 15 trials (269 of the 273 comparisons) were at Arlington, WI. Results elsewhere may differ.",
     "trials": 15,
     "rows": 273,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
-    "data_export": "alfalfa-foliar, exported 2026-12-16",
-    "pipeline_commit": "c25846c6b6f39fd2dce726a32d1169dc1c4ea5b9",
+    "data_export": "alfalfa-foliar, exported 2026-12-21",
+    "pipeline_commit": "e482b186314dfba03ee4f67c4cc966a8b3110b85",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -185,7 +185,7 @@
       {
         "name": "product parts and default costs (D40, D41)",
         "result": "info",
-        "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 4 of 4 programs priced at the catalog's defaults (2026-12-20-95cb92e); against the pre-D41 defaults: Aproach 13.59 \u2192 10.23 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $13.59 at 6 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($13.64 at 8 fl oz) at 6); Priaxor 17.81 \u2192 15.28 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $17.81 at 4 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($19.10 at 5 fl oz) at 4); Quadris 14.77 \u2192 7.2 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $14.77 at 9 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit at 6 fl oz, the pricing sheet's rate)"
+        "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 4 of 4 programs priced at the catalog's defaults (2026-12-20-809fe39); against the pre-D41 defaults: Aproach 13.59 \u2192 10.23 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $13.59 at 6 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($13.64 at 8 fl oz) at 6); Priaxor 17.81 \u2192 15.28 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $17.81 at 4 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($19.10 at 5 fl oz) at 4); Quadris 14.77 \u2192 7.2 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $14.77 at 9 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit at 6 fl oz, the pricing sheet's rate)"
       },
       {
         "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
@@ -205,7 +205,7 @@
       {
         "name": "pays nowhere or everywhere (L26) over defoliation 0\u201350 % at the defaults",
         "result": "info",
-        "detail": "nowhere: none; everywhere: none"
+        "detail": "nowhere: none; everywhere: none (default prices of catalog 2026-12-20-809fe39)"
       },
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
@@ -227,7 +227,7 @@
       "representative_severity": 1.0,
       "trials": 31,
       "thin": false,
-      "description": "Untreated severity under 5%: 31 trials. Results average over those trials' severities (median 1%, mean 1.511%).",
+      "description": "Non-treated severity under 5%: 31 trials. Results average over those trials' severities (median 1%, mean 1.511%).",
       "severities": [
         0.0,
         0.0,
@@ -272,7 +272,7 @@
       "representative_severity": 7.0,
       "trials": 15,
       "thin": false,
-      "description": "Untreated severity 5\u201315%: 15 trials. Results average over those trials' severities (median 7%, mean 7.317%).",
+      "description": "Non-treated severity 5\u201315%: 15 trials. Results average over those trials' severities (median 7%, mean 7.317%).",
       "severities": [
         5.0,
         5.0,
@@ -301,7 +301,7 @@
       "representative_severity": 25.0,
       "trials": 4,
       "thin": true,
-      "description": "Untreated severity 15% or more: 4 trials (thin: under 5). Results average over those trials' severities (median 25%, mean 25%).",
+      "description": "Non-treated severity 15% or more: 4 trials (thin: under 5). Results average over those trials' severities (median 25%, mean 25%).",
       "severities": [
         16.875,
         20.0,
@@ -343,7 +343,7 @@
       "min": 0.0,
       "max": 50.0,
       "step": 1.0,
-      "description": "Expected defoliation on the day of cutting in an untreated field.",
+      "description": "Expected defoliation on the day of cutting in a non-treated field.",
       "presets": {
         "Low (under 5%)": 1.0,
         "Moderate (5\u201315%)": 7.0,

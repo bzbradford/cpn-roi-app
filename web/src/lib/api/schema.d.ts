@@ -284,7 +284,7 @@ export interface components {
             cutting_interval?: (30 | 40) | null;
             /**
              * Defoliation
-             * @description Defoliation (%). Expected defoliation on the day of cutting in an untreated field. Default 7.
+             * @description Defoliation (%). Expected defoliation on the day of cutting in a non-treated field. Default 7.
              */
             defoliation?: number | null;
             /**
@@ -479,7 +479,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description Disease severity (%). Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area diseased). Default 9.6.
+             * @description Disease severity (%). Expected end-of-season disease severity on the ear leaf in a non-treated field (percent of leaf area diseased). Default 9.6.
              */
             severity?: number | null;
             /**
@@ -1858,7 +1858,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description Disease severity (%). Expected late-season severity of the main foliar disease in an untreated field (percent of leaf area diseased). The trials saw Septoria brown spot, frogeye leaf spot, Cercospora leaf blight and target spot. Default 11.9.
+             * @description Disease severity (%). Expected late-season severity of the main foliar disease in a non-treated field (percent of leaf area diseased). The trials saw Septoria brown spot, frogeye leaf spot, Cercospora leaf blight and target spot. Default 11.9.
              */
             severity?: number | null;
             /**
@@ -1965,7 +1965,7 @@ export interface components {
             price?: number | null;
             /**
              * Severity
-             * @description White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28). Default 32.
+             * @description White mold severity (DIX). Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in a non-treated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28). Default 32.
              */
             severity?: number | null;
             /**

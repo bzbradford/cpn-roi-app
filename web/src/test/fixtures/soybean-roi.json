@@ -1,6 +1,6 @@
 {
   "crop": "soybean",
-  "parameters_version": "2026-12-19-86a29f6",
+  "parameters_version": "2026-12-21-8ccc680",
   "products_version": "2026-12-20-809fe39",
   "default_price_change": 0.0,
   "prices": [
@@ -107,7 +107,7 @@
     "representative_severity": 32.0,
     "trials": 10,
     "thin": false,
-    "description": "Untreated severity 20 DIX or more: 10 trials. Results average over those trials' severities (median 32 DIX, mean 40.073 DIX).",
+    "description": "Non-treated severity 20 DIX or more: 10 trials. Results average over those trials' severities (median 32 DIX, mean 40.073 DIX).",
     "severities": [
       22.5639,
       25.375,
@@ -718,13 +718,13 @@
       "Trials weighted by their plot noise relative to their mean yield, not by their own result (heavy white mold leaves low, noisy yields; prepare.benefit_sampling_cov, scale 'unit').",
       "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28); the moderate-or-high class still averages over them. DIX is a 0\u2013100 index, not a percentage (L7).",
       "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 severity with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
-      "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "The field-to-field spread grows with disease: the field SD is a function of the non-treated severity, estimated with the model (D21, `field_sd`).",
       "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
       "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing reports it beside the REML estimate at every pressure class and how far it moves when the priors' scales are halved and doubled (diagnostics, D28; provenance.fit.checks).",
       "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
-      "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+      "A disease-pressure class stands for its trials: results average over their non-treated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6).",
-      "Fitted on the log response ratio, ln(treated / untreated yield) (D37: it predicted the held-out years better than the proportional benefit). The expected benefit is the mean over the coefficients' uncertainty and a new field, e^(\u03b7 + v/2) \u2212 1, not e^\u03b7 \u2212 1 (the median); the chance to break even is exact on the log scale. Coefficients, their covariance and the field SD are on the log scale."
+      "Fitted on the log response ratio, ln(treated / non-treated yield) (D37: it predicted the held-out years better than the proportional benefit). The expected benefit is the mean over the coefficients' uncertainty and a new field, e^(\u03b7 + v/2) \u2212 1, not e^\u03b7 \u2212 1 (the median); the chance to break even is exact on the log scale. Coefficients, their covariance and the field SD are on the log scale."
     ],
     "caution": null
   }

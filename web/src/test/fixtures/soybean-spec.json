@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
   "name": "Soybean: white mold",
-  "parameters_version": "2026-12-19-86a29f6",
+  "parameters_version": "2026-12-21-8ccc680",
   "products_version": "2026-12-20-809fe39",
   "products": [
     {
@@ -196,8 +196,8 @@
       "moderate-or-high": 0.13014862053292223
     }
   },
-  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.986), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 82.4444 (largest relative error 0.0095), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0059 at 0, 0.0099 at 1, 0.0232 at 5, 0.0661 at 20, 0.1193 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
-  "model": "ln(1 + benefit) = b0 + b1 \u00b7 (1 \u2212 \u03b8) \u00b7 S / 100, S the untreated severity (DIX (0\u2013100, untreated))",
+  "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the non-treated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.986), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 82.4444 (largest relative error 0.0095), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0059 at 0, 0.0099 at 1, 0.0232 at 5, 0.0661 at 20, 0.1193 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
+  "model": "ln(1 + benefit) = b0 + b1 \u00b7 (1 \u2212 \u03b8) \u00b7 S / 100, S the non-treated severity (DIX (0\u2013100, non-treated))",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019\u20132024",
@@ -211,20 +211,20 @@
       "Trials weighted by their plot noise relative to their mean yield, not by their own result (heavy white mold leaves low, noisy yields; prepare.benefit_sampling_cov, scale 'unit').",
       "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28); the moderate-or-high class still averages over them. DIX is a 0\u2013100 index, not a percentage (L7).",
       "Fitted on the covariate the API evaluates, (1 \u2212 \u03b8) \u00b7 severity with each program's pooled \u03b8, not each trial's observed check \u2212 treated difference (D21).",
-      "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, estimated with the model (D21, `field_sd`).",
+      "The field-to-field spread grows with disease: the field SD is a function of the non-treated severity, estimated with the model (D21, `field_sd`).",
       "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
       "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing reports it beside the REML estimate at every pressure class and how far it moves when the priors' scales are halved and doubled (diagnostics, D28; provenance.fit.checks).",
       "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
-      "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+      "A disease-pressure class stands for its trials: results average over their non-treated severities (D21).",
       "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6).",
-      "Fitted on the log response ratio, ln(treated / untreated yield) (D37: it predicted the held-out years better than the proportional benefit). The expected benefit is the mean over the coefficients' uncertainty and a new field, e^(\u03b7 + v/2) \u2212 1, not e^\u03b7 \u2212 1 (the median); the chance to break even is exact on the log scale. Coefficients, their covariance and the field SD are on the log scale."
+      "Fitted on the log response ratio, ln(treated / non-treated yield) (D37: it predicted the held-out years better than the proportional benefit). The expected benefit is the mean over the coefficients' uncertainty and a new field, e^(\u03b7 + v/2) \u2212 1, not e^\u03b7 \u2212 1 (the median); the chance to break even is exact on the log scale. Coefficients, their covariance and the field SD are on the log scale."
     ],
     "caution": null,
     "trials": 25,
     "rows": 157,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
-    "data_export": "soybean-white-mold, exported 2026-12-19",
-    "pipeline_commit": "c25846c6b6f39fd2dce726a32d1169dc1c4ea5b9",
+    "data_export": "soybean-white-mold, exported 2026-12-21",
+    "pipeline_commit": "e482b186314dfba03ee4f67c4cc966a8b3110b85",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -269,7 +269,7 @@
       {
         "name": "product parts and default costs (D40, D41)",
         "result": "info",
-        "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 11 of 11 programs priced at the catalog's defaults (2026-12-20-95cb92e); against the pre-D41 defaults: Delaro Complete @ R3 27.03 \u2192 23.44 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.03 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit (corn's and soybean foliar's)); Endura @ R1 fb R3 82.64 \u2192 66.86 (2 \u00d7 Endura's: white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) 2 \u00d7 $41.32 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit); Endura @ R3 41.32 \u2192 33.43 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $41.32 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit, $33.425 at 8 oz); Miravis Neo @ R3 27.92 \u2192 23.71 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.92 at 16 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit at 13.7 fl oz, the pricing sheet's rate); fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3 86.96 \u2192 82.46 (the sum of its parts at the summary's prices: fluazinam $58.75 + Miravis Neo $23.71 (13.7 fl oz)); fluazinam (Omega/Lektivar) @ R3 59.04 \u2192 58.75 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $59.04 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit (Omega 500F, $58.75 at 16 fl oz)); Cobra @ V4/V5 fb Domark @ R3 None \u2192 12.23 (none \u2192 Cobra $2.70 + Domark $9.53 (the soybean program cost workbook's retailer quotes, their median)); Endura @ Sporecaster 41.32 \u2192 33.43 (priced as Endura @ R3); Heads Up @ planting (seed treatment) None \u2192 6.0 (none \u2192 the soybean program cost workbook's retailer quotes, their median, $6.00/acre); Heads Up @ planting (seed treatment) fb Domark @ R3 None \u2192 15.53 (none \u2192 Heads Up $6.00 + Domark $9.53 (the soybean program cost workbook's retailer quotes, their median))"
+        "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 11 of 11 programs priced at the catalog's defaults (2026-12-20-809fe39); against the pre-D41 defaults: Delaro Complete @ R3 27.03 \u2192 23.44 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.03 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit (corn's and soybean foliar's)); Endura @ R1 fb R3 82.64 \u2192 71.44 (2 \u00d7 Endura's: white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) 2 \u00d7 $41.32 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit); Endura @ R3 41.32 \u2192 35.72 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $41.32 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit, $35.72 at 8 oz with MW10's per-oz quote read per acre); Miravis Neo @ R3 27.92 \u2192 23.71 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.92 at 16 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit at 13.7 fl oz, the pricing sheet's rate); fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3 86.96 \u2192 82.46 (the sum of its parts at the summary's prices: fluazinam $58.75 + Miravis Neo $23.71 (13.7 fl oz)); fluazinam (Omega/Lektivar) @ R3 59.04 \u2192 58.75 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $59.04 \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit (Omega 500F, $58.75 at 16 fl oz)); Cobra @ V4/V5 fb Domark @ R3 None \u2192 12.23 (none \u2192 Cobra $2.70 + Domark $9.53 (the soybean program cost workbook's retailer quotes, their median)); Endura @ Sporecaster 41.32 \u2192 35.72 (priced as Endura @ R3); Heads Up @ planting (seed treatment) None \u2192 6.0 (none \u2192 the soybean program cost workbook's retailer quotes, their median, $6.00/acre); Heads Up @ planting (seed treatment) fb Domark @ R3 None \u2192 15.53 (none \u2192 Heads Up $6.00 + Domark $9.53 (the soybean program cost workbook's retailer quotes, their median))"
       },
       {
         "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
@@ -289,7 +289,7 @@
       {
         "name": "pays nowhere or everywhere (L26) over severity 0\u201340 DIX at the defaults",
         "result": "info",
-        "detail": "nowhere: fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3; everywhere: none"
+        "detail": "nowhere: fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3; everywhere: none (default prices of catalog 2026-12-20-809fe39)"
       },
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
@@ -311,7 +311,7 @@
       "representative_severity": 0.0,
       "trials": 12,
       "thin": false,
-      "description": "Untreated severity under 5 DIX: 12 trials. Results average over those trials' severities (median 0 DIX, mean 0.555 DIX).",
+      "description": "Non-treated severity under 5 DIX: 12 trials. Results average over those trials' severities (median 0 DIX, mean 0.555 DIX).",
       "severities": [
         0.0,
         0.0,
@@ -337,7 +337,7 @@
       "representative_severity": 11.0,
       "trials": 3,
       "thin": true,
-      "description": "Untreated severity 5\u201320 DIX: 3 trials (thin: under 5). Results average over those trials' severities (median 11 DIX, mean 12.185 DIX).",
+      "description": "Non-treated severity 5\u201320 DIX: 3 trials (thin: under 5). Results average over those trials' severities (median 11 DIX, mean 12.185 DIX).",
       "severities": [
         8.3819,
         10.9596,
@@ -354,7 +354,7 @@
       "representative_severity": 32.0,
       "trials": 10,
       "thin": false,
-      "description": "Untreated severity 20 DIX or more: 10 trials. Results average over those trials' severities (median 32 DIX, mean 40.073 DIX).",
+      "description": "Non-treated severity 20 DIX or more: 10 trials. Results average over those trials' severities (median 32 DIX, mean 40.073 DIX).",
       "severities": [
         22.5639,
         25.375,
@@ -402,7 +402,7 @@
       "min": 0.0,
       "max": 40.0,
       "step": 1.0,
-      "description": "Expected end-of-season white mold disease severity index (DIX, on a 0\u2013100 scale) in an untreated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28).",
+      "description": "Expected end-of-season white mold disease severity index (DIX, on a 0\u2013100 scale) in a non-treated field. Capped at DIX 40: the trials above it are too few to extend the line (D15, L28).",
       "presets": {
         "None or trace (under 5 DIX)": 0.0,
         "Low (5\u201320 DIX)": 11.0,
