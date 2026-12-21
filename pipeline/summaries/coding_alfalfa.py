@@ -11,7 +11,7 @@ before that cut only, as the summaries already group it (`data.program_group`):
   holding both cases against one check). A row with no spray before its cut has no component and drops out
   of the model (it stays in the chapter's other sections).
 - **Timing classes:** the cut, 'at cut 1' … 'at cut 4' (cuts 1–3 in most trials, a fourth in 2017–20).
-  With one application per row, the class is the row's cut: a property of the untreated check, compared
+  With one application per row, the class is the row's cut: a property of the non-treated check, compared
   between checks, and it carries everything else that differs between cuts (the season's diseases, the
   number of sprays before it). Never more than one class per row, so no 'sprays at 2 or more timings'.
 - **Methods:** none (every spray is a broadcast foliar one).

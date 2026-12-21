@@ -6,7 +6,7 @@ above check stay in, so the estimate needs no likelihood that fails at the bound
 ratio estimator's, clustered by trial (delta method). Programs are then pooled on the log scale by a
 random-effects model fitted by REML: log θ_p ~ N(μ, τ² + s_p²), and each program's pooled estimate is
 its empirical-Bayes mean, with a variance that includes the uncertainty in μ. τ is the between-program
-SD on the log scale; the legacy τ (SD of treated severity as a proportion of untreated) is not kept.
+SD on the log scale; the legacy τ (SD of treated severity as a proportion of non-treated) is not kept.
 
 This is the θ of soybean's and alfalfa's yield models. Corn's comes from the efficacy fit by disease
 (`pipeline.fit.efficacy`, `corn.efficacy_thetas`, D27); corn's pooled θ from here is still reported but

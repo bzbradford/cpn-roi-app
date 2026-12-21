@@ -47,7 +47,7 @@ PROBABILITY_NOTES: dict[str, str] = {
     "includes the uncertainty in the program's estimated response (with the uncertainty in its disease "
     "control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with "
     "disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class "
-    "it averages over the untreated severities of the class's trials. It leaves out the plot-level "
+    "it averages over the non-treated severities of the class's trials. It leaves out the plot-level "
     "measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
     "mean_response": "The chance the program's expected yield benefit pays for its total cost, from the "
     "uncertainty in the trial estimates only; field-to-field variation is not available for this crop, so the "
@@ -150,17 +150,17 @@ class PressureClassOut(Out):
     name: str = Field(description="Short name: 'Low'.")
     range: str = Field(description="Its range on the severity scale: 'under 1%', '1–5%', '20 DIX or more'.")
     label: str = Field(description="Name and range: 'Low (1–5%)'.")
-    lower: float = Field(description="Lowest untreated severity in the class (included).")
+    lower: float = Field(description="Lowest non-treated severity in the class (included).")
     upper: float | None = Field(description="Upper bound (excluded); null for the last class.")
     representative_severity: float = Field(
-        description="The median untreated severity of the class's trials: its mark on the severity scale (the "
+        description="The median non-treated severity of the class's trials: its mark on the severity scale (the "
         "class's results average over `severities`)."
     )
     trials: int
     thin: bool = Field(description="Few trials in the class.")
     description: str
     severities: list[float] = Field(
-        description="The untreated severity of each of the class's trials: the class's expected benefit is "
+        description="The non-treated severity of each of the class's trials: the class's expected benefit is "
         "the mean of the predictions over them, its chance to break even the mean of their chances."
     )
 
@@ -170,7 +170,7 @@ class FieldSdOut(Out):
     slopes (D30) where the form has them."""
 
     expression: str = Field(
-        description="The field SD as a function of the untreated severity S, in words (with random slopes: "
+        description="The field SD as a function of the non-treated severity S, in words (with random slopes: "
         "plus the terms' field variances, so it differs by program)."
     )
     input: str
@@ -268,13 +268,13 @@ class CropSpecOut(Out):
     probability_note: str
     response_scale: Literal["proportion", "log"] = Field(
         description="The scale the model's coefficients and field SDs are on (D37): `proportion`, the "
-        "proportional yield benefit (treated / untreated − 1); `log`, the log response ratio "
-        "ln(treated / untreated), whose expected benefit is the lognormal mean. Benefits and dollars in the "
+        "proportional yield benefit (treated / non-treated − 1); `log`, the log response ratio "
+        "ln(treated / non-treated), whose expected benefit is the lognormal mean. Benefits and dollars in the "
         "results are in the yield's and the price's units either way."
     )
     field_sd: FieldSdOut | None = Field(
         description="SD of a new field's true yield benefit around its program's mean, on `response_scale` "
-        "(proportional benefit, or log response ratio): it grows with the untreated severity."
+        "(proportional benefit, or log response ratio): it grows with the non-treated severity."
     )
     field_sd_basis: str
     model: str = Field(description="The response form in words.")
@@ -503,7 +503,7 @@ def _class_field(p: CropParams) -> tuple[Any, Any]:
     )
     description = (
         f"A disease-pressure class instead of `inputs.{p.severity_input}` (not both): its results average "
-        f"over the untreated {p.severity_input} ({p.inputs[p.severity_input].unit}) of the class's trials. "
+        f"over the non-treated {p.severity_input} ({p.inputs[p.severity_input].unit}) of the class's trials. "
         f"{listed}. Default: neither, which uses `{p.default_pressure_class}`."
     )
     kind = Literal[ids] if ids else str  # type: ignore[valid-type]

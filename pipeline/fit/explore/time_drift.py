@@ -16,7 +16,7 @@ diagnostics per crop (D28: diagnostics, not gates; nothing here is published):
    components fixed), the REML estimate ± SE, and the CR2 cluster-robust SE by year and by trial on the
    variant's own V (`explore/robust.py`; few years means few df). D17's bar for adopting a fixed term:
    LOTO gain ≥ 2 paired SE and ΔAIC ≤ −4.
-2. **Disease control over time.** Per row, log((T + c) / (C + c)) on the rows whose untreated severity is
+2. **Disease control over time.** Per row, log((T + c) / (C + c)) on the rows whose non-treated severity is
    at least `THETA_MIN` (c the crop's `THETA_OFFSET`: the ratings' resolution); per program spanning at
    least 4 years (and 5 trials), OLS on the centred year with a trial-clustered (CR1) SE; pooled over
    programs, OLS with program fixed effects and one common year slope, clustered by trial (and by year,
@@ -30,7 +30,7 @@ diagnostics per crop (D28: diagnostics, not gates; nothing here is published):
    validation's per-year bias for the same years (`build/<crop>/validation.json`, where it exists).
 
 Soybean foliar has no published model: its linear form (`explore/soybean_foliar.py` (ii): b0 + b1 ·
-(1 − θ_p) · S / 100, S the main disease's untreated severity, the D21 field SD, program deviations on both
+(1 − θ_p) · S / 100, S the main disease's non-treated severity, the D21 field SD, program deviations on both
 terms) is built as a `published.Spec` here, on the rated rows of the programs that pass D14's minimum.
 
 Writes pipeline/build/<crop>/time_drift.md and .json per crop.
@@ -60,7 +60,7 @@ from pipeline.fit.report import md_table
 from pipeline.fit.theta import fit_theta
 
 CROPS = ("corn", "soybean", "alfalfa", "soybean-foliar")
-THETA_MIN = {"corn": 2.0, "soybean": 5.0, "alfalfa": 2.0, "soybean-foliar": 1.0}  # untreated severity
+THETA_MIN = {"corn": 2.0, "soybean": 5.0, "alfalfa": 2.0, "soybean-foliar": 1.0}  # non-treated severity
 THETA_OFFSET = {"corn": 0.1, "soybean": 1.0, "alfalfa": 0.5, "soybean-foliar": 0.1}
 MIN_YEARS, MIN_TRIALS = 4, 5  # a program's θ trend is reported when it spans this many years and trials
 RECENT = 2  # the latest years predicted from the earlier ones
@@ -384,7 +384,7 @@ def run_crop(crop: str) -> dict:
 
 
 def raw_by_year(rows: pd.DataFrame, st) -> pd.DataFrame:
-    """Per year: trials, the untreated severity's median over trials, the mean of trial-mean benefits, and
+    """Per year: trials, the non-treated severity's median over trials, the mean of trial-mean benefits, and
     the same for the trials at or above the middle class cut (sanity numbers beside the model)."""
     t = (
         rows.groupby(["year", "trial_id"])
@@ -396,7 +396,7 @@ def raw_by_year(rows: pd.DataFrame, st) -> pd.DataFrame:
     for y, g in t.groupby("year"):
         hi = g[g["s"] >= cut]
         out.append(
-            {"year": int(y), "trials": len(g), "untreated severity (median)": float(g["s"].median()),
+            {"year": int(y), "trials": len(g), "non-treated severity (median)": float(g["s"].median()),
              "mean benefit": float(g["b"].mean()), f"trials ≥ {cut:g}": len(hi),
              f"mean benefit ≥ {cut:g}": float(hi["b"].mean()) if len(hi) else np.nan}
         )  # fmt: skip
@@ -473,7 +473,7 @@ def markdown(res: dict) -> str:
         "",
         "## 2. Disease control over time: log((T + c) / (C + c)) on the centred year",
         "",
-        f"Rows with untreated severity ≥ {THETA_MIN[crop]:g}, c = {THETA_OFFSET[crop]:g}; per year (×100 ≈ % change in θ per year). "
+        f"Rows with non-treated severity ≥ {THETA_MIN[crop]:g}, c = {THETA_OFFSET[crop]:g}; per year (×100 ≈ % change in θ per year). "
         "Negative: control improving; positive: eroding.",
         "",
     ]

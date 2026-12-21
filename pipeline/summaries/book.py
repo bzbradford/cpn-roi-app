@@ -125,8 +125,8 @@ COMPONENT_TEXT: dict[str, dict[str, str]] = {
         "(a DMI, a QoI and often an SDHI), so this is mostly a comparison of chemistry. Chlorothalonil came "
         "almost only in the mix with tebuconazole and thiophanate-methyl: its effect is that mix against "
         "thiophanate-methyl alone. The trials with disease are those whose main disease reached 5 on the "
-        "untreated plots as recorded, across different diseases and, in some trials, rating scales: a rough "
-        "cut. Percentages of the untreated yield magnify trials with low untreated yields (2025 Tallassee, "
+        "non-treated plots as recorded, across different diseases and, in some trials, rating scales: a rough "
+        "cut. Percentages of the non-treated yield magnify trials with low non-treated yields (2025 Tallassee, "
         "Alabama, about 20 bu/A, carries the peroxide and unidentified-fungicide effects on its own).",
     },
     "alfalfa": {
@@ -139,7 +139,7 @@ COMPONENT_TEXT: dict[str, dict[str, str]] = {
         "after_parts": "The SDHI's effect rests on one premix: against the same checks, Priaxor (a QoI with an SDHI) did "
         "better than Headline (the QoI alone), while Fontelis added little to Aproach.",
         "timing": "Cut: each comparison is one cut, so cuts are compared with the most common, {ref}. The cut "
-        "belongs to the untreated check, so this compares checks rather than programs within a check, and it "
+        "belongs to the non-treated check, so this compares checks rather than programs within a check, and it "
         "carries everything else that differs between cuts: the season's diseases and the sprays before "
         "earlier cuts.",
     },
@@ -248,9 +248,9 @@ class Chapter:
                         else f"one state ({t['state'].iloc[0]})"
                     )
                     + (f"; {len(means)} of them known only from their treatment means" if len(means) else ""),
-                    f"**{len(self.u)} untreated checks** (a trial has one per hybrid or variety, side-by-side "
+                    f"**{len(self.u)} non-treated checks** (a trial has one per hybrid or variety, side-by-side "
                     "experiment" + (", cutting interval and cut" if self.crop == "alfalfa" else "") + ")",
-                    f"**{len(d)} comparisons** of a treatment with its untreated check",
+                    f"**{len(d)} comparisons** of a treatment with its non-treated check",
                     f"**{d['program'].nunique()} distinct programs** (products, rates, growth stages and "
                     f"placement), {d['group'].nunique()} when grouped as in this report "
                     f"({self.group_words()})",
@@ -329,11 +329,11 @@ class Chapter:
         rated = u.dropna(subset=["severity_check"])
         self.add(
             "## Disease pressure\n",
-            f"Disease pressure is {s.severity}. Each dot below is one untreated check: its mean over the "
+            f"Disease pressure is {s.severity}. Each dot below is one non-treated check: its mean over the "
             f"check plots. {len(rated)} of the {len(u)} checks have a rating.\n",
         )
         self.warn_left_out(
-            "the disease pressure figures and tables (no untreated severity)",
+            "the disease pressure figures and tables (no non-treated severity)",
             rated["trial_id"],
             self.severity_reasons(),
         )
@@ -353,7 +353,7 @@ class Chapter:
                 [[k, r.checks, r.trials, pct(r.checks / len(rated))] for k, r in cls.iterrows()],
             ),
         )
-        kw = {"xlabel": s.severity_short, "cuts": s.cuts, "dot": "untreated check", "sqrt": True}
+        kw = {"xlabel": s.severity_short, "cuts": s.cuts, "dot": "non-treated check", "sqrt": True}
         years = sorted(rated["year"].unique())
         rated = rated.assign(year_label=rated["year"].astype(str))
         self.add(
@@ -364,14 +364,14 @@ class Chapter:
                     "severity_check",
                     self.fig("pressure-by-year"),
                     head=self.head(
-                        "Untreated disease pressure by year",
-                        "one dot per untreated check; dashed lines: pressure classes",
+                        "Non-treated disease pressure by year",
+                        "one dot per non-treated check; dashed lines: pressure classes",
                     ),
                     order=[str(y) for y in years],
                     **kw,
                 ),
-                "Untreated disease pressure by year. Dashed lines: the pressure classes.",
-                f"Strip chart of untreated severity per check, by year, {self.crop}",
+                "Non-treated disease pressure by year. Dashed lines: the pressure classes.",
+                f"Strip chart of non-treated severity per check, by year, {self.crop}",
             )
         )
         if rated["state"].nunique() > 1:
@@ -384,14 +384,14 @@ class Chapter:
                         "severity_check",
                         self.fig("pressure-by-state"),
                         head=self.head(
-                            "Untreated disease pressure by state",
-                            "one dot per untreated check; most trials first",
+                            "Non-treated disease pressure by state",
+                            "one dot per non-treated check; most trials first",
                         ),
                         order=order,
                         **kw,
                     ),
-                    "Untreated disease pressure by state, most trials first.",
-                    f"Strip chart of untreated severity per check, by state, {self.crop}",
+                    "Non-treated disease pressure by state, most trials first.",
+                    f"Strip chart of non-treated severity per check, by state, {self.crop}",
                 )
             )
         else:
@@ -421,7 +421,7 @@ class Chapter:
             r = rated.assign(disease=self.main_disease(rated))
             order = list(r.groupby("disease")["trial_id"].nunique().sort_values(ascending=False).index)
             self.add(
-                "Each trial's main disease is the rated foliar disease with the highest mean on its untreated "
+                "Each trial's main disease is the rated foliar disease with the highest mean on its non-treated "
                 "plots; sudden death syndrome, a root disease, is set aside. The diseases are rated on different "
                 "parts of the canopy at times the data don't record, so one axis across them mixes scales.\n",
                 figure(
@@ -431,25 +431,25 @@ class Chapter:
                         "severity_check",
                         self.fig("pressure-by-disease"),
                         head=self.head(
-                            "Untreated disease pressure by main disease", "one dot per untreated check"
+                            "Non-treated disease pressure by main disease", "one dot per non-treated check"
                         ),
                         order=order,
                         **kw,
                     ),
-                    "Untreated disease pressure by main disease.",
-                    "Strip chart of untreated severity per check, by main disease, soybean foliar",
+                    "Non-treated disease pressure by main disease.",
+                    "Strip chart of non-treated severity per check, by main disease, soybean foliar",
                 ),
             )
             return
         if self.crop == "corn":
             what = (
-                "Each trial's main disease is the one most severe on its untreated plots at the last rating "
+                "Each trial's main disease is the one most severe on its non-treated plots at the last rating "
                 "(total foliar ratings set aside). The trials known only from their means have no rating by "
                 "disease."
             )
         else:
             what = (
-                "Each cut's main disease is the one with the highest severity on its untreated plots "
+                "Each cut's main disease is the one with the highest severity on its non-treated plots "
                 "(diseases were rated by name at only some cuts; defoliation at most)."
             )
         r = rated.assign(disease=self.main_disease(rated))
@@ -471,13 +471,13 @@ class Chapter:
                     "severity_check",
                     self.fig("pressure-by-disease"),
                     head=self.head(
-                        "Untreated disease pressure by main disease", "one dot per untreated check"
+                        "Non-treated disease pressure by main disease", "one dot per non-treated check"
                     ),
                     order=order,
                     **kw,
                 ),
-                "Untreated disease pressure by main disease.",
-                f"Strip chart of untreated severity per check, by main disease, {self.crop}",
+                "Non-treated disease pressure by main disease.",
+                f"Strip chart of non-treated severity per check, by main disease, {self.crop}",
             ),
         )
         if self.crop == "alfalfa":
@@ -489,12 +489,12 @@ class Chapter:
                         "cut",
                         "severity_check",
                         self.fig("pressure-by-cut"),
-                        head=self.head("Untreated defoliation by cut", "one dot per untreated check"),
+                        head=self.head("Non-treated defoliation by cut", "one dot per non-treated check"),
                         order=sorted(r["cut"].unique()),
                         **kw,
                     ),
-                    "Untreated defoliation by cut.",
-                    "Strip chart of untreated defoliation per check, by cut",
+                    "Non-treated defoliation by cut.",
+                    "Strip chart of non-treated defoliation per check, by cut",
                 )
             )
 
@@ -503,7 +503,7 @@ class Chapter:
         unit = self.c.yield_unit
         self.add(
             "## Yield response\n",
-            "The yield benefit of a treatment in a trial is its mean yield minus the untreated check's, here "
+            "The yield benefit of a treatment in a trial is its mean yield minus the non-treated check's, here "
             "as a percentage of the check's yield so trials with different yield levels compare. These are "
             "the raw differences the trials observed, before any model; one trial's difference mixes the "
             "treatment's real effect with chance plot-to-plot variation. The *sampling interval* shows how "
@@ -515,7 +515,7 @@ class Chapter:
         )
         self.add(*self.notes("response"))
         self.warn_left_out(
-            "every yield response figure (no yield benefit: yields missing on the treated or untreated plots)",
+            "every yield response figure (no yield benefit: yields missing on the treated or non-treated plots)",
             d.dropna(subset=["benefit_pct"])["trial_id"],
             "no comparison with a yield",
         )
@@ -539,7 +539,7 @@ class Chapter:
                         f"one dot per comparison; programs with {k}+ trials, lowest median first",
                     ),
                     order=list(plotted["group"]),
-                    xlabel="Yield benefit (% of untreated)",
+                    xlabel="Yield benefit (% of non-treated)",
                     clip=clip,
                     zero=True,
                 )
@@ -622,12 +622,12 @@ class Chapter:
 
         self.add(
             "### By disease pressure\n",
-            f"All programs together, by the pressure class of the untreated check ({s.unit}). "
+            f"All programs together, by the pressure class of the non-treated check ({s.unit}). "
             "The classes are descriptive, chosen for this report (see Disease pressure above).\n",
         )
         rated = d.dropna(subset=["pressure"])
         self.warn_left_out(
-            "the yield response by disease pressure (this subsection: no untreated severity)",
+            "the yield response by disease pressure (this subsection: no non-treated severity)",
             rated.dropna(subset=["benefit_pct"])["trial_id"],
             self.severity_reasons(),
             d.dropna(subset=["benefit_pct"])["trial_id"],
@@ -641,14 +641,15 @@ class Chapter:
                     "benefit_pct",
                     self.fig("benefit-by-pressure"),
                     head=self.head(
-                        "Yield benefit by untreated disease pressure", "one dot per comparison, all programs"
+                        "Yield benefit by non-treated disease pressure",
+                        "one dot per comparison, all programs",
                     ),
                     order=order,
-                    xlabel="Yield benefit (% of untreated)",
+                    xlabel="Yield benefit (% of non-treated)",
                     clip=clip,
                     zero=True,
                 ),
-                "Observed yield benefit by untreated disease pressure, all programs.",
+                "Observed yield benefit by non-treated disease pressure, all programs.",
                 f"Strip chart of yield benefit per comparison, by pressure class, {self.crop}",
             )
         )
@@ -677,7 +678,7 @@ class Chapter:
                     for r in c.itertuples()
                 ],
             ),
-            "The same comparisons against the untreated pressure itself, each with its sampling interval. "
+            "The same comparisons against the non-treated pressure itself, each with its sampling interval. "
             "The pressure axis is on a square-root scale, here and in the pressure charts above, so the many "
             "low-pressure checks spread out.\n",
             figure(
@@ -685,21 +686,21 @@ class Chapter:
                     rated,
                     self.fig("benefit-vs-pressure"),
                     head=self.head(
-                        "Yield benefit against untreated disease pressure",
+                        "Yield benefit against non-treated disease pressure",
                         "one dot per comparison, with its 95% sampling interval",
                     ),
                     xlabel=s.severity_short,
                     cuts=s.cuts,
                     clip=clip,
                 ),
-                "Observed yield benefit against untreated disease pressure, with each comparison's 95% "
+                "Observed yield benefit against non-treated disease pressure, with each comparison's 95% "
                 "sampling interval.",
-                f"Scatter of yield benefit against untreated severity, {self.crop}",
+                f"Scatter of yield benefit against non-treated severity, {self.crop}",
             ),
         )
         u = D.unit_benefit(rated)
         self.add(
-            "The same, one dot per untreated check: the mean of the treatments compared with it, so a trial "
+            "The same, one dot per non-treated check: the mean of the treatments compared with it, so a trial "
             "with many programs counts once per check rather than once per program, and the trial-to-trial "
             "spread shows apart from the spread between programs.\n",
             figure(
@@ -708,7 +709,7 @@ class Chapter:
                     "severity_check",
                     self.fig("check-benefit-vs-pressure"),
                     head=self.head(
-                        "Mean yield benefit per untreated check against disease pressure",
+                        "Mean yield benefit per non-treated check against disease pressure",
                         "dark steps: the median check in each pressure class",
                     ),
                     xlabel=s.severity_short,
@@ -716,9 +717,9 @@ class Chapter:
                     cuts=s.cuts,
                     sqrt=True,
                 ),
-                "Mean yield benefit per untreated check against its disease pressure, with the median check in "
+                "Mean yield benefit per non-treated check against its disease pressure, with the median check in "
                 "each pressure class.",
-                f"Scatter of mean yield benefit per untreated check against untreated severity, {self.crop}",
+                f"Scatter of mean yield benefit per non-treated check against non-treated severity, {self.crop}",
             ),
         )
         self.prevented(clip)
@@ -740,7 +741,7 @@ class Chapter:
                     self.fig("program-by-year"),
                     head=self.head(
                         "Median yield benefit by program and year",
-                        "% of untreated; small number: trials; most-tested programs first",
+                        "% of non-treated; small number: trials; most-tested programs first",
                     ),
                 ),
                 "Median yield benefit by program and year, most-tested programs first.",
@@ -778,7 +779,7 @@ class Chapter:
                         "one dot per comparison, all programs",
                     ),
                     order=order,
-                    xlabel="Yield benefit (% of untreated)",
+                    xlabel="Yield benefit (% of non-treated)",
                     clip=clip,
                     zero=True,
                 ),
@@ -823,7 +824,7 @@ class Chapter:
             "### Inoculated and naturally infected trials\n",
             f"{n_inoc} of {n_all} trials were inoculated: the trial team put the pathogen on the plants rather "
             "than wait for natural infection. Each pressure class is split in two, so inoculated trials are "
-            f"compared with naturally infected ones at about the same untreated severity ({s.unit}). "
+            f"compared with naturally infected ones at about the same non-treated severity ({s.unit}). "
             "Inoculated trials differ in other ways too (where, which disease, which hybrids), so this is a "
             "description, not an effect." + model + "\n",
             figure(
@@ -837,7 +838,7 @@ class Chapter:
                         f"by pressure class ({s.unit}); one dot per comparison, all programs",
                     ),
                     order=order,
-                    xlabel="Yield benefit (% of untreated)",
+                    xlabel="Yield benefit (% of non-treated)",
                     clip=clip,
                     zero=True,
                     accent={o for o in order if o.endswith("inoculated")},
@@ -891,8 +892,8 @@ class Chapter:
         edges = (0.0, *s.cuts)
         self.add(
             "### Against the disease prevented\n",
-            "Each comparison's benefit against how much less disease its treated plots had than the untreated "
-            f"check ({s.unit}: untreated minus treated, in points; below 0, the treated plots had more). "
+            "Each comparison's benefit against how much less disease its treated plots had than the non-treated "
+            f"check ({s.unit}: non-treated minus treated, in points; below 0, the treated plots had more). "
             "This is the quantity the calculator's corn and soybean models scale the response by. Bands at "
             f"{', '.join(f'{c:g}' for c in edges)} points; the axis is on a square-root scale either side "
             "of zero.\n",
@@ -904,7 +905,7 @@ class Chapter:
                         "Yield benefit against the disease prevented",
                         "one dot per comparison; dark steps: the median in each band",
                     ),
-                    xlabel=f"Disease prevented: untreated − treated ({s.unit}, points)",
+                    xlabel=f"Disease prevented: non-treated − treated ({s.unit}, points)",
                     clip=clip,
                     edges=edges,
                 ),
@@ -978,8 +979,8 @@ class Chapter:
                 f"sprayed with them, {text.get('parts', 'the growth stage of each spray and the nozzles')}.",
             )
             + " Fitting every comparison's benefit on those parts lets every program count, the thin ones "
-            "included. The model: benefit (% of the untreated yield) = a sum of the program's parts + a random "
-            "effect for the untreated check (so the parts are compared mostly within trials, where site and "
+            "included. The model: benefit (% of the non-treated yield) = a sum of the program's parts + a random "
+            "effect for the non-treated check (so the parts are compared mostly within trials, where site and "
             "season are shared) + a random effect for the program "
             f"({text.get('program', "what its parts don't explain: rate, formulation")}), fitted by REML. Each "
             "part's effect is the added benefit of a program having it, the other parts held equal, with an "
@@ -991,7 +992,7 @@ class Chapter:
             )
             + ". Parts always found together can't be separated and are named below rather than estimated; "
             "each effect is an average over the trials the part was tested in, so the fit is repeated on the "
-            f"trials with disease (untreated {self.sys.unit.split(',')[0]} {num(cut, 0)} or more: {b.trials} "
+            f"trials with disease (non-treated {self.sys.unit.split(',')[0]} {num(cut, 0)} or more: {b.trials} "
             f"of {a.trials} trials). A negative effect means programs with the part gained less than otherwise "
             "similar programs without it, not that the part cut yield. " + spread,
         )
@@ -1027,7 +1028,7 @@ class Chapter:
                 F.effect_forest(
                     parts,
                     self.fig("component-parts"),
-                    xlabel="Added benefit (% points of the untreated yield)",
+                    xlabel="Added benefit (% points of the non-treated yield)",
                     head=self.head("Yield benefit by program part", "added benefit, other parts held equal"),
                 ),
                 "The added yield benefit of a program having each part, the other parts (and timing) held "
@@ -1059,7 +1060,7 @@ class Chapter:
                     F.effect_forest(
                         pats,
                         self.fig("component-timing"),
-                        xlabel=f"Benefit compared with {ref_phrase} (% points of the untreated yield)",
+                        xlabel=f"Benefit compared with {ref_phrase} (% points of the non-treated yield)",
                         head=self.head(
                             "Yield benefit by spray timing",
                             f"compared with {ref_phrase}, the products held equal",
@@ -1199,7 +1200,7 @@ class Chapter:
                     self.fig("benefit-by-year"),
                     head=self.head("Yield benefit by year", "one dot per comparison, all programs"),
                     order=[str(y) for y in years],
-                    xlabel="Yield benefit (% of untreated)",
+                    xlabel="Yield benefit (% of non-treated)",
                     clip=clip,
                     zero=True,
                 ),
@@ -1236,7 +1237,7 @@ class Chapter:
                     self.fig("benefit-by-disease"),
                     head=self.head("Yield benefit by main disease", "one dot per comparison, all programs"),
                     order=order,
-                    xlabel="Yield benefit (% of untreated)",
+                    xlabel="Yield benefit (% of non-treated)",
                     clip=clip,
                     zero=True,
                 ),
@@ -1256,8 +1257,8 @@ class Chapter:
         u = D.unit_benefit(self.d)
         unit = self.c.yield_unit
         self.add(
-            "### By untreated yield\n",
-            "The mean benefit per untreated check against the check's own yield. The same bushels are a "
+            "### By non-treated yield\n",
+            "The mean benefit per non-treated check against the check's own yield. The same bushels are a "
             "larger percentage of a low yield, so low-yield checks spread wider in percent.\n",
             figure(
                 F.check_scatter(
@@ -1265,14 +1266,14 @@ class Chapter:
                     "yield_check",
                     self.fig("check-benefit-vs-yield"),
                     head=self.head(
-                        "Mean yield benefit per untreated check against untreated yield",
-                        "one dot per untreated check",
+                        "Mean yield benefit per non-treated check against non-treated yield",
+                        "one dot per non-treated check",
                     ),
-                    xlabel=f"Untreated yield ({unit})",
+                    xlabel=f"Non-treated yield ({unit})",
                     clip=clip_range(u["benefit_pct"]),
                 ),
-                "Mean yield benefit per untreated check against its untreated yield.",
-                f"Scatter of mean yield benefit per untreated check against untreated yield, {self.crop}",
+                "Mean yield benefit per non-treated check against its non-treated yield.",
+                f"Scatter of mean yield benefit per non-treated check against non-treated yield, {self.crop}",
             ),
         )
 
@@ -1297,11 +1298,11 @@ class Chapter:
             else "toward the disease's mean over programs"
         )
         self.add(
-            "How much of each disease a program left, as a share of the untreated check: percent control "
-            "is 100 × (1 − treated severity ÷ untreated severity), at the plots' last rating. It measures "
+            "How much of each disease a program left, as a share of the non-treated check: percent control "
+            "is 100 × (1 − treated severity ÷ non-treated severity), at the plots' last rating. It measures "
             "disease, not yield. The comparisons are the ones in the corn yield fit (label rates, the "
             "programs the ROI tool offers), each with every disease the trial rated by name on those plots "
-            f"('total foliar' set aside). A disease counts in a trial only where its untreated check had "
+            f"('total foliar' set aside). A disease counts in a trial only where its non-treated check had "
             f"at least {num(rules['check_min'], 0)}% severity: below that the ratio is mostly rating noise. "
             f"That leaves {num(data['rows'])} comparisons from {data['trials']} trials "
             f"({data['first_year']}–{data['last_year']}, {data['states']} states).\n",
@@ -1390,7 +1391,7 @@ class Chapter:
                 f"way around the program's typical value ({level}% of trials). A program at 60% control in a typical "
                 "trial could show "
                 f"anything from about {num(100 * (1 - t0 * k), 0)}% to {num(100 * (1 - t0 / k), 0)}% in one "
-                "trial; a negative value means more disease than on the untreated check.\n"
+                "trial; a negative value means more disease than on the non-treated check.\n"
             )
         if len(cells):
             progs = sorted(cells["program"].unique())
@@ -1475,7 +1476,7 @@ class Chapter:
         absent = sorted(export_trials - set(t.index))
         if absent:
             self.add(
-                f"**Trials in the export without any comparison** ({len(absent)}: no untreated check or no "
+                f"**Trials in the export without any comparison** ({len(absent)}: no non-treated check or no "
                 f"yield): {', '.join(absent)}.\n"
             )
         means = t[t["data_level"] == "means"]
@@ -1489,7 +1490,7 @@ class Chapter:
         no_sev = d[d["severity_check"].isna()]
         if len(no_sev):
             self.add(
-                f"**Comparisons without an untreated severity** ({len(no_sev)}, in "
+                f"**Comparisons without a non-treated severity** ({len(no_sev)}, in "
                 f"{no_sev['trial_id'].nunique()} trials): "
                 + "; ".join(f"{k} ({v})" for k, v in self.severity_reasons().items())
                 + ".\n"
@@ -1537,7 +1538,7 @@ class Chapter:
         n = float(self.d["yield_check_n"].median())
         k = 1.96 * math.sqrt(2 / n)
         self.add(
-            "**Trial precision.** Each untreated check's trial coefficient of variation (CV) for yield: the "
+            "**Trial precision.** Each non-treated check's trial coefficient of variation (CV) for yield: the "
             "plot-to-plot spread within a treatment (√MSE) as a percentage of the check's yield. With the "
             f"typical {num(n, 0)} plots a treatment, a CV of c% gives one comparison a sampling interval of "
             f"about ±{k:.1f} × c percentage points. Half the checks had a CV under {num(p['cv'].median())}%"
@@ -1552,10 +1553,10 @@ class Chapter:
                     "year_label",
                     "cv",
                     self.fig("precision-by-year"),
-                    head=self.head("Trial CV for yield by year", "one dot per untreated check"),
+                    head=self.head("Trial CV for yield by year", "one dot per non-treated check"),
                     order=[str(y) for y in years],
                     xlabel="Trial CV for yield (%)",
-                    dot="untreated check",
+                    dot="non-treated check",
                 ),
                 "Trial coefficient of variation for yield, by year.",
                 f"Strip chart of trial CV for yield per check, by year, {self.crop}",
@@ -1593,7 +1594,7 @@ class Chapter:
                     "Trial",
                     *(["Cut"] if cut else []),
                     "Program",
-                    f"Untreated ({self.c.yield_unit})",
+                    f"Non-treated ({self.c.yield_unit})",
                     f"Treated ({self.c.yield_unit})",
                     "Benefit (%)",
                     "Sampling interval (% points)",
@@ -1632,7 +1633,7 @@ class Chapter:
         ]
         self.add(
             "## Trial list\n",
-            "Untreated yield and severity are means over the trial's checks; the benefit is the median over "
+            "Non-treated yield and severity are means over the trial's checks; the benefit is the median over "
             "its comparisons.\n",
             "::: {.trial-list}\n",
             table(
@@ -1644,8 +1645,8 @@ class Chapter:
                     "Checks",
                     "Comparisons",
                     "Plots",
-                    f"Untreated yield ({self.c.yield_unit})",
-                    "Untreated severity",
+                    f"Non-treated yield ({self.c.yield_unit})",
+                    "Non-treated severity",
                     "Median benefit (%)",
                 ],
                 rows,
@@ -1694,12 +1695,12 @@ class Chapter:
             ),
             ("alfalfa", "intro"): (
                 "All trials are in Wisconsin. A comparison is one cut: the yield of the treated plots at "
-                "that cut against the untreated plots', and the program is the fungicide applied before it. "
-                "Insecticides are treated as absent: an insecticide-only treatment counts as untreated, and "
+                "that cut against the non-treated plots', and the program is the fungicide applied before it. "
+                "Insecticides are treated as absent: an insecticide-only treatment counts as non-treated, and "
                 "a fungicide with an insecticide as the fungicide alone.\n"
             ),
             ("soybean", "response"): (
-                "White mold trials often have low untreated yields, where a few bushels make a large "
+                "White mold trials often have low non-treated yields, where a few bushels make a large "
                 "percentage: the mean percentage then runs well above the median, which is the better "
                 "summary here.\n"
             ),

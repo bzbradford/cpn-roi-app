@@ -143,7 +143,7 @@ def list_efficacy() -> list[models.EfficacySummary]:
     tags=["efficacy"],
     summary="Fungicide efficacy by disease for a crop",
     description="Each program's percent control of each disease's severity in a typical trial (the median over "
-    "trials), 100 · (1 − θ) with θ the disease left on treated plots as a share of the untreated check's: the "
+    "trials), 100 · (1 − θ) with θ the disease left on treated plots as a share of the non-treated check's: the "
     "estimate, its 95% interval (`control_ci`) and a 95% prediction interval for one new trial "
     "(`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program × "
     "disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name "

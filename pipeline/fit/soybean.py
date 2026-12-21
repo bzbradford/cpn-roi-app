@@ -61,7 +61,7 @@ LEGACY_CSV = (
 )
 
 LEFT_OUT_METHODS = {"drop nozzle", "360 Undercover"}  # D14
-# D16 step 2: pressure classes on untreated DIX (Q6, provisional). The about-soybean bands (low 0–20,
+# D16 step 2: pressure classes on non-treated DIX (Q6, provisional). The about-soybean bands (low 0–20,
 # moderate 21–40, high 41–60) split at 20 and 40; the data have 12 trials below DIX 5 and 2 above 40 (both
 # 2022–23 Michigan, beyond the D15 cap), so: none or trace below 5, low 5–20, moderate or high from 20.
 CLASS_CUTS = [5.0, 20.0]
@@ -445,7 +445,7 @@ HEAVY = 20.0  # DIX: the moderate-or-high class, where white mold costs yield
 PROGRAM_MIN_HEAVY = 5
 PROGRAM_RULE = (
     "a soybean program is published only if at least 5 of its trials (D14's minimum) had white mold at DIX "
-    "20 or more in the untreated check (the moderate-or-high class, by the trial's mean untreated DIX): in the "
+    "20 or more in the non-treated check (the moderate-or-high class, by the trial's mean non-treated DIX): in the "
     "API a soybean program differs from the others only through its yield response under white mold, which "
     "only those trials measure; the other programs stay in the fit (they inform the common response) but are "
     "not published. Set on 2026-12-12 (D21), after seeing review B's heavy-mold trial counts for five "
@@ -485,7 +485,7 @@ def load_rows() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def heavy_trials(rows: pd.DataFrame) -> pd.Series:
-    """Per program, its trials with a mean untreated DIX of `HEAVY` or more (`PROGRAM_RULE`)."""
+    """Per program, its trials with a mean non-treated DIX of `HEAVY` or more (`PROGRAM_RULE`)."""
     sev = rows.groupby("trial_id")["severity_check"].transform("mean")
     return (
         rows[sev >= HEAVY]
@@ -590,7 +590,7 @@ def run() -> Path:
     # linear form's unstructured and diagonal fits and D14's unweighted fit beside it
     st = study(rows, theta)
     form = st.forms_by_name[st.chosen]
-    form_d = yield_model.form_block(form, "DIX (0–100, untreated)", response.RULE, SCALE)
+    form_d = yield_model.form_block(form, "DIX (0–100, non-treated)", response.RULE, SCALE)
     lin, cov, fit_un, fit_diag = _choose(rows, "meta", notes)
     if yield_model.boundary(lin):
         notes.append(f"Linear form at a boundary: {'; '.join(yield_model.boundary(lin))}.")
@@ -918,7 +918,7 @@ def _sections(
     unpub = data_tbl[~data_tbl["publish"]]
     s = {}
     s["Data and exclusions"] = (
-        f"{n_all} rows (trial × treatment, untreated checks excluded); "
+        f"{n_all} rows (trial × treatment, non-treated checks excluded); "
         f"{len(kept)} rows from {kept['trial_id'].nunique()} trials assigned to a program, {int(left['rows'].sum())} left out. The fit uses the "
         f"{len(rows)} rows of the {rows['published'].nunique()} programs that meet the D14 thresholds "
         f"(≥5 trials, ≥2 years), from {rows['trial_id'].nunique()} trials, "
@@ -989,14 +989,14 @@ def _sections(
         "Michigan environments at DIX 78–82 weigh heavily (Endura R3's θ there is 0.98): the legacy beta "
         "fit weighs rows more evenly and gives lower θ for the Endura programs (Parity).\n\n"
         + report._md_table(program_table(fit, th, data))
-        + "\nPredicted yield benefit (proportion) at untreated DIX 15, 30 and 60, 95% interval of the mean "
+        + "\nPredicted yield benefit (proportion) at non-treated DIX 15, 30 and 60, 95% interval of the mean "
         "(coefficients only; θ taken as known):\n\n"
         + report._md_table(benefit_at(fit, th.table["theta"], form=form))
         + "\nθ details:\n\n"
         + report._md_table(th.table.reset_index())
     )
     s["Checks"] = (
-        f"Sweep of untreated DIX over 0–{grid['severity'].max():g} (the fit rows' range; default "
+        f"Sweep of non-treated DIX over 0–{grid['severity'].max():g} (the fit rows' range; default "
         f"{defaults['severity']:g} from the legacy parameters; no other input enters the yield benefit).\n\n"
         "Signs against the common fit or the expected positive disease slope:\n\n"
         + report._md_table(flagged)

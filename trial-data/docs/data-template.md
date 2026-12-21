@@ -45,7 +45,7 @@ How to fill it in, the template version, and a contact. Not read by the pipeline
 | --- | --- |
 | `trt` | Treatment number as in the protocol |
 | `trt_label` | The protocol's name for the treatment, free text |
-| `application` | 1, 2, 3 … in order of application; blank for the untreated check |
+| `application` | 1, 2, 3 … in order of application; blank for the non-treated check |
 | `product` | From the product list (dropdown); `Nontreated` for the check; adjuvants and tank-mix partners each get their own row under the same application |
 | `rate`, `rate_unit` | Unit from a list: fl oz/a, oz/a, pt/a, qt/a, lb/a, % v/v |
 | `growth_stage` | From the crop's stage list (corn V5, VT, R1 …; soybean R1, R3 …; alfalfa days before harvest) |
@@ -56,7 +56,7 @@ A program like "Cobra V5 fb Endura R1 + NIS" is three rows: Cobra (application 1
 
 ### `plots` (one row per plot)
 
-`plot`, `rep`, `trt`; `experiment` only when the trial is several experiments side by side, each with its own untreated check and randomization (e.g. one per timing); `hybrid_variety` only when it varies by plot. Alfalfa adds `Cutting interval (days)` and `Alfalfa class` for trials where they are design factors. `excluded` and `exclusion_reason` mark plots the cooperator considers invalid (kept, not deleted).
+`plot`, `rep`, `trt`; `experiment` only when the trial is several experiments side by side, each with its own non-treated check and randomization (e.g. one per timing); `hybrid_variety` only when it varies by plot. Alfalfa adds `Cutting interval (days)` and `Alfalfa class` for trials where they are design factors. `excluded` and `exclusion_reason` mark plots the cooperator considers invalid (kept, not deleted).
 
 ### `harvests` (one row per plot × harvest)
 

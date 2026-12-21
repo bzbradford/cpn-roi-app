@@ -171,7 +171,7 @@
           "efficacy"
         ],
         "summary": "Fungicide efficacy by disease for a crop",
-        "description": "Each program's percent control of each disease's severity in a typical trial (the median over trials), 100 \u00b7 (1 \u2212 \u03b8) with \u03b8 the disease left on treated plots as a share of the untreated check's: the estimate, its 95% interval (`control_ci`) and a 95% prediction interval for one new trial (`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program \u00d7 disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name or ROI program id) narrow the answer. The numbers are severity control, not yield.",
+        "description": "Each program's percent control of each disease's severity in a typical trial (the median over trials), 100 \u00b7 (1 \u2212 \u03b8) with \u03b8 the disease left on treated plots as a share of the non-treated check's: the estimate, its 95% interval (`control_ci`) and a 95% prediction interval for one new trial (`control_pi`), with trials, years, states and timings behind it, and a thin flag. Only program \u00d7 disease pairs with at least `report_min` trials are listed. `disease` (id or name) and `program` (name or ROI program id) narrow the answer. The numbers are severity control, not yield.",
         "operationId": "get_efficacy_v1_efficacy__crop__get",
         "parameters": [
           {
@@ -675,7 +675,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5\u201315%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the non-treated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5\u201315%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`."
           },
           "product_prices": {
             "$ref": "#/components/schemas/ProductPrices",
@@ -752,7 +752,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the untreated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5\u201315%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the non-treated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5\u201315%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`."
           },
           "product_prices": {
             "$ref": "#/components/schemas/ProductPrices",
@@ -1092,7 +1092,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1\u20135%), 59 trials, median 2.6; `moderate`: Moderate (5\u201320%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1\u20135%), 59 trials, median 2.6; `moderate`: Moderate (5\u201320%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`."
           },
           "disease": {
             "anyOf": [
@@ -1190,7 +1190,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1\u20135%), 59 trials, median 2.6; `moderate`: Moderate (5\u201320%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1\u20135%), 59 trials, median 2.6; `moderate`: Moderate (5\u201320%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`."
           },
           "disease": {
             "anyOf": [
@@ -1510,7 +1510,7 @@
               "log"
             ],
             "title": "Response Scale",
-            "description": "The scale the model's coefficients and field SDs are on (D37): `proportion`, the proportional yield benefit (treated / untreated \u2212 1); `log`, the log response ratio ln(treated / untreated), whose expected benefit is the lognormal mean. Benefits and dollars in the results are in the yield's and the price's units either way."
+            "description": "The scale the model's coefficients and field SDs are on (D37): `proportion`, the proportional yield benefit (treated / non-treated \u2212 1); `log`, the log response ratio ln(treated / non-treated), whose expected benefit is the lognormal mean. Benefits and dollars in the results are in the yield's and the price's units either way."
           },
           "field_sd": {
             "anyOf": [
@@ -1521,7 +1521,7 @@
                 "type": "null"
               }
             ],
-            "description": "SD of a new field's true yield benefit around its program's mean, on `response_scale` (proportional benefit, or log response ratio): it grows with the untreated severity."
+            "description": "SD of a new field's true yield benefit around its program's mean, on `response_scale` (proportional benefit, or log response ratio): it grows with the non-treated severity."
           },
           "field_sd_basis": {
             "type": "string",
@@ -1735,7 +1735,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Trials",
-            "description": "Trials in the fit with this disease on the untreated check."
+            "description": "Trials in the fit with this disease on the non-treated check."
           },
           "rows": {
             "type": "integer",
@@ -1887,7 +1887,7 @@
           "median_check_severity": {
             "type": "number",
             "title": "Median Check Severity",
-            "description": "Median untreated severity (%) in its trials."
+            "description": "Median non-treated severity (%) in its trials."
           },
           "timings": {
             "additionalProperties": {
@@ -2239,7 +2239,7 @@
           "expression": {
             "type": "string",
             "title": "Expression",
-            "description": "The field SD as a function of the untreated severity S, in words (with random slopes: plus the terms' field variances, so it differs by program)."
+            "description": "The field SD as a function of the non-treated severity S, in words (with random slopes: plus the terms' field variances, so it differs by program)."
           },
           "input": {
             "type": "string",
@@ -2496,7 +2496,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Trials",
-            "description": "Trials with enough of it on the untreated check."
+            "description": "Trials with enough of it on the non-treated check."
           }
         },
         "additionalProperties": false,
@@ -2671,7 +2671,7 @@
           "lower": {
             "type": "number",
             "title": "Lower",
-            "description": "Lowest untreated severity in the class (included)."
+            "description": "Lowest non-treated severity in the class (included)."
           },
           "upper": {
             "anyOf": [
@@ -2688,7 +2688,7 @@
           "representative_severity": {
             "type": "number",
             "title": "Representative Severity",
-            "description": "The median untreated severity of the class's trials: its mark on the severity scale (the class's results average over `severities`)."
+            "description": "The median non-treated severity of the class's trials: its mark on the severity scale (the class's results average over `severities`)."
           },
           "trials": {
             "type": "integer",
@@ -2709,7 +2709,7 @@
             },
             "type": "array",
             "title": "Severities",
-            "description": "The untreated severity of each of the class's trials: the class's expected benefit is the mean of the predictions over them, its chance to break even the mean of their chances."
+            "description": "The non-treated severity of each of the class's trials: the class's expected benefit is the mean of the predictions over them, its chance to break even the mean of their chances."
           }
         },
         "additionalProperties": false,
@@ -4183,7 +4183,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1\u20135%), 23 trials, median 2.5; `moderate`: Moderate (5\u201320%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1\u20135%), 23 trials, median 2.5; `moderate`: Moderate (5\u201320%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`."
           },
           "product_prices": {
             "$ref": "#/components/schemas/ProductPrices",
@@ -4261,7 +4261,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1\u20135%), 23 trials, median 2.5; `moderate`: Moderate (5\u201320%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1\u20135%), 23 trials, median 2.5; `moderate`: Moderate (5\u201320%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`."
           },
           "product_prices": {
             "$ref": "#/components/schemas/ProductPrices",
@@ -4433,7 +4433,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5\u201320 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5\u201320 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`."
           },
           "product_prices": {
             "$ref": "#/components/schemas/ProductPrices",
@@ -4510,7 +4510,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the untreated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5\u201320 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5\u201320 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`."
           },
           "product_prices": {
             "$ref": "#/components/schemas/ProductPrices",

@@ -1,6 +1,6 @@
 """The ROI calculation: expected yield benefit, net benefit, its interval and the chance to break even.
 
-Every crop's model predicts a proportional yield benefit (treated vs untreated) that is linear in its
+Every crop's model predicts a proportional yield benefit (treated vs non-treated) that is linear in its
 coefficients: benefit = x · β, with x the form's terms at the inputs (`terms`; a term may be a smooth
 transform of an input or level off, with its constants fixed in the fit) and β the program's coefficients with their full
 covariance C. With normally distributed coefficients the benefit is normal
@@ -15,7 +15,7 @@ too, and every quantity has a closed form: no simulation (D9; legacy audit L2).
   yield data given it.
 - The chance to break even is the chance the yield benefit pays for the program in a field like the
   user's (D8, L3): N(mean, SE² + F²) above cost / revenue, the exact normal tail, with F² the field
-  variance: σ(S)², the field SD at the untreated severity (`params.FieldSd`: it grows with disease, D21),
+  variance: σ(S)², the field SD at the non-treated severity (`params.FieldSd`: it grows with disease, D21),
   plus Σ_t v_t x_t² over the terms with a random slope over sites (`Term.field_variance` v_t, D30: a new
   field's coefficient on the term departs from the program's by N(0, v_t), x_t the term at the inputs for
   that program, so for corn's disease term it depends on the program's θ and the severity; `field_sd_at`).
@@ -277,7 +277,7 @@ def economics(
         raise ValueError("yield and price must be positive")
     if not 0 < level < 1 or not 0 < inner_level < 1:
         raise ValueError("level and inner_level must be between 0 and 1")
-    revenue = crop_yield * price  # $/acre of the untreated crop
+    revenue = crop_yield * price  # $/acre of the non-treated crop
     z = STANDARD_NORMAL.inv_cdf(0.5 + level / 2)
     zi = STANDARD_NORMAL.inv_cdf(0.5 + inner_level / 2)
     mean = expected_benefit(b, field_sd)

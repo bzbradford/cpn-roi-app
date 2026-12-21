@@ -7,7 +7,7 @@ Every crop has one form: a program's proportional yield benefit is x · coeffici
 form's terms evaluated at the inputs (`Term`: a constant, an input's value or an indicator of it, or a
 smooth transform of it, the change the program's disease control makes to it, scaled, possibly levelling
 off), and its coefficients have a full covariance. A new field's
-benefit varies around that by the crop's `field_sd`, a function of the untreated severity (`FieldSd`), and,
+benefit varies around that by the crop's `field_sd`, a function of the non-treated severity (`FieldSd`), and,
 where a term has a `field_variance` (a random slope over sites, D30), by its coefficient's departure from the
 program's, which adds field_variance · x² at the term's value x.
 Each program's disease control θ carries its SE and the gradient of the coefficients with respect to it,
@@ -131,18 +131,18 @@ class PressureClass(Strict):
     name: str = Field(description="The class's short name: 'Low'.")
     range: str = Field(description="Its range on the severity scale: 'under 1%', '1–5%', '20 DIX or more'.")
     label: str = Field(description="Name and range: 'Low (1–5%)'.")
-    lower: float = Field(description="Lowest untreated severity in the class (included).")
+    lower: float = Field(description="Lowest non-treated severity in the class (included).")
     upper: float | None = Field(description="Upper bound (excluded); null for the last class.")
     representative_severity: float = Field(
         description="The severity the inputs echo for the class and the chart marks it at: its trials' "
-        "median untreated severity, rounded to the input's step (the results average over `severities`, D21)."
+        "median non-treated severity, rounded to the input's step (the results average over `severities`, D21)."
     )
     trials: int = Field(ge=0, description="Trials (alfalfa: trial × cut × interval) in the class.")
     thin: bool = Field(description="Fewer trials than the crop's threshold: few data behind the class.")
     description: str
     severities: list[float] = Field(
         default_factory=list,
-        description="The untreated severity of each of the class's trials (each once): a class's results "
+        description="The non-treated severity of each of the class's trials (each once): a class's results "
         "average over them (D21): the expected benefit is the mean of the predictions, the chance to break "
         "even the mean of their chances. Empty: the class is evaluated at its representative severity.",
     )
@@ -152,7 +152,7 @@ class PressureClass(Strict):
 
 
 class FieldSd(Strict):
-    """A new field's SD around its program's mean as a function of the untreated severity S (D21): the
+    """A new field's SD around its program's mean as a function of the non-treated severity S (D21): the
     field-to-field variation grows with disease. σ(S) = √exp(c₀ + c₁ z + c₂ z²), z = log(1 + S / k): the
     posterior mean of the field variance, E[σ²(S)], of a model whose heterogeneity is log-linear in z."""
 
@@ -308,7 +308,7 @@ class Program(Strict):
         description="The products it is made of; its product cost is priced from them (`products.program_cost`).",
     )
     theta: dict[str, float] = Field(
-        description="Disease control: the measure with this program as a proportion of untreated (by measure)."
+        description="Disease control: the measure with this program as a proportion of non-treated (by measure)."
     )
     theta_se: dict[str, float] = Field(
         default_factory=dict,
@@ -354,7 +354,7 @@ class CropParams(Strict):
     form: Form
     field_sd: FieldSd | None = Field(
         description="SD of a new field's true proportional benefit around its program's mean, as a function "
-        "of the untreated severity; null when not available (the chance to break even then covers the "
+        "of the non-treated severity; null when not available (the chance to break even then covers the "
         "estimate's uncertainty only).",
     )
     field_sd_basis: str = Field(description="What the field SD includes, and how it was estimated.")

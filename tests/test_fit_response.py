@@ -13,7 +13,7 @@ from pipeline.fit.meta import SamplingCov, fit_meta
 
 
 def synthetic(seed: int = 1, trials: int = 30, levels=(0.0, 0.02, 0.05), slope: float = 0.0) -> pd.DataFrame:
-    """Trials with an untreated severity, three programs each, benefits around a class level (+ slope ·
+    """Trials with a non-treated severity, three programs each, benefits around a class level (+ slope ·
     disease_diff), a trial effect and known sampling variances."""
     rng = np.random.default_rng(seed)
     rows = []

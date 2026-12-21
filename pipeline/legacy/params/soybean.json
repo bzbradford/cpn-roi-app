@@ -11,7 +11,7 @@
     "doi": "10.31274/cpn-20250918-0",
     "notes": [
       "All programs share one yield model (b0, b1 and SEs); programs differ only by theta. The intercept gives every program a 7.3% benefit at zero disease (L5, unconfirmed).",
-      "theta read as disease with the program as a proportion of untreated disease (L6, unconfirmed).",
+      "theta read as disease with the program as a proportion of non-treated disease (L6, unconfirmed).",
       "b0–b1 covariance not published; taken as 0 (L1).",
       "No field-level residual SD; the breakeven probability covers coefficient uncertainty only (L3).",
       "Severity scale and presets disagree with the legacy docs' disease index bands (L7)."
@@ -44,7 +44,7 @@
       "min": 0,
       "max": 50,
       "step": 1,
-      "description": "Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in an untreated field.",
+      "description": "Expected end-of-season white mold disease severity index (DIX, on a 0–100 scale) in a non-treated field.",
       "presets": {
         "Low": 15,
         "High": 30

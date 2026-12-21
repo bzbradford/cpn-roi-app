@@ -24,7 +24,7 @@ Scale = Literal["row", "unit"]
 # the unit's mean yield (`unit_mean_yield`), so a row's weight does not depend on its own estimate; `row`,
 # each row's own treated and check means (the textbook formula; the metafor oracle's).
 SCALE: Scale = "unit"
-# The heterogeneity's covariate (D21): every row carries z = log(1 + S / HET_K) of its unit's untreated
+# The heterogeneity's covariate (D21): every row carries z = log(1 + S / HET_K) of its unit's non-treated
 # severity S (percent, or DIX), and the meta-analytic model lets the field SD grow or shrink as a power of
 # 1 + S / HET_K (`meta`). HET_K = 1 on every crop's severity scale, set before the fits (as the moderation's
 # trend, log(1 + S)); HETEROGENEITY False gives one field SD for every severity (the fits before D21).
@@ -191,7 +191,7 @@ class Moderation:
     s̃² = (d₀ s₀² + d s²) / (d₀ + d). d₀ and s₀² by the method of moments on log s².
 
     With a `trend` (limma-trend, `squeezeVar(covariate=)`), the prior s₀²(x) is a smooth function of the
-    unit's untreated severity x (a natural cubic spline in log(1 + x), `TREND_DF` basis columns), so a crop
+    unit's non-treated severity x (a natural cubic spline in log(1 + x), `TREND_DF` basis columns), so a crop
     whose plot CV rises or falls with disease pressure is not moderated toward one CV for every pressure."""
 
     s02: float  # prior squared CV (the units' typical CV²; with a trend, at the units' median severity)
@@ -273,7 +273,7 @@ def moderate(
     s2: np.ndarray, d: np.ndarray, covariate: np.ndarray | None = None, trend_df: int = TREND_DF
 ) -> tuple[float, float] | tuple[np.ndarray, float, Trend]:
     """(s₀², d₀) from unit variances `s2` on `d` df (`Moderation`). d₀ = ∞ when the spread of log s² is no
-    more than the χ² sampling alone gives. With `covariate` (the units' untreated severity): (s₀² per unit,
+    more than the χ² sampling alone gives. With `covariate` (the units' non-treated severity): (s₀² per unit,
     d₀, the `Trend`), the prior's mean a natural spline in log(1 + covariate) fitted by OLS to the
     bias-corrected log s² (limma's `fitFDist` with a covariate)."""
     from scipy.special import digamma, polygamma
@@ -316,7 +316,7 @@ TREND_P = 0.05  # the prior follows severity when the trend's F test against a c
 
 
 def unit_severity(df: pd.DataFrame) -> np.ndarray:
-    """Per row, its trial unit's untreated severity (the mean of `severity_check` over the unit's rows:
+    """Per row, its trial unit's non-treated severity (the mean of `severity_check` over the unit's rows:
     they share the check)."""
     d = df.reset_index(drop=True)
     keys = [k for k in UNIT if k in d.columns]
@@ -330,7 +330,7 @@ def moderation(df: pd.DataFrame, scale: Scale = SCALE, trend: bool | None = None
     (n_C − 1) · (treatments in the unit's rows): an RCBD's (r − 1)(t − 1) counting only the rows given,
     so a lower bound.
 
-    `trend`: the prior's CV a smooth function of the unit's untreated severity (`Trend`) or one constant;
+    `trend`: the prior's CV a smooth function of the unit's non-treated severity (`Trend`) or one constant;
     None (the default, published): the trend when its F test against a constant prior has p < `TREND_P`
     (plot CV that varies systematically with disease pressure), else constant."""
     keys = [k for k in UNIT if k in df.columns]
@@ -400,11 +400,11 @@ def benefit_sampling_cov(
     `variance` says which MSE: `own`, the unit's (a row without an MSE or plot counts gets the crop's pooled
     CV, `pooled_cv2`, MSE = CV² · C², and the median plot counts, flagged `imputed`); `pooled`, every row
     the pooled CV's (`pooled=True` is the same); `moderated`, the unit's squared CV moderated toward the
-    crop's by its error df (`moderation`; `trend` as there: toward a CV that follows untreated severity when
+    crop's by its error df (`moderation`; `trend` as there: toward a CV that follows non-treated severity when
     the crop's plot CV does).
 
     `heterogeneity` (default `HETEROGENEITY`): carry each row's z = log(1 + S / `HET_K`) of its unit's
-    untreated severity, so the meta-analytic model lets the field SD vary with severity (D21)."""
+    non-treated severity, so the meta-analytic model lets the field SD vary with severity (D21)."""
     if pooled:
         variance = "pooled"
     d = df.reset_index(drop=True)
@@ -430,7 +430,7 @@ def benefit_sampling_cov(
         n_c[~np.isfinite(n_c)] = np.nanmedian(n_c)
         notes.append(
             f"MSEs moderated toward the crop's CV {mod.cv:.3f}"
-            + (" (a smooth trend in untreated severity)" if mod.trend is not None else "")
+            + (" (a smooth trend in non-treated severity)" if mod.trend is not None else "")
             + " with prior df "
             + (f"{mod.d0:.1f}" if np.isfinite(mod.d0) else "∞")
             + " (empirical Bayes, prepare.moderation)"
@@ -506,7 +506,7 @@ NEGATIVE_TYPES = frozenset({"other", "nutrient"})
 NEGATIVE_Z = 3.0
 NEGATIVE_RULE = (
     "a treatment whose products are all additives or foliar nutrients (product types 'other' and "
-    "'nutrient'; adjuvants ignored) is a negative control: it should yield about what the untreated check "
+    "'nutrient'; adjuvants ignored) is a negative control: it should yield about what the non-treated check "
     "does. Per trial with negative controls, the GLS mean of their yield benefits (T / C − 1) over the trial's "
     "rows, with each unit's own sampling covariance (its MSE at the unit's mean yield, rows sharing the "
     "check), and its z = mean / SE; a trial with |z| > 3 has a check (or plots) that cannot be trusted and is "

@@ -226,7 +226,7 @@ TREATMENTS = Sheet(
     "Treatments",
     description=(
         "One row per treatment × application × product. Products applied together (tank mix, adjuvant) "
-        "are separate rows with the same application number. The untreated check is one row, product "
+        "are separate rows with the same application number. The non-treated check is one row, product "
         "'Nontreated', with no application number."
     ),
     columns=(
@@ -256,7 +256,7 @@ PLOTS = Sheet(
             "experiment",
             "Experiment",
             description="Only where the trial is several experiments side by side, each with its own "
-            "untreated check and randomization (e.g. one per timing)",
+            "non-treated check and randomization (e.g. one per timing)",
         ),
         Column("hybrid_variety", "Hybrid or variety", description="Only if it varies by plot"),
         Column(

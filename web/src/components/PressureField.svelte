@@ -16,7 +16,7 @@
   const plain = $derived(input ? { ...input, presets: {} } : null)
   const choice = $derived(crop.pressureClass ?? CUSTOM)
   const about = $derived(
-    `${input?.description ?? ''} Each class’s results are calculated at the average untreated severity of its trials. The classes are provisional.`,
+    `${input?.description ?? ''} Each class’s results are calculated at the average non-treated severity of its trials. The classes are provisional.`,
   )
 
   const item =

@@ -23,11 +23,11 @@ true benefit falls from its program's line. It leaves out V₀: plot noise is th
 error, not something a grower's field has.
 
 Heterogeneity that grows with disease (D21, location-scale meta-analysis): with `SamplingCov.het_z` (per
-row, z = log(1 + S/k) of its trial unit's untreated severity S, `prepare.HET_K`), every heterogeneity
+row, z = log(1 + S/k) of its trial unit's non-treated severity S, `prepare.HET_K`), every heterogeneity
 component is scaled by s = exp(b · (z − z̄)): the grouping effects enter as s · v_g and the residual as
 σ_r² s², so the field SD at severity S is field_sd · exp(b · (log(1 + S/k) − z̄)), log-linear in z (a power
 of 1 + S/k). b is estimated with the other variance parameters by REML; z̄ (the rows' mean z) only centres
-it. s is constant within a trial unit (its rows share the check, so the untreated severity), so the
+it. s is constant within a trial unit (its rows share the check, so the non-treated severity), so the
 eigen-rotation below still makes R diagonal. metafor's `rma(..., scale = ~ z)` is the oracle (log τ² =
 α₀ + α₁ z, so α₁ = 2b).
 
@@ -71,7 +71,7 @@ class SamplingCov:
     covs: list[np.ndarray]
     imputed: np.ndarray  # per row: its sampling variance was imputed (no MSE or plot counts)
     notes: list[str] = field(default_factory=list)
-    # per row, z = log(1 + S / het_k) of its unit's untreated severity: the heterogeneity's covariate (D21);
+    # per row, z = log(1 + S / het_k) of its unit's non-treated severity: the heterogeneity's covariate (D21);
     # None: one field SD for every severity
     het_z: np.ndarray | None = None
     het_k: float = 1.0
@@ -146,14 +146,14 @@ class MetaFit(LmmFit):
     slope_labels: dict[str, tuple[np.ndarray, str]] = field(default_factory=dict)
 
     def field_sd_at(self, severity) -> np.ndarray:
-        """The field SD at untreated severity `severity` (array-like): `field_sd` when constant."""
+        """The field SD at non-treated severity `severity` (array-like): `field_sd` when constant."""
         s = np.asarray(severity, float)
         if self.het_b is None:
             return np.full(s.shape, self.field_sd)
         return self.field_sd * np.exp(self.het_b * (np.log1p(s / self.het_k) - self.het_zc))
 
     def field_sd_x(self, severity, X: np.ndarray) -> np.ndarray:
-        """A new field's SD at untreated severity `severity` and design rows `X` (fit.fixed's order): the
+        """A new field's SD at non-treated severity `severity` and design rows `X` (fit.fixed's order): the
         groupings' and residual's part (`field_sd_at`) and each random slope's, σ² · x² (D30)."""
         X = np.atleast_2d(np.asarray(X, float))
         # one value per design row, with or without random slopes

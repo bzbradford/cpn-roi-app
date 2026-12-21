@@ -34,10 +34,10 @@ describe('class labels', () => {
 
   it('says what the severity measures', () => {
     expect(scaleLine(soySpec, severityInput(soySpec)!)).toBe(
-      'White mold disease index (DIX, 0–100) in an untreated field',
+      'White mold disease index (DIX, 0–100) in a non-treated field',
     )
     const unnamed = { ...alfSpec, severity_scale: null }
-    expect(scaleLine(unnamed, severityInput(alfSpec)!)).toBe('Defoliation (%) in an untreated field')
+    expect(scaleLine(unnamed, severityInput(alfSpec)!)).toBe('Defoliation (%) in a non-treated field')
   })
 })
 

@@ -34,14 +34,14 @@ pipeline/build/alfalfa/fit.json and report.md.
   G; the alternatives tried are in the report), the design's random intercepts (`prepare.random_groups`,
   D22, D32: trial, site-year, year, program × year and the harvest event, trial × cut × cutting interval;
   the 3 sites are too few for a site term) and residual heterogeneity, all scaled by a function of the
-  untreated defoliation (D21). The cuts of one trial are the same plots, harvested again; their sampling
+  non-treated defoliation (D21). The cuts of one trial are the same plots, harvested again; their sampling
   errors are taken as independent across cuts (the harvest event's intercept carries what one cutting's
   rows share, the trial, site-year and year intercepts what a trial's cuts share). The sensitivity fits
   have trial × cut in its place (D32's alternative: it merges a trial's 30- and 40-day cuttings with one
   cut number, different plots on different days) and the fit without the strip studies (`STRIP_STUDIES`). D14's mixed model on unweighted rows is kept as an alternative. Every registered-fungicide
   program enters the fit; only those meeting D14 publish. V₀'s MSEs are moderated (`prepare.moderation`).
   D16 step 2 (`study`): the linear defoliation term against a form through the origin, smooth saturating
-  and levelling forms, a hinge and monotone steps in untreated defoliation (the linear form stays; no
+  and levelling forms, a hinge and monotone steps in non-treated defoliation (the linear form stays; no
   admissible form calibrates, and it is published by override, Q9, D32), cut and year as moderators (none adopted),
   pressure classes per trial × cut × interval (`CLASS_CUTS`).
 - **θ.** Defoliation: `fit_theta` (Σ treated / Σ check, trial-clustered SE, log-scale pooling), from every
@@ -99,20 +99,20 @@ SUSPECT_UNITS = {
 STRIP_STUDIES = ("2017_WI_Arlington_5", "2018_WI_Arlington_2")
 Z95 = checks.Z95
 LEGACY_NAMES = {"Aproach fb Fontelis": "Aproach + Fontelis"}  # legacy label → the data's (a tank mix)
-# D16 step 2: pressure classes on untreated defoliation (%), per cut (Q6, provisional). An environment is a
+# D16 step 2: pressure classes on non-treated defoliation (%), per cut (Q6, provisional). An environment is a
 # trial × cut × cutting interval: each cut is its own disease pressure.
 CLASS_CUTS = [5.0, 15.0]
 CLASS_LABELS = ["Low (under 5% defoliation)", "Moderate (5–15%)", "High (15% or more)"]
 ENVIRONMENT = ("trial_id", "harvest", "cutting_interval_days")
 FORM = {  # fit.json `model.form` (report.py docstring)
     "name": "alfalfa_linear",
-    "expression": "benefit = b0 + b_40 · [interval = 40] + b_def · (1 − θ) · defoliation (untreated defoliation"
+    "expression": "benefit = b0 + b_40 · [interval = 40] + b_def · (1 − θ) · defoliation (non-treated defoliation"
     " in %; interval_unlabelled evaluated at 0)",
     "terms": TERMS,
     "nuisance": ["interval_unlabelled"],
     "fixed_at_zero": [],
     "severity_input": "defoliation",
-    "severity_unit": "% defoliation (untreated, on the day of cutting)",
+    "severity_unit": "% defoliation (non-treated, on the day of cutting)",
 }
 
 
@@ -212,7 +212,7 @@ def design_matrix(m: pd.DataFrame, nuisance: bool = True, rfq: bool = False) -> 
 
 def design(theta_defoliation: float, inputs: dict[str, float], nuisance: bool = True) -> np.ndarray:
     """The model's terms for the app's inputs, as the published form's terms evaluate them
-    (`cpn_roi.roi.terms`) (untreated defoliation in percent, cutting interval 30 or 40 days), the nuisance
+    (`cpn_roi.roi.terms`) (non-treated defoliation in percent, cutting interval 30 or 40 days), the nuisance
     indicator at 0."""
     x = [
         1.0,
@@ -258,7 +258,7 @@ ols = yield_model.ols
 
 def api(th_def: pd.Series) -> response.Api:
     """How the API evaluates alfalfa's rows (`response.Api`): the defoliation difference (1 − θ) ·
-    defoliation from each program's θ and the row's untreated value, the 40-day indicator and the
+    defoliation from each program's θ and the row's non-treated value, the 40-day indicator and the
     unlabelled-interval term at the row's values (the API evaluates the nuisance at 0, the labelled
     interval; for calibration it describes the trial, not a grower's field)."""
 
@@ -290,7 +290,7 @@ RANGES = {"defoliation": (0.0, 50.0)}
 DEFAULTS = {"defoliation": 7.0, "cutting_interval": 30.0, "yield": 1.0, "price": 150.0,
             "application_cost": 10.0}  # fmt: skip
 SATURATIONS = (2.5, 5.0, 10.0, 20.0, 40.0)  # defoliation difference (% points) where tanh levels off
-LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0)  # untreated defoliation (%) of a smooth severity level's bend
+LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0)  # non-treated defoliation (%) of a smooth severity level's bend
 
 
 def study(m: pd.DataFrame, th_def: pd.Series, published: list[str] | None = None) -> response.Study:
@@ -397,7 +397,7 @@ def coef_table(f: LmmFit, programs: list[str]) -> pd.DataFrame:
 
 def covariates(r: pd.DataFrame, theta: dict[str, pd.Series]) -> pd.DataFrame:
     """The rows at the API's covariate (D21 fix 1): (1 − θ) · defoliation from each program's θ and the
-    row's untreated value; the observed difference kept once as `defoliation_diff_obs`."""
+    row's non-treated value; the observed difference kept once as `defoliation_diff_obs`."""
     out = r.copy()
     if "defoliation_diff_obs" not in out and "defoliation_diff" in out:
         out["defoliation_diff_obs"] = out["defoliation_diff"]
@@ -545,7 +545,7 @@ def run() -> dict:
 
     # ── sensitivity ──
     d14 = fit(m, model="lmm")
-    # The form before D24: the RFQ term at the API's covariate, (θ_rfq − 1) · untreated RFQ
+    # The form before D24: the RFQ term at the API's covariate, (θ_rfq − 1) · non-treated RFQ
     m_rfq = m.assign(rfq_diff=(m["published"].map(th_rfq.table["theta"]) - 1) * m["rfq_check"])
     m_rfq = m_rfq.dropna(subset=["rfq_diff"]).reset_index(drop=True)
     # The rows RFQ keeps out (`REQUIRE_RFQ`, Q16), for the programs in the fit
@@ -658,7 +658,7 @@ def run() -> dict:
             " interval; the published terms are the other three (evaluate it at 0).",
             "field_sd = sqrt(the groupings' variances + residual heterogeneity): a new field's deviation from its"
             " program's line, the trials' sampling error left out (D16).",
-            "theta is defoliation θ. theta_rfq (treated / untreated RFQ) is reported only: the model has no RFQ"
+            "theta is defoliation θ. theta_rfq (treated / non-treated RFQ) is reported only: the model has no RFQ"
             " term (D24); `rfq_term` is that term's coefficient in the sensitivity fit with it.",
         ],
     )
@@ -1034,7 +1034,7 @@ def build_report(
     s["Data and exclusions"] += report._md_table(left.reset_index())
     s["Programs"] = (
         "Per program (the published name is the fungicide before the cut), with D14's flags: publish at"
-        " ≥ 5 trials and ≥ 2 years, thin under 10 trials. Ranges are the untreated (check) values.\n\n"
+        " ≥ 5 trials and ≥ 2 years, thin under 10 trials. Ranges are the non-treated (check) values.\n\n"
         + report._md_table(
             data.reset_index()[
                 [
@@ -1070,7 +1070,7 @@ def build_report(
     G = lmm.program_cov
     s["Model"] = (
         "Response: treated / check − 1 per cut. Fixed: intercept (labelled 30-day cutting), duration_40,"
-        " defoliation ((1 − θ) · untreated defoliation, %), interval_unlabelled (nuisance). No RFQ term since"
+        " defoliation ((1 − θ) · non-treated defoliation, %), interval_unlabelled (nuisance). No RFQ term since"
         " D24 (the sensitivity section has the fit with it)."
         f" Program random coefficients, {prepare.RANDOM_WORDS} and residual heterogeneity, each row with its"
         " known sampling covariance (the meta-analytic model, D16), REML.\n\n"
@@ -1107,8 +1107,8 @@ def build_report(
             ),
             4,
         )
-        + f"\nθ: defoliation (treated / untreated defoliation; pooled on the log scale, μ = {np.exp(th_def.mu):.3f},"
-        f" τ = {th_def.tau:.3f}) and RFQ (treated / untreated RFQ; μ = {np.exp(th_rfq.mu):.4f}, τ = {th_rfq.tau:.4f})."
+        + f"\nθ: defoliation (treated / non-treated defoliation; pooled on the log scale, μ = {np.exp(th_def.mu):.3f},"
+        f" τ = {th_def.tau:.3f}) and RFQ (treated / non-treated RFQ; μ = {np.exp(th_rfq.mu):.4f}, τ = {th_rfq.tau:.4f})."
         f" From every row of the program with the measure. 95% intervals on the log scale. RFQ's θ is reported"
         " only: fungicide changes RFQ by under 1%, which is why the model has no RFQ term (D24).\n\n"
         + report._md_table(th.reset_index(names="program"), 4)
@@ -1130,11 +1130,11 @@ def build_report(
         + report._md_table(rk)
         + "\nAt the app's defaults (1 dry t/A, $150/t, $10 application, defoliation 5%, 30-day;"
         " product costs from the legacy parameters), as `cpn_roi.roi.economics` computes it (L26). `best_*`:"
-        f" at the most favourable observed inputs ({best['defoliation']:g}% untreated defoliation, 40-day),"
+        f" at the most favourable observed inputs ({best['defoliation']:g}% non-treated defoliation, 40-day),"
         " at the default revenue and at 2 t/A × $300/t:\n\n" + report._md_table(econ, 4)
     )
     s["Sensitivity"] = (
-        f"`{WITH_RFQ}`: the published form until D24, with the term (θ_rfq − 1) · untreated RFQ (its coefficient"
+        f"`{WITH_RFQ}`: the published form until D24, with the term (θ_rfq − 1) · non-treated RFQ (its coefficient"
         " in the `rfq` column; net benefits at RFQ 150): compare `intercept_se` with the main fit's."
         f" `{WITH_ROWS}`: the rows that have yield and defoliation but no RFQ, which the main fit still leaves"
         " out (`REQUIRE_RFQ`, Q16).\n\n"

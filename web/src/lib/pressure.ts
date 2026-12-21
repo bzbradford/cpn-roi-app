@@ -1,7 +1,7 @@
 /**
  * Disease pressure: a few named classes on the crop's severity scale (provisional, PLAN Q6), or a custom
  * value of the severity input. A class stands for its trials: the API averages its results over their
- * untreated severities, and its representative severity (their median) is its mark on the scale; the request
+ * non-treated severities, and its representative severity (their median) is its mark on the scale; the request
  * sends the class id or the value, never both.
  */
 import type { PressureClass, RoiRequest, RoiResponse } from './api/client'
@@ -26,10 +26,10 @@ export function severityInput(spec: CropSpec): InputSpec | null {
   return spec.inputs[spec.severity_input] ?? null
 }
 
-/** What the severity is measured as, for the line under "Disease pressure": "% defoliation in an untreated field" */
+/** What the severity is measured as, for the line under "Disease pressure": "% defoliation in a non-treated field" */
 export function scaleLine(spec: CropSpec, input: InputSpec): string {
   const scale = spec.severity_scale ?? `${input.label.toLowerCase()} (${input.unit})`
-  return `${scale.charAt(0).toUpperCase()}${scale.slice(1)} in an untreated field`
+  return `${scale.charAt(0).toUpperCase()}${scale.slice(1)} in a non-treated field`
 }
 
 /** A value on the severity scale: "2.7%", "12 DIX" */

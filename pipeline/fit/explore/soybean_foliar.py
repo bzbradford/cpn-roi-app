@@ -8,7 +8,7 @@ names. Not on the pipeline's path: nothing is published.
 `ingest.soybean_foliar_severity`): the export's 'Foliar disease' ratings with measure
 `severity_pct` (one value per plot, no dates or subsamples, DI41/DI44) read through `ingest.corn_severity`,
 which takes a trial's 'total foliar' row where it has one (none here) and else its *main disease*, the one
-with the highest mean on the untreated plots (corn's rule). Sudden death syndrome's index is left out: a
+with the highest mean on the non-treated plots (corn's rule). Sudden death syndrome's index is left out: a
 root disease foliar fungicides don't target (DI44). Diseases a trial didn't record are 0 in the export (DI50: the teams record only
 the diseases they find), so every trial is rated; one with every severity 0 has the main disease 'none found'. Units, pooled repeated checks (DI42), means, plot counts
 and the MSE of value ~ treatment + rep are ingest's. A program is its full label (products, rates, timing).
@@ -28,7 +28,7 @@ site), programs with ≥ 5 trials over ≥ 2 years (D14):
   rows for comparison);
 - (i-h) the same with the field SD a function of the main disease's severity (D21);
 - (ii) *linear in the disease the program prevents*: benefit = b0 + b1 · (1 − θ_p) · S / 100, S the main
-  disease's untreated severity and θ_p the program's control of it (`theta.fit_theta`, pooled over diseases),
+  disease's non-treated severity and θ_p the program's control of it (`theta.fit_theta`, pooled over diseases),
   program deviations on both terms, the D21 field SD (corn's and soybean's published structure);
 - (ii-c) (ii) with one field SD;
 - (iii) (ii) with an independent random slope on the disease term by site (D30);
@@ -430,7 +430,7 @@ def markdown(res: dict) -> str:
         "",
         "### The main disease and its scale (DI44, F6)",
         "",
-        "Trials rating each disease; for the trials where it is the main one (highest untreated mean), the "
+        "Trials rating each disease; for the trials where it is the main one (highest non-treated mean), the "
         "check's severity:",
         "",
         md_table(res["diseases"].round(2)),
@@ -480,14 +480,14 @@ def markdown(res: dict) -> str:
             L += [f"**{k}**", "", md_table(c), ""]
     th = res["theta"].copy()
     L += [
-        "## θ (main disease, treated / untreated) by program",
+        "## θ (main disease, treated / non-treated) by program",
         "",
         md_table(th.round(3)),
         "",
         "## Programs",
         "",
         "Mean benefit (%) ± SE: (i) the pressure-free model's program intercept (all rows, and without DI46's "
-        "two trials); (ii) the linear form at 10% untreated severity of the main disease. Raw: the mean over "
+        "two trials); (ii) the linear form at 10% non-treated severity of the main disease. Raw: the mean over "
         "the program's trials of its trial mean benefit.",
         "",
     ]

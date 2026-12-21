@@ -12,7 +12,7 @@ params/efficacy/corn.json for the API.
 Every rule below was set on 2026-12-13 (D26) before the fit was run; the exploratory table that led to it
 (mean of trial ratios, check ≥ 2%) had been seen.
 
-- **What is measured.** θ, the disease left on treated plots as a share of the untreated check's, per
+- **What is measured.** θ, the disease left on treated plots as a share of the non-treated check's, per
   program and disease, at the plot's last rating (the ingest's leaf position: whole plot, else the ear
   leaf, else the mean of the leaves around it). Reported as percent control, 100 · (1 − θ). The model
   averages log θ, so a program's θ is its control in a typical trial: the median over trials (with the
@@ -26,7 +26,7 @@ Every rule below was set on 2026-12-13 (D26) before the fit was run; the explora
   disease the trial rated on those plots. 'Total foliar' is a composite of the named diseases on the same
   plots and is left out. Means-only trials, if an export carried any, would have no ratings by disease
   (none in corn since the 2026-12-14 export).
-- **Enough disease.** A row enters when its unit's untreated check averaged at least `CHECK_MIN` (2%) of
+- **Enough disease.** A row enters when its unit's non-treated check averaged at least `CHECK_MIN` (2%) of
   that disease: below it, the ratio is mostly rating noise.
 - **The response.** y = log((T + c) / (C + c)), T and C the treated and check means, c = `OFFSET` (0.1
   percentage points, the ratings' usual resolution) so that complete control stays finite.
@@ -76,7 +76,7 @@ from pipeline.fit.meta import MetaFit, SamplingCov, fit_meta
 from pipeline.fit.report import md_table
 
 CROP = "corn"
-CHECK_MIN = 2.0  # % on the untreated check, per unit and disease
+CHECK_MIN = 2.0  # % on the non-treated check, per unit and disease
 OFFSET = 0.1  # percentage points added to both means before the log ratio
 DF_PRIOR = 4.0  # prior degrees of freedom of the CV² moderation
 MIN_DISEASE_TRIALS = 10
@@ -87,7 +87,7 @@ Z = float(stats.norm.ppf(0.5 + LEVEL / 2))
 EXCLUDED_DISEASES = {"total foliar"}
 VERSION = "pipeline.fit.efficacy 1"
 MEASURE = (
-    "θ: disease severity on treated plots as a share of the untreated check's, at the last rating, in a typical "
+    "θ: disease severity on treated plots as a share of the non-treated check's, at the last rating, in a typical "
     "trial (the median over trials: the model averages log θ); percent control = 100 · (1 − θ)"
 )
 

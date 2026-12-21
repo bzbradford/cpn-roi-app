@@ -49,7 +49,7 @@
       "min": 0,
       "max": 50,
       "step": 1,
-      "description": "Expected defoliation on the day of cutting in an untreated field."
+      "description": "Expected defoliation on the day of cutting in a non-treated field."
     },
     "cutting_interval": {
       "label": "Cutting interval",

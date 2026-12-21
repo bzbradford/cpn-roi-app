@@ -323,7 +323,7 @@ def form_terms(form: dict) -> list[dict]:
             {
                 "name": "severity_level",
                 "description": f"{g}: the benefit beside the disease difference that rises smoothly with the "
-                f"untreated severity (the constant {k:g} profiled in the fit and held fixed).",
+                f"non-treated severity (the constant {k:g} profiled in the fit and held fixed).",
                 "input": "severity",
                 "transform": {"kind": shape, "k": k},
             }
@@ -345,7 +345,7 @@ COVARIATE_NOTE = {
     "difference (D21).",
 }
 COMMON_NOTES = [
-    "The field-to-field spread grows with disease: the field SD is a function of the untreated severity, "
+    "The field-to-field spread grows with disease: the field SD is a function of the non-treated severity, "
     "estimated with the model (D21, `field_sd`).",
     "The chance to break even is for a field in a year to come: it includes how much years, sites and fields "
     "differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years "
@@ -356,7 +356,7 @@ COMMON_NOTES = [
     "(diagnostics, D28; provenance.fit.checks).",
     "Intervals and the chance to break even include the uncertainty in each program's disease control θ, by "
     "the delta method (θ independent of the yield data given it; D21).",
-    "A disease-pressure class stands for its trials: results average over their untreated severities (D21).",
+    "A disease-pressure class stands for its trials: results average over their non-treated severities (D21).",
     "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the "
     "pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6).",
 ]
@@ -443,7 +443,7 @@ NOTES = {
         "protocol (DI41–DI46); each trial's products checked against its protocol and product list (D38). "
         "2025 AL Tallassee is withheld from the export at its cooperator's note (DI46); 2024 MS Stoneville's "
         "large response is kept (D39 (4)).",
-        "The severity is the main foliar disease's in the untreated plots late in the season (% of leaf area): "
+        "The severity is the main foliar disease's in the non-treated plots late in the season (% of leaf area): "
         "in these trials Septoria brown spot, frogeye leaf spot, Cercospora leaf blight or target spot, and "
         "about a quarter of the trials had no foliar disease rated. Some trials' rating scales were inferred "
         "from their values (DI51). One yield response for every disease: no disease choice yet (D39 (7)).",
@@ -469,7 +469,7 @@ NOTES = {
 }
 
 SCALE_NOTE = (
-    "Fitted on the log response ratio, ln(treated / untreated yield) (D37: it predicted the held-out years "
+    "Fitted on the log response ratio, ln(treated / non-treated yield) (D37: it predicted the held-out years "
     "better than the proportional benefit). The expected benefit is the mean over the coefficients' "
     "uncertainty and a new field, e^(η + v/2) − 1, not e^η − 1 (the median); the chance to break even is "
     "exact on the log scale. Coefficients, their covariance and the field SD are on the log scale."
@@ -532,9 +532,9 @@ def git_commit() -> str:
     return sha + ("-dirty" if dirty else "")
 
 
-# The yield input in words (Q8f): the benefit is a share of the untreated yield, so the yield to give is
+# The yield input in words (Q8f): the benefit is a share of the non-treated yield, so the yield to give is
 # the one expected without a fungicide (the legacy "absent any disease pressure" overstated the gain by
-# the untreated loss).
+# the non-treated loss).
 YIELD_DESCRIPTION = {
     "corn": "The yield you expect without a fungicide.",
     "soybean": "The yield you expect without a fungicide.",
@@ -543,7 +543,7 @@ YIELD_DESCRIPTION = {
 }
 # The soybean grower's yield and price, one set for both soybean crops (white mold and foliar diseases: the
 # maintainer, 2026-12-19): the field and the market don't depend on the disease. Yield (Q8b, the maintainer,
-# 2026-12-13): 55 bu/acre, about Wisconsin's recent average and the middle of the trials' untreated yields
+# 2026-12-13): 55 bu/acre, about Wisconsin's recent average and the middle of the trials' non-treated yields
 # (white mold's program medians 50–61; the legacy 40 sat well below them), up to 100 (the foliar trials
 # reach 91; the legacy app's 80 cut them off). Price: the legacy app's $12/bu, 0.01–18, until Q11.
 SOYBEAN_CROPS = ("soybean", "soybean-foliar")
@@ -565,7 +565,7 @@ BASES = {
             **SOYBEAN_INPUTS,  # replaced again in `inputs`, as white mold's
             "severity": {
                 "label": "Disease severity", "unit": "%", "default": 10, "min": 0, "max": 50, "step": 0.1,
-                "description": "Expected late-season severity of the main foliar disease in an untreated field "
+                "description": "Expected late-season severity of the main foliar disease in a non-treated field "
                 "(percent of leaf area diseased). The trials saw Septoria brown spot, frogeye leaf spot, "
                 "Cercospora leaf blight and target spot.",
             },
@@ -651,7 +651,7 @@ def class_name(label: str) -> str:
 
 
 def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
-    """The classes: each stands for its trials (D21): `severities` their untreated severities (the API
+    """The classes: each stands for its trials (D21): `severities` their non-treated severities (the API
     averages over them), `representative_severity` their median rounded to the input's step (the class's
     mark on the scale, kept inside the class)."""
     pc = fj["pressure_classes"]
@@ -679,7 +679,7 @@ def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
                 "representative_severity": rep,
                 "trials": int(c["trials"]),
                 "thin": bool(c["thin"]),
-                "description": f"Untreated severity {rng}: {int(c['trials'])} trials"
+                "description": f"Non-treated severity {rng}: {int(c['trials'])} trials"
                 + (f" (thin: under {pc['thin_below']})" if c["thin"] else "")
                 + f". Results average over those trials' severities (median {with_unit(rep, unit)}, mean "
                 f"{with_unit(round(nodes[c['id']]['mean'], 3), unit)}).",
@@ -787,7 +787,7 @@ def field_sd_basis(fj: dict, summary: dict) -> str:
     return (
         "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, "
         "trial and program × year variances and the residual heterogeneity, D22) in the "
-        "hierarchical meta-analytic model, as a function of the untreated severity S (D21): every heterogeneity "
+        "hierarchical meta-analytic model, as a function of the non-treated severity S (D21): every heterogeneity "
         "component scales with exp(b · log(1 + S/k)), b estimated (REML "
         f"{h['b']:.3f}), so the field-to-field spread grows with disease. Published as log E[σ²(S)] = c₀ + "
         f"c₁ z + c₂ z², z = log(1 + S/{fv['k']:g}), fitted to the posterior over S from 0 to "

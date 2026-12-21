@@ -19,7 +19,7 @@ rows are independent with variance λ + σ_r²: exact, not an approximation). Ra
 non-centred. Sampled by NUTS (NumPyro), 4 chains, seeded.
 
 The heterogeneity grows with severity as in `meta` (D21): with z = log(1 + S/k) per row (its unit's
-untreated severity), the trial effects enter as s · v and the residual as σ_r² s², s = exp(b · (z − z̄)),
+non-treated severity), the trial effects enter as s · v and the residual as σ_r² s², s = exp(b · (z − z̄)),
 b ~ N(0, 1) (a field SD that changes by a factor e per unit of z is one prior SD; the REML estimates are
 about 0.4 for corn and 1 for soybean). The rows' covariates are the API's, from `<crop>.published_model`
 (the published model on the fit's rows), so this is exactly the published model: (1 − θ_p) · S with the
@@ -551,7 +551,9 @@ class Crop:
     notes: list[str] = field(default_factory=list)
     variance: str = "moderated"  # the MSE behind V₀
     severity_input: str = "severity"
-    severity_max: float = 100.0  # the largest untreated severity in the rows (the field-variance grid's end)
+    severity_max: float = (
+        100.0  # the largest non-treated severity in the rows (the field-variance grid's end)
+    )
     scale: str = "proportion"  # the response scale of the rows (fit.json `model.form.scale`, D37)
 
 

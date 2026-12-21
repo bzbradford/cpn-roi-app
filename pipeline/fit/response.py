@@ -1,7 +1,7 @@
 """The response's shape, its selection, and disease-pressure classes (D16 step 2).
 
 A crop's yield benefit is modelled in the meta-analytic model (`meta`) with a response *form*: the design
-columns the fixed effects and the program deviations act on, built from each row's untreated severity S
+columns the fixed effects and the program deviations act on, built from each row's non-treated severity S
 (percent, or DIX for soybean) and its disease difference (check − treated severity). The forms:
 
 - `linear`: b0 + b1 · disease_diff, the legacy form (D14);
@@ -25,8 +25,8 @@ P = V⁻¹ − V⁻¹X(XᵀV⁻¹X)⁻¹XᵀV⁻¹, trial k's benefits given the
 and residual P_kk⁻¹ (P y)_k (the cluster-deletion identity). Refitting the variance components per fold
 would cost 200 fits per form; holding them fixed favours no form over another.
 
-**Pressure classes** (`PressureClasses`): cut points on untreated severity, a label per class and a
-representative severity (the mean of the class's trials' untreated severity, each trial once: for a
+**Pressure classes** (`PressureClasses`): cut points on non-treated severity, a label per class and a
+representative severity (the mean of the class's trials' non-treated severity, each trial once: for a
 form linear in S the class prediction is then exactly the average of the predictions over the class's
 trials). `class_predictions` evaluates every program's benefit and SE per class in closed form from its
 coefficients and their covariance; the API needs nothing more (D9).
@@ -141,7 +141,7 @@ def loto(fit: MetaFit, trial: Sequence[str] | np.ndarray | None = None) -> Loto:
 
 
 def z2_by_class(lo: Loto, rows: pd.DataFrame, cuts: Sequence[float], labels: Sequence[str]) -> pd.DataFrame:
-    """Review A's diagnostic: per pressure class (a trial's class by its mean untreated severity), the mean
+    """Review A's diagnostic: per pressure class (a trial's class by its mean non-treated severity), the mean
     of the trials' leave-trial-out z² (each trial's mean benefit against its prediction from the others,
     standardised by its predictive SD): ≈ 1 in every class when the predictive's spread is right."""
     sev = rows.groupby("trial_id")["severity_check"].mean()
@@ -278,7 +278,7 @@ def level_form(
     shape: str = "min",
 ) -> Form:
     """b0 + b_s · g(S) + b1 · `dd` (or its `saturating` transform): a benefit beside the disease
-    difference that rises with the untreated severity S, g a transform with constant `knot` (`transform`:
+    difference that rises with the non-treated severity S, g a transform with constant `knot` (`transform`:
     `min` levels off at the knot with a corner and is not admissible; `exp` and `hyperbolic` level off
     smoothly, `log` keeps rising ever more slowly). The constant is profiled and held fixed in the fit and
     the API: its uncertainty is not in the coefficients' covariance. Programs deviate on the intercept and
@@ -320,7 +320,7 @@ def averted_form(
 ) -> Form:
     """b0 + b1 · [g(S_check) − g(S_treated)] · `unit`: the disease the program averts measured on a concave
     damage scale g (`transform`, `log`: k · log(1 + S / k)). Each point of severity costs less yield the
-    more disease there already is, so the benefit rises with the untreated severity, ever more slowly, and
+    more disease there already is, so the benefit rises with the non-treated severity, ever more slowly, and
     is bounded for a program with θ < 1 (the API's g(S) − g(θ · S) tends to k · log(1 / θ)); for small S it
     is the linear form's (1 − θ) · S. k profiled and held fixed (large k: the linear form)."""
     return Form(
@@ -385,7 +385,7 @@ def form_from_spec(spec: dict, dd: str = "disease_diff", term: str = "disease_di
 
 
 def class_codes(severity: np.ndarray | pd.Series, cuts: Sequence[float]) -> np.ndarray:
-    """Class index of each untreated severity: class j holds cuts[j−1] ≤ S < cuts[j] (left-closed)."""
+    """Class index of each non-treated severity: class j holds cuts[j−1] ≤ S < cuts[j] (left-closed)."""
     return np.searchsorted(np.asarray(cuts, float), np.asarray(severity, float), side="right")
 
 
@@ -395,7 +395,7 @@ def step_form(
     labels: Sequence[str] | None = None,
     plus: str | None = None,
 ) -> Form:
-    """One level per class of untreated severity (cut points `cuts`); the program deviation is one shift
+    """One level per class of non-treated severity (cut points `cuts`); the program deviation is one shift
     for every class (`fit_form`). `plus` adds a column (e.g. disease_diff) with a common slope."""
     cuts = list(cuts)
     names = [f"class_{j}" for j in range(len(cuts) + 1)]
@@ -408,7 +408,8 @@ def step_form(
         return out
 
     return Form(
-        f"step in untreated severity at {', '.join(f'{c:g}' for c in cuts)}" + (f" + {plus}" if plus else ""),
+        f"step in non-treated severity at {', '.join(f'{c:g}' for c in cuts)}"
+        + (f" + {plus}" if plus else ""),
         "step",
         cols,
         tuple(names),
@@ -622,7 +623,7 @@ ADMISSIBILITY = (
     "These are biological and economic systems: the yield response the calculator uses must be realistic "
     "and smooth across every input's whole domain. A form is admissible only if it is plausible a priori: "
     "smooth (continuous first derivative: no hinge, cap, knot or step), able to rise monotonically with "
-    "the untreated severity for a program that controls the disease, bounded or at most linear (no curvature accelerating beyond the data), and "
+    "the non-treated severity for a program that controls the disease, bounded or at most linear (no curvature accelerating beyond the data), and "
     "sensible at the inputs' range limits; its constants come from grids stated in advance, and its fitted "
     "curves must pass the realism check (`checks.REALISM_RULE`) for every program. Metrics then choose among "
     "admissible forms, never the other way round (the maintainer, 2026-12-12). A benefit near 0 without "
@@ -1063,7 +1064,7 @@ def materiality(incumbent: pd.DataFrame, challenger: pd.DataFrame, econ: Econ) -
 
 def environments(rows: pd.DataFrame, by: Sequence[str], cuts: Sequence[float], labels: Sequence[str],
                  carry: Sequence[str] = ()) -> pd.DataFrame:  # fmt: skip
-    """One row per environment (`by`): its mean untreated severity (`severity_check`), its pressure class,
+    """One row per environment (`by`): its mean non-treated severity (`severity_check`), its pressure class,
     and the first value of each `carry` column (a moderator's level)."""
     g = rows.groupby(list(by), dropna=False, sort=False)
     e = g["severity_check"].mean().rename("severity").to_frame()
@@ -1464,7 +1465,7 @@ def indicators(labels: np.ndarray | pd.Series, reference: str, prefix: str) -> d
 
 @dataclass(frozen=True)
 class PressureClasses:
-    """Disease-pressure classes on untreated severity: class j is cuts[j−1] ≤ S < cuts[j]."""
+    """Disease-pressure classes on non-treated severity: class j is cuts[j−1] ≤ S < cuts[j]."""
 
     labels: list[str]
     cuts: list[float]
@@ -1473,7 +1474,7 @@ class PressureClasses:
     severity_range: list[tuple[float, float]]  # observed min, max of the class's trials
     basis: str  # how `representative` was chosen
     medians: list[float] = field(default_factory=list)  # the class's median environment severity
-    # each environment's mean untreated severity, per class: the nodes a class's prediction averages over
+    # each environment's mean non-treated severity, per class: the nodes a class's prediction averages over
     # (D21: a class stands for its trials, not one severity; `published.class_predictions`)
     severities: list[list[float]] = field(default_factory=list)
 
@@ -1485,7 +1486,7 @@ class PressureClasses:
         highs = [*self.cuts, None]
         return {
             "basis": self.basis,
-            "rule": "class j holds untreated severity from its lower bound (included) to its upper bound "
+            "rule": "class j holds non-treated severity from its lower bound (included) to its upper bound "
             "(excluded); the last class has no upper bound",
             "classes": [
                 {
@@ -1529,7 +1530,7 @@ def pressure_classes(
     severity: str = "severity_check",
     by: Sequence[str] = ("trial_id",),
 ) -> PressureClasses:
-    """Classes from cut points, each with the mean untreated severity of its environments as `representative`
+    """Classes from cut points, each with the mean non-treated severity of its environments as `representative`
     (the fit's reports and realism contexts) and their median (`medians`), with every environment's severity
     (`severities`): an environment is a trial (`by`; alfalfa: trial × cut × cutting interval, each cut its
     own pressure), counted once, its severity the mean over its rows. The parameter files publish the median
@@ -1548,7 +1549,7 @@ def pressure_classes(
     unit = "trial" if list(by) == ["trial_id"] else " × ".join(by)
     return PressureClasses(
         list(labels), [float(c) for c in cuts], reps, ns, rng,
-        f"the mean untreated severity of the class's environments (each {unit} once, the mean of its rows)",
+        f"the mean non-treated severity of the class's environments (each {unit} once, the mean of its rows)",
         meds, sevs,
     )  # fmt: skip
 
@@ -1653,7 +1654,7 @@ CALIBRATION_SCALE = (
 CALIBRATION_RULE = (
     "per pressure class, each environment (trial; alfalfa trial × cut × interval) counted once: the gap is "
     "the mean over the class's environments of (observed − predicted) mean benefit, the prediction being "
-    "what the API would give for each row (its program's coefficients at the row's own untreated severity "
+    "what the API would give for each row (its program's coefficients at the row's own non-treated severity "
     "and the program's θ, other terms at the row's values), and its SE the SD of the environments' gaps "
     "over √(environments) (clustered by environment: it includes the sampling noise). A class fails when "
     "|gap| > 2 SE and |gap| > the crop's floor (Q20: its materiality threshold in $/acre over the default "
@@ -1758,7 +1759,7 @@ def calibration(
     scale: str = "proportion",
 ) -> Calibration:
     """`fit`'s predictions for `rows` (`X_api`: each row's design as the API evaluates it) against the
-    observed benefit, by pressure class of the environments' mean untreated severity (`cuts`, `labels`,
+    observed benefit, by pressure class of the environments' mean non-treated severity (`cuts`, `labels`,
     environments `by`, as `pressure_classes`) and by `fine_cuts`; `CALIBRATION_RULE`. On the log `scale`
     the gap is on the model's scale (`CALIBRATION_SCALE`) and the crop-unit columns convert each row's
     prediction at its median, check × (e^η − 1)."""
@@ -1872,7 +1873,7 @@ class Study:
 @dataclass(frozen=True)
 class Api:
     """How the API evaluates a crop's rows: `rows(r)` replaces each row's observed disease contrast with
-    the program's θ applied to its untreated severity (what the API computes); `extra(r)` the extra fixed
+    the program's θ applied to its non-treated severity (what the API computes); `extra(r)` the extra fixed
     columns at the API's values (e.g. a nuisance term at 0). Calibration predicts from these. `frame(p, I)`
     turns the API's inputs (a frame, one column per input) into rows of program `p` in the data's columns,
     for sweeping a fit as the API would (`fit_curve`)."""
@@ -2038,7 +2039,7 @@ def precision(
     unit's own: median, and pooled by error df), the moderation's mean log change of the units' CV² (does
     shrinking toward one prior move a class's weights?), and the class's share of the environments against
     its share of the weight (GLS weights of a common mean, Σ (V⁻¹1)_i / 1ᵀV⁻¹1 over its rows, with V `fit`'s
-    marginal covariance, and with V₀ alone). The CV's smooth trend in untreated severity (`prepare.Trend`,
+    marginal covariance, and with V₀ alone). The CV's smooth trend in non-treated severity (`prepare.Trend`,
     fitted whether or not it is adopted) at `PRECISION_GRID` with its SE, the F test, and the correlation
     of the units' log CV with log(1 + S). And `form` fitted with V₀ moderated toward one CV and toward the
     trend: the class predictions and calibration gaps under each."""
@@ -2108,7 +2109,7 @@ def precision(
         "corr_log_cv_log_severity": float(np.corrcoef(np.log(ok["cv"]), np.log1p(ok["env_severity"]))[0, 1]),
         "units_in_prior": len(ok),
         "effect": effect,
-        "rule": f"the prior CV follows a smooth trend in log(1 + untreated severity) (natural spline, "
+        "rule": f"the prior CV follows a smooth trend in log(1 + non-treated severity) (natural spline, "
         f"{prepare.TREND_DF} columns, limma-trend) when its F test against one constant CV has p < "
         f"{prepare.TREND_P}, else one CV for every pressure",
     }
@@ -2126,7 +2127,7 @@ def leverage(
 ) -> pd.DataFrame:
     """How much groups of trials drive `fit` (`form` on `rows`): per subset {label: row mask}, its rows'
     share of the rows and of the fixed effects' leverage (the trace of H = X (XᵀV⁻¹X)⁻¹ XᵀV⁻¹ over its rows,
-    V the marginal covariance), and the common curve at `points` ({label: untreated severity}, the disease
+    V the marginal covariance), and the common curve at `points` ({label: non-treated severity}, the disease
     difference at the rows' median θ) refitted without it, beside the full fit's."""
     from scipy import linalg
 

@@ -3,7 +3,7 @@
   "title": "Soybean white mold fungicide trial",
   "yield_basis": "Grain yield adjusted to 13% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-19",
+  "exported": "2026-12-21",
   "tables": {
     "harvests.csv": {
       "rows": 3825,
@@ -23,7 +23,7 @@
     },
     "products.csv": {
       "rows": 125,
-      "sha256": "c28b59f250db068581e5823c8dd742e231714e11b3b12b855e6283215a226b78"
+      "sha256": "8b473d1c98a335eeaa5ad29875ae62868af6e06adde3828517f97edcdc9800b2"
     },
     "ratings.csv": {
       "rows": 9312,
@@ -31,7 +31,7 @@
     },
     "treatments.csv": {
       "rows": 1549,
-      "sha256": "f62a66656d132ac20027550065abf79e787b343f42cf0cd91756db4fff56d803"
+      "sha256": "cb56526b319835289f257f3ca9d5eaaf25e2f5a05478e8ea74f4beafb21d15f2"
     },
     "trial_means.csv": {
       "rows": 0,
@@ -607,7 +607,7 @@
         "id": "trt_label",
         "label": "Treatment name",
         "type": "text",
-        "description": "The protocol's name for the treatment",
+        "description": "The protocol's name for the treatment; the check's word as 'non-treated' (however recorded)",
         "table": "treatments"
       },
       {
@@ -692,7 +692,7 @@
         "id": "experiment",
         "label": "Experiment",
         "type": "text",
-        "description": "Only where the trial is several experiments side by side, each with its own untreated check and randomization (e.g. one per timing)",
+        "description": "Only where the trial is several experiments side by side, each with its own non-treated check and randomization (e.g. one per timing)",
         "table": "plots"
       },
       {

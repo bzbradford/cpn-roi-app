@@ -261,7 +261,7 @@ def test_alfalfa_ignores_insecticides(tmp_path: Path) -> None:
         ("A", 3, 1, "Warrior II", 1.92, cut),
         ("A", 4, 1, "Warrior II", 1.92, cut),
         ("A", 5, 1, "Headline", 6, cut),  # a repeat that never had an insecticide: stays apart (DI18)
-        ("B", 1, 1, "Headline", 6, cut),  # insecticide-only check, no untreated plots
+        ("B", 1, 1, "Headline", 6, cut),  # insecticide-only check, no non-treated plots
         ("B", 1, 1, "Warrior II", 1.92, cut),
         ("B", 2, 1, "Warrior II", 1.92, cut),
     ]
@@ -274,7 +274,7 @@ def test_alfalfa_ignores_insecticides(tmp_path: Path) -> None:
     assert pooled["program"] == "Headline 6 fl oz/A @ before cut 1"
     assert pooled["timing"] == "before cut 1"
     assert pooled["yield_treated_n"] == 4 and pooled["yield_treated"] == pytest.approx(1.6)
-    # untreated and insecticide-only plots: one check
+    # non-treated and insecticide-only plots: one check
     assert pooled["yield_check_n"] == 4 and pooled["yield_check"] == pytest.approx(1.15)
     assert (rows["check_program"] == "Nontreated").all()
     assert by.loc[("B", "1"), "yield_check"] == pytest.approx(2.2)

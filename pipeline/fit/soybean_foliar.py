@@ -10,7 +10,7 @@ severity measure, pooled θ), with corn's candidate forms, its D30 site-slope te
 
 **Decided (D39, the maintainer, 2026-12-19; answers Q17; the plan's section 3, every recommendation
 accepted).** Each is marked *D39* where it is set below: the crop id `soybean-foliar` (its own crop, "Soybean:
-foliar diseases"); the pressure input, the main foliar disease's untreated severity (%;
+foliar diseases"); the pressure input, the main foliar disease's non-treated severity (%;
 `ingest.soybean_foliar_severity`, corn's rule); the class cuts (`CLASS_CUTS`, corn's); the programs (D14's
 minimum after phase 0's product names; phase 0 item 2 applied: 2025's Badge is Badge SC, the generics grouped,
 `GENERICS_RULE`); no hand exclusions beyond the export's; the defaults (yield 55 bu/A, as white mold's, in
@@ -65,7 +65,7 @@ Model (D16, D19–D22, D37): the meta-analytic model (`pipeline.fit.meta`, publi
 through `spec`): each row's known sampling covariance from its unit's moderated MSE at the unit's mean
 yield; program random intercept and disease slope (diagonal G; the unstructured fit reported beside it, as
 `soybean._choose`); the design's random intercepts (`prepare.random_groups`, D22); residual heterogeneity, all
-scaled by a function of the untreated severity (D21). The disease term is the API's covariate, (1 − θ_p) ·
+scaled by a function of the non-treated severity (D21). The disease term is the API's covariate, (1 − θ_p) ·
 S / 100 (D21 fix 1).
 
 - **Scale** (`SCALE`): the log response ratio ln(T / C), the incumbent by house practice since D37; the
@@ -153,7 +153,7 @@ RESPONSE = (
     "benefit is the challenger, decided by validate --compare-scales); benefit_proportion = "
     "(treated − check) / check beside it"
 )
-# Pressure classes on the main foliar disease's untreated severity (%): corn's cuts and labels (D39 (2); the
+# Pressure classes on the main foliar disease's non-treated severity (%): corn's cuts and labels (D39 (2); the
 # class names still Q6's). On the 2026-12-18 export the classes hold 35, 24, 24 and 16 trials.
 CLASS_CUTS = [1.0, 5.0, 20.0]
 CLASS_LABELS = ["None or trace (under 1%)", "Low (1–5%)", "Moderate (5–20%)", "High (20% or more)"]
@@ -195,7 +195,7 @@ PLAN_SOUTH = frozenset({"AL", "AR", "LA", "MS", "TX"})
 PLAN_MID = frozenset({"DE", "KS", "KY", "MO", "NC", "OK", "TN", "VA"})
 
 # The defaults (D39 (5)): yield 55 bu/A, as white mold's (Q8b; the plan's 60 changed: a grower's yield doesn't
-# depend on the disease; the untreated trial mean is about 57), white mold's price ($12/bu, until Q11) and
+# depend on the disease; the non-treated trial mean is about 57), white mold's price ($12/bu, until Q11) and
 # application cost ($10/acre, params/soybean.json). No product costs in the fit: they enter at publish (D39
 # (6)), so every program's product cost is null here.
 DEFAULTS_ECON = {"yield": 55.0, "price": 12.0, "application_cost": 10.0}
@@ -220,10 +220,10 @@ MATERIAL_PRICING = (
 
 # Constant grids, stated before the fits (corn's and white mold's, 2026-12-12)
 SATURATIONS = (0.1, 0.2, 0.3, 0.5, 1.0, 2.0)  # disease difference (proportion) where tanh levels off
-LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0, 40.0)  # untreated severity (%) of a smooth severity level's bend
+LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0, 40.0)  # non-treated severity (%) of a smooth severity level's bend
 DAMAGE_KS = (2.5, 5.0, 10.0, 20.0, 50.0, 100.0)  # severity (%) of the log damage scale's bend
 # The realism sweep's severity range: % leaf area as corn's, so corn's published range (0–50%). On the
-# 2026-12-18 export the trials' untreated severity has a 95th percentile of 42% and two trials above 50%
+# 2026-12-18 export the trials' non-treated severity has a 95th percentile of 42% and two trials above 50%
 # (62.5%, 82.5%): the range stops where the data thin out, as corn's and white mold's (D15).
 RANGES = {"severity": (0.0, 50.0)}
 # The other inputs' values in the realism sweeps (only severity enters the benefit, so these do not change
@@ -267,7 +267,7 @@ SENSITIVITY = {
     "without 2024 MS Stoneville (DI46)": "odd",
     "naturally infected trials only": "natural",
 }
-SENSITIVITY_POINTS = (0.0, 2.5, 10.0, 30.0)  # untreated severity (%) for the sensitivity fits' benefits
+SENSITIVITY_POINTS = (0.0, 2.5, 10.0, 30.0)  # non-treated severity (%) for the sensitivity fits' benefits
 LEGACY_APP: dict[str, str] = {}  # no legacy app for this crop
 Z95 = checks.Z95
 
@@ -754,7 +754,7 @@ def ld_table() -> pd.DataFrame:
 
 def benefits_at(pub: pm.Published, points=SENSITIVITY_POINTS) -> dict[str, float]:
     """Median over programs of the expected proportional benefit the API would serve (the lognormal mean
-    over the coefficients', θ's and the field's variance on the log scale) at each untreated severity."""
+    over the coefficients', θ's and the field's variance on the log scale) at each non-treated severity."""
     out = {}
     for s in points:
         v = []
@@ -902,7 +902,7 @@ def run() -> Path:
     adj = mod_t[(mod_t["kind"] == "adjustment") & mod_t["adopted"]]
     nuisance = [] if adj.empty else INOCULATION_TESTS[str(adj["moderator"].iloc[0])]
     form_d = yield_model.form_block(
-        form, "% leaf area, the main foliar disease (untreated)", response.RULE, SCALE
+        form, "% leaf area, the main foliar disease (non-treated)", response.RULE, SCALE
     )
     form_d["nuisance"] = nuisance
     form_d["slopes"] = [list(s) for s in slopes]
@@ -1013,7 +1013,7 @@ CHOICES = {
         "every recommendation accepted, the default yield 55 bu/A), after the first fit had been seen"
     ),
     "crop_id": CROP,
-    "pressure_input": "the main foliar disease's untreated severity (%), corn's rule (ingest.soybean_foliar_severity)",
+    "pressure_input": "the main foliar disease's non-treated severity (%), corn's rule (ingest.soybean_foliar_severity)",
     "class_cuts": CLASS_CUTS,
     "programs": "D14's minimum after phase 0's product names (item 2 applied: Badge is Badge SC; the generics grouped)",
     "odd_trials": "no hand exclusions beyond the export's (D39 (4))",
@@ -1028,7 +1028,7 @@ def _decisions_text() -> str:
         f"**Data:** {DATA}.\n\n"
         "**Decided (D39, the maintainer, 2026-12-19; answers Q17; `docs/plans/20261218-soybean-foliar-crop.md` "
         f"§3, every recommendation accepted), after the first fit had been seen:** the crop id `{CROP}`; the "
-        "pressure input, the main foliar disease's untreated severity (%); the classes "
+        "pressure input, the main foliar disease's non-treated severity (%); the classes "
         f"(corn's cuts {CLASS_CUTS}); the programs (D14's minimum after phase 0's names, item 2 applied: Badge is "
         "Badge SC, the generics grouped (`GENERICS_RULE`), after the first run); no hand exclusions beyond the "
         f"export's; the defaults ({d['yield']:g} bu/A in place of the plan's 60, ${d['price']:g}/bu, "
@@ -1062,7 +1062,7 @@ def _sections(v: dict) -> dict:
     tbl = data.reset_index()[cols]
     s = {}
     s["Data and exclusions"] = (
-        f"{n_all} rows (trial × treatment, untreated checks excluded); {len(kept)} rows from "
+        f"{n_all} rows (trial × treatment, non-treated checks excluded); {len(kept)} rows from "
         f"{kept['trial_id'].nunique()} trials assigned to a program, {int(left['rows'].sum())} left out. The fit "
         f"uses the {len(rows)} rows of the {rows['published'].nunique()} programs that meet D14's minimum (≥5 "
         f"trials, ≥2 years), from {rows['trial_id'].nunique()} trials, {int(rows['year'].min())}–"
@@ -1131,12 +1131,12 @@ def _sections(v: dict) -> dict:
     )  # fmt: skip
     s["Sanity: the trials' raw class means against the fit"] = (
         "Each trial's rows averaged (proportional benefit), then the trials of each class (by the trial's mean "
-        "untreated severity), beside the fit's median over programs of the expected benefit:\n\n"
+        "non-treated severity), beside the fit's median over programs of the expected benefit:\n\n"
         + md_table(v["raw"], 3)
     )
     s["Sensitivity"] = (
         "The published structure refitted on each variant's rows (θ re-estimated; `SENSITIVITY`). β on the log "
-        "scale; benefits: the median over programs of the expected proportional benefit at each untreated "
+        "scale; benefits: the median over programs of the expected proportional benefit at each non-treated "
         "severity:\n\n" + md_table(v["sens"], 3)
     )
     o = v["outl"]

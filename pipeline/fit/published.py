@@ -9,7 +9,7 @@ trials, and each program's trials per class. Each crop builds its `Spec` (`corn.
 calls them on the rows of the years kept and predicts the year left out.
 
 **The covariate the API evaluates (D21 fix 1, review A I1).** The API predicts a program's benefit from the
-untreated severity S and the program's θ: the disease it averts is (1 − θ_p) · S. The fit used to take each
+non-treated severity S and the program's θ: the disease it averts is (1 − θ_p) · S. The fit used to take each
 row's observed check − treated difference, which carries rating error shared with the yield through the same
 check plots. Now every row's covariate is computed as the API computes it, (1 − θ_p) · S_row with θ_p the
 program's pooled estimate (`Spec.covariates`), so the coefficients mean what the API uses them for (corn
@@ -27,7 +27,7 @@ Var(θ_p)), and the other programs' θ terms folded into its covariance, Σ_{q�
 Var(θ_q) (a quadratic form in x, so exact in the covariance).
 
 **Classes as mixtures (D21 fix 5).** A pressure class stands for the trials in it, not one severity: its
-expected benefit is the average of the predictions over its environments' untreated severities (each
+expected benefit is the average of the predictions over its environments' non-treated severities (each
 environment once), b · x̄; and its chance to break even the average over those severities of each one's
 normal tail (exact: given the severity, the benefit is normal). `PressureClasses.severities` holds them.
 """
@@ -137,7 +137,7 @@ class Published:
 def class_trials(
     rows: pd.DataFrame, classes: response.PressureClasses, by: Sequence[str]
 ) -> dict[str, list[int]]:
-    """Per program, its environments in each class (an environment's class by its mean untreated severity
+    """Per program, its environments in each class (an environment's class by its mean non-treated severity
     over all its rows, as `response.pressure_classes`)."""
     env = rows.groupby(list(by), dropna=False)["severity_check"].transform("mean").to_numpy()
     code = classes.code(env)
@@ -554,7 +554,7 @@ def d21_section(
     parts = [
         "The fixes the two statistical reviews agreed (docs/decisions.md D21), in order. Every number below is from this run.\n",
         "**1. The covariate the API evaluates.** Every row's disease term is now (1 − θ_p) · S, its program's "
-        "pooled θ applied to its untreated severity, as the API computes it (the observed check − treated "
+        "pooled θ applied to its non-treated severity, as the API computes it (the observed check − treated "
         "difference is kept as `disease_diff_obs` for the comparison). **2. Heterogeneity that grows with "
         f"disease.** Every heterogeneity component scales with exp(b · (log(1 + S/{f.het_k:g}) − z̄)), b "
         f"estimated by REML: b = {f.het_b:.3f}, so the field SD is {f.field_sd_zero:.4f} without disease and "

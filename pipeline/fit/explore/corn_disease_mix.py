@@ -52,7 +52,7 @@ def efficacy_thetas(
 
 
 def mix_weights(rows: pd.DataFrame, fitted: dict[str, str]) -> pd.DataFrame:
-    """Per row: w:<id> for each fitted disease and w:other, from its unit's untreated named severities."""
+    """Per row: w:<id> for each fitted disease and w:other, from its unit's non-treated named severities."""
     dz = ingest.load_diseases("corn")
     dz = dz[dz["disease"] != "total foliar"]
     keys = ["trial_id", *ingest.UNIT[1:]]

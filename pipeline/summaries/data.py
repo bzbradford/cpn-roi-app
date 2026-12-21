@@ -25,10 +25,10 @@ MIN_TRIALS = 5  # programs with fewer trials are listed, not plotted
 class System:
     crop: str  # the ingest's crop key
     title: str
-    severity: str  # what the untreated severity is, in words
+    severity: str  # what the non-treated severity is, in words
     severity_short: str  # axis label
     unit: str  # the pressure classes' scale, in words
-    cuts: tuple[float, ...]  # pressure-class cut points on the untreated severity
+    cuts: tuple[float, ...]  # pressure-class cut points on the non-treated severity
     class_note: str  # how the classes were chosen
 
 
@@ -36,9 +36,9 @@ SYSTEMS = {
     "corn": System(
         "corn",
         "Corn: foliar diseases",
-        "foliar disease severity on the untreated plots (% of leaf area; total foliar where the trial "
+        "foliar disease severity on the non-treated plots (% of leaf area; total foliar where the trial "
         "rated it, otherwise the trial's main disease)",
-        "Untreated foliar severity (%)",
+        "Non-treated foliar severity (%)",
         "% foliar severity",
         (1, 5, 10, 20, 50),
         "The classes are the ones used to look at the first corn fit (under 1%, 1–5, 5–10, 10–20, 20–50, "
@@ -47,31 +47,31 @@ SYSTEMS = {
     "soybean": System(
         "soybean",
         "Soybean: white mold",
-        "the white mold disease index (DIX, 0–100) on the untreated plots",
-        "Untreated white mold index (DIX)",
+        "the white mold disease index (DIX, 0–100) on the non-treated plots",
+        "Non-treated white mold index (DIX)",
         "white mold index, 0–100",
         (1, 10, 30),
-        "The classes were picked from the spread of the untreated index: about a third of the checks "
+        "The classes were picked from the spread of the non-treated index: about a third of the checks "
         "had essentially no white mold (under 1), a few had a little (1–10), and the rest split around "
         "30, where the index of most diseased checks sits (10–30 and 30 and over).",
     ),
     "alfalfa": System(
         "alfalfa",
         "Alfalfa: foliar diseases",
-        "defoliation on the untreated plots at each cut (%)",
-        "Untreated defoliation (%)",
+        "defoliation on the non-treated plots at each cut (%)",
+        "Non-treated defoliation (%)",
         "% defoliation",
         (1, 5, 10),
-        "The classes were picked from the spread of untreated defoliation: about a third of the cuts "
+        "The classes were picked from the spread of non-treated defoliation: about a third of the cuts "
         "had under 1%, a third 1–5%, and the rest 5–10% or 10% and over (few above 20%).",
     ),
     "soybean-foliar": System(
         "soybean-foliar",
         "Soybean: foliar diseases",
-        "the severity of the trial's main foliar disease on the untreated plots (the rated disease with the "
-        "highest untreated mean: frogeye leaf spot, Septoria brown spot, Cercospora leaf blight and a few "
+        "the severity of the trial's main foliar disease on the non-treated plots (the rated disease with the "
+        "highest non-treated mean: frogeye leaf spot, Septoria brown spot, Cercospora leaf blight and a few "
         "others), as recorded: the trials did not state their scale (DI44)",
-        "Untreated severity of the main foliar disease (as recorded)",
+        "Non-treated severity of the main foliar disease (as recorded)",
         "severity of the main foliar disease, as recorded",
         (1, 5, 20),
         "The classes are corn's provisional ones (under 1%, 1–5, 5–20, 20% and over): most checks had "
@@ -90,7 +90,7 @@ def class_labels(cuts: tuple[float, ...]) -> list[str]:
 
 
 def pressure_class(severity: pd.Series, cuts: tuple[float, ...]) -> pd.Series:
-    """Untreated severity → class label: [0, c1), [c1, c2), …, [c_last, ∞). Missing stays missing."""
+    """Non-treated severity → class label: [0, c1), [c1, c2), …, [c_last, ∞). Missing stays missing."""
     bins = [-np.inf, *cuts, np.inf]
     return pd.cut(severity, bins=bins, labels=class_labels(cuts), right=False)
 
@@ -120,8 +120,8 @@ def program_group(row: pd.Series, crop: str) -> str:
 
 
 def rows(crop: str, build: Path = ingest.BUILD) -> pd.DataFrame:
-    """The ingested table with each row's observed benefit (treated − untreated), its 95% sampling
-    interval from the trial's own error, the untreated severity class, the disease prevented (untreated −
+    """The ingested table with each row's observed benefit (treated − non-treated), its 95% sampling
+    interval from the trial's own error, the non-treated severity class, the disease prevented (non-treated −
     treated severity, `prevented`) and the program group."""
     d = ingest.load(crop, build)
     sys_ = SYSTEMS[crop]
@@ -140,7 +140,7 @@ def rows(crop: str, build: Path = ingest.BUILD) -> pd.DataFrame:
 
 
 def units(d: pd.DataFrame) -> pd.DataFrame:
-    """One row per untreated check (trial × unit): year, state, untreated yield and severity, class."""
+    """One row per non-treated check (trial × unit): year, state, non-treated yield and severity, class."""
     agg = {
         c: (c, "first")
         for c in ("trial_id", "year", "state", "harvest", "data_level", "severity_check", "yield_check")
@@ -173,7 +173,7 @@ def plot_counts(d: pd.DataFrame, tables: dict[str, pd.DataFrame]) -> pd.Series:
 
 
 def dominant_disease(crop: str, tables: dict[str, pd.DataFrame]) -> pd.Series:
-    """The disease most severe on the untreated plots, per trial (corn, from the trial's last rating of each
+    """The disease most severe on the non-treated plots, per trial (corn, from the trial's last rating of each
     disease) or per trial and cut (alfalfa, index 'trial_id|harvest'); 'total foliar' ratings set aside."""
     ratings, products = tables["ratings"], tables["products"]
     treatments, pooled = tables["treatments"], {}
@@ -209,8 +209,8 @@ def left_out(universe: Any, used: Any) -> list[str]:
 
 
 def severity_gaps(crop: str, trial_ids: list[str], tables: dict[str, pd.DataFrame]) -> dict[str, str]:
-    """Why each trial has no untreated pressure, by the crop's own pressure rule (`ingest.SEVERITY`): no
-    ratings in the export at all; the pressure rated, but on no untreated plot; or only ratings the rule can't
+    """Why each trial has no non-treated pressure, by the crop's own pressure rule (`ingest.SEVERITY`): no
+    ratings in the export at all; the pressure rated, but on no non-treated plot; or only ratings the rule can't
     use (e.g. white mold incidence without severity), named with their measures."""
     r, plots, tr = tables.get("ratings"), tables["plots"], tables["treatments"]
     if r is None or r.empty:
@@ -245,10 +245,10 @@ def severity_gaps(crop: str, trial_ids: list[str], tables: dict[str, pd.DataFram
             )
             out[tid] = (
                 f"pressure rated on {used['plot'].nunique()} of {mp['plot'].nunique()} plots, none of them "
-                "untreated"
+                "non-treated"
                 if on == 0
                 else f"pressure rated on only {used['plot'].nunique()} of {mp['plot'].nunique()} plots (the "
-                f"untreated{' and trt ' + ', '.join(trts) if trts else ''}), so no comparison carries it"
+                f"non-treated{' and trt ' + ', '.join(trts) if trts else ''}), so no comparison carries it"
             )
         else:
             what = rated["disease"] if "disease" in rated else pd.Series(np.nan, index=rated.index)
@@ -260,13 +260,13 @@ def severity_gaps(crop: str, trial_ids: list[str], tables: dict[str, pd.DataFram
 def absent_reasons(
     trial_ids: list[str], tables: dict[str, pd.DataFrame], yield_column: str
 ) -> dict[str, str]:
-    """Why a trial in the export has no comparison: no untreated check, no yields, or neither found."""
+    """Why a trial in the export has no comparison: no non-treated check, no yields, or neither found."""
     tr, h = tables["treatments"], tables["harvests"]
     out = {}
     for tid in trial_ids:
         y = pd.to_numeric(h.loc[h["trial_id"] == tid, yield_column], errors="coerce")
         if not (tr.loc[tr["trial_id"] == tid, "product"] == "Nontreated").any():
-            out[tid] = "no untreated check"
+            out[tid] = "no non-treated check"
         elif y.notna().sum() == 0:
             out[tid] = "no yields"
         else:
@@ -303,8 +303,8 @@ def benefit_summary(g: pd.DataFrame) -> dict[str, Any]:
 
 
 def unit_benefit(d: pd.DataFrame) -> pd.DataFrame:
-    """One row per untreated check with a yield benefit: its trial, year, untreated yield and severity,
-    pressure class, the mean benefit (% of untreated) over its comparisons and how many there are."""
+    """One row per non-treated check with a yield benefit: its trial, year, non-treated yield and severity,
+    pressure class, the mean benefit (% of non-treated) over its comparisons and how many there are."""
     b = d.dropna(subset=["benefit_pct"])
     return (
         b.groupby("unit", sort=False)
@@ -322,7 +322,7 @@ def unit_benefit(d: pd.DataFrame) -> pd.DataFrame:
 
 
 def relative_benefit(d: pd.DataFrame, min_comparisons: int = 3) -> pd.DataFrame:
-    """Each comparison's benefit minus the mean benefit of every comparison against the same untreated check
+    """Each comparison's benefit minus the mean benefit of every comparison against the same non-treated check
     (`relative`, percentage points), for checks with at least `min_comparisons`: what is left once the
     trial's overall response is taken out, so programs compare within trials."""
     b = d.dropna(subset=["benefit_pct"])
@@ -332,7 +332,7 @@ def relative_benefit(d: pd.DataFrame, min_comparisons: int = 3) -> pd.DataFrame:
 
 
 def program_year(d: pd.DataFrame, groups: list[str]) -> pd.DataFrame:
-    """Per program group (of `groups`, in that order) and year: the median benefit (% of untreated) and the
+    """Per program group (of `groups`, in that order) and year: the median benefit (% of non-treated) and the
     trials with a benefit."""
     b = d[d["group"].isin(groups)].dropna(subset=["benefit_pct"])
     t = b.groupby(["group", "year"]).agg(median=("benefit_pct", "median"), trials=("trial_id", "nunique"))
@@ -376,7 +376,7 @@ def inoculation_note(crop: str, build: Path = ingest.BUILD) -> str:
     se = cov[fixed.index("inoculated")][fixed.index("inoculated")] if cov and "inoculated" in fixed else None
     est = f"{100 * beta['inoculated']:.1f}" + (f" ± {100 * se**0.5:.1f}" if se else "")
     if model.get("form", {}).get("scale") == "log":  # the term multiplies treated / check (D37)
-        gained = f"a treated-to-untreated yield ratio about {est}% higher (on the log scale)"
+        gained = f"a treated-to-non-treated yield ratio about {est}% higher (on the log scale)"
     else:
         gained = f"{est} points more"
     return (
@@ -405,7 +405,7 @@ def inoculation_by_class(d: pd.DataFrame) -> pd.DataFrame:
 
 
 def precision(d: pd.DataFrame) -> pd.DataFrame:
-    """One row per untreated check with an error estimate: its trial, year, state and the trial's
+    """One row per non-treated check with an error estimate: its trial, year, state and the trial's
     coefficient of variation for yield, 100 · √MSE / the check's yield (%)."""
     u = d.dropna(subset=["yield_mse", "yield_check"]).groupby("unit", sort=False).first().reset_index()
     u = u[u["yield_check"] > 0]

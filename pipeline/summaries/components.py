@@ -5,8 +5,8 @@ A program (the ingest's `products`, `timing` and `methods`, applications separat
 application by ' + ') is coded into indicator components: each FRAC group of its products' ingredients, a
 fungicide without known ingredients, each non-fungicide product type (adjuvants ignored), each growth-stage
 class an application falls in, application methods that change what reaches the canopy, and more than one
-spray timing. The observed benefit (% of the untreated check) is fitted on them by REML (`pipeline.fit.lmm`),
-with random intercepts for the untreated check (comparisons against it share its noise and its trial's
+spray timing. The observed benefit (% of the non-treated check) is fitted on them by REML (`pipeline.fit.lmm`),
+with random intercepts for the non-treated check (comparisons against it share its noise and its trial's
 response, so components compare mostly within trials) and the program (what the components don't explain):
 
     benefit = β0 + Σ β_k x_k + u_program + v_check + ε

@@ -610,7 +610,7 @@ def markdown(crop: str, res: list[dict], raw: dict, generated: str) -> str:
         f"# {crop}: state as a random intercept, region as a moderator (exploratory)",
         "",
         f"Generated {generated} by `pipeline/fit/explore/state_region.py` (module docstring: method). Benefits in "
-        "points (% of the untreated yield). REML only; nothing here is published.",
+        "points (% of the non-treated yield). REML only; nothing here is published.",
         "",
     ]
     # raw

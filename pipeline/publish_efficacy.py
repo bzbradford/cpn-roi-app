@@ -29,7 +29,7 @@ NOTES = {
         "trials' mix of diseases; with one named, its control of that disease. There an estimate above 1 "
         "(no control) is capped at 1 (D29); this table reports it as fitted.",
         "From the trials in the corn ROI fit: label rates, foliar applications V10–R3 (most at VT–R1) or at "
-        "planting, rates and timings pooled within a program. Rows where the untreated check had under 2% of "
+        "planting, rates and timings pooled within a program. Rows where the non-treated check had under 2% of "
         "the disease are left out.",
         "Partially pooled (D26): a program with few trials of a disease is pulled toward the disease's mean "
         "and toward the program's control of the other diseases, so thin estimates differ from the raw "

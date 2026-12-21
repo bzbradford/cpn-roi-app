@@ -134,7 +134,7 @@ def design_frame(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def make_design(theta: pd.Series, form=None, fixed: list[str] | None = None):
-    """`design(program, inputs)` for checks.sweep: the app's terms at untreated severity `severity` (0–100:
+    """`design(program, inputs)` for checks.sweep: the app's terms at non-treated severity `severity` (0–100:
     percent of leaf area, or DIX). Without `form`, the linear form's [1, (1 − θ) · severity / 100]; with a
     `response.Form`, its columns for a row with that severity and disease difference (in `fixed`'s order,
     a term the form lacks at 0: a form through the origin in the linear form's terms)."""
@@ -155,7 +155,7 @@ def make_design(theta: pd.Series, form=None, fixed: list[str] | None = None):
 def api_covariates(rows: pd.DataFrame, theta, scale: float = 0.01) -> pd.DataFrame:
     """The rows at the covariates the API evaluates (D21 fix 1): each row's treated severity θ_p · S and
     disease difference (1 − θ_p) · S · `scale` from its program's θ (`theta`: a Series by program, or
-    {"severity": Series}) and its untreated severity S, the observed ones kept once as `severity_treated_obs`
+    {"severity": Series}) and its non-treated severity S, the observed ones kept once as `severity_treated_obs`
     and `disease_diff_obs`."""
     th = theta["severity"] if isinstance(theta, dict) else theta
     out = rows.copy()
@@ -170,13 +170,13 @@ def api_covariates(rows: pd.DataFrame, theta, scale: float = 0.01) -> pd.DataFra
 
 
 def api_frame(program: str, inputs: pd.DataFrame) -> pd.DataFrame:
-    """Rows of `program` at the API's inputs (corn and soybean: the untreated severity)."""
+    """Rows of `program` at the API's inputs (corn and soybean: the non-treated severity)."""
     return pd.DataFrame({"published": program, "severity_check": inputs["severity"].to_numpy(float)})
 
 
 def api_rows(theta: pd.Series, scale: float = 0.01):
     """`response.Api.rows` for corn and soybean: each row's treated severity and disease difference as the
-    API computes them, θ_program · untreated severity and (1 − θ_program) · untreated severity · `scale`."""
+    API computes them, θ_program · non-treated severity and (1 − θ_program) · non-treated severity · `scale`."""
 
     def rows(r: pd.DataFrame) -> pd.DataFrame:
         th = r["published"].map(theta).to_numpy(float)
@@ -230,7 +230,7 @@ def form_block(form, unit: str, chosen_by: str, scale: str = "proportion") -> di
         "name": {"linear": "linear_disease_diff", "origin": "linear_disease_diff"}.get(
             spec["kind"], f"{spec['kind']}_disease_diff"
         ),
-        "expression": expr + f", S the untreated severity ({unit})",
+        "expression": expr + f", S the non-treated severity ({unit})",
         "terms": terms,
         "fixed_at_zero": zero,
         "severity_input": "severity",

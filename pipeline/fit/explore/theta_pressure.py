@@ -47,7 +47,7 @@ should fade as the threshold rises. Raw θ by pressure class (ratio of sums, and
 
 **4. The yield model with θ_p(S)** (run where the slope survives the artifact check, or with `--force-yield`).
 The crop's published model (`<crop>.published_model`'s Spec; soybean foliar: the linear form of
-explore/soybean_foliar.py on its rated rows) refitted with each row's θ a function of the unit's untreated
+explore/soybean_foliar.py on its rated rows) refitted with each row's θ a function of the unit's non-treated
 severity S, monkeypatched through the Spec's `thetas` and `covariates` (shared modules not edited):
 
 - *hard*: θ_p(S) = [exp(η_p(S)) · (S + c) − c] / S, η_p(S) = a_p + b · (log S − z₀) with log S held at the

@@ -17,10 +17,10 @@ All of it is gitignored reference material under `tmp/`, one folder per crop. Se
 
 All three crops use the same two-stage economic model (the method of PHYTO-04-18-0124-R, in `Corn Fungicide WI/Materials/references/`), not the NMA:
 
-1. **Disease control, θ and τ.** Per program, treated severity is modelled given untreated severity: mean θ·x_nt, SD τ·x_nt (beta likelihood for corn and soybean, normal for alfalfa). θ is the proportion of disease *remaining*; τ is a separately fitted spread, not a copy of θ.
-2. **Yield response, b0 and b1.** OLS of the proportional yield benefit, (treated − untreated) / untreated, on the disease difference, (untreated − treated severity) / 100 (alfalfa adds RFQ and cutting duration). Expected benefit = P·Y·[b0 + b1·(1 − θ)·x_nt] − cost.
+1. **Disease control, θ and τ.** Per program, treated severity is modelled given non-treated severity: mean θ·x_nt, SD τ·x_nt (beta likelihood for corn and soybean, normal for alfalfa). θ is the proportion of disease *remaining*; τ is a separately fitted spread, not a copy of θ.
+2. **Yield response, b0 and b1.** OLS of the proportional yield benefit, (treated − non-treated) / non-treated, on the disease difference, (non-treated − treated severity) / 100 (alfalfa adds RFQ and cutting duration). Expected benefit = P·Y·[b0 + b1·(1 − θ)·x_nt] − cost.
 
-The per-trial input is one row per trial × program with treated and untreated means (yield, severity) and the trial's MSE. The NMA (SAS PROC GLIMMIX) produces the efficacy tables in the papers; the ROI parameters don't use it, so SAS is not on the ROI's path.
+The per-trial input is one row per trial × program with treated and non-treated means (yield, severity) and the trial's MSE. The NMA (SAS PROC GLIMMIX) produces the efficacy tables in the papers; the ROI parameters don't use it, so SAS is not on the ROI's path.
 
 ## Corn
 
@@ -45,7 +45,7 @@ Earlier parameter generations, for reference: the published 2019–2022 fit (man
 
 **Where the legacy parameters come from** (all from Colab notebooks reading Google Drive):
 
-- θ: per-program beta ML of treated on untreated disease index (DIX), printed exactly in the June 2025 economic notebook (`manuscript/Econ-analysis/manuscript/econmodel-…approach.ipynb`, not the `final-` one). The final notebook (Nov 2025) and the published paper give different values (Cobra V4/V5: app 0.823, final notebook 0.859, paper 0.74).
+- θ: per-program beta ML of treated on non-treated disease index (DIX), printed exactly in the June 2025 economic notebook (`manuscript/Econ-analysis/manuscript/econmodel-…approach.ipynb`, not the `final-` one). The final notebook (Nov 2025) and the published paper give different values (Cobra V4/V5: app 0.823, final notebook 0.859, paper 0.74).
 - τ: fitted alongside θ (0.22–0.37); the legacy app's τ = θ is a copy error.
 - b0 = 0.0733, SEs 0.029 / 0.204: one pooled OLS, n = 80 (reproduced exactly from the clean dataset; slope 0.616).
 - b1 = 0.55: no saved fit produces it. The final notebook hard-codes 0.0737 / 0.5526.

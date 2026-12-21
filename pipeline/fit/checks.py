@@ -1,6 +1,6 @@
 """Per-program behaviour checks on a fitted yield response (PLAN Phase 4; L9, L19, L20, L22, L25).
 
-Each crop supplies `design(program, inputs) -> design row` (it turns the user's inputs, e.g. untreated
+Each crop supplies `design(program, inputs) -> design row` (it turns the user's inputs, e.g. non-treated
 severity, into the model's terms with the program's θ) and a grid per input within the observed range.
 Every input is swept with the others at their defaults. The checks report, per program:
 
@@ -134,7 +134,7 @@ REALISM_RULE = (
     "each value of a discrete input), as the API evaluates it: (1) smooth: over any window of 5% of the "
     "range the slope changes by at most 2 × the curve's mean slope over the range (a rise under half a point "
     "counts as half a point), so no jump, hinge or corner shows at the chart's scale; (2) monotone: for a "
-    "program that controls the disease (θ < 1) the benefit never falls as the untreated severity rises; (3) "
+    "program that controls the disease (θ < 1) the benefit never falls as the non-treated severity rises; (3) "
     "zero at zero: at the lowest severity, other inputs at their defaults, the benefit's interval includes 0, "
     "at a family-wise 95% over the crop's programs (Bonferroni: z ≤ Φ⁻¹(1 − 0.025 / programs), 3.01 for 19 "
     "programs; set after seeing corn's per-program z of 2.2–2.6 under the 95% level of each); (4) bounded by the "

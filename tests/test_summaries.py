@@ -292,12 +292,12 @@ def test_severity_gaps_say_why_by_the_crops_rule():
     why = D.severity_gaps("soybean-foliar", ["B", "C", "D"], _tables())
     assert why["B"] == "no disease ratings in the source data"
     assert why["C"].startswith("rated only white mold incidence_pct")
-    assert why["D"].startswith("pressure rated on only 2 of 4 plots (the untreated)")
+    assert why["D"].startswith("pressure rated on only 2 of 4 plots (the non-treated)")
 
 
 def test_absent_reasons():
     why = D.absent_reasons(["E", "F"], _tables(), "yield_bu_a")
-    assert why == {"E": "no untreated check", "F": "no yields"}
+    assert why == {"E": "no non-treated check", "F": "no yields"}
 
 
 def test_left_out_note_groups_trials_by_reason():

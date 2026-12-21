@@ -365,7 +365,7 @@ def benefit_vs_severity(
     clip: tuple[float, float],
     head: Head,
 ) -> Fig:
-    """Every comparison's benefit (% of untreated yield) against the untreated severity, with its 95%
+    """Every comparison's benefit (% of non-treated yield) against the non-treated severity, with its 95%
     sampling interval (vertical line). x on a square-root scale (`sqrt_axis`)."""
     d = d.dropna(subset=["benefit_pct", "severity_check"])
     lo, hi = clip
@@ -400,8 +400,8 @@ def benefit_vs_severity(
     ax.set_ylim(lo - 0.03 * (hi - lo), hi + 0.03 * (hi - lo))
     ax.grid(axis="y", visible=True)
     ax.set_xlabel(xlabel)
-    ax.set_ylabel("Yield benefit (% of untreated)")
-    note = "Dots: one treatment compared with its untreated check; lines: its 95% sampling interval."
+    ax.set_ylabel("Yield benefit (% of non-treated)")
+    note = "Dots: one treatment compared with its non-treated check; lines: its 95% sampling interval."
     if (~inside).any():
         note += f" {int((~inside).sum())} beyond the axis drawn at its edge as open circles."
     return save(fig, path, note)
@@ -457,7 +457,7 @@ def control_forest(
     row_axis(ax, r, labels, top=top)
     ax.set_xlim(lo - 0.02 * (hi - lo), hi + 0.02 * (hi - lo))
     ax.set_xticks(np.arange(lo, hi + 1, 25))
-    ax.set_xlabel(f"Percent control of {disease} (% less severity than the untreated check)")
+    ax.set_xlabel(f"Percent control of {disease} (% less severity than the non-treated check)")
     note = (
         "Dot: estimate; thick bar: 95% interval on the program's mean; thin line: 95% range for a new trial. "
         f"Hollow dot: thin (under {thin_below} trials)."
@@ -478,7 +478,7 @@ def check_scatter(
     sqrt: bool = False,
     head: Head,
 ) -> Fig:
-    """One dot per untreated check (`data.unit_benefit`): its mean benefit over its comparisons against `x`,
+    """One dot per non-treated check (`data.unit_benefit`): its mean benefit over its comparisons against `x`,
     the dot's area growing with the number of comparisons. With `cuts`, the median of the checks in each
     class drawn as a step across the class (dashed lines at the cuts)."""
     u = u.dropna(subset=[x, "benefit_pct"])
@@ -525,10 +525,8 @@ def check_scatter(
     ax.set_ylim(lo - 0.03 * (hi - lo), hi + 0.03 * (hi - lo))
     ax.grid(axis="y", visible=True)
     ax.set_xlabel(xlabel)
-    ax.set_ylabel("Mean yield benefit (% of untreated)")
-    note = (
-        "Dots: one per untreated check, its mean over the treatments compared with it (larger: more of them)."
-    )
+    ax.set_ylabel("Mean yield benefit (% of non-treated)")
+    note = "Dots: one per non-treated check, its mean over the treatments compared with it (larger: more of them)."
     if cuts:
         note += " Dark steps: the median check in each class."
     if (~inside).any():
@@ -581,7 +579,7 @@ def site_map(sites: pd.DataFrame, shapes: list[dict], path: Path, *, states: set
 
 
 def program_year_grid(t: pd.DataFrame, path: Path, *, thin: int = 3, limit: float = 10.0, head: Head) -> Fig:
-    """Programs × years: the median benefit (% of untreated) in each cell, its trials beside it, the color
+    """Programs × years: the median benefit (% of non-treated) in each cell, its trials beside it, the color
     green above zero and red below, saturating at ±`limit`. Cells under `thin` trials in gray text.
     `t`: group, year, median, trials, in the row order wanted."""
     groups = list(dict.fromkeys(t["group"]))
@@ -629,7 +627,7 @@ def program_year_grid(t: pd.DataFrame, path: Path, *, thin: int = 3, limit: floa
     for side in ax.spines.values():
         side.set_visible(False)
     note = (
-        f"Each cell: the median yield benefit (% of untreated); small number: trials. Gray italic: under {thin} "
+        f"Each cell: the median yield benefit (% of non-treated); small number: trials. Gray italic: under {thin} "
         f"trials. Color saturates at ±{limit:g}%."
     )
     return save(fig, path, note)
@@ -653,7 +651,7 @@ def benefit_vs_prevented(
     edges: tuple[float, ...],
     head: Head,
 ) -> Fig:
-    """Every rated comparison's benefit (% of untreated) against the disease it prevented (untreated −
+    """Every rated comparison's benefit (% of non-treated) against the disease it prevented (non-treated −
     treated severity, points; negative: more disease on the treated plots), x on a signed square-root scale.
     Dark steps: the median comparison between successive `edges`."""
     d = d.dropna(subset=["benefit_pct", "prevented"])
@@ -700,7 +698,7 @@ def benefit_vs_prevented(
     ax.set_ylim(lo - 0.03 * (hi - lo), hi + 0.03 * (hi - lo))
     ax.grid(axis="y", visible=True)
     ax.set_xlabel(xlabel)
-    ax.set_ylabel("Yield benefit (% of untreated)")
+    ax.set_ylabel("Yield benefit (% of non-treated)")
     note = (
         "Dots: one per comparison. Dark steps: the median comparison in each band (comparisons in brackets)."
     )

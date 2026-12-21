@@ -1,9 +1,9 @@
-"""Measurement error in the untreated severity S, corrected by SIMEX (exploratory; the trial coordinator's
+"""Measurement error in the non-treated severity S, corrected by SIMEX (exploratory; the trial coordinator's
 statistics plan, `tmp/~reference/statistical-methods/plan-soybean-foliar.md`, §7.1, §11.5).
 
     uv run python -m pipeline.fit.explore.simex [crop ...]      # corn soybean alfalfa soybean-foliar
 
-**The problem.** Every yield model's disease covariate is computed from the trial unit's untreated severity S
+**The problem.** Every yield model's disease covariate is computed from the trial unit's non-treated severity S
 (the mean of a few check plots) and the program's θ: (1 − θ) · S / 100 (soybean white mold, soybean foliar;
 alfalfa without the /100) or corn's k · [log(1 + S/k) − log(1 + θS/k)] / 100, k = 10 (D21). S has sampling
 error, Var ≈ σ²_sev / n_check, which attenuates the disease slope (regression dilution) and pushes the
@@ -134,7 +134,7 @@ def sampling(pub: pm.Published) -> SamplingCov:
 
 
 def api_design(pub: pm.Published, severity: np.ndarray) -> pd.DataFrame:
-    """The fit's design with every row's untreated severity replaced (θ, corn's mix weights fixed)."""
+    """The fit's design with every row's non-treated severity replaced (θ, corn's mix weights fixed)."""
     r = pub.rows.copy()
     r["severity_check"] = severity
     X = pub.spec.design(pub.spec.covariates(r, pub.theta))
@@ -559,9 +559,9 @@ def markdown(r: dict) -> str:
     crop, term = r["crop"], _term(r["crop"])
     e = r["error"]
     L = [
-        f"# {crop}: SIMEX correction for measurement error in the untreated severity (exploratory)",
+        f"# {crop}: SIMEX correction for measurement error in the non-treated severity (exploratory)",
         "",
-        "Module docstring: `pipeline/fit/explore/simex.py`. Benefits are proportions of the untreated yield, "
+        "Module docstring: `pipeline/fit/explore/simex.py`. Benefits are proportions of the non-treated yield, "
         "shown in points (%). λ = 0 is the naive (published-structure REML) fit.",
         "",
         f"{r['rows']} rows, {r['trials']} trials. Typical program (θ nearest the median): **{r['program']}** "

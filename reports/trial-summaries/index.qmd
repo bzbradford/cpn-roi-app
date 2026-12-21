@@ -1,6 +1,6 @@
 # About this report {.unnumbered}
 
-The CPN Fungicide ROI Calculator estimates whether a fungicide program pays on a field from what the CPN fungicide trials measured. This report shows those trials as the calculator's pipeline receives them, after curation: where and when they ran, how much disease they had, and how much yield the treated plots gained over the untreated checks. It is meant for the trial teams and the project lead, to check that the data look as they should and to see what the calculator rests on.
+The CPN Fungicide ROI Calculator estimates whether a fungicide program pays on a field from what the CPN fungicide trials measured. This report shows those trials as the calculator's pipeline receives them, after curation: where and when they ran, how much disease they had, and how much yield the treated plots gained over the non-treated checks. It is meant for the trial teams and the project lead, to check that the data look as they should and to see what the calculator rests on.
 
 Everything here is description of the data, not the calculator's model: no smoothing, no pooling across trials beyond medians and means, no prediction. The calculator's estimates come from a separate fit and are reported with it.
 
@@ -9,17 +9,17 @@ Everything here is description of the data, not the calculator's model: no smoot
 There is a chapter per crop and disease system, each with the same sections (soybean foliar diseases have a chapter, though the calculator doesn't offer that system yet):
 
 - **Coverage:** a map of the sites, trials by year and state, and how many checks, comparisons, programs and plots.
-- **Disease pressure:** the untreated plots' disease rating, by year, state and disease. Each dot is one untreated check.
-- **Yield response:** the yield benefit of each treatment over its untreated check, by program, within trials (each program against the others in the same trial), programs by year, by year, by region and irrigation, by main disease (corn and soybean foliar), by disease pressure, against the disease the treatment prevented, and by untreated yield. Each dot is one comparison, or in the per-check charts one untreated check.
+- **Disease pressure:** the non-treated plots' disease rating, by year, state and disease. Each dot is one non-treated check.
+- **Yield response:** the yield benefit of each treatment over its non-treated check, by program, within trials (each program against the others in the same trial), programs by year, by year, by region and irrigation, by main disease (corn and soybean foliar), by disease pressure, against the disease the treatment prevented, and by non-treated yield. Each dot is one comparison, or in the per-check charts one non-treated check.
 - **Data quality:** how precise the trials were (their CV for yield), plots left out and why, trials without plot data or without a disease rating, and the known problems still open.
 - **Trial list:** one line per trial.
 
 A few words used throughout:
 
-- A **trial** is one site in one year (for soybean, one environment). Some trials ran several hybrids or varieties, or several experiments side by side, each with its own untreated plots: each of those is a separate **untreated check**.
-- A **comparison** is one treatment against the untreated check it was planted with. Its **yield benefit** is the difference in mean yield, as a percentage of the check's yield.
+- A **trial** is one site in one year (for soybean, one environment). Some trials ran several hybrids or varieties, or several experiments side by side, each with its own non-treated plots: each of those is a separate **non-treated check**.
+- A **comparison** is one treatment against the non-treated check it was planted with. Its **yield benefit** is the difference in mean yield, as a percentage of the check's yield.
 - The **sampling interval** of a comparison is the range its benefit could have moved by chance alone, given how much the trial's plots varied within a treatment (a 95% interval, from the trial's own error mean square and plot counts). It shows how much of the spread between trials is plot noise.
-- **Pressure classes** group the checks by their untreated disease rating. They are picked for this report to describe the data; the classes the calculator will offer growers are still to be decided.
+- **Pressure classes** group the checks by their non-treated disease rating. They are picked for this report to describe the data; the classes the calculator will offer growers are still to be decided.
 - **Programs** are grouped more coarsely here than the data record them (each chapter says how): rates, for instance, are pooled.
 
 ## Where the data come from

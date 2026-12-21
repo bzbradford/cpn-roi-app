@@ -127,7 +127,7 @@ def corn(commit: str) -> dict:
                 "min": 0,
                 "max": 50,
                 "step": 1,
-                "description": "Expected end-of-season disease severity on the ear leaf in an untreated field (percent of leaf area "
+                "description": "Expected end-of-season disease severity on the ear leaf in a non-treated field (percent of leaf area "
                 "diseased).",
                 "presets": {"Low": 1, "High": 5},
             },
@@ -158,7 +158,7 @@ def soybean(commit: str) -> dict:
             "notes": [
                 "All programs share one yield model (b0, b1 and SEs); programs differ only by theta. "
                 "The intercept gives every program a 7.3% benefit at zero disease (L5, unconfirmed).",
-                "theta read as disease with the program as a proportion of untreated disease (L6, unconfirmed).",
+                "theta read as disease with the program as a proportion of non-treated disease (L6, unconfirmed).",
                 "b0–b1 covariance not published; taken as 0 (L1).",
                 "No field-level residual SD; the breakeven probability covers coefficient uncertainty only (L3).",
                 "Severity scale and presets disagree with the legacy docs' disease index bands (L7).",
@@ -192,7 +192,7 @@ def soybean(commit: str) -> dict:
                 "max": 50,
                 "step": 1,
                 "description": "Expected end-of-season white mold disease severity index (DIX, on a 0–100 "
-                "scale) in an untreated field.",
+                "scale) in a non-treated field.",
                 "presets": {"Low": 15, "High": 30},
             },
             "application_cost": APPLICATION_COST,
@@ -283,7 +283,7 @@ def alfalfa(commit: str) -> dict:
                 "min": 0,
                 "max": 50,
                 "step": 1,
-                "description": "Expected defoliation on the day of cutting in an untreated field.",
+                "description": "Expected defoliation on the day of cutting in a non-treated field.",
             },
             "cutting_interval": {
                 "label": "Cutting interval",

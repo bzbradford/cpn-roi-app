@@ -5,7 +5,7 @@ validation and the same provenance. Inputs use the parameter files' names and un
 defoliation in percent, soybean's DIX on its 0–100 scale); the form's terms carry any scaling.
 
 Disease pressure is given either as a value of the crop's severity input or as a pressure class. A class
-stands for its trials (D21): its results average over their untreated severities (`roi.class_benefit`);
+stands for its trials (D21): its results average over their non-treated severities (`roi.class_benefit`);
 the inputs echo its representative severity, the median of those trials, and the result says which was
 given. Where the crop offers it (corn, D27), a request may name the main disease: each program's θ for that
 disease replaces its θ over the trials' mix (`for_disease`), and the severity is that disease's. Each

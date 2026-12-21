@@ -21,8 +21,8 @@ linear year trend (per decade) on each; (c) θ by era for the programs with at l
 in each era (same products and timings): the ratio of sums per era, the log ratio old / new with the ratio
 estimator's trial-clustered SEs, pooled by inverse variance; and the row-level efficacy trend
 (`time_drift.theta_trend`); (d) the yield-loss relation in the raw rows: the through-origin slope of the
-observed benefit on the observed disease prevented, (C − T) / 100, by era and by the trial's untreated DIX
-band, trial-clustered (CR1); (e) per era, the untreated DIX distribution, untreated yield, mean benefit by
+observed benefit on the observed disease prevented, (C − T) / 100, by era and by the trial's non-treated DIX
+band, trial-clustered (CR1); (e) per era, the non-treated DIX distribution, non-treated yield, mean benefit by
 pressure class (trial means), and the pooled θ.
 
 **Prediction across eras** (`validate.predict_heldout`, the leave-one-year-out machinery): the model fitted
@@ -351,7 +351,7 @@ def yield_loss(rows: pd.DataFrame) -> pd.DataFrame:
 
 
 def era_table(rows: pd.DataFrame) -> pd.DataFrame:
-    """(e): per era, the trials' untreated DIX and yield, and mean benefit by class (trial means)."""
+    """(e): per era, the trials' non-treated DIX and yield, and mean benefit by class (trial means)."""
     t = (
         rows.assign(era=era(rows))
         .groupby(["era", "trial_id"])
@@ -364,11 +364,11 @@ def era_table(rows: pd.DataFrame) -> pd.DataFrame:
         r = {
             "era": e,
             "trials": len(g),
-            "untreated DIX median": float(g["dix"].median()),
+            "non-treated DIX median": float(g["dix"].median()),
             "DIX IQR": f"{g['dix'].quantile(0.25):.1f}–{g['dix'].quantile(0.75):.1f}",
             "DIX max": float(g["dix"].max()),
             "trials > DIX 40": int((g["dix"] > 40).sum()),
-            "untreated yield median (bu/A)": float(g["y"].median()),
+            "non-treated yield median (bu/A)": float(g["y"].median()),
         }
         for lab in soybean.CLASS_LABELS:
             gg = g[g["class"] == lab]
@@ -616,7 +616,7 @@ def markdown(res: dict) -> str:
             f"{k}: " + ", ".join(f"{g} {n}" for g, n in v.items()) for k, v in D["groupings"].items()
         ),
         "",
-        "Programs that pass D14's minimum over all years (heavy: trials at untreated DIX ≥ 20; `PROGRAM_RULE` needs 5):",
+        "Programs that pass D14's minimum over all years (heavy: trials at non-treated DIX ≥ 20; `PROGRAM_RULE` needs 5):",
         "",
         md_table(pd.DataFrame(D["programs"])),
         "",

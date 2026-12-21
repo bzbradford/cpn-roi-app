@@ -34,7 +34,7 @@ describe.each(CROPS.map((crop) => [crop]))('%s', (crop) => {
 
   it('describes its pressure, results and data', () => {
     const input = severityInput(spec)
-    if (input) expect(scaleLine(spec, input)).toMatch(/ in an untreated field$/)
+    if (input) expect(scaleLine(spec, input)).toMatch(/ in a non-treated field$/)
     expect(describeInputs(roi, spec)).not.toBe('')
     expect(summarize(roi)).not.toBeUndefined()
     expect(resultsCsv(roi).split('\n').length).toBeGreaterThan(1)

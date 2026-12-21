@@ -1,4 +1,4 @@
-"""Trial-data exports → one row per trial × unit × treatment: treated and untreated means, plots, MSE.
+"""Trial-data exports → one row per trial × unit × treatment: treated and non-treated means, plots, MSE.
 
     uv run python -m pipeline.ingest [CROP ...]
 
@@ -9,15 +9,15 @@ from, counts, what was dropped and why); for corn also diseases.csv, the same pe
 its schema.
 
 How a trial becomes rows (decided with the maintainer, 2026-12-11):
-- **Unit.** The untreated check a treatment is compared with is the one in the same experiment: within a
+- **Unit.** The non-treated check a treatment is compared with is the one in the same experiment: within a
   trial, plots split by `experiment` (trials run as several experiments side by side), by plot-level
-  hybrid or variety, alfalfa cutting interval and class, and by harvest (alfalfa cut). Two untreated
+  hybrid or variety, alfalfa cutting interval and class, and by harvest (alfalfa cut). Two non-treated
   treatments in one unit (the corn protocol's 1 and 7) are pooled as the check.
 - **Program.** Each treatment's applications in order, each as its products with rates, growth stage and
   method (plain foliar sprays carry no method). Different rates or methods are different programs; the
   fits decide what to pool, from `products` and `timing`, and say so.
 - **Alfalfa: fungicides only** (D14). Insecticides are treated as absent: an insecticide-only treatment is
-  an untreated check, and a treatment that loses an insecticide is pooled, plot by plot, with the trial's
+  a non-treated check, and a treatment that loses an insecticide is pooled, plot by plot, with the trial's
   treatment it now equals (e.g. "Headline + Warrior" with "Headline"; repeated treatments that never had
   an insecticide stay apart, DI18), under one `trt` ("2+3"), before means and MSE. An application's
   timing is the cut it preceded ("before cut 2", from the treatment notes).
@@ -25,7 +25,7 @@ How a trial becomes rows (decided with the maintainer, 2026-12-11):
   from an additive model, value ~ treatment + rep, fitted per unit and measure (rep as blocks; without
   reps, treatment alone). Excluded plots are left out and counted.
 - **Severity.** Corn: the 'total foliar' rating where the trial recorded one, else the trial's main
-  disease (highest mean on the untreated plots), each plot's last rating, leaf position whole plot, else
+  disease (highest mean on the non-treated plots), each plot's last rating, leaf position whole plot, else
   the ear leaf, else the mean of the leaves around it. Soybean: the white mold disease index (0–100),
   from the class counts or incidence × severity / 3 where the index itself is missing. Alfalfa:
   defoliation (%) on the 'total foliar' row of each cut.
@@ -36,8 +36,8 @@ How a trial becomes rows (decided with the maintainer, 2026-12-11):
 
 The table: one row per trial × unit × treatment. `program` is the full label (rates, stages, non-broadcast
 methods); `products`, `timing`, `rates`, `methods` and `applications` are its parts, to pool on.
-`check_program` is the treatment it is compared with (untreated, or a unit's one treatment without a
-fungicide where it has no untreated plots). Per measure (`yield`, `severity`, alfalfa `rfq`): `_treated`,
+`check_program` is the treatment it is compared with (non-treated, or a unit's one treatment without a
+fungicide where it has no non-treated plots). Per measure (`yield`, `severity`, alfalfa `rfq`): `_treated`,
 `_check`, their plot counts `_treated_n` and `_check_n`, the unit's `_mse` and its `_df` (blank for
 means-only trials). `severity_source` says which rating the severity came from (corn).
 """
@@ -223,7 +223,7 @@ def fungicide_only(
     """Alfalfa (D14): the treatments with insecticides treated as absent; the new `trt` of each pooled
     treatment, (trial, trt) → "2+3"; counts. Within a trial, the treatments that lost an insecticide pool
     with the others now equal to them and the first that never had one (an insecticide-only treatment with
-    the untreated check). Timing: the cut each application preceded, from its notes."""
+    the non-treated check). Timing: the cut each application preceded, from its notes."""
     kind = dict(zip(products["product"], products["type"], strict=True))
     t = treatments.assign(trt=treatments["trt"].astype(str))
     if "notes" in t:
@@ -401,7 +401,7 @@ def anova_mse(values: np.ndarray, trts: np.ndarray, reps: np.ndarray) -> tuple[f
 
 
 def unit_check(g: pd.DataFrame) -> tuple[pd.DataFrame, str | None]:
-    """The unit's check plots, and the check's program: the untreated plots, else (a trial where every
+    """The unit's check plots, and the check's program: the non-treated plots, else (a trial where every
     plot got e.g. an insecticide) the plots of its one treatment without a fungicide."""
     if g["check"].any():
         return g[g["check"]], "Nontreated"
@@ -520,7 +520,9 @@ def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any],
             if checks.empty:
                 report.dropped["units without a check (unit × measure)"] += 1
             elif check_program != "Nontreated":
-                report.dropped["units compared with a treatment without fungicide, not untreated (kept)"] += 1
+                report.dropped[
+                    "units compared with a treatment without fungicide, not non-treated (kept)"
+                ] += 1
     cp = [c for c in rows.columns if c.startswith("check_program_")]
     rows["check_program"] = rows[cp].bfill(axis=1).iloc[:, 0] if cp else np.nan
     rows = rows.drop(columns=cp)

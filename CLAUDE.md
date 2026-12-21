@@ -46,6 +46,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - **Every number is traceable.** Parameters carry their source, data years, model version and citation; API responses echo the inputs used, the defaults applied and the parameter version.
 - **Statistical terms mean what they say.** An interval labelled 95% is a 95% interval; a probability states what uncertainty it includes. Prefer exact calculations to unseeded simulation.
 - **Missing is null, never 0.**
+- **"Non-treated", not "untreated"** (D42), in anything users read; `tests/test_terminology.py` checks.
 - **Business logic stays out of `.svelte` files**: pure TypeScript in `web/src/lib/` with Vitest tests; components render state.
 - **Tests never use the network.**
 - **Roles by default, names by choice.** In code, docs and data, refer to people by role (the original analyst, the project lead, the maintainer), so names don't come in by accident from the source data and repos. The maintainer may be named (e.g. the repo address). Name anyone else only case by case, when it's appropriate and agreed (e.g. credits on the About page). The maintainer's action items live in the gitignored `tmp/TODO.md`.

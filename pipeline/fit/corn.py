@@ -46,7 +46,7 @@ Programs (docs/decisions.md D14): products × placement, label rates pooled.
 
 θ by disease (D27): each row's θ is its trial unit's disease mix, Σ_d w_d θ_p,d + w_other θ_p,mix, with θ_p,d
 from the efficacy fit (`pipeline.fit.efficacy`, D26; run it first), each capped at `THETA_MAX` = 1 (D29: a
-fungicide does not add disease), and w_d each named disease's share of the unit's untreated named-disease
+fungicide does not add disease), and w_d each named disease's share of the unit's non-treated named-disease
 severity; θ_p,mix, the program's θ over the trials' mix on the efficacy fit's scale, for diseases not
 fitted, rows without ratings by disease and the API without a disease. The pooled ratio of sums
 (`theta.fit_theta`) is still reported but does not enter the model. One yield response for every disease:
@@ -60,19 +60,19 @@ the meta-analytic one (`pipeline.fit.meta`, published by `published.fit` through
 sampling covariance from its trial unit's MSE and plot counts, at the unit's mean yield, rows compared with
 one check sharing its error; program random intercept and disease slope (diagonal G; the unstructured fit is
 reported beside it), the design's random intercepts (trial, site-year, year, site, program × year:
-`prepare.random_groups`, D22), residual heterogeneity, all scaled by a function of the untreated severity
+`prepare.random_groups`, D22), residual heterogeneity, all scaled by a function of the non-treated severity
 (D21), and a random slope on the disease term by site (`SLOPES`, D30), by REML. V₀'s MSEs are moderated
 toward the crop's CV by their error df (`prepare.moderation`); means-only trials, if any, would enter with
 the coordinator's MSE and plot counts, their df imputed. `study` also covers the weights (each unit's own
 MSE, the pooled CV, moderated at each row's own means or at the unit's mean yield), the candidate forms
-(linear, through the origin, a hinge, monotone steps in untreated severity, a step plus disease_diff, the
+(linear, through the origin, a hinge, monotone steps in non-treated severity, a step plus disease_diff, the
 smooth saturating, severity-level and log-damage families) with their realism, calibration by pressure
 class, leave-trial-out log score and ML AIC; moderators (main disease, region, foliar timing, yield level,
 trial type, data level, year; `response.MODERATOR_RULE`; none adopted); inoculated trials as a moderator
 (`INOCULATION_RULE`, not adopted); pressure classes (`CLASS_CUTS`, provisional, Q6); observed input ranges
 per program (L12). The sensitivity fits use the linear form; D14's mixed model on unweighted rows is kept as
 an alternative (fit.json `model.alternatives`). Severity is percent of leaf area (0–100); params/corn.json's
-form evaluates the disease term from the untreated severity and θ.
+form evaluates the disease term from the non-treated severity and θ.
 """
 
 from __future__ import annotations
@@ -135,7 +135,7 @@ TRIAL_KINDS = ("tank mix", "additive", "mycotoxin")
 # D16 step 2
 MAIN_DISEASES = ("gray leaf spot", "northern corn leaf blight", "southern rust", "tar spot")
 SOUTH = {"AL", "AR", "LA", "MS", "TN", "TX", "NC", "VA", "KY"}  # the southern states in the data
-CLASS_CUTS = [1.0, 5.0, 20.0]  # pressure classes on untreated severity (%), Q6 provisional
+CLASS_CUTS = [1.0, 5.0, 20.0]  # pressure classes on non-treated severity (%), Q6 provisional
 CLASS_LABELS = ["None or trace (under 1%)", "Low (1–5%)", "Moderate (5–20%)", "High (20% or more)"]
 FINE_CUTS = [1.0, 5.0, 10.0, 20.0, 50.0]  # the exploratory classes (L30), for the monotone step
 
@@ -228,7 +228,7 @@ def trial_kind(legacy_id: str) -> str:
 
 
 def dominant_disease(export: dict[str, pd.DataFrame]) -> pd.Series:
-    """Per trial, its main disease: the one with the highest mean rating on the untreated plots (whole
+    """Per trial, its main disease: the one with the highest mean rating on the non-treated plots (whole
     plot, foliar, 'total foliar' aside), as one of `MAIN_DISEASES` or 'other'. Trials without by-disease
     ratings (the means-only ones) are absent: 'unknown' downstream."""
     r = export["ratings"]
@@ -487,7 +487,7 @@ def fitted_diseases(ej: dict | None = None) -> dict[str, str]:
 
 
 def disease_weights(rows: pd.DataFrame, ej: dict | None = None) -> pd.DataFrame:
-    """Adds `w:<id>` per fitted disease and `w:other`: each named disease's share of its trial unit's untreated
+    """Adds `w:<id>` per fitted disease and `w:other`: each named disease's share of its trial unit's non-treated
     named-disease severity (the ingest's table by disease); diseases not fitted go to `w:other`, and a row
     without ratings by disease (means-only trials, total foliar alone) is all `w:other` (D27 (1))."""
     names = fitted_diseases(ej)
@@ -790,7 +790,7 @@ def moderator_tests(rows: pd.DataFrame) -> dict[str, response.Test]:
 # Constant grids, stated before the fits (2026-12-12, the admissibility rule): a value is used only if the
 # fitted curves pass the realism check (`checks.REALISM_RULE`).
 SATURATIONS = (0.1, 0.2, 0.3, 0.5, 1.0, 2.0)  # disease difference (proportion) where tanh levels off
-LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0, 40.0)  # untreated severity (%) of a smooth severity level's bend
+LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0, 40.0)  # non-treated severity (%) of a smooth severity level's bend
 DAMAGE_KS = (2.5, 5.0, 10.0, 20.0, 50.0, 100.0)  # severity (%) of the log damage scale's bend
 LEVEL_KNOTS = (
     2.5,
@@ -1115,7 +1115,7 @@ def run() -> Path:
     st = study(rows, theta)
     form = st.forms_by_name[st.chosen]
     inoc, nuisance = inoculation(rows, form, st.context)
-    form_d = yield_model.form_block(form, "% leaf area (untreated)", response.RULE, SCALE)
+    form_d = yield_model.form_block(form, "% leaf area (non-treated)", response.RULE, SCALE)
     form_d["nuisance"] = nuisance
 
     # the published model (D21, `pm.fit`): the chosen form (+ any nuisance term at 0), diagonal G,
@@ -1502,7 +1502,7 @@ def run() -> Path:
 
 
 def high_trials(st: response.Study, rows: pd.DataFrame, above: float = 50.0) -> pd.DataFrame:
-    """The trials with untreated severity above `above`: disease, region, data level, mean benefit and
+    """The trials with non-treated severity above `above`: disease, region, data level, mean benefit and
     disease difference, and the linear form's leave-trial-out error of the trial's mean benefit."""
     lo = response.loto(st.form_fits["linear in disease_diff"]).per_trial.set_index("trial")
     t = rows.groupby("trial_id").agg(
@@ -1660,7 +1660,7 @@ def _sections(v: dict) -> dict:
     means_trials = rows.loc[rows["data_level"] == "means", "trial_id"].nunique()
     s = {}
     s["Data and exclusions"] = (
-        f"{n_all} rows (trial × unit × treatment, untreated checks pooled into each row's check): "
+        f"{n_all} rows (trial × unit × treatment, non-treated checks pooled into each row's check): "
         f"{len(kept)} kept, from {kept['trial_id'].nunique()} trials, and {int(left['rows'].sum())} "
         f"left out. The fit uses the {len(rows)} rows of the {rows['published'].nunique()} programs that meet "
         f"D14 (≥5 trials, ≥2 years): {rows['trial_id'].nunique()} trials ({means_trials} of them means-only, "
@@ -1769,7 +1769,7 @@ def _sections(v: dict) -> dict:
         f"log scale (μ = {th.mu:.3f} ± {th.mu_se:.3f}, i.e. θ ≈ {np.exp(th.mu):.2f}; τ = {th.tau:.3f}); "
         "interval on the log scale. `theta_mor`: mean of per-trial ratios (every trial counts once).\n\n"
         + md(program_table(main, th, mor, data))
-        + "\nPredicted yield benefit (proportion) at untreated severity 1%, 5% and 20%, 95% interval of the "
+        + "\nPredicted yield benefit (proportion) at non-treated severity 1%, 5% and 20%, 95% interval of the "
         "mean (θ taken as known), and the share of it that is the intercept:\n\n"
         + md(benefit_at(main, th.table["theta"], form=v["form"]))
         + "\n**θ: ratio of sums vs mean of ratios.** They agree within 0.05 for most programs. The ratio of "
@@ -1872,7 +1872,7 @@ def _sections(v: dict) -> dict:
     )  # fmt: skip
     pv.columns = [f"{a} {b}%" for a, b in pv.columns]
     s["Checks"] = (
-        f"Sweep of untreated severity over 0–{v['grid']['severity'].max():g}% (the fit rows' maximum; the "
+        f"Sweep of non-treated severity over 0–{v['grid']['severity'].max():g}% (the fit rows' maximum; the "
         f"app's default {v['defaults']['severity']:g}%, presets 1 and 5, custom range 0–50; no other input "
         "enters the yield benefit).\n\n"
         + (

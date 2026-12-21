@@ -3,7 +3,7 @@
 The pipeline writes them (`pipeline/publish_efficacy.py`, from `pipeline/fit/efficacy.py`, D26); the API and
 MCP serve them through `query`. Each estimate is a program's percent control of one disease in a typical
 trial (the median over trials), 100 · (1 − θ), θ the disease left on treated plots as a share of the
-untreated check's, with its 95% interval and a 95% prediction interval for one new trial. No calculation happens here: the numbers are the
+non-treated check's, with its 95% interval and a 95% prediction interval for one new trial. No calculation happens here: the numbers are the
 fit's, so every client gets the same ones.
 """
 
@@ -22,7 +22,7 @@ EFFICACY_DIR = PARAMS_DIR / "efficacy"
 class EfficacyDisease(Strict):
     id: str = Field(description="Stable id, used to filter (e.g. 'tar-spot').")
     name: str
-    trials: int = Field(ge=0, description="Trials in the fit with this disease on the untreated check.")
+    trials: int = Field(ge=0, description="Trials in the fit with this disease on the non-treated check.")
     rows: int = Field(ge=0, description="Treated-vs-check comparisons in the fit.")
     programs: int = Field(ge=0, description="Programs with at least one trial of this disease.")
     control: float = Field(
@@ -34,7 +34,7 @@ class EfficacyDisease(Strict):
 
 class NotFitted(Strict):
     name: str
-    trials: int = Field(ge=0, description="Trials with enough of it on the untreated check.")
+    trials: int = Field(ge=0, description="Trials with enough of it on the non-treated check.")
 
 
 class EfficacyEstimate(Strict):
@@ -57,7 +57,7 @@ class EfficacyEstimate(Strict):
     first_year: int
     last_year: int
     states: int = Field(ge=0)
-    median_check_severity: float = Field(description="Median untreated severity (%) in its trials.")
+    median_check_severity: float = Field(description="Median non-treated severity (%) in its trials.")
     timings: dict[str, int] = Field(description="Treatments by application timing group.")
 
 

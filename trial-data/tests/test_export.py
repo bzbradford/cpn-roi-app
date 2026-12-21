@@ -12,7 +12,7 @@ import openpyxl
 import pytest
 
 from curation.adapters.common import CleanTrial, write
-from curation.export import export
+from curation.export import export, non_treated
 
 
 def trial() -> CleanTrial:
@@ -30,7 +30,7 @@ def trial() -> CleanTrial:
         },
     )
     ct.treatments = [
-        {"trt": 1, "product": "Nontreated"},
+        {"trt": 1, "trt_label": "Untreated control", "product": "Nontreated"},
         {
             "trt": 2,
             "application": 1,
@@ -75,6 +75,7 @@ def test_tables(exported: tuple[Path, dict]) -> None:
         ("1", "Nontreated", ""),
         ("2", "Veltyma", "7"),
     ]
+    assert [r["trt_label"] for r in read(out / "treatments.csv")] == ["Non-treated control", ""]
     assert read(out / "plots.csv")[1]["notes"] == "hail, a, b"
     assert [h["yield_bu_a"] for h in read(out / "harvests.csv")] == ["200", "212.5"]
     ratings = [
@@ -87,6 +88,26 @@ def test_tables(exported: tuple[Path, dict]) -> None:
     ]
     assert meta["tables"]["ratings.csv"]["rows"] == 3
     assert meta["sources"][0]["file"] == "corn-foliar/clean/2025_IA_Boone.xlsx"
+
+
+@pytest.mark.parametrize(
+    ("written", "exported"),
+    [
+        ("Untreated", "Non-treated"),
+        ("Inoculated untreated", "Inoculated non-treated"),
+        ("Nontreated (inoculated)", "Non-treated (inoculated)"),
+        ("NONTREATED CHECK", "NON-TREATED CHECK"),
+        ("Non-Treated Check", "Non-treated Check"),
+        ("Non treated control", "Non-treated control"),
+        ("Un-treated", "Non-treated"),
+        ("Non-treated Control 2", "Non-treated Control 2"),
+        ("Checknoninoculated", "Checknoninoculated"),
+        ("Trivapro 13.7 R1", "Trivapro 13.7 R1"),
+        (None, None),
+    ],
+)
+def test_non_treated(written: str | None, exported: str | None) -> None:
+    assert non_treated(written) == exported
 
 
 def test_workbook(exported: tuple[Path, dict]) -> None:

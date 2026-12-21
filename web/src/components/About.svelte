@@ -162,15 +162,15 @@
       <h3 class="text-lg font-bold">Where do the estimates come from?</h3>
       <p>
         From university fungicide trials: in each trial, plots treated with a program are compared with
-        untreated plots alongside them. A program’s yield benefit in a trial is the treated plots’ yield above
-        the untreated plots’, as a share of the untreated yield. The calculator multiplies that share by your
-        yield and price.
+        non-treated plots alongside them. A program’s yield benefit in a trial is the treated plots’ yield
+        above the non-treated plots’, as a share of the non-treated yield. The calculator multiplies that
+        share by your yield and price.
       </p>
       <p>
         The soybean foliar disease estimates come from the uniform soybean foliar fungicide trials of 2022 to
         2026, all run to one network’s protocol: 97 trials and 23 programs. Each trial’s products were checked
         against its protocol and product list. The disease pressure is the late-season severity of the main
-        foliar disease in the untreated plots: in these trials Septoria brown spot, frogeye leaf spot,
+        foliar disease in the non-treated plots: in these trials Septoria brown spot, frogeye leaf spot,
         Cercospora leaf blight or target spot. About a quarter of the trials had no foliar disease rated.
       </p>
       <h3 class="text-lg font-bold">How are the trials combined?</h3>
@@ -178,7 +178,7 @@
         By a meta-analysis. Each trial is weighted by how precisely it measured the benefit, so trials with
         more plots and less plot-to-plot noise count for more. The precision is judged from the trial’s plot
         noise relative to its average yield, not from its own result, so a trial where disease cut the
-        untreated yield hard is not discounted for it. The model separates two kinds of variation: the noise
+        non-treated yield hard is not discounted for it. The model separates two kinds of variation: the noise
         among plots within a trial, which averages out, and real differences between fields and years in how
         much a program helps, which a grower meets in any one field. That field-to-field variation is
         estimated from the trials, grows with disease pressure (trials agree closely when there is little
@@ -197,7 +197,7 @@
       <ul class="list-disc space-y-1 pl-5">
         <li>
           <strong>Corn:</strong> a small baseline plus a part that grows with the disease the program prevents (the
-          untreated severity on the ear leaf times the program’s disease control), measured on a scale where each
+          non-treated severity on the ear leaf times the program’s disease control), measured on a scale where each
           point of severity costs less yield the more disease there already is, so the benefit rises with disease
           and levels off. A program’s control differs by disease: if you choose the main disease you expect, its
           control of that disease is used (estimated from the trials that rated it); otherwise its average control
@@ -229,7 +229,7 @@
         average response with its uncertainty, and the field-to-field spread. From those, the intervals and
         the chance to break even are calculated exactly from the normal distribution, without simulation, so
         the same inputs always give the same answer. For corn and both soybean crops the model works on the
-        ratio of treated to untreated yield, on a log scale, which predicted held-out years better; the
+        ratio of treated to non-treated yield, on a log scale, which predicted held-out years better; the
         expected benefit shown is the average over that ratio’s uncertainty and over fields, not its middle
         value.
       </p>
@@ -247,10 +247,10 @@
       </p>
       <h3 class="text-lg font-bold">What are the disease-pressure classes?</h3>
       <p>
-        Ranges of the disease in untreated plots at the end of the season. Each class stands for the trials in
-        it: its expected benefit is the average of the estimates at each of those trials’ untreated disease,
-        and its chance to break even the average of their chances. The classes and their cut points are
-        provisional, pending review with the working groups. You can also enter your own value.
+        Ranges of the disease in non-treated plots at the end of the season. Each class stands for the trials
+        in it: its expected benefit is the average of the estimates at each of those trials’ non-treated
+        disease, and its chance to break even the average of their chances. The classes and their cut points
+        are provisional, pending review with the working groups. You can also enter your own value.
       </p>
       <h3 class="text-lg font-bold">How well does the model predict?</h3>
       <p>
@@ -332,7 +332,7 @@
                     <dt class="inline font-semibold">Trials:</dt>
                     <dd class="inline">
                       {c.trials}{c.comparisons !== null
-                        ? `, with ${c.comparisons} treated-vs-untreated comparisons`
+                        ? `, with ${c.comparisons} treated-vs-non-treated comparisons`
                         : ''}
                     </dd>
                   </div>{/if}

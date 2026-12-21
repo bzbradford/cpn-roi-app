@@ -18,6 +18,10 @@ writes exports/<system>/:
 - <system>.xlsx    the same tables in one workbook, a sheet each, styled as the data template
                    (`curation.export_workbook`; for people, not part of the contract: no checksum)
 
+The treatment names (`trt_label`) say "non-treated" for the check, however the workbook spells it
+("Untreated", "Nontreated", "Non Treated", …; `non_treated`): the Crop Protection Network's term. The clean
+workbooks keep the names as recorded; only the export is worded the one way.
+
 CSV: UTF-8, ISO dates, blank for missing, columns by id (the dictionary gives labels and units). Rows
 keep the workbooks' order, trials sorted by ID, so an unchanged input gives byte-identical tables; the
 export date only moves when a table changes.
@@ -29,6 +33,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -85,6 +90,26 @@ WITHHELD_TRIALS: dict[str, dict[str, str]] = {
 # withheld: the maintainer's advice, 2026-12-16, is to drop a trial whose rating scheme isn't known. False
 # brings them back (as %).
 WITHHOLD_UNKNOWN_SCALE = True
+
+
+# The check's word in treatment names: "non-treated" (the Crop Protection Network's term), from any of
+# untreated, un-treated, nontreated, non treated, non-treated, in any case.
+_CHECK_WORD = re.compile(r"\b(?:un|non)[- ]?treated\b", re.IGNORECASE)
+
+
+def non_treated(text: Any) -> Any:
+    """A treatment name with the check's word as "non-treated", in the case it was written: all capitals
+    stay capitals, a capital first letter stays capital ("Untreated control" → "Non-treated control")."""
+    if not isinstance(text, str):
+        return text
+
+    def word(m: re.Match[str]) -> str:
+        w = m.group(0)
+        if w.isupper():
+            return "NON-TREATED"
+        return "Non-treated" if w[0].isupper() else "non-treated"
+
+    return _CHECK_WORD.sub(word, text)
 
 
 def withheld(system: str, trial: dict[str, Any]) -> str | None:
@@ -183,7 +208,11 @@ class Export:
             }
         )
         self.rows["trial_means"].extend({"trial_id": tid, **r} for r in data.get(TRIAL_MEANS.name, []))
-        for table, sheet in (("treatments", "Treatments"), ("plots", "Plots"), ("harvests", "Harvests")):
+        self.rows["treatments"].extend(
+            {"trial_id": tid, **r, "trt_label": non_treated(r.get("trt_label"))}
+            for r in data.get("Treatments", [])
+        )
+        for table, sheet in (("plots", "Plots"), ("harvests", "Harvests")):
             self.rows[table].extend({"trial_id": tid, **r} for r in data.get(sheet, []))
         for s in self.ratings:
             measures = [
@@ -224,7 +253,15 @@ class Export:
             }
         )
         cols += [describe(c, "trial_means") for c in TRIAL_MEANS.columns]
-        cols += [describe(c, "treatments") for c in spec.sheet("Treatments").columns]
+        cols += [
+            describe(c, "treatments")
+            | (
+                {"description": f"{c.description}; the check's word as 'non-treated' (however recorded)"}
+                if c.id == "trt_label"
+                else {}
+            )
+            for c in spec.sheet("Treatments").columns
+        ]
         cols += [describe(c, "plots") for c in spec.sheet("Plots").columns]
         cols += [describe(c, "harvests") for c in spec.sheet("Harvests").columns]
         cols += list(

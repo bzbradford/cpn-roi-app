@@ -3,7 +3,7 @@
   "title": "Alfalfa foliar fungicide trial",
   "yield_basis": "Dry matter yield",
   "template_version": "0.1",
-  "exported": "2026-12-19",
+  "exported": "2026-12-21",
   "tables": {
     "harvests.csv": {
       "rows": 2212,
@@ -23,7 +23,7 @@
     },
     "products.csv": {
       "rows": 125,
-      "sha256": "c28b59f250db068581e5823c8dd742e231714e11b3b12b855e6283215a226b78"
+      "sha256": "8b473d1c98a335eeaa5ad29875ae62868af6e06adde3828517f97edcdc9800b2"
     },
     "ratings.csv": {
       "rows": 4296,
@@ -31,7 +31,7 @@
     },
     "treatments.csv": {
       "rows": 367,
-      "sha256": "678338b28b295248cc162abe3ea7e556663c36093438b083736e8df6357738d0"
+      "sha256": "6562890ad3641878a7307e4e6bb2b5970b56dda2c94751376c10c7bdfdfcadf6"
     },
     "trial_means.csv": {
       "rows": 0,
@@ -479,7 +479,7 @@
         "id": "trt_label",
         "label": "Treatment name",
         "type": "text",
-        "description": "The protocol's name for the treatment",
+        "description": "The protocol's name for the treatment; the check's word as 'non-treated' (however recorded)",
         "table": "treatments"
       },
       {
@@ -564,7 +564,7 @@
         "id": "experiment",
         "label": "Experiment",
         "type": "text",
-        "description": "Only where the trial is several experiments side by side, each with its own untreated check and randomization (e.g. one per timing)",
+        "description": "Only where the trial is several experiments side by side, each with its own non-treated check and randomization (e.g. one per timing)",
         "table": "plots"
       },
       {

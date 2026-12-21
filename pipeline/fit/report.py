@@ -22,7 +22,7 @@ fit.json:
     (`yield_model.summary`: β and SEs, program, group, residual, field and sampling SDs, REML, boundary)
     with every program's coefficients and covariance;
   - `form` (D16 step 2, revisited 2026-12-12), the response form the API evaluates:
-    - `name`: corn's and soybean's `linear_disease_diff`: x = [1, (1 − θ) · S / 100] with S the untreated
+    - `name`: corn's and soybean's `linear_disease_diff`: x = [1, (1 − θ) · S / 100] with S the non-treated
       severity in the crop's unit; `level_disease_diff`: x = [1, min(S, k) / k, d] with d = (1 − θ) · S /
       100, or c · tanh(d / c) with a `saturation` c; `saturating_disease_diff`: x = [1, c · tanh(d / c)];
       `spec` (`response.form_spec`: kind, knot, saturation) is what the publish step and the Bayesian fit
@@ -362,7 +362,7 @@ def study_blocks(
             "the unit's mean yield, so a row's weight does not depend on its own treated and check means "
             "(prepare.benefit_sampling_cov, `scale='unit'`); "
             + (
-                "the prior CV a smooth trend in the unit's untreated severity (limma-trend: plot CV varies "
+                "the prior CV a smooth trend in the unit's non-treated severity (limma-trend: plot CV varies "
                 "with disease pressure here, F test p = "
                 f"{mod.trend.p:.3f})"
                 if mod.trend is not None
@@ -488,7 +488,7 @@ def study_sections(
             "the weight (GLS weights of a common mean with the chosen fit's marginal covariance, and with the "
             "sampling covariance alone).\n\n"
             + md_table(pr["classes"], 3)
-            + f"\nThe units' CV against untreated severity, a smooth trend (natural spline in log(1 + S), "
+            + f"\nThe units' CV against non-treated severity, a smooth trend (natural spline in log(1 + S), "
             f"`prepare.Trend`; F test against one CV p = {pr['trend_p']:.3f}; correlation of log CV with "
             f"log(1 + S) {pr['corr_log_cv_log_severity']:+.2f} over {pr['units_in_prior']} units):\n\n"
             + md_table(pr["trend"], 4)
