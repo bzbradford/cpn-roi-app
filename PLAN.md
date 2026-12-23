@@ -6,7 +6,7 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 
 ## Next
 
-1. **Review the whole app and its methods** (to be plan 12): the statistics, the pipeline, the API, the web app, the tests and the docs, by independent reviewers, as one numbered list of findings to pick from.
+1. **Work through the whole-app review** ([plan 12](docs/plans/12-app-review.md)): 70 numbered findings, the choices for the maintainer and a suggested order.
 2. **Send out what waits on others:** the price list ([plan 9](docs/plans/9-product-prices.md)), the trial-team questions, the statistics review with its shared definitions (plans [5](docs/plans/5-statistics-plan-review.md) and [7](docs/plans/7-shared-definitions.md)), and the live link to the project lead (`docs/questions.md`, *Waiting on others*).
 
 ## Roadmap
@@ -15,7 +15,6 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 
 - **The 2026 corn trials, when they arrive:** the tests registered beforehand (D36), the frozen-model test of the skewed chance (D25), and another look at region (Q7) and at θ by pressure. Read D36 before opening that export.
 - **Two corn analyses left from the adoption rules** ([plan 6](docs/plans/6-adoption-rules.md)): calibration by region × class, and forward-chaining validation. Consider refitting the Bayesian model per fold.
-- **Check corn's efficacy numbers against the CPN corn fungicide efficacy table** before anyone quotes them.
 - **Crop price defaults from USDA** ([plan 1](docs/plans/1-commodity-prices.md)): waits on Q11, then about 1.5 days of work.
 - **Alfalfa:** the rows without RFQ (Q16), once A8 is answered.
 - **A disease choice for soybean foliar** ([plan 8](docs/plans/8-soybean-foliar-crop.md), phase 6): waits on F6 and F19.

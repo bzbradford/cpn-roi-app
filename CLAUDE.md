@@ -23,7 +23,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - `docs/decisions.md`: the decisions (D#, never renumbered; a later one says what it amends) with an index. Record a new decision here.
 - `docs/methods.md`: the statistical methods: what is adopted, per pipeline step and crop, in full; the approaches tried, each in brief with why we moved on. Read it before changing a fit; update it when a decision changes a method.
 - `docs/plans/`: one numbered plan per piece of work (`<n>-<topic>.md`, the next number in its `README.md`, which lists them with their status). Write one when we decide to tackle a roadmap item, keep its status line current, and freeze it when done: what stays true moves to the living docs, leftovers to `PLAN.md`.
-- `docs/reviews/`: the statistical reviews and the leave-one-year-out validation report, as written (history; their outcomes are in the decisions and `docs/methods.md`).
+- `docs/reviews/`: the statistical reviews, the leave-one-year-out validation report and the whole-app review's eight reports (`2026-12-23-app-review/`), as written (history; their outcomes are in the decisions and `docs/methods.md`).
 - `docs/history/`: `pipeline-log.md`, the dated record of the fits as written at the time (still added to), and `handoffs.md`, the session handoffs up to 2026-12-20 (closed).
 - `docs/legacy-audit.md`: what we found checking the legacy code and data (L# IDs, never renumbered), and what we did about each. Check it before porting anything.
 - `docs/deploy.md`: the Cloudflare deployment (Worker + static assets + API container), account setup and cost.

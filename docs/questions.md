@@ -13,7 +13,7 @@ Ids are never renumbered or reused; the next is Q22. An answered question moves 
   - the two-tone interval bands; cost against benefit as value of yield preserved with a breakeven diagonal (the legacy chart plotted net benefit against cost); the what-if view (best 4 by default, colors that stay with a program);
   - the soybean foliar tab's results side;
   - small: the disease select's placement and wording, the ‡ mark, whether the CSV carries the disease's name or id, the green tab badge's contrast, the 90rem width;
-  - the rest of the About page's wording.
+  - the rest of the About page's wording (plan 12 lists what is out of date).
 
   Settled: unchecked programs stay in the results, grayed out below the checked ones, and the answer covers the checked ones; the cost tab's layout (2026-12-20).
 - **Q8. Publishing choices to review (D18).** Two parts are left; (b), (c), (e) and (f) are under *Answered*.
