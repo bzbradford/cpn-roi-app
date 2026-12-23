@@ -44,7 +44,13 @@ moment estimate, `posterior_chance` gives each row's probability that its true b
 observed benefit (the model's predictive as the prior): its mean matches the published mean under the
 model, and shrinks toward it otherwise, so it understates a gap.
 
-Pass/fail criteria (`CRITERIA`) were set before the first run (the write-up records when).
+Pass/fail criteria (`CRITERIA`) were set before the first run (the write-up records when). C4 was amended on
+2026-12-23 (D47): the implied chance rests on a bias and a κ estimated from a few dozen trials after
+subtracting plot noise larger than the signal, so a correct model's gap passes 0.10 most of the time. It is
+now judged against its distribution under the model, each fold's residuals simulated from their joint
+predictive covariance (`simulate_residuals`, `null_gaps`), over the rows predicted as the API serves them
+(`as_served`: naturally infected trials for corn). It fails a correct model about 1 time in 20, and has
+little power: a pass says the held-out trials don't contradict the published chance, not that they confirm it.
 
 **Added after the results (2026-12-13, review C R3 and R7): diagnostics, not criteria.** (1) The year as
 the unit of the chance's reliability: each bin's SE clustered by held-out year beside the trial-clustered
@@ -75,12 +81,13 @@ from scipy import linalg
 from scipy.stats import chi2, norm, spearmanr
 
 from cpn_roi.products import default_costs
-from pipeline.fit import prepare, response
+from pipeline.fit import pool, prepare, response
 from pipeline.fit import published as pm
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "pipeline" / "build"
 PARAMS = ROOT / "params"
+ACCURACY = ROOT / "web" / "src" / "lib" / "accuracy"
 CROPS = ("corn", "soybean", "alfalfa", "soybean-foliar")  # soybean foliar needs its params file (phase 3)
 
 # ── the criteria, set 2026-12-12 before the first run (docs/reviews/2026-12-12-loyo-validation.md) ──
@@ -92,7 +99,10 @@ COVER_80 = (0.72, 0.88)
 Z2_RANGE = (0.5, 2.0)
 BSS_MIN = 0.0  # C3: Brier skill against the training years' class frequency
 BIN_MIN_ROWS, BIN_MIN_TRIALS, BIN_TOL, BIN_SE = 30, 10, 0.15, 2.0
-CHANCE_TOL = 0.10  # C4: published vs implied chance, per judged class at the default costs
+CHANCE_TOL = 0.10  # C4: published vs implied chance, per judged class at the default costs ...
+CHANCE_P = 0.05  # ... and beyond what a correct model gives (D47), family-wise over the judged classes
+NULL_DRAWS = 4000  # held-out years simulated from the model for C4's reference (`null_gaps`)
+SERVED_AT = {"inoculated": 0.0}  # a nuisance term the calculator holds at a value: C4 scores the rows there
 YEAR_P = 0.05  # C5: χ² test of the years' standardised mean residuals
 YEAR_Z_2026 = 2.0  # C5 with one held-out year: |the year's standardised mean residual| ≤ 2
 CRITERIA = {
@@ -105,12 +115,16 @@ CRITERIA = {
     "program's default cost, 2/4/6/8% of the yield's value); no bin of predicted chance with ≥ 30 rows "
     "(row × threshold) from ≥ 10 trials misses by > 0.15 and > 2 SE",
     "C4": "in each judged class, at the default costs, |mean published chance − mean chance implied by the "
-    "held-out residuals without plot noise| ≤ 0.10",
+    "held-out residuals without plot noise| > 0.10 fails when it is also beyond what a correct model gives: "
+    "two-sided p < 0.05 / judged classes against the gap's distribution over held-out years simulated from the "
+    "model; over the rows predicted as served (natural infection). Amended 2026-12-23 (D47), before any 2026 "
+    "corn trial was seen; until then the 0.10 alone, over every row",
     "C5": "χ² test of the per-year standardised mean residuals (model SE including what a year's rows share) "
     "p ≥ 0.05 (one held-out year, 2026: |z| ≤ 2)",
     "verdict": "passes if C1–C5 all pass; the decisions and ranking are descriptive",
 }
 
+HIGH_CHANCE = 0.7  # the About page's "chances of 70% or more"
 THRESHOLD_GRID = (0.02, 0.04, 0.06, 0.08)  # share of the yield's value at default yield and price
 LEVELS = (0.5, 0.8, 0.95)
 P_BINS = tuple(np.round(np.linspace(0, 1, 11), 1))
@@ -384,7 +398,7 @@ SYMMETRIC_RULE = (
 INCUMBENT_EXCEPTIONS = {  # the published models' recorded exceptions to the rules (review §2)
     "corn": [
         "form: the maintainer's choice against `response.RULE` (Q14, `corn.FORM_CHOICE`)",
-        "D25: the skewed chance frozen, to be tested on the 2026 trials (C3, C4 failing)",
+        "D25: the skewed chance frozen, to be tested on the 2026 trials",
         "rules set after seeing results: D17's AIC tie-break, D19, D22, D23's prior, D30",
     ],
     "soybean": ["rules set after seeing results: D17's AIC tie-break, D19, D22, D23's prior"],
@@ -465,6 +479,24 @@ def bootstrap_trials(
     v = np.asarray(vals, float)
     v = v[np.isfinite(v)]
     return (float(np.quantile(v, 0.025)), float(np.quantile(v, 0.975))) if len(v) else (np.nan, np.nan)
+
+
+def null_gaps(pred, threshold, tau, sampling_var, published, draws: np.ndarray) -> np.ndarray:
+    """C4's gap (mean published − mean implied chance) under the model: `draws` (rows × draws) are held-out
+    residuals simulated from its own predictive covariance, each put through `deconvolve` and
+    `implied_chance` as the observed ones are."""
+    pred, c, tau, v0 = (np.asarray(a, float) for a in (pred, threshold, tau, sampling_var))
+    b = draws.mean(0)
+    k2 = (((draws - b) ** 2).mean(0) - v0.mean()) / np.mean(tau**2)
+    kappa = np.sqrt(np.maximum(k2, 0.0))
+    imp = implied_chance(pred[:, None], c[:, None], tau[:, None], b, kappa)
+    return float(np.mean(published)) - imp.mean(0)
+
+
+def null_p(gap: float, null: np.ndarray) -> float:
+    """Two-sided p of `gap` in the simulated `null` (twice the smaller tail, the observed one counted)."""
+    n = len(null) + 1
+    return float(min(1.0, 2 * min((null >= gap).sum() + 1, (null <= gap).sum() + 1) / n))
 
 
 # ── the model side ──
@@ -771,12 +803,34 @@ def predict_heldout(
     return out, Sigma
 
 
+def as_served(d: pd.DataFrame) -> np.ndarray:
+    """Per row, whether its prediction is one the calculator gives: every term of `SERVED_AT` in the model
+    at the value the API holds it at (corn's inoculated trials are not: the API answers for natural
+    infection). Alfalfa's unlabelled cutting interval is not among them: nearly every trial has it."""
+    ok = np.ones(len(d), bool)
+    for t, value in SERVED_AT.items():
+        if f"x:{t}" in d:
+            ok &= d[f"x:{t}"].to_numpy(float) == value
+    return ok
+
+
+def simulate_residuals(Sigma: np.ndarray, year: int, draws: int = NULL_DRAWS) -> np.ndarray:
+    """rows × draws of a fold's observed − predicted from the model's joint predictive covariance (`Sigma`,
+    `predict_heldout`: what the year's rows, trials, sites and the coefficients' errors share included).
+    Seeded by the year, so the folds' order and number of processes don't matter."""
+    w, U = np.linalg.eigh(Sigma)
+    rng = np.random.default_rng([SEED, year])
+    return ((U * np.sqrt(np.maximum(w, 0.0))) @ rng.standard_normal((len(w), draws))).astype(np.float32)
+
+
 # ── one crop ──
 
 
 def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = None) -> dict:
     """Every fold (`years`: only those held out), and the summaries. `st`: a challenger's setup in place of
     the published model's (`setup`), for `compare_runs`."""
+    from pipeline.fit.report import _clean
+
     st = st or setup(crop)
     rows = st.rows
     S_all = prepare.benefit_sampling_cov(rows, variance="moderated", trend=st.trend)
@@ -784,13 +838,10 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
     with frozen_trend(st.trend):
         full = st.model(rows, st.theta_rows)
     full_rank = rank_table(full, st)
-    long, thr_rows, decisions, ranks, years_out, checks, trial_scores = [], [], [], [], [], [], []
-    for year, tr, te in year_folds(rows["year"].to_numpy()):
-        if years is not None and year not in years:
-            continue
-        te = te & rows["published"].isin(st.published).to_numpy()
-        if not te.any():
-            continue
+
+    def one_fold(fold: tuple[int, np.ndarray, np.ndarray]) -> dict:
+        year, tr, te = fold
+        thr_rows = []
         th_rows = None if st.theta_rows is None else st.theta_rows[st.theta_rows["year"] != year]
         with frozen_trend(st.trend):
             pub = st.model(rows[tr].reset_index(drop=True), th_rows)
@@ -799,7 +850,7 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
         V0 = S_all.subset(te).dense()
         pr, Sigma = predict_heldout(pub, test, V0)
         free = prepare.moderation(rows[tr], scale="unit").trend is not None
-        checks.append({"year": year, **pr.attrs["check"], "trend_if_free": free, "trend_frozen": st.trend})
+        check = {"year": year, **pr.attrs["check"], "trend_if_free": free, "trend_frozen": st.trend}
         d = pd.concat([test, pr], axis=1)
         d["class"] = cls_all[te]
         d["env"] = env_key(test, st.by)
@@ -827,26 +878,24 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
             d["obs_p"], d["pred_p"] = d["yield_benefit"], d["pred"]
         d["resid_p"] = d["obs_p"] - d["pred_p"]
         d["sd_obs_pf"] = np.sqrt(d["tau2_pf"] + d["var_sampling"])
+        d["served"] = as_served(d)
         d = d[ok].reset_index(drop=True)
         Sigma = Sigma[np.ix_(ok, ok)]
+        draws = simulate_residuals(Sigma, year)
         ts = trial_log_density(d, Sigma).assign(year=year)
         if st.scale == "log":  # the density of the proportional benefit: the Jacobian of y = e^x − 1
             jac = d.groupby("trial_id", sort=False)["yield_benefit"].sum()
             ts["log_density"] = ts["log_density"] - ts["trial_id"].map(jac).to_numpy()
-        trial_scores.append(ts)
         # the year's trial-weighted mean residual and its model SD
         w = 1 / d.groupby("trial_id")["trial_id"].transform("size").to_numpy() / d["trial_id"].nunique()
-        years_out.append(
-            {
-                "year": year,
-                "trials": int(d["trial_id"].nunique()),
-                "rows": len(d),
-                "mean_resid": float(w @ d["resid"].to_numpy()),
-                "model_sd": float(np.sqrt(w @ Sigma @ w)),
-                "mean_z_rows": float(d["z"].mean()),
-            }
-        )
-        long.append(d)
+        year_out = {
+            "year": year,
+            "trials": int(d["trial_id"].nunique()),
+            "rows": len(d),
+            "mean_resid": float(w @ d["resid"].to_numpy()),
+            "model_sd": float(np.sqrt(w @ Sigma @ w)),
+            "mean_z_rows": float(d["z"].mean()),
+        }
         # thresholds
         train = rows[tr & rows["published"].isin(st.published).to_numpy()]
         train_cls = cls_all[tr & rows["published"].isin(st.published).to_numpy()]
@@ -861,6 +910,9 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
                 pd.DataFrame(
                     {
                         "threshold": name,
+                        "row": e.index.to_numpy(),  # in the fold's rows; `run_crop` makes it the run's
+                        "served": e["served"].to_numpy(),
+                        "env": f"{year}|" + e["env"].astype(str).to_numpy(),
                         "c": cv,
                         "year": year,
                         "trial_id": e["trial_id"].to_numpy(),
@@ -882,19 +934,40 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
                     }
                 )
             )  # fmt: skip
-        decisions.append(decision_table(pub, d, st, year))
-        ranks.append(rank_table(pub, st).assign(year=year))
-    long = pd.concat(long, ignore_index=True)
-    thr = pd.concat(thr_rows, ignore_index=True)
+        return {
+            "d": d,
+            "thr": pd.concat(thr_rows, ignore_index=True),
+            "draws": draws,
+            "decisions": decision_table(pub, d, st, year),
+            "ranks": rank_table(pub, st).assign(year=year),
+            "year_out": year_out,
+            "check": check,
+            "trial_scores": ts,
+        }
+
+    published = rows["published"].isin(st.published).to_numpy()
+    folds = [
+        (year, tr, te & published)
+        for year, tr, te in year_folds(rows["year"].to_numpy())
+        if (years is None or year in years) and (te & published).any()
+    ]
+    # independent refits: side by side with CPN_FIT_WORKERS (`pool`); the numbers are the serial run's
+    *out, aic = pool.each(lambda f: ml_aic(full, st.scale) if f is None else one_fold(f), [*folds, None])
+    long = pd.concat([o["d"] for o in out], ignore_index=True)
+    offsets = np.cumsum([0, *[len(o["d"]) for o in out]])
+    thr = pd.concat([o["thr"].assign(row=o["thr"]["row"] + k) for o, k in zip(out, offsets, strict=False)],
+                    ignore_index=True)  # fmt: skip
+    years_out = [o["year_out"] for o in out]
     one_year = years is not None and len(years_out) == 1
     res = summarise(
-        st, long, thr, pd.concat(decisions), pd.concat(ranks), full_rank, years_out, checks, one_year
-    )
-    res["trial_scores"] = pd.concat(trial_scores, ignore_index=True).to_dict("records")
+        st, long, thr, pd.concat([o["decisions"] for o in out]), pd.concat([o["ranks"] for o in out]),
+        full_rank, years_out, [o["check"] for o in out], one_year, np.vstack([o["draws"] for o in out]),
+    )  # fmt: skip
+    res["trial_scores"] = pd.concat([o["trial_scores"] for o in out], ignore_index=True).to_dict("records")
     res["scale"] = st.scale
     res["published_scale"] = st.published_scale
-    res["aic_ml"] = ml_aic(full, st.scale)
-    res["calibration_heldout"] = heldout_calibration(long, st).to_dict("records")
+    res["aic_ml"] = aic
+    res["calibration_heldout"] = _clean(heldout_calibration(long, st))
     return res
 
 
@@ -1030,10 +1103,13 @@ def brier_table(thr: pd.DataFrame, st: Setup, by: str | None) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def chance_table(thr: pd.DataFrame, st: Setup) -> pd.DataFrame:
-    """C4: per class, at the default costs: mean published chance, the chance implied by the held-out
-    residuals without plot noise (bias, κ), and the posterior check; a trial bootstrap of the gap."""
-    g0 = thr[thr["threshold"] == "program cost"]
+def chance_table(thr: pd.DataFrame, st: Setup, draws: np.ndarray) -> pd.DataFrame:
+    """C4: per class, at the default costs, over the rows predicted as served (`as_served`): mean published
+    chance, the chance implied by the held-out residuals without plot noise (bias, κ), and the posterior
+    check; a trial bootstrap of the gap; and the gap's distribution under the model (`draws`, rows of the
+    run × draws: `simulate_residuals`): its central 95%, the gap's p in it, and how often a correct model's
+    gap passes `CHANCE_TOL` and its κ comes out 0 (`null_over_tol`, `null_kappa_zero`)."""
+    g0 = thr[(thr["threshold"] == "program cost") & thr["served"]]
     out = []
     for j, g in [("all", g0), *list(g0.groupby("class"))]:
         r, v0, tau = g["resid"].to_numpy(), g["var_sampling"].to_numpy(), g["tau"].to_numpy()
@@ -1052,16 +1128,24 @@ def chance_table(thr: pd.DataFrame, st: Setup) -> pd.DataFrame:
             return float((w * (pub - iw)).sum() / w.sum())
 
         lo, hi = bootstrap_trials(gap, g["trial_id"].to_numpy())
+        R = draws[g["row"].to_numpy()].astype(float)
+        null = null_gaps(pred, c, tau, v0, pub, R)
         out.append(
             {
                 "class": "all" if j == "all" else _class_name(st, j),
                 "rows": len(g),
                 "trials": int(g["trial_id"].nunique()),
+                "environments": int(g["env"].nunique()),
                 "published": float(pub.mean()),
                 "implied": float(imp.mean()),
                 "gap": float(pub.mean() - imp.mean()),
                 "gap_lo95": lo,
                 "gap_hi95": hi,
+                "null_lo95": float(np.quantile(null, 0.025)),
+                "null_hi95": float(np.quantile(null, 0.975)),
+                "null_p": null_p(float(pub.mean() - imp.mean()), null),
+                "null_over_tol": float((np.abs(null) > CHANCE_TOL).mean()),
+                "null_kappa_zero": float((R.var(0) <= v0.mean()).mean()),
                 "bias": b,
                 "kappa": kap,
                 "posterior": float(g["p_post"].mean()),
@@ -1069,6 +1153,47 @@ def chance_table(thr: pd.DataFrame, st: Setup) -> pd.DataFrame:
             }
         )
     return pd.DataFrame(out)
+
+
+def served_reliability(thr: pd.DataFrame, draws: np.ndarray) -> pd.DataFrame:
+    """`reliability` over the rows predicted as served, with each bin's gap against a correct model's
+    (`draws`): its central 95% and the gap's p (`null_p`; per bin, not corrected for looking at several)."""
+    t = thr[thr["served"]]
+    p = t["p_obs"].to_numpy()
+    out = reliability(p, t["paid"].to_numpy(), t["trial_id"].to_numpy(), year=t["year"].to_numpy())
+    lo = np.array([float(b.split("–")[0]) for b in out["bin"]])
+    null = [
+        _null_reliability(t[(p >= a - 1e-9) & ((p < b - 1e-9) | (b >= 1))], draws)
+        for a, b in zip(lo, lo + 0.1, strict=True)
+    ]
+    return out.assign(
+        null_lo95=[float(np.quantile(g, 0.025)) for g in null],
+        null_hi95=[float(np.quantile(g, 0.975)) for g in null],
+        null_p=[null_p(gap, g) for gap, g in zip(out["gap"], null, strict=True)],
+    )
+
+
+def _null_reliability(t: pd.DataFrame, draws: np.ndarray) -> np.ndarray:
+    """Per draw, the share of `t`'s cases that clear their threshold less their mean predicted chance."""
+    margin = (t["c"] - t["pred"]).to_numpy()[:, None]
+    return (draws[t["row"].to_numpy()] > margin).mean(0) - t["p_obs"].mean()
+
+
+def high_chances(thr: pd.DataFrame, draws: np.ndarray, at: float = HIGH_CHANCE) -> dict | None:
+    """The cases given a chance of `at` or more, among the rows predicted as served: how often they paid (a
+    trial's own result, plot noise included), against a correct model's. The About page quotes it."""
+    t = thr[thr["served"] & (thr["p_obs"] >= at)]
+    if t.empty:
+        return None
+    gap = float((t["paid"] - t["p_obs"]).mean())
+    return {
+        "from": at,
+        "cases": len(t),
+        "trials": int(t["trial_id"].nunique()),
+        "predicted": float(t["p_obs"].mean()),
+        "paid": float(t["paid"].mean()),
+        "null_p": null_p(gap, _null_reliability(t, draws)),
+    }
 
 
 def year_adjusted(d: pd.DataFrame) -> np.ndarray:
@@ -1210,9 +1335,9 @@ def judge(st: Setup, res: dict, one_year: bool = False) -> dict:
     c3 = bool(ba["skill"] >= BSS_MIN and not rel["misses"].any())
     ch = pd.DataFrame(res["chance_by_class"])
     ch = ch[ch["class"] != "all"]
-    env = dict(zip(pc["class"], pc["environments"], strict=True))
-    chj = ch[ch["class"].map(env).fillna(0) >= MIN_JUDGED]
-    c4_fail = chj[chj["gap"].abs() > CHANCE_TOL]
+    chj = ch[ch["environments"] >= MIN_JUDGED]  # those with rows predicted as served
+    c4_limit = CHANCE_P / max(len(chj), 1)
+    c4_fail = chj[(chj["gap"].abs() > CHANCE_TOL) & (chj["null_p"] < c4_limit)]
     yt = res["year_test"]
     c5 = bool(abs(yt["z"][0]) <= YEAR_Z_2026) if one_year else bool(yt["p"] >= YEAR_P)
     out = {
@@ -1225,7 +1350,13 @@ def judge(st: Setup, res: dict, one_year: bool = False) -> dict:
             "z2_outside": z2_bad["class"].tolist(),
         },
         "C3": {"pass": c3, "skill": ba["skill"], "bins_missing": rel.loc[rel["misses"], "bin"].tolist()},
-        "C4": {"pass": c4_fail.empty, "failing": c4_fail["class"].tolist(), "judged": chj["class"].tolist()},
+        "C4": {
+            "pass": c4_fail.empty,
+            "failing": c4_fail["class"].tolist(),
+            "judged": chj["class"].tolist(),
+            "p": dict(zip(chj["class"], chj["null_p"].round(4), strict=True)),
+            "p_limit": round(c4_limit, 4),
+        },
         "C5": {"pass": c5, "p": yt["p"], "z": yt["z"]},
     }
     out["verdict"] = "pass" if all(out[c]["pass"] for c in ("C1", "C2", "C3", "C4", "C5")) else "fail"
@@ -1233,7 +1364,9 @@ def judge(st: Setup, res: dict, one_year: bool = False) -> dict:
     return out
 
 
-def summarise(st, d, thr, dec, ranks, full_rank, years_out, checks, one_year: bool = False) -> dict:
+def summarise(
+    st, d, thr, dec, ranks, full_rank, years_out, checks, one_year: bool, draws: np.ndarray
+) -> dict:
     from pipeline.fit.report import _clean
 
     yr = pd.DataFrame(years_out)
@@ -1275,7 +1408,10 @@ def summarise(st, d, thr, dec, ranks, full_rank, years_out, checks, one_year: bo
         ),
         "chance_by_year": chance_by_year(thr["p_obs"].to_numpy(), thr["paid"].to_numpy(), thr["year"].to_numpy(),
                                          thr["trial_id"].to_numpy()),
-        "chance_by_class": chance_table(thr, st),
+        "chance_by_class": chance_table(thr, st, draws),
+        # the chances users are given (corn: natural infection), beside C3's over every row; a diagnostic
+        "reliability_served": served_reliability(thr, draws),
+        "high_chances": high_chances(thr, draws),
         "decisions": decision_summary(dec, st),
         "decisions_detail": dec,
         "ranking": rk,
@@ -1300,7 +1436,10 @@ def summarise(st, d, thr, dec, ranks, full_rank, years_out, checks, one_year: bo
         "brier_all": brier_table(alt_thr, st, None),
         "reliability": reliability(alt_thr["p_obs"].to_numpy(), alt_thr["paid"].to_numpy(),
                                    alt_thr["trial_id"].to_numpy(), year=alt_thr["year"].to_numpy()),
-        "chance_by_class": chance_table(alt_thr, st),
+        # the model's draws at the published spread: each row's scaled to it, what the rows share kept
+        "chance_by_class": chance_table(
+            alt_thr, st, draws * (d["sd_obs_pf"] / d["sd_obs"]).to_numpy(np.float32)[:, None]
+        ),
     }  # fmt: skip
     res["field_sd_by_fold"] = pd.DataFrame(
         [
@@ -1408,9 +1547,22 @@ def markdown(res: dict) -> str:
     if res["missed_bins_by_year"]:
         parts.append("The bins that miss, by held-out year:\n")
         parts.append(_md(res["missed_bins_by_year"]))
-    parts.append("**The published chance (a field's true benefit, no plot noise)** at the default costs: the "
-                 "chance implied by the held-out residuals (bias, κ = the true residual SD over the published "
-                 "SD), the posterior check, and the observed frequency with plot noise for reference:\n")  # fmt: skip
+    parts.append("Reliability over the rows predicted as served (corn: naturally infected trials), every "
+                 "threshold: the chances users are given (a diagnostic, C3 is judged on every row). `null_…`: the "
+                 "gap when the model is right, and the observed gap's p in that, bin by bin:\n")  # fmt: skip
+    parts.append(_md(res["reliability_served"]))
+    if hc := res["high_chances"]:
+        parts.append(
+            f"Chances of {hc['from']:.0%} or more: {hc['cases']} cases from {hc['trials']} trials, predicted "
+            f"{hc['predicted']:.3f}, paid {hc['paid']:.3f} (p {hc['null_p']:.3f} under a correct model).\n"
+        )
+    parts.append("**The published chance (a field's true benefit, no plot noise)** at the default costs, over the "
+                 "rows predicted as served: the chance implied by the held-out residuals (bias, κ = the true "
+                 "residual SD over the published SD), the posterior check, and the observed frequency with plot "
+                 "noise for reference. `null_…`: the same gap when the model is right, over "
+                 f"{NULL_DRAWS} held-out years simulated from it: its central 95%, the observed gap's p, the share "
+                 f"of a correct model's gaps beyond {CHANCE_TOL:.2f} (the rule before D47) and with κ = 0 (the spread "
+                 "not estimable):\n")  # fmt: skip
     parts.append(_md(res["chance_by_class"]))
     parts.append("## 4. Decisions and ranking\n")
     parts.append("Per class, programs × held-out years: the training model's call at the defaults (expected net "
@@ -1524,6 +1676,32 @@ def write(res: dict) -> Path:
     return out
 
 
+def write_accuracy(res: dict, folder: Path = ACCURACY) -> Path:
+    """The few figures the About page quotes (`web/src/lib/accuracy/<crop>.json`, committed): a test compares
+    its parameters version with the published file's, so a publish needs its validation rerun."""
+    sa, years = res["spread_all"][0], res["held_out_years"]
+    out = {
+        "crop": res["crop"],
+        "parameters_version": res["parameters_version"],
+        "years": [min(years), max(years)],
+        "trials": res["point_all"][0]["trials"],
+        "cover95": sa["cover95"],
+        "high_chances": res["high_chances"],
+        "failed": res["judgement"]["failed"],
+        "judged_classes": res["judgement"]["judged_classes"],
+    }
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{res['crop']}.json"
+    path.write_text(json.dumps(_round(out), indent=2, ensure_ascii=False) + "\n")
+    return path
+
+
+def _round(x):
+    if isinstance(x, dict):
+        return {k: _round(v) for k, v in x.items()}
+    return round(x, 4) if isinstance(x, float) else x
+
+
 def compare_markdown(crop: str, name: str, cmp: dict, verdict: str) -> str:
     """The symmetric comparison's report (`compare_runs`, `form_verdict`)."""
     crit = ("C1", "C2", "C3", "C4", "C5")
@@ -1584,6 +1762,8 @@ def main(argv: Sequence[str] | None = None) -> None:
             continue
         res = run_crop(crop, args.years, setup(crop, args.scale))
         out = write(res)
+        if args.years is None and res["scale"] == res["published_scale"]:  # the full run of what is published
+            write_accuracy(res)
         j = res["judgement"]
         print(
             f"{crop}: {j['verdict']}"

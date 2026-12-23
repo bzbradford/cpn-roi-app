@@ -1,0 +1,26 @@
+{
+  "crop": "alfalfa",
+  "parameters_version": "2026-12-21-3f5a2af",
+  "years": [
+    2013,
+    2020
+  ],
+  "trials": 15,
+  "cover95": 0.9778,
+  "high_chances": {
+    "from": 0.7,
+    "cases": 79,
+    "trials": 4,
+    "predicted": 0.7661,
+    "paid": 0.6582,
+    "null_p": 0.5984
+  },
+  "failed": [
+    "C3",
+    "C5"
+  ],
+  "judged_classes": [
+    "Low (under 5% defoliation)",
+    "Moderate (5–15%)"
+  ]
+}

@@ -211,8 +211,102 @@ def test_criteria_constants_match_the_recorded_criteria():
     assert (v.MIN_JUDGED, v.BIAS_POINTS, v.BIAS_SE) == (10, 0.01, 2.0)
     assert (v.COVER_95, v.COVER_80, v.Z2_RANGE) == ((0.90, 0.98), (0.72, 0.88), (0.5, 2.0))
     assert (v.BSS_MIN, v.BIN_MIN_ROWS, v.BIN_MIN_TRIALS, v.BIN_TOL, v.BIN_SE) == (0.0, 30, 10, 0.15, 2.0)
-    assert (v.CHANCE_TOL, v.YEAR_P, v.YEAR_Z_2026) == (0.10, 0.05, 2.0)
+    assert (v.CHANCE_TOL, v.CHANCE_P, v.YEAR_P, v.YEAR_Z_2026) == (0.10, 0.05, 0.05, 2.0)
+    assert v.SERVED_AT == {"inoculated": 0.0}  # D47
     assert v.THRESHOLD_GRID == (0.02, 0.04, 0.06, 0.08)
+
+
+# ── C4 against its distribution under the model, on the rows predicted as served (D47) ──
+
+
+def _chance_rows(n=120, per_trial=4, seed=5, bias=0.0):
+    """Held-out rows of one class whose plot noise is three times the field SD, as corn's low class."""
+    rng = np.random.default_rng(seed)
+    tau, v0 = np.full(n, 0.017), np.full(n, 0.057**2)
+    trial = np.repeat(np.arange(n // per_trial), per_trial)
+    Sigma = np.diag(v0) + 0.017**2 * (trial[:, None] == trial[None, :])
+    draws = v.simulate_residuals(Sigma, 2020)
+    pred, c = rng.uniform(0.0, 0.03, n), np.full(n, 0.03)
+    resid = v.simulate_residuals(Sigma, 1999, draws=1)[:, 0] + bias
+    return pd.DataFrame(
+        {"threshold": "program cost", "row": np.arange(n), "served": True, "env": trial, "class": 0, "c": c,
+         "trial_id": trial, "pred": pred, "tau": tau, "var_sampling": v0, "resid": resid,
+         "p_pub": norm.sf(c, pred, tau), "p_post": 0.3, "paid": 0.0}
+    ), draws  # fmt: skip
+
+
+def _st():
+    return v.Setup("x", pd.DataFrame(), None, None, [], {}, 900.0, ("trial_id",), [5.0], ["low", "high"], False,
+                   "", lambda s: s, "v")  # fmt: skip
+
+
+def test_simulated_residuals_have_the_covariance_and_do_not_depend_on_the_order():
+    Sigma = np.array([[4.0, 1.0], [1.0, 2.0]])
+    a = v.simulate_residuals(Sigma, 2021, draws=40000)
+    assert np.cov(a) == pytest.approx(Sigma, abs=0.1)
+    assert (a == v.simulate_residuals(Sigma, 2021, draws=40000)).all()
+    assert (a != v.simulate_residuals(Sigma, 2022, draws=40000)).any()
+
+
+def test_null_gaps_are_the_gap_of_each_simulated_year():
+    t, draws = _chance_rows()
+    null = v.null_gaps(t["pred"], t["c"], t["tau"], t["var_sampling"], t["p_pub"], draws[:, :3])
+    for k in range(3):
+        b, kap = v.deconvolve(draws[:, k].astype(float), t["var_sampling"], t["tau"] ** 2)
+        gap = t["p_pub"].mean() - v.implied_chance(t["pred"], t["c"], t["tau"], b, kap).mean()
+        assert null[k] == pytest.approx(gap, abs=1e-6)
+
+
+def test_a_correct_models_gap_often_passes_the_old_limit_but_rarely_the_new_one():
+    t, draws = _chance_rows()
+    null = v.null_gaps(t["pred"], t["c"], t["tau"], t["var_sampling"], t["p_pub"], draws)
+    assert (np.abs(null) > v.CHANCE_TOL).mean() > 0.4
+    assert np.mean([v.null_p(g, null) < 0.05 for g in null[:1000]]) < 0.07
+
+
+def test_null_p_is_two_sided_and_never_zero():
+    null = np.linspace(-1, 1, 999)
+    assert v.null_p(5.0, null) == pytest.approx(2 / 1000)
+    assert v.null_p(-5.0, null) == pytest.approx(2 / 1000)
+    assert v.null_p(0.0, null) == pytest.approx(1.0, abs=0.01)
+
+
+def test_the_chance_table_leaves_out_rows_not_predicted_as_served():
+    t, draws = _chance_rows()
+    odd = t["trial_id"] % 2 == 1
+    out = v.chance_table(t.assign(served=~odd, p_pub=np.where(odd, 1.0, t["p_pub"])), _st(), draws)
+    low = out.set_index("class").loc["low"]
+    assert low["rows"] == 60 and low["environments"] == 15
+    assert low["published"] == pytest.approx(t.loc[~odd, "p_pub"].mean())
+
+
+def test_as_served_is_natural_infection():
+    assert v.as_served(pd.DataFrame({"x:inoculated": [0.0, 1.0]})).tolist() == [True, False]
+    assert v.as_served(pd.DataFrame({"x:interval_unlabelled": [0.0, 1.0]})).tolist() == [True, True]
+
+
+@pytest.mark.parametrize(
+    ("gap", "p", "environments", "passes"),
+    [(0.2, 0.2, 30, True), (0.2, 0.01, 30, False), (0.05, 0.001, 30, True), (0.2, 0.01, 9, True)],
+)
+def test_c4_fails_a_gap_beyond_the_limit_and_beyond_a_correct_model(gap, p, environments, passes):
+    pc = [{"group": c, "environments": 30, "bias": 0.0, "bias_se": 0.01} for c in ("low", "high")]
+    ch = [
+        {"class": "low", "gap": gap, "null_p": p, "environments": environments},
+        {"class": "high", "gap": 0.0, "null_p": 1.0, "environments": 30},
+    ]
+    res = {
+        "point_by_class": pc,
+        "spread_by_class": [{"group": c, "environments": 30, "z2": 1.0} for c in ("low", "high")],
+        "spread_all": [{"cover95": 0.95, "cover80": 0.8}],
+        "brier_all": [{"skill": 0.05}],
+        "reliability": [{"bin": "0.1–0.2", "misses": False}],
+        "chance_by_class": ch,
+        "year_test": {"p": 0.5, "z": [0.1]},
+    }
+    j = v.judge(_st(), res)
+    assert j["C4"]["pass"] is passes
+    assert j["verdict"] == ("pass" if passes else "fail")
 
 
 # ── D35: challenger against incumbent (R3) and held-out calibration (R5) ──

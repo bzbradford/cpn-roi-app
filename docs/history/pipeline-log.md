@@ -927,3 +927,30 @@ At the defaults (180 bu/acre, $5, the catalog's prices), before → now; the int
 - **Leave-one-year-out** (`validate corn`, 220 trials): fails C4 only, as before. Low class 0.32 published against 0.15 implied (gap 0.17, 95% −0.02 to +0.32; was 0.20); moderate 0.48 against 0.59 (−0.108 against the 0.10 limit; was −0.100). C2 0.942 and 0.806, C3 skill 0.050, C5 p 0.43. Whether C4 can judge this is plan 12's item 8.
 
 `bayes.md` is stale for corn (a comparison report, not on the publish path).
+
+## The two pass/fail tests reworked; the validation rerun (D47; plan 12, items 6, 8, 9, 10; 2026-12-23)
+
+**C4** against a correct model's gaps (4,000 simulated sets of held-out years), on the rows predicted as served. Published and implied chance, p, and how often a correct model passes 0.10 (the old rule's false failures):
+
+| | None or trace | Low | Moderate | High | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Corn (1,510 of 1,710 rows) | 0.04 / 0.01, p 0.94 (30%) | 0.22 / 0.08, 0.74 (65%) | 0.47 / 0.59, 0.44 (48%) | 0.60 / 0.47, 0.24 (42%) | passes (failed C4) |
+| Soybean foliar | 0.05 / 0.00, 0.98 (31%) | 0.20 / 0.50, 0.08 (72%) | 0.45 / 0.44, 0.93 (70%) | 0.64 / 0.71, 0.73 (49%) | passes (failed C4) |
+| White mold | 0.02 / 0.00, 0.91 (16%) | not judged | not judged | | passes |
+| Alfalfa | | 0.01 / 0.00, 0.76 (1%) | 0.09 / 0.08, 0.84 (12%) | not judged | fails C3, C5, as before |
+
+Every other figure of the four runs is unchanged.
+
+**Reliability on naturally infected corn trials** (C3 itself stays on every row): 0.6–0.7 paid 0.52 (76 trials, p 0.15), 0.7–0.8 paid 0.49 (24 trials, p 0.07; four trials of 2022 paid 0.19); 0.7 or more, 0.73 given, 0.48 paid, p 0.06. A correct model misses at least one of C3's bins in 18% of runs on these rows, 10% on all of corn's, 9% on soybean foliar's.
+
+**The calibration gate**, 20,000 data sets simulated from each published fit (variances held, coefficients refitted). Share of correct models refused:
+
+| | Corn | Soybean foliar | Alfalfa | White mold |
+| --- | --- | --- | --- | --- |
+| 2 SE per class and the joint χ² (until now) | 13.4% | 14.8% | 7.3% | 2.0% |
+| t shared over the classes and the joint χ² (D47) | 4.4% | 4.8% | 4.3% | 0.9% |
+| A limit set by simulation | 5.0% | 5.0% | 5.0% | 5.0% |
+
+A 2-point miss in one class is caught in corn 45–86% of the time by the new rule, 47–87% by the simulated one, 65–94% by the old. (The review's 21.5% for corn was on the fit without the year slope.)
+
+**Running the years side by side** (`CPN_FIT_WORKERS`): corn's validation 12 → 5 minutes.

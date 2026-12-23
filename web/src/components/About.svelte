@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
   import { cropFacts } from '@/lib/about'
+  import { accuracy } from '@/lib/accuracy'
   import { PRICE_CHANGE } from '@/lib/products'
   import { CROPS, loadCrop } from '@/lib/catalog'
 
@@ -190,9 +191,10 @@
         How the benefit depends on disease pressure was chosen for each crop among several candidates. First,
         a candidate had to be believable on its own terms: a smooth curve with no corners or jumps, rising
         (never falling) with disease for a program that controls it, small without disease, never above the
-        largest benefit seen in the trials, and with uncertainty that never vanishes. Then it had to reproduce
-        the trials’ average benefit in every disease-pressure class, and among those the one that best
-        predicted trials left out of the fit was kept.
+        largest benefit seen in the trials, and with uncertainty that never vanishes. Then its predictions had
+        to agree with the trials’ average benefit in every disease-pressure class, and among those that did,
+        the one that best predicted trials left out of the fit was kept. Alfalfa is the exception: no
+        candidate agreed in every class, so treat its results as rough (see below).
       </p>
       <ul class="list-disc space-y-1 pl-5">
         <li>
@@ -208,9 +210,11 @@
         </li>
         <li>
           <strong>Soybean (white mold):</strong> a baseline plus a part that grows in a straight line with the white
-          mold the program prevents, each program with its own slope from its own trials. Only programs tested in
-          at least 5 trials with white mold of 20 DIX or more are shown. Severity is the disease index (DIX, 0–100),
-          capped at 40 because too few trials lie above it; a pressure class counts those trials as 40.
+          mold the program prevents. The yield saved for each point of white mold prevented is nearly the same for
+          every program, because the trials can’t tell them apart on it; programs differ mainly in how much white
+          mold they prevent. Only programs tested in at least 5 trials with white mold of 20 DIX or more are shown.
+          Severity is the disease index (DIX, 0–100), capped at 40 because too few trials lie above it; a pressure
+          class counts those trials as 40.
         </li>
         <li>
           <strong>Soybean (foliar diseases):</strong> corn’s form: a small baseline plus a part that grows with
@@ -230,9 +234,9 @@
         average response with its uncertainty, and the field-to-field spread. From those, the intervals and
         the chance to break even are calculated exactly from the normal distribution, without simulation, so
         the same inputs always give the same answer. For corn and both soybean crops the model works on the
-        ratio of treated to non-treated yield, on a log scale, which predicted held-out years better; the
-        expected benefit shown is the average over that ratio’s uncertainty and over fields, not its middle
-        value.
+        ratio of treated to non-treated yield, on a log scale, which fits the trials better and predicts
+        held-out years at least as well; the expected benefit shown is the average over that ratio’s
+        uncertainty and over fields, not its middle value.
       </p>
       <h3 class="text-lg font-bold">What is the economic model based on?</h3>
       <p>
@@ -256,30 +260,39 @@
       <h3 class="text-lg font-bold">How well does the model predict?</h3>
       <p>
         To test our accuracy, we refitted each crop’s model while holding out one year of trial data at a
-        time, then tested how well the model predicted those unseen results.
+        time, then compared its predictions with the year it had not seen. The shape of each model was chosen
+        with every year in view, so this tests its estimates more than that choice. The ranges tested here are
+        for a single trial’s result, noise among plots included. The ranges in the calculator are narrower:
+        they are for a program’s average return.
       </p>
       <ul class="list-disc space-y-1 pl-5">
         <li>
-          <strong>Corn:</strong> Expected yield benefits and their ranges closely matched the held-out trials, and
-          the chance to break even was slightly more accurate than simply relying on historical averages for each
-          disease-pressure class. However, the model overestimates the chance to break even at low disease pressure—predicting
-          about a 32% chance where trials suggest closer to 16%—and where the chance is high: programs given a 70–80%
-          chance paid for themselves in about 55% of held-out trials. Treat high chances as optimistic.
+          <strong>Corn:</strong> Expected yield benefits agreed with the held-out trials in every pressure
+          class, the 95% ranges covered {accuracy.corn.cover95} of results, and the chance to break even was slightly
+          more accurate than going by the past average for each class.
+          {#if accuracy.corn.high}
+            High chances may be optimistic: where the model gave a chance of {accuracy.corn.high.from} or more ({accuracy
+              .corn.high.predicted} on average), programs paid {accuracy.corn.high.paid} of the time. That rests
+            on {accuracy.corn.high.trials} trials, too few to be sure: a model with the right chances would miss
+            by this much about
+            {accuracy.corn.high.luck} of the time.
+          {/if}
         </li>
         <li>
-          <strong>Soybean: white mold:</strong> Predictions held up well at little to no white mold, though there
-          were too few trials with heavy white mold to test its accuracy under high pressure.
+          <strong>Soybean: white mold:</strong> There were enough held-out trials to judge it only at little to
+          no white mold, where expected yield benefits agreed with the trials. Too few trials had heavier white
+          mold, the calculator’s starting point and where a fungicide pays, to test it there.
         </li>
         <li>
-          <strong>Soybean: foliar diseases:</strong> Held out one year at a time (2022–2026), expected yield benefits
-          held up in every pressure class, and the 95% intervals covered 94% of held-out trials. At low disease
-          pressure (1–5%) the predicted chance to break even ran low (about 20%, where the held-out trials suggest
-          closer to 50%, a gap driven largely by one or two unusual trials), so treat it as a rough estimate there.
+          <strong>Soybean: foliar diseases:</strong> Expected yield benefits agreed with the held-out trials
+          in every pressure class, the 95% ranges covered {accuracy['soybean-foliar'].cover95} of results, and the
+          chance to break even was slightly more accurate than going by the past average for each class. At low
+          disease pressure the trials did better than predicted, though by no more than luck could explain.
         </li>
         <li>
-          <strong>Alfalfa:</strong> Expected yield benefits held up well, though one anomalous year skewed the results.
-          Because the predicted chance to break even did not align closely with the held-out trials, treat those
-          percentages as rough estimates.
+          <strong>Alfalfa:</strong> Treat these results as rough. The model predicts too little benefit at moderate
+          defoliation and too much at high, one year’s trials (2014) did far better than predicted, and programs
+          given a 60–70% chance paid for themselves less often than that.
         </li>
       </ul>
       <p>

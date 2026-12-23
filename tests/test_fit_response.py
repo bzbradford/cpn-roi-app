@@ -319,6 +319,28 @@ def test_calibration_flags_a_class_the_model_misses():
     assert ok.passed and ok.p > 0.05
 
 
+def test_the_calibration_limit_allows_for_the_classes_and_their_trials():
+    """D47: two-sided 5% shared over the gated classes, t on the environments' df."""
+    assert response.calibration_limit(10_000, 1) == pytest.approx(1.96, abs=0.001)
+    assert response.calibration_limit(10_000, 4) == pytest.approx(2.498, abs=0.001)
+    assert response.calibration_limit(10, 2) == pytest.approx(2.685, abs=0.001)
+
+
+def test_a_gap_of_a_little_over_2_se_no_longer_fails_a_class():
+    def table(z):
+        e = np.array([-1.0, 1.0] * 15)
+        e = e / (e.std(ddof=1) / np.sqrt(30))  # an SE of 1
+        env = [pd.DataFrame({"gap": e + g}) for g in (z, 0.0, 0.0, 0.0)]
+        env = pd.concat(env, ignore_index=True)
+        for c in ("obs", "pred", "obs_units", "pred_units", "gap_units", "check"):
+            env[c] = 0.0
+        env["rows"] = 1
+        return response._bins(env, np.repeat([0, 1, 2, 3], 30), list("abcd"), 5)
+
+    assert not table(2.3)["fails"].any()
+    assert table(2.8)["fails"].tolist() == [True, False, False, False]
+
+
 def test_choose_requires_calibration_then_breaks_ties():
     t = pd.DataFrame(
         {

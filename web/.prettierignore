@@ -4,3 +4,4 @@ pnpm-lock.yaml
 src/lib/api/schema.d.ts
 openapi.json
 src/test/fixtures
+src/lib/accuracy/*.json

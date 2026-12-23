@@ -1,0 +1,22 @@
+{
+  "crop": "soybean",
+  "parameters_version": "2026-12-23-4be3467",
+  "years": [
+    2019,
+    2024
+  ],
+  "trials": 22,
+  "cover95": 0.9464,
+  "high_chances": {
+    "from": 0.7,
+    "cases": 104,
+    "trials": 9,
+    "predicted": 0.7788,
+    "paid": 0.7981,
+    "null_p": 0.9728
+  },
+  "failed": [],
+  "judged_classes": [
+    "None or trace (DIX under 5)"
+  ]
+}

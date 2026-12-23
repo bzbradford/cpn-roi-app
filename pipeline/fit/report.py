@@ -408,7 +408,7 @@ def calibration_text(cal, unit: str = "bu/A") -> str:
     """A `response.Calibration` as markdown: the rule, the class table, the finer bins, the verdict."""
     from pipeline.fit import response
 
-    cols = ["class", "environments", "observed", "observed_median", "predicted", "gap", "se", "z",
+    cols = ["class", "environments", "observed", "observed_median", "predicted", "gap", "se", "z", "limit",
             "observed_units", "predicted_units", "gap_units", "se_units", "check_yield", "gated", "fails"]  # fmt: skip
     c = cal.classes[cols].rename(
         columns={

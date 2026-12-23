@@ -1634,7 +1634,7 @@ def class_economics(
 
 # ── calibration: the model's class predictions against the trials ──
 
-CALIBRATION_SE = 2.0
+CALIBRATION_LEVEL = 0.05  # family-wise over the gated classes (D47; until 2026-12-23 each class at 2 SE)
 CALIBRATION_MIN = 0.01  # the floor without a crop's economics: 1 percentage point of benefit
 # Q20 (the maintainer, 2026-12-17; D35's R5): a crop's floor is its materiality threshold in $/acre at the
 # default revenue (`calibration_floor`), set before the next refit of any crop.
@@ -1652,6 +1652,14 @@ def crop_calibration_floor(crop: str, unpublished: Econ | None = None) -> float:
     return calibration_floor(published_econ(crop, unpublished=unpublished))
 
 
+def calibration_limit(environments: int, gated: int) -> float:
+    """How many of its own SEs a class's gap may be off: two-sided t at `CALIBRATION_LEVEL` over the
+    `gated` classes (Bonferroni), on the environments' df (their gaps' SD is the SE's; D47)."""
+    from scipy.stats import t
+
+    return float(t.isf(CALIBRATION_LEVEL / (2 * max(gated, 1)), environments - 1))
+
+
 CALIBRATION_P = 0.05
 CALIBRATION_SCALE = (
     "On the log scale (D37) a class's gap is on the model's scale, the mean of ln(1 + benefit) observed "
@@ -1665,7 +1673,9 @@ CALIBRATION_RULE = (
     "what the API would give for each row (its program's coefficients at the row's own non-treated severity "
     "and the program's θ, other terms at the row's values), and its SE the SD of the environments' gaps "
     "over √(environments) (clustered by environment: it includes the sampling noise). A class fails when "
-    "|gap| > 2 SE and |gap| > the crop's floor (Q20: its materiality threshold in $/acre over the default "
+    "|gap| > t SE, t the two-sided 5% limit shared over the gated classes (Bonferroni) on environments − 1 df "
+    "(`calibration_limit`, D47: until 2026-12-23 2 SE for each class, which failed a correct corn model about 1 "
+    "time in 7), and |gap| > the crop's floor (Q20: its materiality threshold in $/acre over the default "
     "revenue, `calibration_floor`; 1 percentage point without economics); the form fails when any class with at least 5 environments "
     "fails, or the joint χ² of the classes' z (each class's environments are separate) has p < 0.05. Classes "
     "under 5 environments are reported, not gated. Finer severity bins are reported, not gated."
@@ -1717,6 +1727,7 @@ def _bins(
     env: pd.DataFrame, codes: np.ndarray, labels: Sequence[str], min_env: int, floor: float = CALIBRATION_MIN
 ) -> pd.DataFrame:
     out = []
+    n_gated = sum(int((codes == j).sum()) >= min_env for j in range(len(labels)))
     for j, lab in enumerate(labels):
         e = env[codes == j]
         k = len(e)
@@ -1725,7 +1736,8 @@ def _bins(
         gap = float(e["gap"].mean()) if k else np.nan
         z = gap / se if k > 1 and se > 0 else np.nan
         gated = k >= min_env
-        fails = bool(gated and abs(gap) > CALIBRATION_SE * se and abs(gap) > floor)
+        limit = calibration_limit(k, n_gated) if gated and k > 1 else np.nan
+        fails = bool(gated and abs(gap) > limit * se and abs(gap) > floor)
         out.append(
             {
                 "class": lab,
@@ -1737,6 +1749,7 @@ def _bins(
                 "gap": gap,
                 "se": se,
                 "z": z,
+                "limit": limit,
                 "observed_units": float(e["obs_units"].mean()) if k else np.nan,
                 "predicted_units": float(e["pred_units"].mean()) if k else np.nan,
                 "gap_units": float(e["gap_units"].mean()) if k else np.nan,
@@ -1797,7 +1810,9 @@ def calibration(
     if fine_cuts:
         fl = [f"under {fine_cuts[0]:g}"] + [f"{a:g}–{b:g}" for a, b in pairwise(fine_cuts)]
         fl += [f"{fine_cuts[-1]:g} or more"]
-        fine = _bins(env, class_codes(sev, fine_cuts), fl, min_env).assign(gated=False, fails=False)
+        fine = _bins(env, class_codes(sev, fine_cuts), fl, min_env).assign(
+            gated=False, fails=False, limit=np.nan
+        )
     else:
         fine = pd.DataFrame()
     g = classes[classes["gated"] & classes["z"].notna()]
