@@ -383,7 +383,7 @@ Current results (rerun 2026-12-23 on the files listed at the top):
 
 | | Judged classes | Result | Detail |
 | --- | --- | --- | --- |
-| Corn | all four | **fails C4** | On `2026-12-17-0626648`, 221 trials (three rows fewer than the live fit; its rerun is under way). C2 covers 0.940 (95%) and 0.802 (80%); C3 skill 0.049; C5 p 0.41. C4: the low class's published chance is 0.33 against 0.13 implied (gap 0.20, 95% 0.00–0.32), the normal tail's skew problem (D25), frozen for the 2026 test. On the proportional scale before D37 it failed C3 too (chances of 0.7–0.8 paid 0.55) |
+| Corn | all four | **fails C4** | 221 trials. C2 covers 0.940 (95%) and 0.802 (80%); C3 skill 0.050; C5 p 0.41. C4: the low class's published chance is 0.32 against 0.12 implied (gap 0.20, 95% 0.00–0.33), the normal tail's skew problem (D25), frozen for the 2026 test; the moderate class is at the limit the other way (0.49 against 0.59). On the proportional scale before D37 it failed C3 too (chances of 0.7–0.8 paid 0.55; now 0.74 given, 0.65 paid) |
 | Soybean | none or trace only | passes | C2 0.953 and 0.852; C3 skill 0.10; C5 p 0.37. The heavy class has 9 held-out trials, so it is not judged |
 | Soybean foliar | all four | **fails C4** | 97 trials. C2 0.939 and 0.807; C3 skill 0.046; C5 p 0.78. C4: the low class's published chance is 0.196 against 0.499 implied, resting on 2024 MS Stoneville (DI46) and 2023 KY Bowling Green (−0.12 without the first, +0.003 without both). The moderate class's z² 1.90 (near C2's top) is three 2026 trials open with the trial team (F14) |
 | Alfalfa | low, moderate | fails C3 and C5 | C2 0.978 and 0.849; C3 skill 0.072, misses the 0.6–0.7 bin; C5 p 0.043 (2014's two Waupaca trials, z 3.3) |
@@ -398,7 +398,7 @@ The 2026 trials are the out-of-sample test of the frozen models: exported and in
 
 - Pressure classes, their names and cut points are provisional (Q6); the default classes and some priced rates are open (Q8).
 - Corn serves one response for northern and southern trials; region is not an input (Q7).
-- Corn's chance to break even is overstated at low pressure (C4: 0.33 against 0.13 in the low class); the skew test is frozen for 2026 (D25).
+- Corn's chance to break even is overstated at low pressure (C4: 0.32 against 0.12 in the low class); the skew test is frozen for 2026 (D25).
 - Alfalfa is uncalibrated and published by override (Q9), rests on one station (D24), its served level on 3 labelled trials (A8), and 44 rows without RFQ are out (Q16).
 - Soybean's program differences follow the program-SD prior (review C R4); only its none-or-trace class is judged out of sample.
 - θ is taken as independent of the yield data and across programs; θ_p,mix's SE treats the diseases as independent; efficacy is pooled over V10–R3 timings and rates; rare corn diseases are not fitted; observed severity ranges are not split by disease.
