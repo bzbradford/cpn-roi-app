@@ -39,11 +39,13 @@ What is published (the orchestrated decision of session 7, docs/decisions.md D16
   otherwise publishing fails (`--allow-unrealistic` overrides it and records the check as flagged).
   Zero at zero (3) and bounded by the data (4) are diagnostics (D28): each program's benefit without
   disease and its z, and any curve above its trials' largest benefit, are listed;
-- θ (disease control) from the fit; the pressure classes (Q6, provisional) with their representative
-  severities rounded to the input's step, a short name and a range worded from the bounds, thin under the
+- θ (disease control) from the fit; the pressure classes (Q6, provisional) with their trials' severities, each
+  held at the severity input's maximum (D44: a class never averages over a severity the calculator refuses), their
+  representative severities rounded to the input's step, a short name and a range worded from the bounds, thin under the
   fit's class threshold (`class_thin_below`); the severity input's scale in words (`SEVERITY_SCALE`); each
   program's observed input ranges (L12) and data summary (thin under 10 trials, D14, `thin_below`);
-- programs meeting D14's minimum data (fit.json `data.publish`); their ids are the legacy app's where the
+- programs meeting D14's minimum data and the crop's own rules (fit.json `data.publish`; white mold's
+  `soybean.PROGRAM_RULE` and `soybean.NOT_PUBLISHED`); their ids are the legacy app's where the
   program matches one (`LEGACY` maps), new ids after the legacy ones otherwise (`NEW`); their rate text and
   sprayer passes the legacy program's or `NEW`'s (`RATE_FIX` corrects a legacy text: Endura is a dry
   product, oz; white mold's Miravis Neo and alfalfa's Quadris at the pricing sheet's rates); `at_planting` marks a program with a part applied at planting (no pass);
@@ -66,10 +68,10 @@ What is published (the orchestrated decision of session 7, docs/decisions.md D16
   a fungicide (`YIELD_DESCRIPTION`, Q8f), the two soybean crops' shared yield and price (`SOYBEAN_INPUTS`: 55 bu/acre up to 100, Q8b; $12/bu), alfalfa
   without the RFQ input (D24);
 - a crop-level caution (`caution`) where nearly all the trials are from one site (alfalfa);
-- provenance: the trial-data export's checksums, data years, the trials and comparisons in the published
-  model's fit, the model, its weights and versions, the
+- provenance: the trial-data export's checksums, the years, trials and comparisons in the published
+  model's fit (every program in it, published or not), the model, its weights and versions, the
   pipeline's git commit, the seed, the sampler's diagnostics and the checks run (the behaviour checks from
-  fit.json, and whether each program pays nowhere or everywhere over the severity range at the defaults);
+  fit.json, over the published programs, and whether each program pays nowhere or everywhere over the severity range at the defaults);
   citations as the legacy app's; notes with audit IDs.
 
 The version is `<fit date>-<hash>`, the hash over the published content (not the commit or the publish
@@ -192,15 +194,7 @@ NEW = {
             1,
             "Sprayed when the Sporecaster model advised (stage not recorded); priced as Endura @ R3.",
         ),
-        "Heads Up @ planting (seed treatment)": New(
-            13, "seed treatment", 0, "A seed treatment: no sprayer pass; priced per acre."
-        ),
-        "Heads Up @ planting (seed treatment) fb Domark @ R3": New(
-            14,
-            "seed treatment fb 5 fl oz",
-            1,
-            "Heads Up is a seed treatment: no sprayer pass; priced per acre.",
-        ),
+        # 13 and 14 were the two Heads Up programs (not published since D43): not to be reused
         "fluazinam (Omega/Lektivar) @ R1 fb R3": New(
             15, "16 fl oz ea.", 2, "Two applications of fluazinam @ R3's product and rate."
         ),
@@ -402,15 +396,10 @@ NOTES = {
         "Linear in the white mold the program controls, with an intercept and its uncertainty in every "
         "interval; the legacy 7.3% intercept came from leaving out the zero-disease trials (L5). Programs "
         "differ in their slope (their own yield data under white mold) and θ.",
-        "How far a program's slope may sit from the shared one is weakly estimated (8 programs) and follows "
-        "its prior, so how strongly each program is pulled toward the others is partly a choice; the "
-        "prior-sensitivity check (provenance.fit.checks) says how much the results move with it (review C, R4).",
-        "Programs published only with at least 5 trials at DIX 20 or more (D21): Cobra @ R1, Endura @ R1, "
-        "Endura @ R2 and fluazinam @ R1 fb R3 stay in the fit but are not published.",
         "Trials weighted by their plot noise relative to their mean yield, not by their own result (heavy "
         "white mold leaves low, noisy yields; prepare.benefit_sampling_cov, scale 'unit').",
-        "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28); the "
-        "moderate-or-high class still averages over them. DIX is a 0–100 index, not a percentage (L7).",
+        "Severity capped at DIX 40: two Michigan trials above it drive the slope (D15, L28). They stay in the fit; "
+        "in the moderate-or-high class they count as DIX 40 (D44). DIX is a 0–100 index, not a percentage (L7).",
         COVARIATE_NOTE["soybean"],
         *COMMON_NOTES,
     ],
@@ -482,7 +471,8 @@ INOCULATION_NOTE = (
 
 
 def fit_notes(crop: str, fj: dict) -> list[str]:
-    """The notes that depend on the fit: its response scale (`SCALE_NOTE`) and corn's inoculation term."""
+    """The notes that depend on the fit: its response scale (`SCALE_NOTE`), corn's inoculation term, and white
+    mold's program counts and the programs fitted but not published."""
     form = fj["model"]["form"]
     out = [SCALE_NOTE] if form.get("scale", "proportion") == "log" else []
     if crop == "corn":
@@ -491,7 +481,26 @@ def fit_notes(crop: str, fj: dict) -> list[str]:
             if "inoculated" in (form.get("nuisance") or [])
             else "Inoculated trials respond more, but the term did not pass the adjustment rule (a sensitivity)."
         )
+    if crop == "soybean":
+        rule = fj["model"]["program_rule"]
+        out += [
+            f"How far a program's slope may sit from the shared one is weakly estimated ({len(fj['programs'])} "
+            f"programs fitted, {len(published_names(fj))} published) and follows its prior, so how strongly each "
+            "program is pulled toward the others is partly a choice; the prior-sensitivity check "
+            "(provenance.fit.checks) says how much the results move with it (review C, R4).",
+            "Programs published only with at least 5 trials at DIX 20 or more (D21): "
+            f"{', '.join(rule['too_few'])} stay in the fit but are not published.",
+            *(
+                f"{p} stays in the fit but is not published: {why}."
+                for p, why in rule["not_published"].items()
+            ),
+        ]
     return out
+
+
+def published_names(fj: dict) -> list[str]:
+    """fit.json's published programs, in its order."""
+    return [p["name"] for p in fj["programs"] if (p.get("data") or {}).get("publish")]
 
 
 SEVERITY_INPUT = {
@@ -587,6 +596,14 @@ def crop_base(crop: str) -> dict:
     return json.loads(json.dumps(BASES[crop])) if crop in BASES else import_legacy.load(crop)
 
 
+# The severity input's maximum where it isn't the base's: white mold's DIX (D15, L28)
+SEVERITY_MAX = {"soybean": 40}
+
+
+def severity_max(crop: str, legacy: dict) -> float:
+    return float(SEVERITY_MAX.get(crop, legacy["inputs"][SEVERITY_INPUT[crop]]["max"]))
+
+
 def inputs(crop: str, legacy: dict, classes: list[dict]) -> tuple[dict, str]:
     """The published inputs (the legacy app's, adjusted) and the default pressure class."""
     out = json.loads(json.dumps(legacy["inputs"]))
@@ -600,7 +617,7 @@ def inputs(crop: str, legacy: dict, classes: list[dict]) -> tuple[dict, str]:
     if crop == "corn":
         sev["step"] = 0.1
     if crop == "soybean":
-        sev["max"] = 40
+        sev["max"] = SEVERITY_MAX[crop]
         sev["description"] += (
             " Capped at DIX 40: the trials above it are too few to extend the line (D15, L28)."
         )
@@ -651,16 +668,19 @@ def class_name(label: str) -> str:
     return label.split(" (", 1)[0].strip()
 
 
-def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
-    """The classes: each stands for its trials (D21): `severities` their non-treated severities (the API
-    averages over them), `representative_severity` their median rounded to the input's step (the class's
-    mark on the scale, kept inside the class)."""
+def pressure_classes(fj: dict, step: float, unit: str, maximum: float) -> list[dict]:
+    """The classes: each stands for its trials (D21): `severities` their non-treated severities, held at the
+    severity input's `maximum` (D44; the API averages over them), `representative_severity` their median
+    rounded to the input's step (the class's mark on the scale, kept inside the class)."""
     pc = fj["pressure_classes"]
     nodes = {c["id"]: c for c in fj["published"]["classes"]}
     out = []
     digits = max(0, -int(np.floor(np.log10(step)))) if step < 1 else 0
     for c in pc["classes"]:
-        med = nodes[c["id"]]["median"]
+        raw = [float(x) for x in nodes[c["id"]]["severities"]]
+        held = [min(x, maximum) for x in raw]
+        over = sum(x > maximum for x in raw)
+        med = float(np.median(held))
         rep = round(round(med / step) * step, digits)
         if rep < c["lower"]:
             rep = round(rep + step, digits)
@@ -668,7 +688,6 @@ def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
             rep = round(rep - step, digits)
         rng = class_range(c["lower"], c["upper"], unit)
         name = class_name(c["label"])
-        sev = [round(float(x), 4) for x in nodes[c["id"]]["severities"]]
         out.append(
             {
                 "id": c["id"],
@@ -683,8 +702,15 @@ def pressure_classes(fj: dict, step: float, unit: str) -> list[dict]:
                 "description": f"Non-treated severity {rng}: {int(c['trials'])} trials"
                 + (f" (thin: under {pc['thin_below']})" if c["thin"] else "")
                 + f". Results average over those trials' severities (median {with_unit(rep, unit)}, mean "
-                f"{with_unit(round(nodes[c['id']]['mean'], 3), unit)}).",
-                "severities": sev,
+                f"{with_unit(round(float(np.mean(held)), 3), unit)}"
+                + (
+                    f"; the {over} above {with_unit(maximum, unit)}, the highest severity the calculator takes, "
+                    f"count{'s' if over == 1 else ''} as {maximum:g}"
+                    if over
+                    else ""
+                )
+                + ").",
+                "severities": [round(x, 4) for x in held],
             }
         )
     return out
@@ -902,6 +928,9 @@ def behaviour_checks(fj: dict) -> list[dict]:
         signs = [s for s in ch.get("signs", []) if s.get("against_common") or s.get("against_expected")]
     losses = ch.get("losses", [])
     ranks = ch.get("ranks", [])
+    # only what users see: a fit also holds programs that are not published
+    keep = set(published_names(fj))
+    signs, losses, ranks = ([r for r in rows if r["program"] in keep] for rows in (signs, losses, ranks))
 
     def names(rows, key="program"):
         return ", ".join(sorted({r[key] for r in rows}))
@@ -1088,7 +1117,7 @@ def build(
     priors: dict | None = None,
     catalog: ProductCatalog | None = None,
 ) -> dict:
-    """The parameter file's content. `fitted`: the published model's fit, {"trials", "rows"}; `priors`: the
+    """The parameter file's content. `fitted`: the published model's fit (`fitted_data`); `priors`: the
     Bayesian model's (`bayes.Priors.to_dict`); `catalog`: the product catalog the parts are checked against
     (default `params/products.json`)."""
     catalog = catalog or load_products()
@@ -1107,7 +1136,7 @@ def build(
     sev = SEVERITY_INPUT[crop]
     unit = legacy["inputs"][sev]["unit"]
     step = 0.1 if crop == "corn" else legacy["inputs"][sev]["step"]
-    classes = pressure_classes(fj, step, unit)
+    classes = pressure_classes(fj, step, unit, severity_max(crop, legacy))
     ins, default = inputs(crop, legacy, classes)
 
     programs = []
@@ -1160,7 +1189,6 @@ def build(
         )
     programs.sort(key=lambda x: x["id"])
     checks = [*checks, cost_check(crop, programs, catalog)]
-    years = [x["data"] for x in programs]
     src = fj["source"]
     lprov = legacy["provenance"]
     out = {
@@ -1170,7 +1198,7 @@ def build(
         "provenance": {
             "source": f"pipeline/publish.py: pipeline/build/{crop}/fit.json (the REML fit, D16) and the "
             "Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
-            "data_years": f"{min(y['first_year'] for y in years)}–{max(y['last_year'] for y in years)}",
+            "data_years": f"{fitted['first_year']}–{fitted['last_year']}",
             "citation": lprov["citation"],
             "doi": lprov["doi"],
             "references": REFERENCES,
@@ -1226,6 +1254,18 @@ def build(
         **diseases(fj),
     }
     return out
+
+
+def fitted_data(fj: dict, prob) -> dict:
+    """What the published model was fitted on: its trials and rows (the Bayesian problem's) and their years, over
+    every program in the fit, published or not."""
+    fitted = [p["data"] for p in fj["programs"] if p["name"] in set(prob.programs)]
+    return {
+        "trials": len(set(prob.groups["trial"])),
+        "rows": len(prob.y),
+        "first_year": int(min(d["first_year"] for d in fitted)),
+        "last_year": int(max(d["last_year"] for d in fitted)),
+    }
 
 
 def versioned(data: dict) -> dict:
@@ -1387,7 +1427,7 @@ def publish(
     if ingest["sha256"] != fj["source"]["ingest_sha256"]:
         raise PublishError(f"{crop}: fit.json is older than the ingest: run `python -m pipeline.fit.{crop}`")
     legacy = crop_base(crop)
-    published = [p["name"] for p in fj["programs"] if (p.get("data") or {}).get("publish")]
+    published = published_names(fj)
 
     gate_efficacy(crop, fj)
     cal = fj["model"].get("calibration")
@@ -1444,7 +1484,7 @@ def publish(
         "min_ess": round(summary["min_ess"]),
         "divergences": summary["divergences"],
     }
-    fitted = {"trials": len(set(crop_model.prob.groups["trial"])), "rows": len(crop_model.prob.y)}
+    fitted = fitted_data(fj, crop_model.prob)
     prior_record = priors.to_dict(crop_model.prob)
     catalog = load_products()  # one catalog for the parts' check, the behaviour checks and the report
     data = build(crop, fj, summary, checks, sampler, legacy, fitted, prior_record, catalog)

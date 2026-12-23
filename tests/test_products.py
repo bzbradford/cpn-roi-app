@@ -79,8 +79,8 @@ def test_defaults_equal_the_old_ones_but_the_listed_moves() -> None:
     assert moved[("soybean", "Endura @ R1 fb R3")] == (82.64, 71.44)
     assert moved[("alfalfa", "Quadris")] == (14.77, 7.2)  # the pricing sheet's 6 fl oz, not 9
     assert moved[("soybean", "Miravis Neo @ R3")] == (27.92, 23.71)  # 13.7 fl oz, not 16
-    assert moved[("soybean", "Heads Up @ planting (seed treatment) fb Domark @ R3")] == (None, 15.53)
-    assert len(moved) == 14
+    assert moved[("soybean", "Cobra @ V4/V5 fb Domark @ R3")] == (None, 12.23)
+    assert len(moved) == 12
 
 
 def test_a_listed_move_that_does_not_happen_is_a_problem(monkeypatch) -> None:
@@ -228,7 +228,7 @@ def test_every_product_has_one_rule_and_a_slug_id() -> None:
         no_proxy["headline"].legacy is not None
     )  # the summary priced Headline SC, not the EC the trials used
     assert no_proxy["endura"].unit == "oz" and no_proxy["badge-sc"].unit == "fl oz"
-    assert no_proxy["domark"].retailer and no_proxy["heads-up"].retailer  # the maintainer, 2026-12-20
+    assert no_proxy["domark"].retailer  # the maintainer, 2026-12-20
 
 
 def test_the_files_sources_and_quotes() -> None:
@@ -245,12 +245,10 @@ def test_the_files_sources_and_quotes() -> None:
             assert q.low <= p.default_price <= q.high
     assert by["endura"].default_price_quotes.count == 4
     assert by["endura"].default_price_source == "2024–25 U.S. fungicide cost summary"
-    domark, heads_up = by["domark"], by["heads-up"]
-    assert domark.default_price_basis == heads_up.default_price_basis == "retailer"
+    domark = by["domark"]
+    assert domark.default_price_basis == "retailer"
     assert domark.default_price_source == "Retailer quotes (soybean program costs, 2025)"
     assert application_cost(domark.default_price, 5) == 9.53 and domark.default_price_quotes.count == 2
-    assert heads_up.unit == APPLICATION and heads_up.default_price == 6.0
-    assert heads_up.default_price_quotes.model_dump() == {"count": 1, "low": 6.0, "high": 6.0}
     assert by["cobra"].default_price_quotes.count == 3  # the legacy default is the retailer quotes' median
     assert by["headline"].default_price_quotes is None  # the alfalfa survey's quotes: not read
 
@@ -370,8 +368,8 @@ def test_rate_texts_must_agree_with_the_parts() -> None:
     assert cat.rate_problems("M", "36 + 4 + 20 fl oz", mix, catalog) == [
         "M: its rate text '36 + 4 + 20 fl oz' has [20.0], which no part gives"
     ]
-    seed = [Part(product="heads-up", rate=1, uses=1), Part(product="domark", rate=5, uses=1)]
-    assert cat.rate_problems("H", "seed treatment fb 5 fl oz", seed, catalog) == []
+    per_application = [Part(product="oxidate-2-0", rate=1, uses=1), Part(product="domark", rate=5, uses=1)]
+    assert cat.rate_problems("H", "128 fl oz/100 gal of spray fb 5 fl oz", per_application, catalog) == []
 
 
 def test_passes_from_the_parts() -> None:
@@ -381,7 +379,7 @@ def test_passes_from_the_parts() -> None:
     assert cat.passes(mix, [Part(product=x, rate=1, uses=1) for x in ("chlorothalonil-720", "folicur")]) == 1
     xyway = [Part(product="xyway-lfr", rate=15.2, uses=1), Part(product="topguard-eq", rate=5, uses=1)]
     assert cat.passes("Xyway LFR (at planting) fb Topguard EQ (foliar)", xyway) == 1  # in furrow: no pass
-    assert cat.passes("Heads Up @ planting (seed treatment)", [Part(product="heads-up", rate=1, uses=1)]) == 0
+    assert cat.passes("Xyway LFR (at planting)", xyway[:1]) == 0
     assert cat.uses_problems("X", 2, xyway) == ["X: its parts make 1 sprayer passes, the program 2"]
 
 

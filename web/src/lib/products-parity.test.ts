@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import priced from '../test/fixtures/soybean-priced-roi.json'
-import soybean from '../test/fixtures/soybean-spec.json'
+import foliarPriced from '../test/fixtures/soybean-foliar-priced-roi.json'
+import foliar from '../test/fixtures/soybean-foliar-spec.json'
+import moldPriced from '../test/fixtures/soybean-priced-roi.json'
+import mold from '../test/fixtures/soybean-spec.json'
 import type { RoiResponse } from './api/client'
 import type { CropSpec } from './catalog'
 import {
@@ -13,16 +15,19 @@ import {
   type UserPrices,
 } from './products'
 
-// The API's response to a white mold request at prices off the defaults (bin/types): one typed per
-// application (÷ its rate, so full precision), one per unit, one cleared, the rest the defaults moved by
-// −7%. The web's pricing must give the same cents from the same request and spec (one rule, two languages)
-const spec = soybean as CropSpec
-const request = priced.request as { product_prices: UserPrices; default_price_change: number }
-const response = priced.response as RoiResponse
-const user = request.product_prices
-const change = request.default_price_change
+// The API's responses to a white mold and a soybean foliar request at prices off the defaults (bin/types): one
+// typed per application (÷ its rate, so full precision), one per unit (soybean foliar's: per application), one
+// cleared, the rest the defaults moved by −7%. The web's pricing must give the same cents from the same request
+// and spec (one rule, two languages)
+describe.each([
+  { crop: 'white mold', spec: mold as CropSpec, priced: moldPriced },
+  { crop: 'soybean foliar', spec: foliar as CropSpec, priced: foliarPriced },
+])('pricing parity with the API at non-default prices: $crop', ({ spec, priced }) => {
+  const request = priced.request as { product_prices: UserPrices; default_price_change: number }
+  const response = priced.response as RoiResponse
+  const user = request.product_prices
+  const change = request.default_price_change
 
-describe('pricing parity with the API at non-default prices', () => {
   it('the request is what the web would send for these prices', () => {
     expect(buildPriceRequest(spec.products, user, change)).toEqual(request)
   })

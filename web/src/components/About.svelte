@@ -152,7 +152,7 @@
       <p>
         The calculator keeps one price per product and unit (per fl oz or oz), taken from the 2024–25 U.S.
         fungicide cost summary’s U.S. median where it has the product, else from the earlier calculator’s
-        defaults, else (Domark, Heads Up) from the median of retailer quotes in the soybean program cost
+        defaults, else (Domark) from the median of retailer quotes in the soybean program cost
         workbook (2025); a program’s product cost is its products’ prices at the rates used in its trials. A
         few products have no default price, because the summary has no reliable price for them or, as for
         OxiDate 2.0, the rate is per 100 gallons of spray rather than per acre: enter your own price to
@@ -209,7 +209,7 @@
           <strong>Soybean (white mold):</strong> a baseline plus a part that grows in a straight line with the white
           mold the program prevents, each program with its own slope from its own trials. Only programs tested in
           at least 5 trials with white mold of 20 DIX or more are shown. Severity is the disease index (DIX, 0–100),
-          capped at 40 because too few trials lie above it.
+          capped at 40 because too few trials lie above it; a pressure class counts those trials as 40.
         </li>
         <li>
           <strong>Soybean (foliar diseases):</strong> corn’s form: a small baseline plus a part that grows with

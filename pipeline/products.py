@@ -11,8 +11,8 @@ products: they are listed after the branded ones), the active ingredients from t
 (`trial-data/curation/schema/ingredients.csv`, by the product named in `curation`), and the unit its price
 is per. Liquids are in fl oz, Endura (a water-dispersible granule) in oz. Badge SC's label rate is 1.5 pt;
 it is priced per fl oz like every other liquid (1.5 pt = 24 fl oz), so the per-unit view needs no pints.
-A product with no per-acre rate is priced per application (unit `application`): Heads Up (a seed
-treatment, its rate not recorded) and OxiDate 2.0 (its rate is 128 fl oz per 100 gal of spray).
+A product with no per-acre rate is priced per application (unit `application`): OxiDate 2.0 (its rate is
+128 fl oz per 100 gal of spray).
 
 **The default price, one per product (D41), by this rule:**
 1. the 2024–25 U.S. fungicide cost summary's U.S. median ÷ its column's rate, where the summary prices the
@@ -22,8 +22,7 @@ treatment, its rate not recorded) and OxiDate 2.0 (its rate is 128 fl oz per 100
 2. else the legacy calculator's default ÷ its rate, where a legacy program is that product alone
    (`LegacyPrice`, from `pipeline/legacy/params/`);
 3. else the median of the retailer quotes in the soybean program cost workbook (white mold's legacy source,
-   `RetailerPrice`; read by `pipeline.costs.read_retailer`): Domark, and Heads Up (per application, at the
-   workbook's 0.5 oz/acre) (the maintainer, 2026-12-20);
+   `RetailerPrice`; read by `pipeline.costs.read_retailer`): Domark (the maintainer, 2026-12-20);
 4. else null, with the reason (`no_price`): the user gives the price, or the programs that use the product
    are left out (missing is null, never 0).
 No proxies (D39): a branded product is not priced from a generic of its ingredients (Folicur: the summary's
@@ -239,18 +238,6 @@ PRODUCTS: tuple[Def, ...] = (
         ),
     ),
     Def("headline-amp", "Headline AMP", FL_OZ, "Headline AMP", survey=SurveyPrice("Headline AMP 10 fl oz")),
-    Def(
-        "heads-up",
-        "Heads Up",
-        APPLICATION,
-        "Heads Up",
-        retailer=RetailerPrice("Heads Up", 0.5),
-        notes=(
-            "A seed treatment whose rate the trials don't record: priced per acre, at the retailer workbook's "
-            "0.5 oz/acre.",
-        ),
-        planting=True,
-    ),
     Def("lucento", "Lucento", FL_OZ, "Lucento", survey=SurveyPrice("Lucento, 5 fl oz")),
     Def("miravis-neo", "Miravis Neo", FL_OZ, "Miravis Neo", survey=SurveyPrice("Miravis Neo 13.7 fl oz")),
     Def("miravis-top", "Miravis Top", FL_OZ, "Miravis Top", survey=SurveyPrice("Miravis Top 13.7 fl oz")),
@@ -328,7 +315,6 @@ PRODUCTS: tuple[Def, ...] = (
 # ── parts ──
 
 P = tuple[str, float, int]  # (product id, rate per application in its unit, uses)
-SEED = ("heads-up", 1, 1)
 
 PARTS: dict[str, dict[str, tuple[P, ...]]] = {
     "corn": {
@@ -361,8 +347,6 @@ PARTS: dict[str, dict[str, tuple[P, ...]]] = {
         "Endura @ R3": (("endura", 8, 1),),
         "Endura @ R1 fb R3": (("endura", 8, 2),),
         "Endura @ Sporecaster": (("endura", 8, 1),),
-        "Heads Up @ planting (seed treatment)": (SEED,),
-        "Heads Up @ planting (seed treatment) fb Domark @ R3": (SEED, ("domark", 5, 1)),
         "Miravis Neo @ R3": (("miravis-neo", 13.7, 1),),
         "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": (
             ("fluazinam", 16, 1),
@@ -435,8 +419,7 @@ PREVIOUS: dict[str, dict[str, float | None]] = {
         "Cobra @ V4/V5": 2.7, "Delaro Complete @ R3": 27.03, "Endura @ R1 fb R3": 82.64, "Endura @ R3": 41.32,
         "Miravis Neo @ R3": 27.92, "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": 86.96,
         "fluazinam (Omega/Lektivar) @ R3": 59.04, "Cobra @ V4/V5 fb Domark @ R3": None,
-        "Endura @ Sporecaster": 41.32, "Heads Up @ planting (seed treatment)": None,
-        "Heads Up @ planting (seed treatment) fb Domark @ R3": None,
+        "Endura @ Sporecaster": 41.32,
     },
     "soybean-foliar": {
         "Adastrio @ R3": 20.0, "Affiance @ R3": 11.54, "Aproach Prima @ R3": 15.4, "Badge SC @ R3": None,
@@ -463,7 +446,7 @@ class Move:
 
 
 # The defaults that move (crop → program → the new default and why): by the one-price rule, the retailer
-# prices given to Domark and Heads Up, and the pricing sheet's rates (2026-12-20)
+# price given to Domark, and the pricing sheet's rates (2026-12-20)
 MOVES: dict[str, dict[str, Move]] = {
     "corn": {
         "Quilt Xcel (foliar)": Move(
@@ -493,10 +476,6 @@ MOVES: dict[str, dict[str, Move]] = {
             "the sum of its parts at the summary's prices: fluazinam $58.75 + Miravis Neo $23.71 (13.7 fl oz)",
         ),
         "Cobra @ V4/V5 fb Domark @ R3": Move(12.23, f"none → Cobra $2.70 + Domark $9.53 ({RETAILER_QUOTES})"),
-        "Heads Up @ planting (seed treatment)": Move(6.00, f"none → {RETAILER_QUOTES}, $6.00/acre"),
-        "Heads Up @ planting (seed treatment) fb Domark @ R3": Move(
-            15.53, f"none → Heads Up $6.00 + Domark $9.53 ({RETAILER_QUOTES})"
-        ),
     },
     "alfalfa": {
         "Aproach": Move(10.23, f"{ALFALFA} $13.59 at 6 fl oz → {SUMMARY_PRICE} ($13.64 at 8 fl oz) at 6"),

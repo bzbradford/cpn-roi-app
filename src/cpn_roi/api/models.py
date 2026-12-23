@@ -173,7 +173,8 @@ class PressureClassOut(Out):
     thin: bool = Field(description="Few trials in the class.")
     description: str
     severities: list[float] = Field(
-        description="The non-treated severity of each of the class's trials: the class's expected benefit is "
+        description="The non-treated severity of each of the class's trials, a trial above the severity input's "
+        "maximum counted at it: the class's expected benefit is "
         "the mean of the predictions over them, its chance to break even the mean of their chances."
     )
 

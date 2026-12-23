@@ -142,7 +142,8 @@ class PressureClass(Strict):
     description: str
     severities: list[float] = Field(
         default_factory=list,
-        description="The non-treated severity of each of the class's trials (each once): a class's results "
+        description="The non-treated severity of each of the class's trials (each once), held at the severity "
+        "input's maximum (D44): a class's results "
         "average over them (D21): the expected benefit is the mean of the predictions, the chance to break "
         "even the mean of their chances. Empty: the class is evaluated at its representative severity.",
     )

@@ -66,11 +66,15 @@ def test_programs_say_their_parts_and_planting(client: TestClient) -> None:
     assert [(x["product"], x["rate"], x["uses"], x["default_application_cost"]) for x in endura["parts"]] == [
         ("endura", 8, 2, 35.72)
     ]
-    seed = programs["Heads Up @ planting (seed treatment)"]
-    assert seed["default_cost"] == 6.0 and seed["parts"][0]["unit"] == "application"
-    assert seed["at_planting"] and seed["applications"] == 0
     assert not programs["Cobra @ V4/V5"]["at_planting"]
     assert "Cobra @ R1" not in programs  # under 5 trials at DIX 20 or more (D21): not published
+    assert not any("Heads Up" in name for name in programs)  # no control of white mold in its trials (D43)
+    corn = {p["name"]: p for p in client.get("/v1/crops/corn").json()["programs"]}
+    planting = corn["Xyway LFR (at planting)"]
+    assert planting["at_planting"] and planting["applications"] == 0
+    foliar = {p["name"]: p for p in client.get("/v1/crops/soybean-foliar").json()["programs"]}
+    oxidate = foliar["OxiDate 2.0 @ R3"]
+    assert oxidate["default_cost"] is None and oxidate["parts"][0]["unit"] == "application"
 
 
 def test_pressure_classes_have_a_name_and_range(client: TestClient) -> None:
@@ -427,7 +431,7 @@ def test_the_crop_spec_lists_its_products(client: TestClient) -> None:
     corn = {x["id"]: x for x in client.get("/v1/crops/corn").json()["products"]}
     assert corn["quilt-xcel"]["default_application_cost"] == 14.27 and corn["quilt-xcel"]["rate"] == 10.5
     soy = {x["id"]: x for x in client.get("/v1/crops/soybean").json()["products"]}
-    assert soy["miravis-neo"]["rate"] == 13.7 and soy["heads-up"]["unit"] == "application"
+    assert soy["miravis-neo"]["rate"] == 13.7 and "heads-up" not in soy
     endura, domark = soy["endura"], soy["domark"]
     assert endura["default_price_source"] == "2024–25 U.S. fungicide cost summary"
     assert "Endura 8 oz/A" in endura["default_price_detail"] and endura["default_price_quotes"]["count"] == 4
@@ -436,7 +440,7 @@ def test_the_crop_spec_lists_its_products(client: TestClient) -> None:
 
 def test_product_prices_through_the_api(client: TestClient) -> None:
     body = {
-        "product_prices": {"miravis-neo": 2.0, "domark": 2.0, "heads-up": None},
+        "product_prices": {"miravis-neo": 2.0, "domark": 2.0, "cobra": None},
         "default_price_change": 5,
     }
     r = client.post("/v1/roi/soybean", json=body)
@@ -448,14 +452,16 @@ def test_product_prices_through_the_api(client: TestClient) -> None:
     assert prices["endura"]["price"] == pytest.approx(prices["endura"]["default_price"] * 1.05)
     results = {x["program"]: x for x in out["results"]}
     assert results["Miravis Neo @ R3"]["product_cost"] == 27.4
-    cobra_domark = results["Cobra @ V4/V5 fb Domark @ R3"]  # Domark priced: now included
-    assert cobra_domark["product_cost"] == pytest.approx(application_cost(2.70 / 8 * 1.05, 8) + 10.0)
-    assert [x["product"] for x in cobra_domark["parts"]] == ["cobra", "domark"]
+    twice = results["fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3"]  # a default moved, and the user's
+    fluazinam = prices["fluazinam"]["default_price"] * 1.05
+    assert twice["product_cost"] == pytest.approx(application_cost(fluazinam, 16) + 27.4)
+    assert [x["product"] for x in twice["parts"]] == ["fluazinam", "miravis-neo"]
     left = {x["program"]: x for x in out["left_out"]}
     assert {x["reason"] for x in left.values()} == {"price_null"}
-    assert all(x["products"] == ["heads-up"] for x in left.values())
+    assert set(left) == {"Cobra @ V4/V5", "Cobra @ V4/V5 fb Domark @ R3"}
+    assert all(x["products"] == ["cobra"] for x in left.values())
     assert all(
-        x["products_cleared"] == ["heads-up"] and x["products_without_default"] == [] for x in left.values()
+        x["products_cleared"] == ["cobra"] and x["products_without_default"] == [] for x in left.values()
     )
     # the per-crop products field takes any catalog id, used by the crop or not (prices are shared)
     assert client.post("/v1/roi/corn", json={"product_prices": {"endura": 4.0}}).status_code == 200

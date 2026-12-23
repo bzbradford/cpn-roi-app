@@ -452,6 +452,20 @@ PROGRAM_RULE = (
     "programs (Cobra @ R1 4, Miravis Neo @ R3 5, Cobra @ V4/V5 7, Endura @ R1 fb R3 9, Endura @ R2 2): "
     "D14's minimum, chosen for consistency rather than tuned (recorded as set after partial sight)."
 )
+# Programs that meet the rule and still aren't published, with why (D43, the maintainer, 2026-12-23, after
+# seeing their results). By name, not by a rule: Miravis Neo @ R3 left as much white mold as the second.
+_HEADS_UP = (
+    "Heads Up has no white mold claim (DI14) and its trials show no control: at DIX 20 or more (5 trials) the "
+    "treated plots had DIX 49.6 against 49.0 non-treated and gained 0.5 bu/acre, but pooling lent it 8% control "
+    "and the common response, so it was served as paying (D43)"
+)
+NOT_PUBLISHED = {
+    "Heads Up @ planting (seed treatment)": _HEADS_UP,
+    "Heads Up @ planting (seed treatment) fb Domark @ R3": (
+        "with Heads Up; the pair cut white mold by about 5% in its 5 trials at DIX 20 or more (DIX 46.4 against "
+        "49.0) (D43)"
+    ),
+}
 
 
 def negative_controls(df: pd.DataFrame | None = None, export: dict | None = None) -> pd.DataFrame:
@@ -605,6 +619,12 @@ def run() -> Path:
                 f"{p}: {int(heavy.get(p, 0))} trials at DIX {HEAVY:g} or more (under {PROGRAM_MIN_HEAVY}): in the "
                 "fit, not published (PROGRAM_RULE)."
             )
+    too_few = [p for p in heavy.index if heavy[p] < PROGRAM_MIN_HEAVY]
+    if missing := sorted(set(NOT_PUBLISHED) - set(heavy.index)):
+        raise ValueError(f"NOT_PUBLISHED names programs not in the fit: {missing}")
+    for p, why in NOT_PUBLISHED.items():
+        data.loc[p, "publish"] = False
+        notes.append(f"{p}: in the fit, not published: {why}.")
     data["heavy_trials"] = heavy.reindex(data.index).fillna(0).astype(int)
     d14, cov14, _, _ = _choose(rows, "lmm")
     design = make_design(theta, form, fit.fixed)
@@ -819,6 +839,8 @@ def run() -> Path:
     fj["model"]["program_rule"] = {
         "rule": PROGRAM_RULE,
         "heavy_trials": {k: int(v) for k, v in heavy.items()},
+        "too_few": too_few,
+        "not_published": NOT_PUBLISHED,
     }
     sections = _sections(
         kept, left, rows, data, fit, fit_un, fit_diag, cov, th, flagged, lo, rk, sens, bridge_df, mundlak,
@@ -833,7 +855,9 @@ def run() -> Path:
         "What D21 changed": pm.d21_section(pub, diag, nc)
         + "\n**5. Soybean programs.** "
         + PROGRAM_RULE
-        + "\n\n"
+        + "\n\nLeft out by name (D43): "
+        + "; ".join(f"{p}: {why}" for p, why in NOT_PUBLISHED.items())
+        + ".\n\n"
         + report.md_table(data.reset_index()[["published", "trials", "heavy_trials", "publish"]]),
         **sections,
     }
@@ -1099,11 +1123,9 @@ def _sections(
         "the slope (its program variance is 0). Agree?\n"
         "3. The within- and between-trial slopes differ. Publish the D16 model as is with the custom DIX "
         "range capped (e.g. at 40), or model the response as nonlinear in DIX?\n"
-        "4. Heads Up (a seed treatment with no white mold claim, DI14) is published like the sprays: keep, "
-        "or leave out of the app?\n"
-        "5. The programs' intercepts are now about 0 or slightly negative (L5): the 7% intercept the app shows "
+        "4. The programs' intercepts are now about 0 or slightly negative (L5): the 7% intercept the app shows "
         "at 0 disease goes.\n"
-        "6. The meta-analytic weights come from each trial's MSE, some on few error df; the pooled-CV "
+        "5. The meta-analytic weights come from each trial's MSE, some on few error df; the pooled-CV "
         "sensitivity fit moves the slope noticeably. Keep the trials' own MSEs (the default)?\n\n"
         "For the original analyst:\n\n"
         "1. Why the legacy dataset has no disease index for the environments rated at 0 (or not rated), so "

@@ -2,8 +2,8 @@
 # Regenerate what the web app takes from the API: web/openapi.json (committed, so the web build doesn't
 # need Python), web/src/lib/api/schema.d.ts (its types), and the test fixtures in web/src/test/fixtures/
 # (each crop's spec and a default ROI response, a corn severity sweep, corn's efficacy by disease, and a
-# white mold request at non-default prices with its response, for the web's pricing parity test; from the
-# real API). `bin/types --check` fails if any is stale.
+# white mold and a soybean foliar request at non-default prices with their responses, for the web's pricing
+# parity test; from the real API). `bin/types --check` fails if any is stale.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -35,15 +35,17 @@ with TestClient(app) as client:
     efficacy = client.get("/v1/efficacy/corn").json()
     (out / "fixtures" / "corn-efficacy.json").write_text(json.dumps(efficacy, indent=2) + "\n")
     # prices off the defaults: one typed per application (÷ its rate: full precision), one per unit, one
-    # cleared, the rest the defaults moved by the adjustment; white mold has two-use and per-application parts
-    priced = {
-        "product_prices": {"miravis-neo": 29.99 / 13.7, "endura": 4.4725, "domark": None},
-        "default_price_change": -7,
-    }
-    roi = client.post("/v1/roi/soybean", json=priced).json()
-    (out / "fixtures" / "soybean-priced-roi.json").write_text(
-        json.dumps({"request": priced, "response": roi}, indent=2) + "\n"
-    )
+    # cleared, the rest the defaults moved by the adjustment; both crops have two-use parts, soybean foliar a
+    # product priced per application (OxiDate 2.0)
+    for crop, prices in {
+        "soybean": {"miravis-neo": 29.99 / 13.7, "endura": 4.4725, "domark": None},
+        "soybean-foliar": {"miravis-neo": 29.99 / 13.7, "oxidate-2-0": 5.405, "quadris": None},
+    }.items():
+        priced = {"product_prices": prices, "default_price_change": -7}
+        roi = client.post(f"/v1/roi/{crop}", json=priced).json()
+        (out / "fixtures" / f"{crop}-priced-roi.json").write_text(
+            json.dumps({"request": priced, "response": roi}, indent=2) + "\n"
+        )
 PY
 (cd web && pnpm exec openapi-typescript "$tmp/openapi.json" -o "$tmp/schema.d.ts" --alphabetize >/dev/null)
 

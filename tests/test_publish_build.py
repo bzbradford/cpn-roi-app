@@ -30,7 +30,7 @@ SLOPE_VARIANCE = 0.21
 LOG_VARIANCE = [-9.0, 1.1, 0.03]
 CLASSES = (
     ("none-or-trace", 0.0, 20.0, [0.0, 1.0, 2.0]),
-    ("moderate-or-high", 20.0, None, [22.0, 30.0, 38.0]),
+    ("moderate-or-high", 20.0, None, [22.0, 30.0, 78.0]),  # one trial above the calculator's DIX 40
 )
 
 
@@ -69,6 +69,7 @@ def fit_json() -> dict:
             "version": "v",
             "fixed": TERMS,
             "weights": {"method": "w"},
+            "program_rule": {"too_few": ["Endura @ R1"], "not_published": {}},
             "form": {
                 "name": "linear_disease_diff",
                 "expression": "e",
@@ -122,11 +123,12 @@ def posterior() -> dict:
     }
 
 
+FITTED = {"trials": 9, "rows": 40, "first_year": 2017, "last_year": 2024}
+
+
 @pytest.fixture(scope="module")
 def built() -> dict:
-    data = publish.build(
-        "soybean", fit_json(), posterior(), [], {}, publish.crop_base("soybean"), {"trials": 9, "rows": 40}
-    )
+    data = publish.build("soybean", fit_json(), posterior(), [], {}, publish.crop_base("soybean"), FITTED)
     parse_params(publish.versioned(data))  # the file the API would load
     return data
 
@@ -153,10 +155,29 @@ def test_build_writes_the_scale_the_spread_and_the_classes(built: dict) -> None:
     assert built["field_sd"] == {"input": "severity", "k": 1.0, "log_variance": LOG_VARIANCE}
     assert [(c["id"], c["severities"], c["representative_severity"]) for c in built["pressure_classes"]] == [
         ("none-or-trace", [0.0, 1.0, 2.0], 1),
-        ("moderate-or-high", [22.0, 30.0, 38.0], 30),
+        ("moderate-or-high", [22.0, 30.0, 40.0], 30),
     ]
     assert built["default_pressure_class"] == "moderate-or-high"
     assert built["provenance"]["trials"] == 9 and built["provenance"]["rows"] == 40
+    # the fit's years, not the published programs' (2019–2024 here)
+    assert built["provenance"]["data_years"] == "2017–2024"
+
+
+def test_the_fits_trials_and_years_count_unpublished_programs() -> None:
+    fj = {
+        "programs": [
+            {"name": "A", "data": {"publish": True, "first_year": 2019.0, "last_year": 2023.0}},
+            {"name": "B", "data": {"publish": False, "first_year": 2017.0, "last_year": 2020.0}},
+            {
+                "name": "C",
+                "data": {"publish": False, "first_year": 2010.0, "last_year": 2011.0},
+            },  # not in the fit
+        ]
+    }
+    prob = SimpleNamespace(
+        programs=np.array(["A", "A", "B"]), y=np.zeros(3), groups={"trial": np.array([0, 1, 1])}
+    )
+    assert publish.fitted_data(fj, prob) == {"trials": 2, "rows": 3, "first_year": 2017, "last_year": 2023}
 
 
 def test_the_api_serves_the_posterior_built(built: dict) -> None:

@@ -66,7 +66,7 @@ import argparse
 import json
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -507,6 +507,9 @@ class Setup:
     # the response scale (`SCALES`): the proportional benefit, or the log response ratio (D35, package 6)
     scale: str = "proportion"
     published_scale: str = "proportion"  # the parameter file's `form.scale` (its field SD is on it)
+    severity_max: float = (
+        np.inf
+    )  # the severity input's maximum: the published classes hold their trials at it (D44)
 
 
 SCALES = prepare.SCALES
@@ -599,7 +602,7 @@ def setup(crop: str, scale: str | None = None) -> Setup:
         revenue, tuple(sp.by), list(sp.cuts), list(sp.labels), trend, fj["model"]["form"]["expression"],
         published_field_var(params), params["version"],
         {t["name"]: float(t["field_variance"]) for t in params["form"]["terms"] if t.get("field_variance")},
-        scale, pub_scale,
+        scale, pub_scale, float(inp[params["severity_input"]]["max"]),
     )  # fmt: skip
 
 
@@ -897,11 +900,14 @@ def run_crop(crop: str, years: Sequence[int] | None = None, st: Setup | None = N
 
 def rank_table(pub: pm.Published, st: Setup) -> pd.DataFrame:
     """Per class × priced program in the fit: the API's class prediction (the mixture over the class's
-    training environments) at the default inputs, priced: expected net and the chance to break even."""
+    training environments, each held at the severity input's maximum, D44) at the default inputs, priced:
+    expected net and the chance to break even."""
     progs = [p for p in st.published if p in set(map(str, pub.fit.programs)) and p in st.costs]
     keep = [j for j, s in enumerate(pub.classes.severities) if len(s)]
     if not progs or not keep:
         return pd.DataFrame(columns=["program", "class", "net", "p_breakeven"])
+    held = [[min(x, st.severity_max) for x in s] for s in pub.classes.severities]
+    pub = replace(pub, classes=replace(pub.classes, severities=held))
     preds = pm.class_predictions(pub, progs)
     preds = preds[preds["class"].isin([pub.classes.labels[j] for j in keep])]
     eco = pm.class_economics(preds, {p: st.costs[p] for p in progs}, st.revenue, st.scale)

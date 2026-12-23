@@ -37,20 +37,53 @@ def classes(cuts=(0.0, 1.0, 5.0), reps=(0.41, 2.694, 12.0)) -> dict:
 
 
 def test_class_severities_round_to_the_inputs_step() -> None:
-    assert [c["representative_severity"] for c in publish.pressure_classes(classes(), 0.1, "%")] == [
+    assert [c["representative_severity"] for c in publish.pressure_classes(classes(), 0.1, "%", 50)] == [
         0.4,
         2.7,
         12.0,
     ]
-    assert [c["representative_severity"] for c in publish.pressure_classes(classes(), 1, "DIX")] == [0, 3, 12]
-    c = publish.pressure_classes(classes(), 0.1, "%")
+    assert [c["representative_severity"] for c in publish.pressure_classes(classes(), 1, "DIX", 40)] == [
+        0,
+        3,
+        12,
+    ]
+    c = publish.pressure_classes(classes(), 0.1, "%", 50)
     assert c[1]["severities"] == [1.347, 2.694, 4.041]  # the class's trials (D21): the API averages over them
     assert c[0]["thin"] and "thin" in c[0]["description"] and not c[1]["thin"]
     assert "5% or more" in c[2]["description"]
 
 
+def test_a_class_never_averages_over_a_severity_the_calculator_refuses() -> None:
+    """D44: trials above the severity input's maximum count at it, in the severities, the median and the text."""
+    c = publish.pressure_classes(classes(), 0.1, "%", 15)[2]  # its trials: 6, 12 and 18
+    assert c["severities"] == [6.0, 12.0, 15] and c["representative_severity"] == 12.0 and c["trials"] == 6
+    assert (
+        "median 12%, mean 11%; the 1 above 15%, the highest severity the calculator takes, counts as 15"
+        in (c["description"])
+    )
+    c = publish.pressure_classes(classes(), 0.1, "%", 10)[2]
+    assert (
+        c["severities"] == [6.0, 10, 10]
+        and c["representative_severity"] == 10
+        and "the 2 above" in c["description"]
+    )
+    assert "above" not in publish.pressure_classes(classes(), 0.1, "%", 18)[2]["description"]
+
+
+# still published from before D44: corn waits for its refit, soybean foliar for its next publish
+BEFORE_D44 = {"corn", "soybean-foliar"}
+
+
+@pytest.mark.parametrize("crop", publish.CROPS)
+def test_the_published_classes_stay_within_the_input(crop: str) -> None:
+    params = parse_params(json.loads((PARAMS_DIR / f"{crop}.json").read_text()))
+    top = params.inputs[params.severity_input].max
+    over = any(s > top for c in params.pressure_classes for s in c.severities)
+    assert over == (crop in BEFORE_D44)  # when the last leaves the list, the check moves to params._problems
+
+
 def test_the_default_class_is_the_configured_one_and_not_thin(monkeypatch) -> None:
-    cs = publish.pressure_classes(classes(), 0.1, "%")
+    cs = publish.pressure_classes(classes(), 0.1, "%", 50)
     monkeypatch.setitem(publish.DEFAULT_CLASS, "corn", "c1")
     assert publish.default_class(cs, "corn")["id"] == "c1"
     monkeypatch.setitem(publish.DEFAULT_CLASS, "corn", "c0")  # thin
@@ -83,9 +116,19 @@ def test_form_terms_from_the_spec() -> None:
 def test_fit_notes_name_the_scale_and_corns_inoculation_term() -> None:
     fj = {"model": {"form": {"scale": "log", "nuisance": ["inoculated"]}}}
     assert publish.fit_notes("corn", fj) == [publish.SCALE_NOTE, publish.INOCULATION_NOTE]
-    assert publish.fit_notes("soybean", fj) == [publish.SCALE_NOTE]
+    assert publish.fit_notes("alfalfa", fj) == [publish.SCALE_NOTE]
     assert publish.fit_notes("alfalfa", {"model": {"form": {}}}) == []
     assert "did not pass" in publish.fit_notes("corn", {"model": {"form": {}}})[0]
+
+
+def test_white_molds_notes_count_and_name_the_programs_from_the_fit() -> None:
+    fj = {
+        "model": {"form": {}, "program_rule": {"too_few": ["C"], "not_published": {"D": "no control"}}},
+        "programs": [{"name": n, "data": {"publish": n in "AB"}} for n in "ABCD"],
+    }
+    slope, few, named = publish.fit_notes("soybean", fj)
+    assert "(4 programs fitted, 2 published)" in slope
+    assert "C stay in the fit" in few and "D stays in the fit but is not published: no control." in named
 
 
 def test_program_specs_legacy_new_and_from_parts() -> None:
@@ -102,8 +145,13 @@ def test_program_specs_legacy_new_and_from_parts() -> None:
     soy = import_legacy.load("soybean")
     c = publish.program_spec("soybean", "Endura @ R1 fb R3", soy, catalog)
     assert (c.rate, c.parts) == ("8 oz ea.", [{"product": "endura", "rate": 8.0, "uses": 2}])  # RATE_FIX
-    c = publish.program_spec("soybean", "Heads Up @ planting (seed treatment)", soy, catalog)
-    assert c.applications == 0 and c.parts == [{"product": "heads-up", "rate": 1.0, "uses": 1}]
+    c = publish.program_spec("soybean", "Cobra @ V4/V5 fb Domark @ R3", soy, catalog)
+    assert (c.rate, c.applications) == ("8 + 5 fl oz", 2) and [x["product"] for x in c.parts] == [
+        "cobra",
+        "domark",
+    ]
+    with pytest.raises(publish.PublishError, match="neither"):  # not published (D43)
+        publish.program_spec("soybean", "Heads Up @ planting (seed treatment)", soy, catalog)
     base = publish.crop_base("soybean-foliar")
     c = publish.program_spec("soybean-foliar", "Delaro Complete @ R3 fb R5", base, catalog)
     assert (c.rate, c.applications) == ("8 fl oz ea.", 2)
@@ -146,7 +194,7 @@ def test_class_names_and_ranges() -> None:
     assert publish.class_range(20, None, "%") == "20% or more"
     assert publish.class_range(5, 20, "DIX") == "5–20 DIX"
     assert publish.class_range(20, None, "DIX") == "20 DIX or more"
-    c = publish.pressure_classes(classes(), 0.1, "%")[1]
+    c = publish.pressure_classes(classes(), 0.1, "%", 50)[1]
     assert (c["name"], c["range"], c["label"]) == ("Class 1", "1–5%", "Class 1 (1–5%)")
 
 
@@ -180,9 +228,17 @@ def test_agreement_in_reml_standard_errors() -> None:
 
 
 def test_behaviour_checks_summarise_fit_json() -> None:
-    fj = {"checks": {"signs": [{"program": "P", "against_common": True}], "losses": [], "ranks": []}}
+    hidden = {"program": "Q", "against_common": True}  # fitted, not published: not the users' concern
+    fj = {
+        "programs": [{"name": "P", "data": {"publish": True}}, {"name": "Q", "data": {"publish": False}}],
+        "checks": {
+            "signs": [{"program": "P", "against_common": True}, hidden],
+            "losses": [hidden],
+            "ranks": [],
+        },
+    }
     out = {c["name"].split(" ")[0]: c for c in publish.behaviour_checks(fj)}
-    assert out["signs"]["result"] == "flagged" and "P" in out["signs"]["detail"]
+    assert out["signs"]["result"] == "flagged" and out["signs"]["detail"] == "1 flagged: P"
     assert out["losses"]["result"] == "passed"
 
 
