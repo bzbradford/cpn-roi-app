@@ -12,12 +12,28 @@ Eight independent reviewers covered the methods, the statistical core, the Bayes
 
 **Overall:** the calculation and the core model are sound (see *Checked and sound*). What needs work is what goes into the calculation in a few places, two pass/fail tests that fail correct models, and what users are told.
 
+## Next session
+
+Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3, 7, 31, 32, 33, 42, 43, 45 (fixes with no parameter change), then 36, 51–54, 56, 65 (the safety net). Start here:
+
+1. **White mold, republished once (1, 4, 55; then 26 and 27 once chosen).**
+   - Item 1: hold the class's severities at the input's maximum in `publish.pressure_classes` (`published.classes` in fit.json has the raw ones), for every crop or white mold alone: corn's high class has 16 of 58 severities above its maximum of 50 and soybean foliar's 2 of 18, so decide and say which. Refuse a file whose class severities pass the maximum (`params._problems`). The class descriptions' mean and median, the About page's DIX sentence and `docs/methods.md` 7.2 follow.
+   - Item 4: take both Heads Up programs out of what is published (they stay in the fit), with the reason recorded beside `soybean.PROGRAM_RULE`, as a decision (the next is D43). The product stays in the catalog only if a crop uses it (`pipeline/products.py`: catalog first, then the crop). `tests/` and the web fixtures name Heads Up in places.
+   - Item 55: `data_years` from the fit's rows, the "8 programs" note from fit.json, the signs and losses checks over published programs only.
+   - Then: commit, `python -m pipeline.fit.soybean`, commit, `python -m pipeline.publish soybean`, `bin/types`, `python -m pipeline.validate soybean`, `docs/methods.md` 6.2, the pipeline log. A trial first: `publish soybean --no-sensitivity --out DIR` (about 1.5 minutes).
+   - Expect Endura @ R3 near +$54 at the defaults (now +$85.25), and fewer programs paying.
+2. **Label status by disease (5).** A sourced table per product and disease from CPN's corn table (CPN-2011-W, 02/2026: Quadris, Tilt and Proline not labeled for tar spot, Xyway for southern rust; it also has harvest restrictions), a `not_labeled` flag, and those programs last when that disease is named, in the API, the MCP help and the app. Needs no refit.
+3. **Corn, refitted once (2, 15, 12, 20).** Corn can't be published until it is refitted: `fit.json` must now name its efficacy fit (54). Item 2 starts in `trial-data/` (drop `2019_WI_Columbia_2` at the source, a DI entry, a check for copied trials), then export, import, ingest, `fit.corn --rows`, the efficacy fit, `fit.corn`. Item 12 (the year slope) needs its validation and Bayesian fit before the maintainer decides.
+4. **The pass/fail rules (8, 9, 10), before the 2026 corn export is opened,** then the About page (6).
+
+**Waiting on the maintainer:** which rates to price (26), Cobra's default price (27), then the rest of the table under *Choices*. To look at in the dev server: the "Try again" boxes, the label note under the results, the ranking chart on a phone.
+
 ## A. Do first
 
-1. **White mold's default answer averages in two trials beyond the tool's own severity limit.** High, M, republish, ✔ (found by four reviewers). `params/soybean.json` class `moderate-or-high`; `pipeline/publish.py:653`. The input stops at DIX 40 because too few trials lie above it (D15), but the default class averages over its 10 trials, two of them at DIX 78 and 82 (D21). Endura @ R3 shows +$85.25; with those two held at 40, $54.24; at the displayed DIX of 32, $53.69. Over the 11 programs the class is $20 higher on average than DIX 32. No program's sign or the top program changes. The other crops differ by at most $1.24. *Fix:* hold class severities to the input's maximum when publishing, and check it when a file loads. **Choice.**
+1. **White mold's default answer averages in two trials beyond the tool's own severity limit.** High, M, republish, ✔ (found by four reviewers). `params/soybean.json` class `moderate-or-high`; `pipeline/publish.py:653`. The input stops at DIX 40 because too few trials lie above it (D15), but the default class averages over its 10 trials, two of them at DIX 78 and 82 (D21). Endura @ R3 shows +$85.25; with those two held at 40, $54.24; at the displayed DIX of 32, $53.69. Over the 11 programs the class is $20 higher on average than DIX 32. No program's sign or the top program changes. The other crops differ by at most $1.24. *Fix:* hold class severities to the input's maximum when publishing, and check it when a file loads. **Decided (the maintainer, 2026-12-23):** the two trials stay in the fit and are held at 40 in the class. Dropping them would leave 4 of the 11 programs (D21's rule: 5 trials at DIX 20 or more); they look like real, severe epidemics (non-treated about 30 bu/acre), not bad data. Refitted without them Endura @ R3 would be about $65, held at 40 about $54.
 2. **One corn trial is in the fit twice.** High, S, corn and efficacy refit, ✔. `2019_WI_Columbia` and `2019_WI_Columbia_2`: all 96 plot yields and 1,440 ratings are identical. Without the copy (220 trials), returns rise about $0.25–0.50/acre. Revytek's tar spot control is published on "3 trials" that are 2, under the file's own minimum. *Fix:* drop the copy at the source with a DI entry, add a check for copied trials (a scan found no others), and ask the trial team whether the "Rodeo" workbook should hold another trial.
 3. ✅ **The chat-agent tools ignore arguments they don't know and answer with the defaults.** High, S, ✔. `src/cpn_roi/api/mcp.py`. `calculate_roi(crop="corn", severity=30, price=9, yield=250)` answers for severity 9.6, $5 and 180 bu, with no note. REST refuses such a request. *Fix:* refuse unknown arguments, with a REST/MCP parity test.
-4. **Heads Up is shown as paying under white mold; its trials show no effect.** High, M, republish, ✔. Served: +$32.36/acre, 61% chance, and the best program at no disease. In its five trials at DIX 20 or more, treated plots had DIX 49.6 against 49.0 and gained 0.5 bu, one trial carrying it. Pooling lends it 8% control and the common response. The "thin" flag doesn't say this. *Fix:* don't publish, or mark "no control shown", a program whose own control can't be told from zero; look at Heads Up fb Domark by the same rule. **Decided (the maintainer, 2026-12-23):** Heads Up is removed.
+4. **Heads Up is shown as paying under white mold; its trials show no effect.** High, M, republish, ✔. Served: +$32.36/acre, 61% chance, and the best program at no disease. In its five trials at DIX 20 or more, treated plots had DIX 49.6 against 49.0 and gained 0.5 bu, one trial carrying it. Pooling lends it 8% control and the common response. The "thin" flag doesn't say this. *Fix:* don't publish, or mark "no control shown", a program whose own control can't be told from zero; look at Heads Up fb Domark by the same rule. **Decided (the maintainer, 2026-12-23):** both Heads Up programs are removed, alone and before Domark (it cut disease about 5% in its five heavy trials).
 5. **With tar spot named, products not labeled for it rank at the top.** High, M, ✔ (CPN's 02/2026 table read). At high pressure Quadris is 1st and Tilt 4th; CPN lists Quadris, Tilt and Proline as not labeled for tar spot, and Xyway for southern rust. Nothing in the app, API or MCP text mentions labels, harvest intervals or resistance. *Fix:* a sourced label status per program and disease, CPN's harvest restriction, and a "read the label" line. **Decided (the maintainer, 2026-12-23):** flag products not labeled for the named disease and list them last. *Built so far:* the "read the label" note in every response (`label_note`), the app and the MCP instructions. *Why they rank high:* cost, not yield. In their three tar spot trials Quadris and Tilt left 84% and 98% of the disease; pooling with the other products makes that 67% and 72%, and about 40% of the yield they are credited with at moderate pressure comes without disease control.
 6. **The About page's accuracy claims are out of date or too kind.** High, S, ✔. `web/src/components/About.svelte:186-280`. (a) It says every crop's curve had to match the trials in every pressure class; alfalfa's failed and was published by override, yet its benefits "held up well". (b) Corn's "70–80% chance paid in about 55%" is from the model before D37; now 74% given, 65% paid. (c) White mold programs have "their own slope from their own trials"; the slopes are pulled almost entirely to a shared one (1.23–1.42). (d) The log scale "predicted held-out years better" is claimed for soybean foliar, where it tied. (e) "95% intervals covered 94%" describes intervals for trial plots, not the ones the app shows. *Fix:* rewrite after 8 and 9, taking the figures from a generated file. **Choice** (wording).
 7. ✅ **The public trial summaries say soybean foliar isn't in the calculator and the pressure classes are undecided.** Medium, S, redeploy the book, ✔ in the source (not confirmed on the live site). `reports/trial-summaries/index.qmd:9,22`, `pipeline/summaries/book.py:350,1694`. *Fix:* correct them, and test the book's crops against the calculator's.
@@ -61,7 +77,7 @@ Eight independent reviewers covered the methods, the statistical core, the Bayes
 33. ✅ **The interval fields don't say they are for the average field,** nor why a positive return can have a chance under 50%. Medium, S, R. *Fix:* field descriptions and a line in the MCP help.
 34. **Corn recomputes everything on each request.** Medium, M, R locally. About 0.3 CPU-seconds, 3.5 for a 51-point sweep, more on the small live container. *Fix:* cache the benefits, which don't depend on prices. Before trying `lite`.
 35. **A request that reaches a stopping container gets Cloudflare's error page.** Medium, S, T. `worker/src/index.ts`. *Fix:* track the stopping state, catch forwarding errors, time out the health check.
-36. **A deploy can ship untested or uncommitted code.** Medium, S, T by two reviewers. The workflow skips the pricing, publish, parity and wording tests, lint and `bin/types --check`; it doesn't require `main` or mark a dirty tree. *Fix:* run `bin/ci` first and refuse a dirty tree.
+36. ✅ **A deploy can ship untested or uncommitted code.** Medium, S, T by two reviewers. The workflow skips the pricing, publish, parity and wording tests, lint and `bin/types --check`; it doesn't require `main` or mark a dirty tree. *Fix:* run `bin/ci` first and refuse a dirty tree.
 37. **No limit on request lists.** Low, S, R. 200,000 unknown ids return a 17 MB error.
 38. **A severity sweep's `thin` flag is the first value's.** Low, S, R.
 39. **MCP answers are large for an agent** (corn 60 KB). Low, M, R. **Choice:** a compact default.
@@ -82,12 +98,12 @@ Eight independent reviewers covered the methods, the statistical core, the Bayes
 
 ## G. The pipeline and its safety net
 
-51. **The step that writes the published files has no test.** Medium, M, ✔. `publish.build` and `publish.publish`. With a one-line break in a copy (the wrong scale recorded) every test passed, and Endura would have dropped from $85 to $64. *Fix:* a small synthetic fit through `build`, every field checked. Before any republish.
-52. **The publishing gates are untested, and one passes on NaN.** Medium, S, T. `--no-sensitivity` and a dirty tree still overwrite `params/`. *Fix:* the gates as one tested function; refuse both.
-53. **Corn can't be rebuilt from an empty `build/`.** Medium, S, ✔. The corn and efficacy fits each need the other's file. *Fix:* write `fit_rows.csv` before θ is needed, which also ends the second pass.
-54. **Nothing checks that the corn and efficacy fits match.** Medium, S, T. They do today. *Fix:* record and compare the hashes at both publishes.
+51. ✅ **The step that writes the published files has no test.** Medium, M, ✔. `publish.build` and `publish.publish`. With a one-line break in a copy (the wrong scale recorded) every test passed, and Endura would have dropped from $85 to $64. *Fix:* a small synthetic fit through `build`, every field checked. Before any republish.
+52. ✅ **The publishing gates are untested, and one passes on NaN.** Medium, S, T. `--no-sensitivity` and a dirty tree still overwrite `params/`. *Fix:* the gates as one tested function; refuse both.
+53. ✅ **Corn can't be rebuilt from an empty `build/`.** Medium, S, ✔. The corn and efficacy fits each need the other's file. *Fix:* write `fit_rows.csv` before θ is needed, which also ends the second pass.
+54. ✅ **Nothing checks that the corn and efficacy fits match.** Medium, S, T. They do today. *Fix:* record and compare the hashes at both publishes.
 55. **White mold's file misstates its trials.** Medium, S, republish, ✔. "2019–2024" beside 25 trials that run 2017–2024; a note says 8 programs (15 fitted, 11 published); two checks flag an unpublished program.
-56. **The rules that set a trial's disease pressure are barely tested.** Medium, S, ✔ (no test of the white mold index). Picking the least severe disease passes the tests. The code is right today. *Fix:* three ingest tests.
+56. ✅ **The rules that set a trial's disease pressure are barely tested.** Medium, S, ✔ (no test of the white mold index). Picking the least severe disease passes the tests. The code is right today. *Fix:* three ingest tests.
 57. **Other breaks the tests miss.** Medium for the first, S each, R. Class intervals without θ's uncertainty (white mold's up to 65% narrower); class edges; θ's small-sample factor; the one-sided screen; and more in the quality report.
 58. **Gaps in the core's tests.** Low, S, T. Severity scaling together with a random slope (what corn publishes), θ gradients, moderation against limma.
 59. **Trials without a check are dropped by count, not by name.** Low, S, R. *Fix:* list them in `ingest.json`.
@@ -102,7 +118,7 @@ Eight independent reviewers covered the methods, the statistical core, the Bayes
 
 ## I. Tooling, docs and code
 
-65. **`bin/ci` fails on a fresh clone.** Medium, S, R. Missing packages and a test that needs a gitignored workbook; others skip silently. Do before CI on GitHub.
+65. ✅ **`bin/ci` fails on a fresh clone.** Medium, S, R. Missing packages and a test that needs a gitignored workbook; others skip silently. Do before CI on GitHub.
 66. **Four sampler tests take 144 of the suite's 201 seconds.** Low, S, R. *Fix:* a `slow` marker that `bin/ci` still runs.
 67. **`pipeline/README.md` gives earlier fits as current.** Low, S, R. Point to `docs/methods.md`.
 68. **Very long modules.** Low, L, T. `response.py` (2,305 lines) does five jobs; `corn.py`, `book.py`, `publish.py` and `validate.py` are over 1,500. After 51.
@@ -122,9 +138,9 @@ Eight independent reviewers covered the methods, the statistical core, the Bayes
 
 | Items | Choice | Suggested |
 | --- | --- | --- |
-| 1 | White mold's two trials above DIX 40 in the default class: hold at 40, drop, or keep and say so | Hold at 40 |
-| 4 | Programs with no control shown: leave out, or mark | Leave out Heads Up alone; mark the mix |
-| 5 | Unlabeled products when a disease is named: hide, or flag and rank below | Flag and rank below |
+| 1 | White mold's two trials above DIX 40 in the default class | **Decided:** hold at 40 |
+| 4 | Heads Up | **Decided:** both programs removed |
+| 5 | Products not labeled for the named disease | **Decided:** flag, and list last |
 | 8, 10 | How the two pass/fail tests are judged; amend D36 before the 2026 corn export is opened | Simulated limits for both |
 | 24 | The default class, and an "unsure" option | "Unsure" beside the classes, with the loss if disease stays low |
 | 25 | How the headline and ranking are worded | Three groups: pays, about break even, doesn't |
@@ -138,8 +154,8 @@ Eight independent reviewers covered the methods, the statistical core, the Bayes
 
 ## Suggested order
 
-1. **Fixes with no parameter change:** 3, 31, 32, 33, 7, 42, 43, 45, and a "read the label" line from 5.
-2. **The safety net:** 51, 52, 53, 54, 56, 65, 36. These come before any republish.
+1. ✅ **Fixes with no parameter change:** 3, 31, 32, 33, 7, 42, 43, 45, and a "read the label" line from 5.
+2. ✅ **The safety net:** 51, 52, 53, 54, 56, 65, 36. These come before any republish.
 3. **White mold, republished once:** 1, 4, 55, 26, 27.
 4. **Corn, refitted once:** 2, 15, 12, 20. The label status by disease (5) goes with it or before: it needs no refit.
 5. **The tests' rules, then the texts that quote them:** 8, 9, 10, 6.
