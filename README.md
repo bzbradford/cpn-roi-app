@@ -33,7 +33,7 @@ curl -s -X POST localhost:8000/v1/roi/corn -H 'content-type: application/json' \
   -d '{"product_prices": {"trivapro": 1.6}, "default_price_change": 5}'   # Trivapro at $1.60/fl oz, other defaults +5%
 ```
 
-Running the pipeline needs the trial data, which are not in the repo (`trial-data/README.md`); the published parameter files are. Every command is listed in `CLAUDE.md`, *Commands*.
+Running the pipeline needs the trial data, which are not in the repo (`trial-data/README.md`); the published parameter files are. Its commands, in order, are in `pipeline/README.md`.
 
 ## Documentation
 

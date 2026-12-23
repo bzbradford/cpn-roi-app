@@ -32,6 +32,25 @@ params/products.json           served by the API with every crop; published befo
 
 `build/` and `data/` are gitignored. The fits cap BLAS at one thread (`pipeline/__init__.py`, so every entry point gives the same numbers; their matrices are a few hundred square, where threads cost more than they gain). Corn's fit is the slow one (about 42 minutes when last timed, at D22: its form comparison, moderators, sensitivity fits and θ gradients, every fit estimating the heterogeneity's severity slope, D21); soybean's and alfalfa's take minutes, soybean foliar's about 17. Commands are in CLAUDE.md. Decisions are in `docs/decisions.md` (D12–D16 set up this pipeline). Findings and their status are in `docs/legacy-audit.md` (L#), and data problems in `trial-data/problems.md` (DI#).
 
+## Commands, in order
+
+```bash
+bin/import-trial-data                            # trial-data/exports/<system>/ → pipeline/data/ (checksums verified)
+uv run python -m pipeline.ingest                 # → build/<crop>/trials.csv
+uv run python -m pipeline.fit.corn               # corn only, first pass: fit_rows.csv, which the efficacy fit reads
+uv run python -m pipeline.fit.efficacy           # corn θ by disease → build/corn/efficacy.json (~8 min; --quick skips the sensitivity refits)
+uv run python -m pipeline.publish_efficacy       # → params/efficacy/corn.json
+uv run python -m pipeline.fit.<crop>             # corn | soybean | soybean_foliar | alfalfa → build/<crop>/fit.json, report.md (corn again: it takes θ from the efficacy fit)
+uv run python -m pipeline.products [--write]     # the product catalog → params/products.json, before the crops
+uv run --group bayes python -m pipeline.publish [crop ...]   # posterior → params/<crop>.json
+bin/types                                        # the web app's types and fixtures, after any publish
+uv run python -m pipeline.validate [crop ...]    # leave one year out → build/<crop>/validation.md
+uv run --group bayes python -m pipeline.fit.bayes <crop|all>      # REML vs the posterior → build/<crop>/bayes.md
+uv run --group summaries python -m pipeline.summaries [CROP ...]  # the trial summaries book (Quarto, ~25 s)
+```
+
+Publishing steps run from a clean commit. The legacy app's snapshot and parity fixtures: `uv run python -m pipeline.import_legacy` (rewrites `legacy/params/`), `uv run python -m pipeline.legacy.compare_ingest`, and `Rscript --vanilla pipeline/legacy/extract_legacy.R` (~15 min; `--snapshot-only` skips the fixtures). The mixed model's oracle: `Rscript --vanilla pipeline/fit/oracle/lme4_fixture.R`. Run R from the repo root with `--vanilla`: the legacy app's `.Rprofile` bootstraps renv.
+
 ## Ingest (`ingest.py`)
 
 The rules are in the module docstring. In brief:

@@ -51,9 +51,7 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 
 ### Docs
 
-- **Bring `docs/methods.md` up to the live parameters:** its header and §6 cite older versions, and §6.2 partly describes a superseded white mold model.
 - **The maintainer's read of the trial summaries book** (not yet done as of 2026-12-20).
-- **Trim `CLAUDE.md`:** its layout and frontend sections repeat module docstrings.
 
 ## Ideas, not decided
 
