@@ -25,6 +25,8 @@
         2,
         9
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -47,6 +49,8 @@
       "programs": [
         3
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -69,6 +73,8 @@
       "programs": [
         9
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "Which Domark (230 ME, 210 ME, Neo) the trials used is not recorded."
       ]
@@ -95,6 +101,8 @@
         5,
         12
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "A water-dispersible granule: rates and price in oz of dry product.",
         "One of the 2024\u201325 U.S. fungicide cost summary's 4 quotes, MW10's $4.48, is a price per oz: read as $35.84/acre at 8 oz (pipeline/costs.py, QUOTE_FIX), so the median is $35.72, not the summary's $33.425."
@@ -121,6 +129,8 @@
         6,
         7
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -144,6 +154,8 @@
         7,
         8
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "Omega 500F and Lektivar: the same active ingredient and concentration."
       ]
@@ -717,5 +729,6 @@
   ],
   "diseases": [],
   "disease_thin_below": null,
-  "disease_note": null
+  "disease_note": null,
+  "label_source": null
 }

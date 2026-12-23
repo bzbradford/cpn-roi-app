@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import alfalfa from '../test/fixtures/alfalfa-spec.json'
 import corn from '../test/fixtures/corn-spec.json'
 import cornRoi from '../test/fixtures/corn-roi.json'
+import tarSpotRoi from '../test/fixtures/corn-tar-spot-roi.json'
 import soybean from '../test/fixtures/soybean-spec.json'
 import type { RoiResponse } from './api/client'
 import type { CropSpec } from './catalog'
@@ -97,4 +98,12 @@ it('cautions when the chosen class holds few trials', () => {
   )
   expect(classCaution(low)).toBeNull()
   expect(classCaution(null)).toBeNull()
+})
+
+it('counts only the programs labeled for the disease named, as the API’s summary does', () => {
+  const result = tarSpotRoi as RoiResponse
+  for (const [i, c] of payingByClass(result, cornSpec.pressure_classes).entries()) {
+    expect(c.count).toBe(result.by_pressure_class[i]!.programs)
+    expect(c.paying).toBe(result.by_pressure_class[i]!.n_expected_to_pay)
+  }
 })

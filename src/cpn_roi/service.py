@@ -10,7 +10,9 @@ the inputs echo its representative severity, the median of those trials, and the
 given. Where the crop offers it (corn, D27), a request may name the main disease: each program's θ for that
 disease replaces its θ over the trials' mix (`for_disease`), and the severity is that disease's. Each
 program's result is flagged when an input lies outside that program's trials (L12), its data are thin
-(D14), few of its trials fall in the pressure class used (D21), or few rated the disease named (D27); a
+(D14), few of its trials fall in the pressure class used (D21), or few rated the disease named (D27). With a
+disease named, a program none of whose products is labeled for it is flagged and listed after the others,
+whatever its net benefit (D45, `labels.py`); its numbers don't change. A
 program with a product that has no price is left out, with the reason. Each calculation also says, per
 pressure class, which of its programs would pay in that class with the other inputs as given
 (`by_pressure_class`): where programs pay, without a second call.
@@ -31,6 +33,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
+from .labels import load_labels
 from .params import CROPS, CropParams, DiseaseOption, NumberInput, PressureClass, Program, load_params
 from .products import (
     PRICE_CHANGE_LIMIT,
@@ -48,7 +51,9 @@ MAX_LEVEL = 0.999  # a wider interval says nothing the normal tails can support
 MAX_PRICE = 10_000.0  # $ per unit of product or per acre: far above any fungicide, so a typo is refused
 INNER_LEVEL = 0.80  # the inner interval every result also carries (net_benefit_inner_*)
 
-FlagKind = Literal["outside_observed_range", "thin_data", "thin_disease_data"]
+FlagKind = Literal[
+    "not_labeled", "part_not_labeled", "outside_observed_range", "thin_data", "thin_disease_data"
+]
 UNKNOWN_DISEASE = "unknown"
 LeftOutReason = Literal["cost_null", "price_null", "no_default_cost"]
 SeverityGivenAs = Literal["pressure_class", "value", "default"]
@@ -231,13 +236,14 @@ class LeftOut:
 @dataclass(frozen=True)
 class ClassSummary:
     """Where programs would pay: the same calculation averaged over one pressure class's trials (D21),
-    every other input and cost as requested, over the request's programs (those with a cost)."""
+    every other input and cost as requested, over the request's programs: those with a cost and, with a disease
+    named, labeled for it (D45: the answer to "would any pay?" isn't a product not labeled for the disease)."""
 
     pressure_class: PressureClass
     severity: float
-    programs: int  # programs compared (the request's, less those left out)
+    programs: int  # programs compared (the request's, less those left out or not labeled)
     expected_to_pay: list[int]  # program ids with a positive expected net benefit, best first
-    best: ProgramResult | None  # highest expected net benefit; None when no program has a cost
+    best: ProgramResult | None  # highest expected net benefit; None when no program is compared
 
 
 @dataclass(frozen=True)
@@ -484,7 +490,7 @@ def _results(
     disease: DiseaseOption | None = None,
 ) -> tuple[list[ProgramResult], list[LeftOut]]:
     """Each program's result at these values (over the class's severities when `klass`), highest expected
-    net benefit first, and those left out."""
+    net benefit first, those not labeled for the disease named after the rest (D45), and those left out."""
     appl = values["application_cost"]
     results: list[ProgramResult] = []
     left_out: list[LeftOut] = []
@@ -531,7 +537,7 @@ def _results(
                 product_cost_from="override" if override else "parts",
             )
         )
-    results.sort(key=lambda r: r.economics.net_benefit, reverse=True)
+    results.sort(key=lambda r: (is_not_labeled(r), -r.economics.net_benefit))
     return results, left_out
 
 
@@ -547,6 +553,7 @@ def _class_summary(
 ) -> ClassSummary:
     at = {**values, params.severity_input: klass.representative_severity}
     results, _ = _results(params, programs, costs, pr, at, level, klass, disease)
+    results = [r for r in results if not is_not_labeled(r)]
     return ClassSummary(
         pressure_class=klass,
         severity=klass.representative_severity,
@@ -583,10 +590,10 @@ def flags(
     klass: PressureClass | None = None,
     disease: DiseaseOption | None = None,
 ) -> list[Flag]:
-    """A program's caveats at these inputs: each input outside its trials' range (L12) (a class: its
+    """A program's caveats at these inputs: products not labeled for the disease named (D45), each input outside its trials' range (L12) (a class: its
     representative severity), thin data overall (D14), few trials in the class used (D21) and few trials
     of the disease named (D27)."""
-    out = []
+    out = label_flags(params.crop, p, disease)
     for name, r in p.observed_ranges.items():
         v = values[name]
         if v < r.min or v > r.max:
@@ -627,6 +634,26 @@ def flags(
                 )
             )
     return out
+
+
+def label_flags(crop: str, p: Program, disease: DiseaseOption | None) -> list[Flag]:
+    """With a disease named: `not_labeled` when none of the program's products is labeled for it,
+    `part_not_labeled` when some are (an at-planting product before a labeled foliar one)."""
+    table = load_labels(crop) if disease is not None else None
+    if table is None or disease is None or not (bad := table.not_labeled(p, disease.id)):
+        return []
+    catalog = load_products().by_id
+    names = _list_names([catalog[x].name for x in bad])
+    said = (
+        f"{names} {'is' if len(bad) == 1 else 'are'} not labeled for {disease.name.lower()} ({table.cited})"
+    )
+    if len(bad) == len(p.parts):
+        return [Flag(kind="not_labeled", message=f"{said}: listed after the programs that are.")]
+    return [Flag(kind="part_not_labeled", message=f"{said}; the program's other products are.")]
+
+
+def is_not_labeled(r: ProgramResult) -> bool:
+    return any(f.kind == "not_labeled" for f in r.flags)
 
 
 def _left_out(p: Program, parts: Sequence[PartCost]) -> LeftOut:

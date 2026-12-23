@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import cornRoi from '../test/fixtures/corn-roi.json'
 import corn from '../test/fixtures/corn-spec.json'
+import tarSpotRoi from '../test/fixtures/corn-tar-spot-roi.json'
 import soyRoi from '../test/fixtures/soybean-roi.json'
 import soybean from '../test/fixtures/soybean-spec.json'
 import type { LeftOut, ProgramResult, RoiResponse } from './api/client'
@@ -208,6 +209,10 @@ describe('left out and costs', () => {
         label: 'By disease',
         text: 'southern rust 15, gray leaf spot 11, northern corn leaf blight 6, tar spot 5, curvularia leaf spot 5.',
       },
+      {
+        label: 'Harvest restriction',
+        text: 'Adastrio 30 days (CPN-2011-W, 02/2026; check the label).',
+      },
     ])
     const thin = cornSpec.programs.find((x) => x.thin)!
     expect(programNote(thin, cornSpec)[0]?.text).toMatch(
@@ -247,5 +252,31 @@ describe('few trials of the disease named', () => {
       `${base.program} has only ${n} trial${n === 1 ? '' : 's'} with tar spot.`,
     )
     expect(cautionSentence(flagged)).toBe(`${base.program} has few trials with the disease named.`)
+  })
+})
+
+describe('products not labeled for the disease named', () => {
+  const result = tarSpotRoi as RoiResponse
+  const quadris = result.results.find((r) => r.program === 'Quadris (foliar)')!
+
+  it('tags, marks and explains it first', () => {
+    expect(flagTags(quadris, corn as CropSpec, result.disease)[0]).toMatchObject({
+      kind: 'not_labeled',
+      short: 'not labeled for tar spot',
+    })
+    expect(flagMarks(quadris)[0]).toBe('§')
+    expect(flagLegend(result.results)[0]).toBe('§ Not labeled for the disease you named: listed last.')
+    expect(cautionSentence(quadris, corn as CropSpec, result.disease)).toMatch(
+      /^Quadris \(foliar\) is not labeled for tar spot/,
+    )
+  })
+
+  it('a program’s note gives its harvest restrictions and their source', () => {
+    const spec = corn as CropSpec
+    const both = spec.programs.find((p) => p.name === 'Xyway LFR (at planting) fb Lucento (foliar)')!
+    expect(programNote(both, spec).at(-1)).toEqual({
+      label: 'Harvest restriction',
+      text: 'Xyway LFR 7 days, Lucento 30 days (CPN-2011-W, 02/2026; check the label).',
+    })
   })
 })

@@ -6,6 +6,7 @@
  */
 import type { PressureClass, RoiRequest, RoiResponse } from './api/client'
 import type { CropSpec, InputSpec } from './catalog'
+import { isNotLabeled } from './flags'
 import { formatWithUnit } from './format'
 
 export type { PressureClass } from './api/client'
@@ -69,7 +70,8 @@ export interface ClassPaying {
 }
 
 /**
- * For each class, how many of the checked programs (all but `muted`) are expected to pay, from the
+ * For each class, how many of the checked programs (all but `muted`, and those not labeled for the disease
+ * named, which the API's summary leaves out, D45) are expected to pay, from the
  * response's per-class summary (`by_pressure_class`: the calculation at each class's severity)
  */
 export function payingByClass(
@@ -77,7 +79,7 @@ export function payingByClass(
   classes: PressureClass[],
   muted: ReadonlySet<number> = new Set(),
 ): ClassPaying[] {
-  const count = result.results.filter((r) => !muted.has(r.program_id)).length
+  const count = result.results.filter((r) => !muted.has(r.program_id) && !isNotLabeled(r)).length
   return result.by_pressure_class.flatMap((c) => {
     const klass = classes.find((k) => k.id === c.pressure_class)
     if (!klass) return []

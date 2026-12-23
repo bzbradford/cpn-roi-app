@@ -49,6 +49,18 @@ describe('topPrograms', () => {
   })
 })
 
+it('compares a program not labeled for the disease named only when picked, and says so', () => {
+  const [best] = topPrograms(sweep, 1)
+  const named = {
+    ...sweep,
+    disease: { id: 'tar-spot', name: 'Tar spot' },
+    series: sweep.series.map((s) => ({ ...s, not_labeled: s.program_id === best })),
+  }
+  expect(topPrograms(named, 1)).not.toContain(best)
+  const name = sweep.series.find((s) => s.program_id === best)!.program
+  expect(whatIfNotes(named, new Map([[best!, 0]]))[0]).toBe(`Not labeled for tar spot: ${name}.`)
+})
+
 it('picks the best among checked programs only', () => {
   const top = topPrograms(sweep, 1)
   const muted = new Set([top[0]!])

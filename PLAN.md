@@ -6,7 +6,7 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 
 ## Next
 
-1. **Work through the whole-app review** ([plan 12](docs/plans/12-app-review.md), on the branch `review-plan-12`): 70 numbered findings, 18 done; its *Next session* section says where to start.
+1. **Work through the whole-app review** ([plan 12](docs/plans/12-app-review.md), on the branch `review-plan-12`): 70 numbered findings, 19 done; its *Next session* section says where to start.
 2. **Send out what waits on others:** the price list ([plan 9](docs/plans/9-product-prices.md)), the trial-team questions, the statistics review with its shared definitions (plans [5](docs/plans/5-statistics-plan-review.md) and [7](docs/plans/7-shared-definitions.md)), and the live link to the project lead (`docs/questions.md`, *Waiting on others*).
 
 ## Roadmap
@@ -45,6 +45,10 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 - **Rate limiting** at the edge (Cloudflare).
 - **Check the Worker's logs** after a deploy that changes the image: the `container restarting` line, the idle stop and the cold start time; then try the cheaper `lite` instance (`docs/deploy.md`).
 - **Point the CPN agent at this API** in place of its own ROI port.
+
+### Yearly
+
+- **CPN's corn efficacy table, each February:** reread the label status and harvest restrictions (`pipeline/labels.py`, D45).
 
 ### Docs
 

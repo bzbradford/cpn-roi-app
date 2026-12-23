@@ -201,9 +201,10 @@
           point of severity costs less yield the more disease there already is, so the benefit rises with disease
           and levels off. A program’s control differs by disease: if you choose the main disease you expect, its
           control of that disease is used (estimated from the trials that rated it); otherwise its average control
-          over the mix of diseases in the trials. How much yield a point of disease costs also differs from site
-          to site, so the field-to-field spread, and with it the uncertainty in the chance to break even, grows
-          with the disease the program prevents.
+          over the mix of diseases in the trials. Programs whose products are not labeled for the disease you choose
+          are listed last, by the Crop Protection Network’s table of corn fungicides. How much yield a point of
+          disease costs also differs from site to site, so the field-to-field spread, and with it the uncertainty
+          in the chance to break even, grows with the disease the program prevents.
         </li>
         <li>
           <strong>Soybean (white mold):</strong> a baseline plus a part that grows in a straight line with the white

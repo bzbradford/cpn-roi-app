@@ -45,7 +45,7 @@ Fungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's perc
 disease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%
 intervals on that and for one new trial.
 
-{models.LABEL_NOTE}
+{models.LABEL_HELP}
 
 Estimates, not predictions. Every response carries the parameter version, citation and caveats.
 The same operations are available as MCP tools at `/mcp`.

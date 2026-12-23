@@ -24,6 +24,8 @@
       "programs": [
         1
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -42,6 +44,8 @@
       "programs": [
         4
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "The alfalfa trials used Headline (EC); the 2024\u201325 U.S. fungicide cost summary prices Headline SC ($8.22/acre at 6 fl oz), another formulation, so the legacy price stays."
       ]
@@ -66,6 +70,8 @@
       "programs": [
         5
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -88,6 +94,8 @@
       "programs": [
         6
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     }
   ],
@@ -529,5 +537,6 @@
   ],
   "diseases": [],
   "disease_thin_below": null,
-  "disease_note": null
+  "disease_note": null,
+  "label_source": null
 }

@@ -43,8 +43,8 @@ the source, say which inputs were defaults, and pass on each program's flags (in
 programs left out (a product without a price). The intervals are for the average over fields and years, not
 one field's range (interval_note).
 
-{models.LABEL_NOTE} Say so when you recommend or compare products, above all
-for a named disease."""
+{models.LABEL_HELP} Say so when you recommend
+or compare products."""
 
 mcp_server = MCPServer("cpn-fungicide-roi", instructions=INSTRUCTIONS)
 
@@ -103,7 +103,8 @@ programs: only these program ids. level: confidence level of the intervals (defa
 disease: the main disease in the field, where the crop offers a choice (get_crop's diseases; corn: e.g.
 "tar-spot"): each program's control of that disease is used instead of its control over the trials' mix, and
 the severity is that disease's. Leave it out (or "unknown") when the disease is not known. Pass on the
-thin_disease_data flag when it appears."""
+thin_disease_data flag when it appears. Programs flagged not_labeled are listed last: their products are not labeled
+for that disease, so don't recommend them for it."""
 )
 def calculate_roi(
     crop: Crop,

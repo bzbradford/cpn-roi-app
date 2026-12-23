@@ -155,6 +155,10 @@ The legacy app's parameters moved to `pipeline/legacy/params/` (`import_legacy.p
 - **The move from per-program defaults:** `PREVIOUS` holds each program's default before D41; at the catalog's prices each costs the same, except the moves in `MOVES` (corn's Quilt Xcel, L34; white mold's Delaro Complete, Endura, Miravis Neo and fluazinam, and its Domark program, priced now; alfalfa's Aproach, Priaxor and Quadris: L35, the pricing sheet's rates). A later catalog publish that changes prices should empty `PREVIOUS` (or set it to the costs then served).
 - **Used by:** the publish step (parts and checks), `fit/bayes.py` (soybean foliar's economics comparison), and through `cpn_roi.products` the API, `validate.py` and `fit/response.py` (`Econ.from_params`).
 
+## Label status by disease (`labels.py`, D45; corn)
+
+`uv run python -m pipeline.labels --write` writes `params/labels/corn.json`: for each corn product, whether it is labeled for each disease the calculator offers, and its harvest restriction, transcribed by hand from the Crop Protection Network's efficacy table (CPN-2011-W, revised each February). It stops when a product or disease of `params/corn.json` is missing from the table. Then run `bin/types`. No fit reads it.
+
 ## The cost survey (`costs.py`)
 
 `uv run python -m pipeline.costs` lists the survey's columns. The rules are in the module docstring. In brief:

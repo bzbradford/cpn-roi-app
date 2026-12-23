@@ -453,7 +453,7 @@ export interface components {
             pressure_class: string;
             /**
              * Programs
-             * @description Programs compared: the request's, less those left out.
+             * @description Programs compared: the request's, less those left out and, with a disease named, those not labeled for it.
              */
             programs: number;
             /**
@@ -619,12 +619,22 @@ export interface components {
              */
             generic: string | null;
             /**
+             * Harvest Restriction
+             * @description Its harvest restriction, by `label_source`; null: not known.
+             */
+            harvest_restriction?: string | null;
+            /**
              * Id
              * @description The product's id: the key in a request's `product_prices`.
              */
             id: string;
             /** Name */
             name: string;
+            /**
+             * Not Labeled For
+             * @description The crop's diseases (ids) it is not labeled for, by `label_source`; null: not known.
+             */
+            not_labeled_for?: string[] | null;
             /** Notes */
             notes?: string[];
             /**
@@ -685,6 +695,8 @@ export interface components {
             inputs: {
                 [key: string]: components["schemas"]["InputSpecOut"];
             };
+            /** @description The source of the products' `not_labeled_for` and `harvest_restriction`; null: none for this crop. */
+            label_source?: components["schemas"]["LabelSourceOut"] | null;
             /**
              * Model
              * @description The response form in words.
@@ -1032,10 +1044,10 @@ export interface components {
             input?: string | null;
             /**
              * Kind
-             * @description outside_observed_range: an input lies outside this program's trials (the estimate extrapolates); thin_data: few trials behind the program; thin_disease_data: few of its trials had the disease named.
+             * @description not_labeled: none of its products is labeled for the disease named, so it is listed last; part_not_labeled: some of its products aren't; outside_observed_range: an input lies outside this program's trials (the estimate extrapolates); thin_data: few trials behind the program; thin_disease_data: few of its trials had the disease named.
              * @enum {string}
              */
-            kind: "outside_observed_range" | "thin_data" | "thin_disease_data";
+            kind: "not_labeled" | "part_not_labeled" | "outside_observed_range" | "thin_data" | "thin_disease_data";
             /** Message */
             message: string;
             /** Observed Max */
@@ -1078,6 +1090,27 @@ export interface components {
             step: number;
             /** Unit */
             unit: string;
+        };
+        /**
+         * LabelSourceOut
+         * @description Where the products' label status and harvest restrictions come from.
+         */
+        LabelSourceOut: {
+            /**
+             * Diseases Not Covered
+             * @description The crop's diseases it says nothing about.
+             */
+            diseases_not_covered: string[];
+            /** Note */
+            note: string;
+            /** Publication */
+            publication: string;
+            /** Revised */
+            revised: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
         };
         /** LeftOutOut */
         LeftOutOut: {
@@ -1771,7 +1804,7 @@ export interface components {
             interval_note: string;
             /**
              * Label Note
-             * @description Product labels are not checked by the ranking: pass this on.
+             * @description What the ranking checks of product labels: pass this on.
              */
             label_note: string;
             /**
@@ -1818,7 +1851,7 @@ export interface components {
             response_scale: "proportion" | "log";
             /**
              * Results
-             * @description Highest expected net benefit first.
+             * @description Highest expected net benefit first; with a disease named, the programs not labeled for it (flag not_labeled) after all the others.
              */
             results: components["schemas"]["ProgramResultOut"][];
             /**
@@ -2141,6 +2174,12 @@ export interface components {
             net_benefit_high: number[];
             /** Net Benefit Low */
             net_benefit_low: number[];
+            /**
+             * Not Labeled
+             * @description None of its products is labeled for the disease named (null disease: false).
+             * @default false
+             */
+            not_labeled: boolean;
             /** Observed Max */
             observed_max: number | null;
             /**

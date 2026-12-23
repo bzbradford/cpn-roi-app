@@ -1,5 +1,5 @@
 import type { ProgramResult } from '../api/client'
-import { flagMarks } from '../flags'
+import { flagMarks, isNotLabeled } from '../flags'
 import { formatDollars, formatProbability, formatSignedDollars, formatTickDollars } from '../format'
 import type { EChartsCoreOption } from './echarts'
 import { withAlpha, type Palette } from './palette'
@@ -340,14 +340,16 @@ export function describe(results: ProgramResult[], pct: number, innerPct = 80): 
   const profitable = results.filter((r) => r.net_benefit > 0).length
   const flagged = results.filter((r) => r.flags.length > 0).length
   const best = results[0]!
+  const unlabeled = results.filter(isNotLabeled).length
   return (
     `Expected net benefit per acre for ${results.length} fungicide programs, with ${innerPct}% and ${pct}% intervals. ` +
     `${profitable} of ${results.length} have a positive expected net benefit. ` +
     `Highest: ${best.program}, ${formatDollars(best.net_benefit)} per acre, ` +
     `${formatProbability(best.breakeven_probability)} chance to break even.` +
     (flagged
-      ? ` ${flagged} of ${results.length} carry a caveat (few trials, or inputs outside their trials).`
-      : '')
+      ? ` ${flagged} of ${results.length} carry a caveat (labels, few trials, or inputs outside their trials).`
+      : '') +
+    (unlabeled ? ` ${unlabeled} not labeled for the disease named, listed last.` : '')
   )
 }
 

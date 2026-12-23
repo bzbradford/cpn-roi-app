@@ -53,7 +53,7 @@ export function compareSlots(
 
 /**
  * The programs to compare by default: the best `n` by expected net benefit at the value nearest `at`,
- * leaving out `muted` (unchecked) ones
+ * leaving out `muted` (unchecked) ones; those not labeled for the disease named come after the rest (D45)
  */
 export function topPrograms(
   sweep: SweepResponse,
@@ -64,7 +64,11 @@ export function topPrograms(
   const i = nearestIndex(sweep.values, at)
   return sweep.series
     .filter((s) => !muted.has(s.program_id))
-    .sort((a, b) => (b.net_benefit[i] ?? 0) - (a.net_benefit[i] ?? 0))
+    .sort(
+      (a, b) =>
+        Number(a.not_labeled ?? false) - Number(b.not_labeled ?? false) ||
+        (b.net_benefit[i] ?? 0) - (a.net_benefit[i] ?? 0),
+    )
     .slice(0, n)
     .map((s) => s.program_id)
 }
@@ -124,6 +128,11 @@ export function whatIfNotes(
 ): string[] {
   const notes: string[] = []
   const compared = sweep.series.filter((s) => slots.has(s.program_id))
+  const unlabeled = compared.filter((s) => s.not_labeled).map((s) => s.program)
+  if (unlabeled.length)
+    notes.push(
+      `Not labeled for ${sweep.disease?.name.toLowerCase() ?? 'the disease named'}: ${unlabeled.join(', ')}.`,
+    )
   if (compared.some((s) => sweep.values.some((x) => !observed(s, x))))
     notes.push('Dashed: outside the range of that program’s trials, so the estimate extrapolates.')
   if (beyondTrials(sweep).length) notes.push('Shaded: beyond the range of every program’s trials.')

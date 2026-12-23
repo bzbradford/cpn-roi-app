@@ -1,5 +1,6 @@
 /**
- * Caveats on results, from the API: few trials behind a program's estimate (thin_data), few of its trials
+ * Caveats on results, from the API: products not labeled for the disease the user named (not_labeled: the
+ * program is listed last; part_not_labeled: only some of its products, D45), few trials behind a program's estimate (thin_data), few of its trials
  * with the disease the user named (thin_disease_data, D27), or an input outside the range of the program's
  * trials (outside_observed_range: the estimate extrapolates, L12); programs left out of the results, and
  * why; what's behind a program's estimate and its product cost.
@@ -14,13 +15,21 @@ export type FlagKind = ResultFlag['kind']
 
 /** The footnote marks the ranking chart puts after a program's name */
 export const FLAG_MARKS: Record<FlagKind, string> = {
+  not_labeled: '§',
+  part_not_labeled: '¶',
   thin_data: '*',
   thin_disease_data: '‡',
   outside_observed_range: '†',
 }
 
-/** The order caveats show in: few trials, few trials of the disease, then extrapolation */
-const ORDER: FlagKind[] = ['thin_data', 'thin_disease_data', 'outside_observed_range']
+/** The order caveats show in: labels, few trials, few trials of the disease, then extrapolation */
+const ORDER: FlagKind[] = [
+  'not_labeled',
+  'part_not_labeled',
+  'thin_data',
+  'thin_disease_data',
+  'outside_observed_range',
+]
 
 export interface FlagTag {
   kind: FlagKind
@@ -33,6 +42,11 @@ export interface FlagTag {
 function inputLabel(name: string | null | undefined, spec?: CropSpec): string {
   if (!name) return 'an input'
   return spec?.inputs[name]?.label.toLowerCase() ?? name
+}
+
+/** None of its products is labeled for the disease named: listed last, and not counted in the answer */
+export function isNotLabeled(r: ProgramResult): boolean {
+  return r.flags.some((f) => f.kind === 'not_labeled')
 }
 
 /** How many of a program's trials had the named disease, from the crop spec; null when unknown */
@@ -49,7 +63,7 @@ function diseaseShort(r: ProgramResult, disease?: Disease | null, spec?: CropSpe
 }
 
 /**
- * A result's caveats as tags, few trials first. `disease`: the disease named in the request (the response's
+ * A result's caveats as tags, in `ORDER`. `disease`: the disease named in the request (the response's
  * `disease`), for the count on its tag.
  */
 export function flagTags(r: ProgramResult, spec?: CropSpec, disease?: Disease | null): FlagTag[] {
@@ -58,11 +72,15 @@ export function flagTags(r: ProgramResult, spec?: CropSpec, disease?: Disease | 
     .map((f) => ({
       kind: f.kind,
       short:
-        f.kind === 'thin_data'
-          ? `${r.trials} trials`
-          : f.kind === 'thin_disease_data'
-            ? diseaseShort(r, disease, spec)
-            : `${inputLabel(f.input, spec)} outside trials`,
+        f.kind === 'not_labeled'
+          ? `not labeled for ${disease ? disease.name.toLowerCase() : 'the disease'}`
+          : f.kind === 'part_not_labeled'
+            ? 'part not labeled'
+            : f.kind === 'thin_data'
+              ? `${r.trials} trials`
+              : f.kind === 'thin_disease_data'
+                ? diseaseShort(r, disease, spec)
+                : `${inputLabel(f.input, spec)} outside trials`,
       message: f.message,
     }))
 }
@@ -79,6 +97,10 @@ export function flagMarks(r: ProgramResult): string {
 export function flagLegend(results: ProgramResult[]): string[] {
   const kinds = new Set(results.flatMap((r) => r.flags.map((f) => f.kind)))
   const lines: string[] = []
+  if (kinds.has('not_labeled'))
+    lines.push(`${FLAG_MARKS.not_labeled} Not labeled for the disease you named: listed last.`)
+  if (kinds.has('part_not_labeled'))
+    lines.push(`${FLAG_MARKS.part_not_labeled} One of its products is not labeled for the disease you named.`)
   if (kinds.has('thin_data'))
     lines.push(`${FLAG_MARKS.thin_data} Few trials behind the estimate: less certain than the others.`)
   if (kinds.has('thin_disease_data'))
@@ -99,6 +121,10 @@ export function flagLegend(results: ProgramResult[]): string[] {
  */
 export function cautionSentence(r: ProgramResult, spec?: CropSpec, disease?: Disease | null): string | null {
   const parts: string[] = []
+  const named = disease ? disease.name.toLowerCase() : 'the disease named'
+  if (isNotLabeled(r)) parts.push(`is not labeled for ${named}`)
+  if (r.flags.some((f) => f.kind === 'part_not_labeled'))
+    parts.push(`includes a product not labeled for ${named}`)
   if (r.flags.some((f) => f.kind === 'thin_data')) parts.push(`rests on only ${r.trials} trials`)
   if (r.flags.some((f) => f.kind === 'thin_disease_data')) {
     const n = diseaseTrials(r, disease, spec)
@@ -203,6 +229,15 @@ export function programNote(p: ProgramSpec, spec: CropSpec): TipLine[] {
     .map((d) => `${d.name} ${d.n}`)
   const lines: TipLine[] = [{ label: 'Trials', text: trials }]
   if (byDisease.length) lines.push({ label: 'By disease', text: `${byDisease.join(', ')}.` })
+  const harvest = p.parts.flatMap((part) => {
+    const product = spec.products.find((x) => x.id === part.product)
+    return product?.harvest_restriction ? [`${product.name} ${product.harvest_restriction}`] : []
+  })
+  if (harvest.length && spec.label_source)
+    lines.push({
+      label: 'Harvest restriction',
+      text: `${harvest.join(', ')} (${spec.label_source.publication}, ${spec.label_source.revised}; check the label).`,
+    })
   return lines
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerate what the web app takes from the API: web/openapi.json (committed, so the web build doesn't
 # need Python), web/src/lib/api/schema.d.ts (its types), and the test fixtures in web/src/test/fixtures/
-# (each crop's spec and a default ROI response, a corn severity sweep, corn's efficacy by disease, and a
+# (each crop's spec and a default ROI response, a corn severity sweep, corn with tar spot named, corn's efficacy by disease, and a
 # white mold and a soybean foliar request at non-default prices with their responses, for the web's pricing
 # parity test; from the real API). `bin/types --check` fails if any is stale.
 set -euo pipefail
@@ -32,6 +32,9 @@ with TestClient(app) as client:
         (out / "fixtures" / f"{crop}-roi.json").write_text(json.dumps(roi, indent=2) + "\n")
     sweep = client.post("/v1/roi/corn/sweep", json={"vary": "severity"}).json()
     (out / "fixtures" / "corn-sweep.json").write_text(json.dumps(sweep, indent=2) + "\n")
+    # tar spot at the default pressure: the best returns are of programs not labeled for it (D45)
+    tar_spot = client.post("/v1/roi/corn", json={"disease": "tar-spot"}).json()
+    (out / "fixtures" / "corn-tar-spot-roi.json").write_text(json.dumps(tar_spot, indent=2) + "\n")
     efficacy = client.get("/v1/efficacy/corn").json()
     (out / "fixtures" / "corn-efficacy.json").write_text(json.dumps(efficacy, indent=2) + "\n")
     # prices off the defaults: one typed per application (÷ its rate: full precision), one per unit, one

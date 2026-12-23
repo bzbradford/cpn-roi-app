@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CPN Fungicide ROI API",
-    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b125%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. The intervals are for the average over fields and years, not one field's\nrange. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nThe ranking does not check product labels: a program can rank well for a disease its products are not labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b125%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. The intervals are for the average over fields and years, not one field's\nrange. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nLabels: with a disease named, programs whose products are not labeled for it (by the Crop Protection Network's efficacy table) are flagged not_labeled and listed last, whatever their net benefit: never recommend one for that disease. Nothing else on the label is checked. Read and follow the label for the crop, disease, rate, timing and harvest interval.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -927,7 +927,7 @@
           "programs": {
             "type": "integer",
             "title": "Programs",
-            "description": "Programs compared: the request's, less those left out."
+            "description": "Programs compared: the request's, less those left out and, with a disease named, those not labeled for it."
           },
           "n_expected_to_pay": {
             "type": "integer",
@@ -1427,6 +1427,33 @@
             "title": "Programs",
             "description": "The crop's programs that use it (ids)."
           },
+          "not_labeled_for": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Labeled For",
+            "description": "The crop's diseases (ids) it is not labeled for, by `label_source`; null: not known."
+          },
+          "harvest_restriction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Harvest Restriction",
+            "description": "Its harvest restriction, by `label_source`; null: not known."
+          },
           "notes": {
             "items": {
               "type": "string"
@@ -1634,6 +1661,17 @@
             ],
             "title": "Disease Note",
             "description": "What naming a disease changes, in words."
+          },
+          "label_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelSourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The source of the products' `not_labeled_for` and `harvest_restriction`; null: none for this crop."
           }
         },
         "additionalProperties": false,
@@ -2289,12 +2327,14 @@
           "kind": {
             "type": "string",
             "enum": [
+              "not_labeled",
+              "part_not_labeled",
               "outside_observed_range",
               "thin_data",
               "thin_disease_data"
             ],
             "title": "Kind",
-            "description": "outside_observed_range: an input lies outside this program's trials (the estimate extrapolates); thin_data: few trials behind the program; thin_disease_data: few of its trials had the disease named."
+            "description": "not_labeled: none of its products is labeled for the disease named, so it is listed last; part_not_labeled: some of its products aren't; outside_observed_range: an input lies outside this program's trials (the estimate extrapolates); thin_data: few trials behind the program; thin_disease_data: few of its trials had the disease named."
           },
           "message": {
             "type": "string",
@@ -2423,6 +2463,50 @@
           "choice_only"
         ],
         "title": "InputSpecOut"
+      },
+      "LabelSourceOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "publication": {
+            "type": "string",
+            "title": "Publication"
+          },
+          "revised": {
+            "type": "string",
+            "title": "Revised"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "diseases_not_covered": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Diseases Not Covered",
+            "description": "The crop's diseases it says nothing about."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "publication",
+          "revised",
+          "url",
+          "note",
+          "diseases_not_covered"
+        ],
+        "title": "LabelSourceOut",
+        "description": "Where the products' label status and harvest restrictions come from."
       },
       "LeftOutOut": {
         "properties": {
@@ -3992,7 +4076,7 @@
           "label_note": {
             "type": "string",
             "title": "Label Note",
-            "description": "Product labels are not checked by the ranking: pass this on."
+            "description": "What the ranking checks of product labels: pass this on."
           },
           "field_sd": {
             "anyOf": [
@@ -4021,7 +4105,7 @@
             },
             "type": "array",
             "title": "Results",
-            "description": "Highest expected net benefit first."
+            "description": "Highest expected net benefit first; with a disease named, the programs not labeled for it (flag not_labeled) after all the others."
           },
           "left_out": {
             "items": {
@@ -4803,6 +4887,12 @@
           "thin": {
             "type": "boolean",
             "title": "Thin"
+          },
+          "not_labeled": {
+            "type": "boolean",
+            "title": "Not Labeled",
+            "description": "None of its products is labeled for the disease named (null disease: false).",
+            "default": false
           },
           "observed_min": {
             "anyOf": [

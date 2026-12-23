@@ -1,0 +1,218 @@
+{
+  "crop": "corn",
+  "version": "2026-12-23-7d0c77e",
+  "source": {
+    "title": "Fungicide Efficacy for Control of Corn Foliar Diseases",
+    "publication": "CPN-2011-W",
+    "revised": "02/2026",
+    "url": "https://cropprotectionnetwork.s3.amazonaws.com/corn-foliar-efficacy-guide-2026.pdf",
+    "sha256": "95321a32db88eafe630b55d3040332f4ddce9b7ccd4c891089f19a70db121f94",
+    "read": "2026-12-23"
+  },
+  "note": "Label status as the table gives it, for field corn harvested for grain; the product label is the authority, and it can differ by state. Harvest restrictions vary for other types and uses of corn.",
+  "not_covered": [
+    "curvularia-leaf-spot"
+  ],
+  "products": [
+    {
+      "product": "adastrio",
+      "listed_as": "Adastrio 4.0 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [
+        "tar-spot"
+      ],
+      "harvest_restriction": "30 days"
+    },
+    {
+      "product": "aproach-prima",
+      "listed_as": "Aproach Prima 2.34 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "30 days"
+    },
+    {
+      "product": "delaro",
+      "listed_as": "Delaro 325 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "14 days"
+    },
+    {
+      "product": "delaro-complete",
+      "listed_as": "Delaro Complete 3.83 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "14 days"
+    },
+    {
+      "product": "headline-amp",
+      "listed_as": "Headline AMP 1.68 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [
+        "tar-spot"
+      ],
+      "harvest_restriction": "20 days"
+    },
+    {
+      "product": "lucento",
+      "listed_as": "Lucento 4.17 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "30 days"
+    },
+    {
+      "product": "miravis-neo",
+      "listed_as": "Miravis Neo 2.5 SE",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "30 days"
+    },
+    {
+      "product": "proline",
+      "listed_as": "Proline 480 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "not_labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "14 days"
+    },
+    {
+      "product": "quadris",
+      "listed_as": "Quadris 2.08 SC, multiple generics",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "not_labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "7 days"
+    },
+    {
+      "product": "quilt-xcel",
+      "listed_as": "Quilt Xcel 2.2 SE, multiple generics",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "30 days"
+    },
+    {
+      "product": "revytek",
+      "listed_as": "Revytek 4.44 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "21 days"
+    },
+    {
+      "product": "tilt",
+      "listed_as": "Tilt 3.6 EC, multiple generics",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "not_labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "30 days"
+    },
+    {
+      "product": "topguard-eq",
+      "listed_as": "Topguard EQ 4.29 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [
+        "tar-spot"
+      ],
+      "harvest_restriction": "7 days"
+    },
+    {
+      "product": "trivapro",
+      "listed_as": "Trivapro 2.21 SE",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "30 days"
+    },
+    {
+      "product": "veltyma",
+      "listed_as": "Veltyma 3.34 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [],
+      "harvest_restriction": "21 days"
+    },
+    {
+      "product": "xyway-lfr",
+      "listed_as": "Xyway LFR 1.92 SC",
+      "diseases": {
+        "gray-leaf-spot": "labeled",
+        "northern-corn-leaf-blight": "labeled",
+        "southern-rust": "not_labeled",
+        "tar-spot": "labeled"
+      },
+      "two_ee": [
+        "tar-spot"
+      ],
+      "harvest_restriction": "7 days"
+    }
+  ]
+}

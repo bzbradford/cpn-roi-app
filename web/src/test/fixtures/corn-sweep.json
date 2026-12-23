@@ -507,6 +507,7 @@
       "program": "Adastrio (foliar)",
       "total_cost": 30.0,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 75.0,
       "yield_benefit": [
@@ -630,6 +631,7 @@
       "program": "Aproach Prima (foliar)",
       "total_cost": 25.4,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 78.325,
       "yield_benefit": [
@@ -753,6 +755,7 @@
       "program": "Delaro (foliar)",
       "total_cost": 28.91,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 78.325,
       "yield_benefit": [
@@ -876,6 +879,7 @@
       "program": "Delaro Complete (foliar)",
       "total_cost": 33.44,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 87.875,
       "yield_benefit": [
@@ -999,6 +1003,7 @@
       "program": "Headline AMP (foliar)",
       "total_cost": 24.52,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 87.875,
       "yield_benefit": [
@@ -1122,6 +1127,7 @@
       "program": "Lucento (foliar)",
       "total_cost": 28.55,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 87.875,
       "yield_benefit": [
@@ -1245,6 +1251,7 @@
       "program": "Miravis Neo (foliar)",
       "total_cost": 33.71,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 78.325,
       "yield_benefit": [
@@ -1368,6 +1375,7 @@
       "program": "Proline (foliar)",
       "total_cost": 36.39,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 52.5,
       "yield_benefit": [
@@ -1491,6 +1499,7 @@
       "program": "Quadris (foliar)",
       "total_cost": 17.2,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 75.0,
       "yield_benefit": [
@@ -1614,6 +1623,7 @@
       "program": "Quilt Xcel (foliar)",
       "total_cost": 24.27,
       "thin": true,
+      "not_labeled": false,
       "observed_min": 0.675,
       "observed_max": 60.0,
       "yield_benefit": [
@@ -1737,6 +1747,7 @@
       "program": "Revytek (foliar)",
       "total_cost": 33.4,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 78.325,
       "yield_benefit": [
@@ -1860,6 +1871,7 @@
       "program": "Tilt (foliar)",
       "total_cost": 13.23,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 78.325,
       "yield_benefit": [
@@ -1983,6 +1995,7 @@
       "program": "Topguard EQ (foliar)",
       "total_cost": 21.99,
       "thin": true,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 71.8,
       "yield_benefit": [
@@ -2106,6 +2119,7 @@
       "program": "Trivapro (foliar)",
       "total_cost": 30.23,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 87.875,
       "yield_benefit": [
@@ -2229,6 +2243,7 @@
       "program": "Veltyma (foliar)",
       "total_cost": 32.7,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 87.875,
       "yield_benefit": [
@@ -2352,6 +2367,7 @@
       "program": "Xyway LFR (at planting)",
       "total_cost": 22.98,
       "thin": false,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 64.8333,
       "yield_benefit": [
@@ -2475,6 +2491,7 @@
       "program": "Xyway LFR (at planting) fb Topguard EQ (foliar)",
       "total_cost": 44.97,
       "thin": true,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 64.8333,
       "yield_benefit": [
@@ -2598,6 +2615,7 @@
       "program": "Xyway LFR (at planting) fb Lucento (foliar)",
       "total_cost": 51.53,
       "thin": true,
+      "not_labeled": false,
       "observed_min": 0.0,
       "observed_max": 60.0,
       "yield_benefit": [
@@ -2721,6 +2739,7 @@
       "program": "Xyway LFR (at planting) fb Trivapro (foliar)",
       "total_cost": 53.21,
       "thin": true,
+      "not_labeled": false,
       "observed_min": 8.75,
       "observed_max": 37.25,
       "yield_benefit": [

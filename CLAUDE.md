@@ -66,8 +66,8 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 
 Module docstrings and header comments hold the details; this is the map.
 
-- `src/cpn_roi/`: `service.py` (`calculate`, `sweep`: the one entry point for every client), `roi.py` (the closed-form calculation), `params.py` (the parameter files' schema), `products.py` (the catalog's schema and the one pricing rule, D41), `efficacy.py` (D26). `api/`: the REST routes, the request models built from the parameter files, the MCP tools at `/mcp`. Environment: `CPN_ROI_PARAMS_DIR`, `CPN_ROI_ALLOWED_HOSTS`, `CPN_ROI_ROOT_PATH`.
-- `params/`: `<crop>.json`, `efficacy/<crop>.json`, `products.json` (the product catalog: published before the crops; new prices are a catalog publish and an image redeploy).
+- `src/cpn_roi/`: `service.py` (`calculate`, `sweep`: the one entry point for every client), `roi.py` (the closed-form calculation), `params.py` (the parameter files' schema), `products.py` (the catalog's schema and the one pricing rule, D41), `efficacy.py` (D26), `labels.py` (D45). `api/`: the REST routes, the request models built from the parameter files, the MCP tools at `/mcp`. Environment: `CPN_ROI_PARAMS_DIR`, `CPN_ROI_ALLOWED_HOSTS`, `CPN_ROI_ROOT_PATH`.
+- `params/`: `<crop>.json`, `efficacy/<crop>.json`, `labels/<crop>.json` (label status by disease, D45), `products.json` (the product catalog: published before the crops; new prices are a catalog publish and an image redeploy).
 - `pipeline/`: every step, module, command and output in `pipeline/README.md`. `data/` (its only input) and `build/` (its output) are gitignored; `fit/explore/` is off the pipeline's path; `legacy/` holds the legacy app's snapshot (do not edit).
 - `reports/trial-summaries/`: the Quarto book's sources; the built book is its own site (D31).
 - `tests/`: pytest; `fixtures/legacy/` holds the legacy app's outputs over input grids.

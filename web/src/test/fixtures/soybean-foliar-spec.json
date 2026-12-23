@@ -24,6 +24,8 @@
       "programs": [
         1
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -46,6 +48,8 @@
       "programs": [
         2
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -68,6 +72,8 @@
       "programs": [
         3
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -86,6 +92,8 @@
       "programs": [
         4
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "No default price: not in the 2024\u201325 U.S. fungicide cost summary, and no legacy program prices it alone.",
         "Priced per fl oz: its label rate, 1.5 pt/acre, is 24 fl oz."
@@ -113,6 +121,8 @@
         6,
         7
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -131,6 +141,8 @@
       "programs": [
         23
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "No default price: not in the 2024\u201325 U.S. fungicide cost summary (its 'Generic teb' column is a generic tebuconazole, a proxy: D39)."
       ]
@@ -155,6 +167,8 @@
       "programs": [
         10
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -177,6 +191,8 @@
       "programs": [
         11
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -201,6 +217,8 @@
         13,
         14
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -219,6 +237,8 @@
       "programs": [
         15
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "No default price: its rate is per 100 gal of spray (128 fl oz/100 gal), not per acre, so it is priced per acre per application; not in the 2024\u201325 U.S. fungicide cost summary, and no legacy program prices it alone.",
         "The soybean program cost workbook priced it at $27/gal, assuming 20 gal of spray per acre: not used."
@@ -244,6 +264,8 @@
       "programs": [
         16
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -266,6 +288,8 @@
       "programs": [
         17
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -288,6 +312,8 @@
       "programs": [
         18
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -307,6 +333,8 @@
         19,
         23
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "No default price: the 2024\u201325 U.S. fungicide cost summary's only thiophanate-methyl column is headed 'Topsin M 20 fl oz' (Topsin M is a wettable powder), with 3 quotes from $1.94 to $19.90 per acre: too few and too spread to use.",
         "The soybean program cost workbook has Topsin at $9.45/acre at 20 fl oz: not used."
@@ -332,6 +360,8 @@
       "programs": [
         20
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -354,6 +384,8 @@
       "programs": [
         21
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": []
     },
     {
@@ -372,6 +404,8 @@
       "programs": [
         22
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "No default price: not in the 2024\u201325 U.S. fungicide cost summary, and no legacy program prices it alone."
       ]
@@ -392,6 +426,8 @@
       "programs": [
         23
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "No default price: no chlorothalonil column in the 2024\u201325 U.S. fungicide cost summary, and no legacy program prices it.",
         "A chlorothalonil 720 SC (Echo 720, Equus 720 SST): any of them."
@@ -418,6 +454,8 @@
         8,
         9
       ],
+      "not_labeled_for": null,
+      "harvest_restriction": null,
       "notes": [
         "Every generic azoxystrobin + propiconazole, a generic of Quilt Xcel (Tigris Azoxyprop, AzoxyProp, Trevo P), apart from the branded Quilt Xcel (D38)."
       ]
@@ -1540,5 +1578,6 @@
   ],
   "diseases": [],
   "disease_thin_below": null,
-  "disease_note": null
+  "disease_note": null,
+  "label_source": null
 }

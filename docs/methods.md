@@ -211,6 +211,8 @@ Each point of severity costs less yield the more disease there is, so the benefi
 
 **Diseases the API accepts** (D27): gray leaf spot, southern rust, northern corn leaf blight, tar spot, Curvularia leaf spot, or unknown (the default: θ_p,mix).
 
+**Labels** (D45): with a disease named, a program none of whose products is labeled for it (`params/labels/corn.json`, from CPN-2011-W) is flagged `not_labeled`, listed after the others and left out of the per-class counts and best program. Its numbers are the same.
+
 #### 6.2 Soybean (white mold)
 
 **Form** (`linear_disease_diff`):

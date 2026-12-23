@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import roi from '../test/fixtures/corn-roi.json'
 import corn from '../test/fixtures/corn-spec.json'
+import tarSpot from '../test/fixtures/corn-tar-spot-roi.json'
 import type { ProgramResult, RoiResponse } from './api/client'
 import type { CropSpec } from './catalog'
+import { isNotLabeled } from './flags'
 import { describeInputs, summarize } from './summary'
 
 const base = roi as RoiResponse
@@ -51,6 +53,27 @@ describe('summarize', () => {
       'The program is expected to pay for itself, by +$4.00/acre.',
     )
     expect(summarize(withResults([]))).toBeNull()
+  })
+})
+
+describe('with a disease named, programs not labeled for it', () => {
+  const real = tarSpot as RoiResponse
+  const unlabeled = real.results.filter(isNotLabeled)
+
+  it('are not counted in the answer, though their returns are the highest', () => {
+    expect(unlabeled.map((r) => r.program)).toContain('Quadris (foliar)')
+    expect(unlabeled[0]!.net_benefit).toBeGreaterThan(0)
+    const s = summarize(real)!
+    expect(s.count).toBe(real.results.length - unlabeled.length)
+    expect(isNotLabeled(s.best) || isNotLabeled(s.likeliest)).toBe(false)
+    expect(s.headline).toBe('No program labeled for tar spot is expected to pay for itself at these inputs.')
+  })
+
+  it('are named as such when nothing else is checked', () => {
+    expect(summarize(real, unlabeled)!.headline).toBe('None of the checked programs is labeled for tar spot.')
+    expect(summarize(real, unlabeled.slice(0, 1))!.headline).toBe(
+      'Your one checked program is not labeled for tar spot.',
+    )
   })
 })
 

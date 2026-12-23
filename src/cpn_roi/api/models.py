@@ -11,7 +11,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from ..efficacy import EfficacyParams
-from ..params import CROPS, CropParams, NumberInput, PressureClass, load_params
+from ..labels import load_labels
+from ..params import CROPS, CropParams, DiseaseOption, NumberInput, PressureClass, load_params
 from ..products import (
     APPLICATION,
     BASIS_DESCRIPTION,
@@ -62,10 +63,33 @@ INTERVAL_NOTE = (
     "is the number for that. Neither includes uncertainty in your own inputs."
 )
 # The trials say what a program did, not where it may be used: for every client to pass on
+READ_LABEL = "Read and follow the label for the crop, disease, rate, timing and harvest interval."
 LABEL_NOTE = (
     "The ranking does not check product labels: a program can rank well for a disease its products are not "
-    "labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval."
+    f"labeled for. {READ_LABEL}"
 )
+LABEL_HELP = (
+    "Labels: with a disease named, programs whose products are not labeled for it (by the Crop Protection Network's "
+    "efficacy table) are flagged not_labeled and listed last, whatever their net benefit: never "
+    f"recommend one for that disease. Nothing else on the label is checked. {READ_LABEL}"
+)
+
+
+def label_note(crop: str, disease: DiseaseOption | None) -> str:
+    """What the ranking did about labels, for this request (D45)."""
+    table = load_labels(crop)
+    if disease is None or table is None:
+        return LABEL_NOTE
+    name = disease.name.lower()
+    if disease.id in table.not_covered:
+        return (
+            f"The ranking does not check whether products are labeled for {name}: {table.cited} does not cover it. "
+            f"{READ_LABEL}"
+        )
+    return (
+        f"Programs whose products are not labeled for {name} are listed last ({table.cited}). Labels can differ "
+        f"by state, and the ranking checks nothing else on them. {READ_LABEL}"
+    )
 
 
 class Out(BaseModel):
@@ -262,7 +286,25 @@ class CropProductOut(Out):
         description="One application at this crop's rate and the default price, $/acre, to the cent."
     )
     programs: list[int] = Field(description="The crop's programs that use it (ids).")
+    not_labeled_for: list[str] | None = Field(
+        None,
+        description="The crop's diseases (ids) it is not labeled for, by `label_source`; null: not known.",
+    )
+    harvest_restriction: str | None = Field(
+        None, description="Its harvest restriction, by `label_source`; null: not known."
+    )
     notes: list[str] = Field(default_factory=list)
+
+
+class LabelSourceOut(Out):
+    """Where the products' label status and harvest restrictions come from."""
+
+    title: str
+    publication: str
+    revised: str
+    url: str
+    note: str
+    diseases_not_covered: list[str] = Field(description="The crop's diseases it says nothing about.")
 
 
 class CropSpecOut(Out):
@@ -318,6 +360,11 @@ class CropSpecOut(Out):
         None, description="A program with fewer trials of the named disease is flagged."
     )
     disease_note: str | None = Field(None, description="What naming a disease changes, in words.")
+    label_source: LabelSourceOut | None = Field(
+        None,
+        description="The source of the products' `not_labeled_for` and `harvest_restriction`; null: none for "
+        "this crop.",
+    )
 
 
 def crop_summary(crop: str) -> CropSummary:
@@ -399,6 +446,8 @@ def provenance_out(p: CropParams) -> ProvenanceOut:
 def crop_products(p: CropParams, catalog: ProductCatalog) -> list[CropProductOut]:
     rates = crop_rates(p.programs)
     by = catalog.by_id
+    table = load_labels(p.crop)
+    labels = {pid: table.of(pid) if table else None for pid in rates}
     return [
         CropProductOut(
             id=x.id,
@@ -416,6 +465,10 @@ def crop_products(p: CropParams, catalog: ProductCatalog) -> list[CropProductOut
             if x.default_price is None
             else application_cost(x.default_price, rates[x.id]),
             programs=[q.id for q in p.programs if any(part.product == x.id for part in q.parts)],
+            not_labeled_for=None
+            if (label := labels[x.id]) is None
+            else [d.id for d in p.diseases if label.diseases.get(d.id) == "not_labeled"],
+            harvest_restriction=label.harvest_restriction if label else None,
             notes=x.notes,
         )
         for x in ordered(by[pid] for pid in rates)
@@ -495,7 +548,19 @@ def crop_spec(crop: str) -> CropSpecOut:
         diseases=[DiseaseOut(id=d.id, name=d.name) for d in p.diseases],
         disease_thin_below=p.disease_thin_below,
         disease_note=p.disease_note,
+        label_source=label_source(crop),
     )
+
+
+def label_source(crop: str) -> LabelSourceOut | None:
+    table = load_labels(crop)
+    if table is None:
+        return None
+    s = table.source
+    return LabelSourceOut(
+        title=s.title, publication=s.publication, revised=s.revised, url=s.url, note=table.note,
+        diseases_not_covered=table.not_covered,
+    )  # fmt: skip
 
 
 # Requests -------------------------------------------------------------------------------------------
@@ -677,7 +742,8 @@ SWEEP_REQUEST_MODELS: dict[str, type[BaseModel]] = {crop: _sweep_request_model(c
 
 class FlagOut(Out):
     kind: FlagKind = Field(
-        description="outside_observed_range: an input lies outside this program's trials (the estimate "
+        description="not_labeled: none of its products is labeled for the disease named, so it is listed last; "
+        "part_not_labeled: some of its products aren't; outside_observed_range: an input lies outside this program's trials (the estimate "
         "extrapolates); thin_data: few trials behind the program; thin_disease_data: few of its trials had the "
         "disease named."
     )
@@ -815,7 +881,10 @@ class ClassSummaryOut(Out):
         description="The class's representative (median) severity; the calculation averages over its trials' "
         "severities."
     )
-    programs: int = Field(description="Programs compared: the request's, less those left out.")
+    programs: int = Field(
+        description="Programs compared: the request's, less those left out and, with a disease named, those not "
+        "labeled for it."
+    )
     n_expected_to_pay: int = Field(description="Programs with a positive expected net benefit.")
     expected_to_pay: list[int] = Field(description="Their program ids, highest expected net benefit first.")
     best_program_id: int | None = Field(
@@ -882,7 +951,7 @@ class RoiResponse(Out):
     probability_basis: ProbabilityBasis
     probability_note: str
     interval_note: str = Field(description="What the _low/_high intervals cover, in words.")
-    label_note: str = Field(description="Product labels are not checked by the ranking: pass this on.")
+    label_note: str = Field(description="What the ranking checks of product labels: pass this on.")
     field_sd: float | None = Field(
         description="SD of a new field's true benefit around a program's mean at the severity used, on "
         "`response_scale` (proportional benefit, or log response ratio; a pressure class: the root mean "
@@ -894,7 +963,10 @@ class RoiResponse(Out):
         description="The scale `field_sd` and the crop's coefficients are on (the crop spec's "
         "`response_scale`, D37)."
     )
-    results: list[ProgramResultOut] = Field(description="Highest expected net benefit first.")
+    results: list[ProgramResultOut] = Field(
+        description="Highest expected net benefit first; with a disease named, the programs not labeled for it "
+        "(flag not_labeled) after all the others."
+    )
     left_out: list[LeftOutOut] = Field(description="Programs left out, with the reason.")
     by_pressure_class: list[ClassSummaryOut] = Field(
         description="Per pressure class, the same calculation averaged over the severities of the class's trials, with "
@@ -925,7 +997,7 @@ def roi_response(calc: Calculation) -> RoiResponse:
         probability_basis=calc.probability_basis,
         probability_note=PROBABILITY_NOTES[calc.probability_basis],
         interval_note=INTERVAL_NOTE,
-        label_note=LABEL_NOTE,
+        label_note=label_note(calc.crop, calc.disease),
         field_sd=calc.field_sd,
         response_scale=p.form.scale,
         results=[
@@ -974,6 +1046,9 @@ class SweepSeriesOut(Out):
     program: str
     total_cost: float = Field(description="Product plus application cost, $/acre (the same at every value).")
     thin: bool
+    not_labeled: bool = Field(
+        False, description="None of its products is labeled for the disease named (null disease: false)."
+    )
     observed_min: float | None = Field(
         description="The varied input's lowest value in this program's trials (null: no range kept)."
     )
@@ -1028,6 +1103,7 @@ def sweep_response(sw: Sweep) -> SweepResponse:
                 program=rows[0].program,
                 total_cost=rows[0].total_cost,
                 thin=rows[0].thin,
+                not_labeled=any(f.kind == "not_labeled" for f in rows[0].flags),
                 observed_min=rng.min if rng else None,
                 observed_max=rng.max if rng else None,
                 yield_benefit=[x.yield_benefit for x in rows],

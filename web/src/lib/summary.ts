@@ -1,6 +1,7 @@
 /** The answer at the top of the results: which programs pay at these inputs, and how sure that is. */
 import type { Disease, ProgramResult, RoiResponse } from './api/client'
 import { APPLICATION_COST, type CropSpec } from './catalog'
+import { isNotLabeled } from './flags'
 import { formatProbability, formatSignedDollars, formatWithUnit } from './format'
 import { describeClass } from './pressure'
 
@@ -22,14 +23,18 @@ export interface Summary {
 
 /**
  * The answer for `checked` (the programs the user can use, by rank; default every result). Null when
- * there are none.
+ * there are none. With a disease named, only the programs labeled for it count (D45), and the headline says so
+ * when that leaves any out.
  */
 export function summarize(result: RoiResponse, checked: ProgramResult[] = result.results): Summary | null {
-  const results = checked
+  const labeled = checked.filter((r) => !isNotLabeled(r))
+  const results = labeled.length > 0 ? labeled : checked
   const best = results[0]
   if (!best) return null
+  const disease = result.disease?.name.toLowerCase() ?? 'the disease named'
+  const onlyLabeled = labeled.length < checked.length ? ` labeled for ${disease}` : ''
   const count = results.length
-  const some = count < result.results.length
+  const some = checked.length < result.results.length
   const paying = results.filter((r) => r.net_benefit > 0)
   const clear = results.filter((r) => r.net_benefit_low > 0)
   const likeliest = results.reduce((a, b) => (b.breakeven_probability > a.breakeven_probability ? b : a))
@@ -37,22 +42,28 @@ export function summarize(result: RoiResponse, checked: ProgramResult[] = result
   const of =
     count === 1
       ? some
-        ? 'Your one checked program'
-        : 'The program'
-      : `${paying.length} of ${count}${some ? ' checked' : ''} programs`
+        ? `Your one checked program${onlyLabeled}`
+        : `The program${onlyLabeled}`
+      : `${paying.length} of ${count}${some ? ' checked' : ''} programs${onlyLabeled}`
 
   let headline: string
-  if (paying.length === 0)
+  if (labeled.length === 0)
     headline =
       count === 1
-        ? `${some ? 'Your one checked program' : 'This program'} isn’t expected to pay for itself at these inputs.`
-        : `No${some ? ' checked' : ''} program is expected to pay for itself at these inputs.`
+        ? `${some ? 'Your one checked program' : 'The program'} is not labeled for ${disease}.`
+        : `None of the${some ? ' checked' : ''} programs is labeled for ${disease}.`
+  else if (paying.length === 0)
+    headline =
+      count === 1
+        ? `${some ? 'Your one checked program' : 'This program'}${onlyLabeled} isn’t expected to pay for itself at these inputs.`
+        : `No${some ? ' checked' : ''} program${onlyLabeled} is expected to pay for itself at these inputs.`
   else if (count === 1)
     headline = `${of} is expected to pay for itself, by ${formatSignedDollars(best.net_benefit)}/acre.`
   else headline = `${of} are expected to pay for themselves at these inputs.`
 
   let certainty: string
-  if (clear.length > 0)
+  if (labeled.length === 0) certainty = 'The numbers below are for reference only.'
+  else if (clear.length > 0)
     certainty =
       clear.length === 1
         ? `${clear[0]!.program} is expected to pay on average even at the low end of its ${pct}% interval.`

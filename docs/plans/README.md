@@ -21,4 +21,4 @@ Plans 1–10 were named by date until 2026-12-23.
 | 9 | [Product prices wanted](9-product-prices.md) (`.xlsx` to send, `.csv` read by people and diffs) | 2026-12-18 | Waits on the supplier |
 | 10 | [One cost per product](10-product-costs.md) | 2026-12-19 | Done, live (D40, D41) |
 | 11 | [A CPN tools site](11-tools-site.md) | 2026-12-13 | An idea, not decided |
-| 12 | [Whole-app review](12-app-review.md) | 2026-12-23 | Building: 18 of 70 findings done |
+| 12 | [Whole-app review](12-app-review.md) | 2026-12-23 | Building: 19 of 70 findings done |
