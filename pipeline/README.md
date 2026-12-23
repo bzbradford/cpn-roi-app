@@ -37,10 +37,9 @@ params/products.json           served by the API with every crop; published befo
 ```bash
 bin/import-trial-data                            # trial-data/exports/<system>/ → pipeline/data/ (checksums verified)
 uv run python -m pipeline.ingest                 # → build/<crop>/trials.csv
-uv run python -m pipeline.fit.corn               # corn only, first pass: fit_rows.csv, which the efficacy fit reads
 uv run python -m pipeline.fit.efficacy           # corn θ by disease → build/corn/efficacy.json (~8 min; --quick skips the sensitivity refits)
 uv run python -m pipeline.publish_efficacy       # → params/efficacy/corn.json
-uv run python -m pipeline.fit.<crop>             # corn | soybean | soybean_foliar | alfalfa → build/<crop>/fit.json, report.md (corn again: it takes θ from the efficacy fit)
+uv run python -m pipeline.fit.<crop>             # corn | soybean | soybean_foliar | alfalfa → build/<crop>/fit.json, report.md
 uv run python -m pipeline.products [--write]     # the product catalog → params/products.json, before the crops
 uv run --group bayes python -m pipeline.publish [crop ...]   # posterior → params/<crop>.json
 bin/types                                        # the web app's types and fixtures, after any publish
@@ -48,6 +47,8 @@ uv run python -m pipeline.validate [crop ...]    # leave one year out → build/
 uv run --group bayes python -m pipeline.fit.bayes <crop|all>      # REML vs the posterior → build/<crop>/bayes.md
 uv run --group summaries python -m pipeline.summaries [CROP ...]  # the trial summaries book (Quarto, ~25 s)
 ```
+
+Corn's yield fit and the efficacy fit read each other's output (`fit_rows.csv`, `efficacy.json`), so after new corn data run them in turn, efficacy, corn, efficacy, corn, until neither changes. Neither runs without the other's file: with an empty `build/corn/` there is no way to start (plan 12).
 
 Publishing steps run from a clean commit. The legacy app's snapshot and parity fixtures: `uv run python -m pipeline.import_legacy` (rewrites `legacy/params/`), `uv run python -m pipeline.legacy.compare_ingest`, and `Rscript --vanilla pipeline/legacy/extract_legacy.R` (~15 min; `--snapshot-only` skips the fixtures). The mixed model's oracle: `Rscript --vanilla pipeline/fit/oracle/lme4_fixture.R`. Run R from the repo root with `--vanilla`: the legacy app's `.Rprofile` bootstraps renv.
 
