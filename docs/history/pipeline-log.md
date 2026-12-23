@@ -939,7 +939,7 @@ At the defaults (180 bu/acre, $5, the catalog's prices), before → now; the int
 | White mold | 0.02 / 0.00, 0.91 (16%) | not judged | not judged | | passes |
 | Alfalfa | | 0.01 / 0.00, 0.76 (1%) | 0.09 / 0.08, 0.84 (12%) | not judged | fails C3, C5, as before |
 
-Every other figure of the four runs is unchanged.
+Every other figure is unchanged, but soybean foliar's expected returns in the high class (its decisions table): its last run was before D44, which holds its 2 trials above 50% at 50 (at most $0.65/acre).
 
 **Reliability on naturally infected corn trials** (C3 itself stays on every row): 0.6–0.7 paid 0.52 (76 trials, p 0.15), 0.7–0.8 paid 0.49 (24 trials, p 0.07; four trials of 2022 paid 0.19); 0.7 or more, 0.73 given, 0.48 paid, p 0.06. A correct model misses at least one of C3's bins in 18% of runs on these rows, 10% on all of corn's, 9% on soybean foliar's.
 
