@@ -70,8 +70,8 @@ def test_a_class_never_averages_over_a_severity_the_calculator_refuses() -> None
     assert "above" not in publish.pressure_classes(classes(), 0.1, "%", 18)[2]["description"]
 
 
-# still published from before D44: corn waits for its refit, soybean foliar for its next publish
-BEFORE_D44 = {"corn", "soybean-foliar"}
+# still published from before D44, until its next publish
+BEFORE_D44 = {"soybean-foliar"}
 
 
 @pytest.mark.parametrize("crop", publish.CROPS)

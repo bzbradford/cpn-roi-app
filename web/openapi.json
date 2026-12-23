@@ -1092,7 +1092,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1\u20135%), 59 trials, median 2.6; `moderate`: Moderate (5\u201320%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1\u20135%), 58 trials, median 2.6; `moderate`: Moderate (5\u201320%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`."
           },
           "disease": {
             "anyOf": [
@@ -1190,7 +1190,7 @@
               }
             ],
             "title": "Pressure Class",
-            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1\u20135%), 59 trials, median 2.6; `moderate`: Moderate (5\u201320%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`."
+            "description": "A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1\u20135%), 58 trials, median 2.6; `moderate`: Moderate (5\u201320%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`."
           },
           "disease": {
             "anyOf": [

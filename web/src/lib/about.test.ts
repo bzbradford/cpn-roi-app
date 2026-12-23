@@ -11,14 +11,14 @@ it('sums up each crop’s data for the About page', () => {
   expect(c).toMatchObject({
     name: 'Corn',
     years: '2019–2025',
-    trials: 221,
-    comparisons: 1729,
+    trials: 220,
+    comparisons: 1710,
     programs: 19,
     thin: 1,
     thinBelow: 10,
     classThinBelow: 5,
     scale: '% of ear-leaf area with disease',
-    fieldSd: '±0.9% without disease to ±5.6% at high pressure',
+    fieldSd: '±0.9% without disease to ±5.9% at high pressure',
     version: (corn as CropSpec).parameters_version,
   })
   expect(c.programTrials[0]).toBeLessThan(c.programTrials[1])

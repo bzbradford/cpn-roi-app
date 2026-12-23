@@ -517,7 +517,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1–5%), 59 trials, median 2.6; `moderate`: Moderate (5–20%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1–5%), 58 trials, median 2.6; `moderate`: Moderate (5–20%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
             /** @description Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not. */
@@ -557,7 +557,7 @@ export interface components {
             level: number;
             /**
              * Pressure Class
-             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1–5%), 59 trials, median 2.6; `moderate`: Moderate (5–20%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
+             * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1–5%), 58 trials, median 2.6; `moderate`: Moderate (5–20%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
              */
             pressure_class?: ("none-or-trace" | "low" | "moderate" | "high") | null;
             /** @description Product prices, $ per the product's unit (the crop spec's `products`: fl oz, oz, or 'application' for a product priced per acre per application), by product id. A price reaches every program that uses the product, at the program's rate. null leaves out every program that uses the product. Products not listed take their default price (moved by `default_price_change`); a product without a default price leaves its programs out unless given one here. Any catalog product may be given, used by this crop or not. */

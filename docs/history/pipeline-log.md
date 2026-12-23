@@ -888,3 +888,42 @@ At the defaults (moderate or high, 55 bu/acre, $12, the catalog's prices):
 | Programs with the whole range above $0 at high pressure | 9 | 0 |
 
 Trial + site slopes fit as well as site + year (−5866.2; leave-trial-out +5.1 ± 4.6) but leave the slope's SE at 0.134. Expected returns differ by at most $2.00 (high) and chances by at most 0.03. The trial publish of site + year is refused by the realism rule's (5) on 1 of 114 sweeps: Xyway LFR fb Trivapro against southern rust has an SE of 0.0057 at no disease, the same as with the site slope alone (0.0056), but its SE inside its own trials' range rose, so the ratio falls below a half. The numbers above are from a scratch copy, published there by override. **Adopted the same day (D46)**, with the rule amended: the same file passes it. The refit for publishing was started on 2026-12-23.
+
+## Corn published with the year slope: `2026-12-23-a550a57` (D44, D46; plan 12, items 2, 12, 15 and 20; 2026-12-23)
+
+The refit started above finished as the scratch run had it: REML −5865.6, slope variances 0.197 (site) and 0.149 (year), β₁ 0.686 (SE 0.197), β₀ 0.0078 (0.0033), calibration p 0.89. Published from clean commit 1a32520, the efficacy first:
+
+- **Corn's efficacy** `2026-12-23-754ad7f` (was `2026-12-21-b120f28`): 1,562 rows, 153 trials, 78 cells.
+- **Corn** `2026-12-23-a550a57` (was `2026-12-21-bf474e5`): 220 trials, 1,710 rows. Four things changed at once: the copied trial is out, θ's SE uses the diseases' covariance, the year slope is in, and the high class holds its 16 trials above 50% at 50 (D44).
+
+At the defaults (180 bu/acre, $5, the catalog's prices), before → now; the intervals are the new 95% ones:
+
+| Program | Moderate: net | 95% interval | Chance | High: net | 95% interval | Chance |
+| --- | --- | --- | --- | --- | --- | --- |
+| Quadris (foliar) | +$7.01 → +$7.54 | −$6.75 to +$21.99 | 0.59 → 0.59 | +$20.01 → +$20.24 | −$2.61 to +$43.50 | 0.65 → 0.65 |
+| Tilt (foliar) | +$5.83 → +$5.99 | −$7.14 to +$19.25 | 0.58 → 0.58 | +$16.16 → +$15.92 | −$3.97 to +$36.14 | 0.63 → 0.63 |
+| Topguard EQ (foliar) | +$5.60 → +$5.99 | −$11.23 to +$23.45 | 0.56 → 0.55 | +$23.92 → +$23.87 | −$5.80 to +$54.25 | 0.66 → 0.65 |
+| Revytek (foliar) | +$4.53 → +$5.60 | −$13.84 to +$25.34 | 0.53 → 0.53 | +$29.86 → +$30.56 | −$4.75 to +$66.85 | 0.68 → 0.66 |
+| Adastrio (foliar) | +$4.54 → +$4.96 | −$13.10 to +$23.29 | 0.54 → 0.53 | +$26.90 → +$26.80 | −$5.41 to +$59.83 | 0.67 → 0.65 |
+| Veltyma (foliar) | +$2.25 → +$3.28 | −$15.29 to +$22.13 | 0.50 → 0.51 | +$27.75 → +$28.50 | −$6.16 to +$64.10 | 0.67 → 0.65 |
+| Headline AMP (foliar) | +$2.67 → +$2.84 | −$11.30 to +$17.15 | 0.52 → 0.52 | +$17.97 → +$17.69 | −$6.27 to +$42.11 | 0.63 → 0.62 |
+| Quilt Xcel (foliar) | +$1.97 → +$1.97 | −$13.52 to +$17.65 | 0.51 → 0.50 | +$18.75 → +$18.23 | −$7.90 to +$44.90 | 0.63 → 0.62 |
+| Trivapro (foliar) | +$1.01 → +$1.65 | −$15.23 to +$18.75 | 0.49 → 0.49 | +$22.02 → +$22.42 | −$7.95 to +$53.52 | 0.64 → 0.63 |
+| Miravis Neo (foliar) | +$1.12 → +$1.36 | −$15.24 to +$18.17 | 0.49 → 0.49 | +$21.07 → +$20.81 | −$8.19 to +$50.48 | 0.64 → 0.63 |
+| Aproach Prima (foliar) | −$0.61 → −$0.22 | −$14.83 to +$14.57 | 0.47 → 0.48 | +$13.14 → +$13.17 | −$10.52 to +$37.32 | 0.59 → 0.59 |
+| Lucento (foliar) | −$1.47 → −$1.21 | −$17.12 to +$14.91 | 0.46 → 0.46 | +$16.17 → +$16.07 | −$11.87 to +$44.63 | 0.61 → 0.60 |
+| Delaro (foliar) | −$2.75 → −$3.09 | −$16.82 to +$10.79 | 0.44 → 0.44 | +$10.62 → +$9.74 | −$12.19 to +$32.04 | 0.57 → 0.57 |
+| Delaro Complete (foliar) | −$6.15 → −$6.04 | −$21.13 to +$9.24 | 0.39 → 0.40 | +$10.56 → +$10.15 | −$15.85 to +$36.69 | 0.57 → 0.56 |
+| Xyway LFR (at planting) | −$9.44 → −$9.62 | −$22.05 to +$2.94 | 0.34 → 0.34 | −$0.96 → −$1.51 | −$18.93 to +$16.15 | 0.48 → 0.47 |
+| Proline (foliar) | −$13.18 → −$12.62 | −$26.38 to +$1.29 | 0.29 → 0.31 | −$1.05 → −$0.78 | −$22.60 to +$21.42 | 0.48 → 0.48 |
+| Xyway LFR (at planting) fb Topguard EQ (foliar) | −$16.58 → −$16.28 | −$33.46 to +$1.13 | 0.27 → 0.29 | +$1.52 → +$1.37 | −$28.41 to +$31.86 | 0.49 → 0.49 |
+| Xyway LFR (at planting) fb Trivapro (foliar) | −$18.89 → −$18.56 | −$40.11 to +$3.36 | 0.26 → 0.29 | +$6.21 → +$5.99 | −$33.32 to +$46.54 | 0.52 → 0.52 |
+| Xyway LFR (at planting) fb Lucento (foliar) | −$21.13 → −$20.64 | −$43.21 to +$2.34 | 0.24 → 0.27 | +$3.88 → +$3.89 | −$36.57 to +$45.66 | 0.51 → 0.50 |
+
+- **Expected returns** move −$0.34 to +$1.07 at moderate pressure and −$0.89 to +$0.75 at high; chances by at most 0.034. Expected to pay by class (none or trace / low / moderate / high): 0 / 0 / 10 / 17 of 19, as before; Quadris first at moderate, Revytek at high, as before.
+- **The 95% ranges** (median half-width): moderate ±$11.6 → ±$16.0, high ±$19.1 → ±$28.2, low ±$8.9 → ±$9.3. Programs with the whole range above $0 at high pressure: 10 → 0 (with southern rust or gray leaf spot named, 10 → 1 and 11 → 1). With the whole range below $0 at moderate: 4 → 0 (Proline and the three Xyway programs followed by a foliar spray).
+- **With a disease named,** the same number of labeled programs is expected to pay in every class (tar spot, southern rust, gray leaf spot, northern corn leaf blight).
+- **Sampler:** R-hat 1.0015, ESS 1138, no divergences. Every gate passes; largest kink 1.90 (limit 2). **Prior sensitivity:** at most $0.33 and 0.005, 10 expected to pay under each. The disease term's `field_variance` is 0.495 (REML 0.346).
+- **Leave-one-year-out** (`validate corn`, 220 trials): fails C4 only, as before. Low class 0.32 published against 0.15 implied (gap 0.17, 95% −0.02 to +0.32; was 0.20); moderate 0.48 against 0.59 (−0.108 against the 0.10 limit; was −0.100). C2 0.942 and 0.806, C3 skill 0.050, C5 p 0.43. Whether C4 can judge this is plan 12's item 8.
+
+`bayes.md` is stale for corn (a comparison report, not on the publish path).
