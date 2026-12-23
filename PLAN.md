@@ -15,7 +15,6 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 
 - **The 2026 corn trials, when they arrive:** the tests registered beforehand (D36), the frozen-model test of the skewed chance (D25), and another look at region (Q7) and at θ by pressure. Read D36 before opening that export.
 - **Two corn analyses left from the adoption rules** ([plan 6](docs/plans/6-adoption-rules.md)): calibration by region × class, and forward-chaining validation. Consider refitting the Bayesian model per fold.
-- **Rerun the stale reports:** `bayes.md` for every crop, and corn's validation, which predates its last two refits.
 - **Check corn's efficacy numbers against the CPN corn fungicide efficacy table** before anyone quotes them.
 - **Crop price defaults from USDA** ([plan 1](docs/plans/1-commodity-prices.md)): waits on Q11, then about 1.5 days of work.
 - **Alfalfa:** the rows without RFQ (Q16), once A8 is answered.
