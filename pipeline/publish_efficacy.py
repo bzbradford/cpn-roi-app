@@ -2,8 +2,8 @@
 
     uv run python -m pipeline.publish_efficacy [corn]
 
-Run `python -m pipeline.fit.efficacy` first, from a clean commit (the file records the commit, '-dirty' when
-the pipeline had changes). Only the reported cells (at least `report_min` trials) are published; the
+Run `python -m pipeline.fit.efficacy` first. Refuses uncommitted changes, and an efficacy fit on other rows than
+the build directory's. Only the reported cells (at least `report_min` trials) are published; the
 programs are named as in the crop's ROI parameters and carry their ROI id. The version is the fit date and
 a digest of the content, so republishing the same fit gives the same version.
 """
@@ -13,13 +13,15 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
 from cpn_roi.efficacy import EFFICACY_DIR, EfficacyParams
 from cpn_roi.params import PARAMS_DIR
 from pipeline import ingest
-from pipeline.publish import git_commit
+from pipeline.fit.efficacy import mismatches
+from pipeline.publish import PublishError, git_commit
 
 CROPS = {"corn": "Corn foliar diseases"}
 NOTES = {
@@ -133,6 +135,10 @@ def versioned(data: dict) -> dict:
 
 
 def publish(crop: str, out_dir: Path = EFFICACY_DIR) -> Path:
+    if why := mismatches():
+        raise PublishError(f"{crop}: {'; '.join(why)}")
+    if not re.fullmatch(r"[0-9a-f]{40}", commit := git_commit()):
+        raise PublishError(f"the pipeline's commit is {commit!r}: publish from a clean commit")
     data = build(crop)
     EfficacyParams.model_validate(data)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -146,7 +152,11 @@ def main(argv: list[str]) -> int:
         if crop not in CROPS:
             print(f"no efficacy fit for {crop!r}; expected one of {', '.join(CROPS)}", file=sys.stderr)
             return 2
-        path = publish(crop)
+        try:
+            path = publish(crop)
+        except PublishError as e:
+            print(f"{crop}: NOT PUBLISHED: {e}", file=sys.stderr)
+            return 1
         v = json.loads(path.read_text())["version"]
         print(f"{crop}: efficacy {v} → {path.relative_to(PARAMS_DIR.parent)}")
     return 0

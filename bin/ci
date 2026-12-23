@@ -5,6 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "== python"
+# every group, so the sampler and the trial summaries are tested here, not skipped; what still skips on a fresh
+# clone is what needs the gitignored trial data (pytest -ra names it)
+uv sync --inexact --all-groups --quiet
 uv run ruff format --check .
 uv run ruff check .
 uv run pytest -q

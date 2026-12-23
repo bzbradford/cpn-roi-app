@@ -111,9 +111,28 @@ def slug(name: str) -> str:
 def fit_rows(build: Path = ingest.BUILD) -> pd.DataFrame:
     path = build / CROP / "fit_rows.csv"
     if not path.is_file():
-        raise FileNotFoundError(f"{path}: run python -m pipeline.fit.corn first")
+        raise FileNotFoundError(f"{path}: run python -m pipeline.fit.corn --rows first")
     dtype = {"trial_id": str, "trt": str, "experiment": str, "hybrid_variety": str}
     return pd.read_csv(path, dtype=dtype)
+
+
+def file_sha(path: Path) -> str | None:
+    return _sha(path) if path.is_file() else None
+
+
+def mismatches(build: Path = ingest.BUILD) -> list[str]:
+    """Why efficacy.json does not describe the rows now in the build directory; empty when it does. Both
+    publish steps ask (pipeline/publish.py, publish_efficacy.py), so the efficacy table and the calculator's θ
+    can't come from different data."""
+    path = build / CROP / "efficacy.json"
+    if not path.is_file():
+        return [f"no {path}: run `python -m pipeline.fit.efficacy`"]
+    src = json.loads(path.read_text())["source"]
+    return [
+        f"the efficacy fit used another {name}: rerun `python -m pipeline.fit.efficacy`"
+        for name, key in (("fit_rows.csv", "fit_rows_sha256"), ("diseases.csv", "diseases_sha256"))
+        if src[key] != file_sha(build / CROP / name)
+    ]
 
 
 def _key(s: pd.Series) -> pd.Series:

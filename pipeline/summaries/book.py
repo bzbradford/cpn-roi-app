@@ -26,6 +26,7 @@ from pipeline.summaries import components as C
 from pipeline.summaries import data as D
 from pipeline.summaries import figures as F
 from pipeline.summaries import geo
+from pipeline.summaries.text import left_out_note, listing
 
 SOURCES = D.REPO / "reports" / "trial-summaries"
 OUT = ingest.BUILD / "summaries"
@@ -72,29 +73,6 @@ def figure(fig: F.Fig, caption: str, alt: str) -> str:
     figure's note on its marks after it."""
     text = f"{caption} {fig.note}" if fig.note else caption
     return f'![{text}](figures/{fig.name}){{#fig-{Path(fig.name).stem} fig-alt="{alt}"}}\n'
-
-
-def listing(items: Iterable[str]) -> str:
-    return "".join(f"- {i}\n" for i in items)
-
-
-def warning(title: str, body: str) -> str:
-    """A Quarto warning callout: for anything left out of a figure or table."""
-    return f"::: {{.callout-warning}}\n## {title}\n\n{body}\n:::\n"
-
-
-def left_out_note(where: str, missing: list[str], of: int, why: str | dict[str, str]) -> str:
-    """A warning naming the trials left out of `where`, grouped by reason; '' when none are."""
-    if not missing:
-        return ""
-    by: dict[str, list[str]] = {}
-    for tid in missing:
-        by.setdefault(why if isinstance(why, str) else why.get(tid, "reason not recorded"), []).append(tid)
-    n = len(missing)
-    return warning(
-        f"{n} of {of} trial{'s' if of != 1 else ''} left out of {where}",
-        listing(f"{reason} ({len(ts)}): {', '.join(ts)}" for reason, ts in by.items()),
-    )
 
 
 def clip_range(values: pd.Series, step: float = 10) -> tuple[float, float]:

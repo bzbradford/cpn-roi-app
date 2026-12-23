@@ -83,6 +83,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -1294,6 +1295,84 @@ def realism_check(params: CropParams, fj: dict, allow: bool) -> dict:
     ]
 
 
+# ── the gates (D28): each returns its check's text, or refuses. NaN never passes: every test is written as
+# what must hold, so a comparison with NaN refuses ──
+
+
+def gate_keep(commit: str, sensitivity: bool, out_dir: Path) -> None:
+    """What goes into `params/` is kept: from a clean commit, with the prior-sensitivity refits run. Anything
+    else is a trial run and needs a directory of its own (`--out`)."""
+    if Path(out_dir).resolve() != PARAMS_DIR.resolve():
+        return
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise PublishError(
+            f"the pipeline's commit is {commit!r}: publish to params/ from a clean commit (or --out DIR for a trial)"
+        )
+    if not sensitivity:
+        raise PublishError("--no-sensitivity is for a trial: give --out DIR, params/ keeps full publishes")
+
+
+def gate_calibration(crop: str, cal: dict | None, allow: bool) -> str:
+    if cal is None:
+        raise PublishError(f"{crop}: fit.json has no calibration (rerun the fit)")
+    if cal["passed"] is not True and not allow:
+        raise PublishError(
+            f"{crop}: the fit fails calibration by pressure class: {'; '.join(cal['failures'])}"
+        )
+    return (
+        "; ".join(
+            f"{c['class']}: observed {c['observed']:.3f}, predicted {c['predicted']:.3f}, gap {c['gap']:+.3f} "
+            f"(SE {c['se']:.3f}, {c['environments']} environments{'' if c['gated'] else ', not gated'})"
+            for c in cal["classes"]
+        )
+        + f"; joint χ² p = {cal['p']:.3f}"
+        + ("" if cal["passed"] is True else f"; FAILED ({'; '.join(cal['failures'])}), published by override")
+    )
+
+
+def gate_reml(crop: str, fj: dict, reml, terms: list[str]) -> str:
+    """The Bayesian problem is the published model: its REML fit gives fit.json's coefficients back."""
+    worst, where = 0.0, ""
+    for p in fj["programs"]:
+        for t in terms:
+            se = float(np.sqrt(reml.coefficient_cov[p["name"]].loc[t, t]))
+            d = abs(float(reml.coefficients.loc[p["name"], t]) - p["coefficients"][t]) / max(se, 1e-12)
+            if not d <= worst:  # larger, or NaN
+                worst, where = d, f"{p['name']}, {t}"
+            if not d <= REML_REPRODUCED:
+                raise PublishError(
+                    f"{crop}: the Bayesian problem's REML fit differs from fit.json by {worst:.2g} SE ({where})"
+                )
+    return f"its REML fit reproduces fit.json's coefficients to {worst:.1g} SE"
+
+
+def gate_convergence(crop: str, summary: dict) -> str:
+    conv = (
+        f"max split R-hat {summary['max_rhat']:.4f} (≤ {CONVERGENCE['max_rhat']}), min ESS "
+        f"{summary['min_ess']:.0f} (≥ {CONVERGENCE['min_ess']}), divergences {summary['divergences']}"
+    )
+    if not (
+        summary["max_rhat"] <= CONVERGENCE["max_rhat"]
+        and summary["min_ess"] >= CONVERGENCE["min_ess"]
+        and summary["divergences"] <= CONVERGENCE["divergences"]
+    ):
+        raise PublishError(f"{crop}: the sampler did not converge: {conv}")
+    return conv
+
+
+def gate_efficacy(crop: str, fj: dict, build: Path = BUILD) -> None:
+    """A crop with θ by disease (D27): the efficacy fit describes today's rows, and is the one this fit used."""
+    if "diseases" not in fj:
+        return
+    from pipeline.fit import efficacy
+
+    why = efficacy.mismatches(build)
+    if fj["diseases"]["efficacy"].get("sha256") != efficacy.file_sha(build / crop / "efficacy.json"):
+        why.append(f"fit.json took θ from another efficacy fit: rerun `python -m pipeline.fit.{crop}`")
+    if why:
+        raise PublishError(f"{crop}: {'; '.join(why)}")
+
+
 def publish(
     crop: str,
     out_dir: Path = PARAMS_DIR,
@@ -1301,6 +1380,7 @@ def publish(
     allow_unrealistic: bool = False,
     sensitivity: bool = True,
 ) -> Path:
+    gate_keep(git_commit(), sensitivity, out_dir)
     bayes = _bayes()
     fj = bayes.fit_json(crop)
     ingest = json.loads((BUILD / crop / "ingest.json").read_text())
@@ -1309,63 +1389,30 @@ def publish(
     legacy = crop_base(crop)
     published = [p["name"] for p in fj["programs"] if (p.get("data") or {}).get("publish")]
 
+    gate_efficacy(crop, fj)
     cal = fj["model"].get("calibration")
-    if cal is None:
-        raise PublishError(f"{crop}: fit.json has no calibration (rerun the fit)")
-    if not cal["passed"] and not allow_miscalibration:
-        raise PublishError(
-            f"{crop}: the fit fails calibration by pressure class: {'; '.join(cal['failures'])}"
-        )
-    cal_detail = (
-        "; ".join(
-            f"{c['class']}: observed {c['observed']:.3f}, predicted {c['predicted']:.3f}, gap {c['gap']:+.3f} "
-            f"(SE {c['se']:.3f}, {c['environments']} environments{'' if c['gated'] else ', not gated'})"
-            for c in cal["classes"]
-        )
-        + f"; joint χ² p = {cal['p']:.3f}"
-    )
+    cal_detail = gate_calibration(crop, cal, allow_miscalibration)
     crop_model = bayes.load(crop)
     reml = bayes.reml(crop_model.prob)
-    worst, where = 0.0, ""
-    for p in fj["programs"]:
-        for t in crop_model.prob.fixed:
-            se = float(np.sqrt(reml.coefficient_cov[p["name"]].loc[t, t]))
-            d = abs(float(reml.coefficients.loc[p["name"], t]) - p["coefficients"][t]) / max(se, 1e-12)
-            if d > worst:
-                worst, where = d, f"{p['name']}, {t}"
-    if worst > REML_REPRODUCED:
-        raise PublishError(
-            f"{crop}: the Bayesian problem's REML fit differs from fit.json by {worst:.2g} SE ({where})"
-        )
+    reproduced = gate_reml(crop, fj, reml, list(crop_model.prob.fixed))
 
     priors = bayes.default_priors(crop_model.prob)
     post = bayes.sample(crop_model.prob, priors, seed=SEED, **SAMPLER)
     summary = bayes.posterior_summary(crop_model, post, published)
     agree = agreement(fj, summary, published)
     zmax = max(abs(r["z"]) for r in agree)
-    converged = (
-        summary["max_rhat"] <= CONVERGENCE["max_rhat"]
-        and summary["min_ess"] >= CONVERGENCE["min_ess"]
-        and summary["divergences"] <= CONVERGENCE["divergences"]
-    )
-    conv = (
-        f"max split R-hat {summary['max_rhat']:.4f} (≤ {CONVERGENCE['max_rhat']}), min ESS "
-        f"{summary['min_ess']:.0f} (≥ {CONVERGENCE['min_ess']}), divergences {summary['divergences']}"
-    )
-    if not converged:
-        raise PublishError(f"{crop}: the sampler did not converge: {conv}")
+    conv = gate_convergence(crop, summary)
     disagree = [r for r in agree if abs(r["z"]) > AGREE_SE]  # a diagnostic since D28, not a gate
     checks = [
         {
             "name": "calibration by pressure class (response.CALIBRATION_RULE)",
             "result": "passed" if cal["passed"] else "flagged",
-            "detail": cal_detail
-            + ("" if cal["passed"] else f"; FAILED ({'; '.join(cal['failures'])}), published by override"),
+            "detail": cal_detail,
         },
         {
             "name": "the Bayesian model is the published REML model",
             "result": "passed",
-            "detail": f"its REML fit reproduces fit.json's coefficients to {worst:.1g} SE",
+            "detail": reproduced,
         },
         {
             "name": "posterior means beside REML (a diagnostic, D28)",
@@ -1442,7 +1489,7 @@ def publish(
     data = versioned(data)
     parse_params(data)
 
-    out_dir.mkdir(exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{crop}.json"
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     components = bayes.field_components(crop_model.prob, reml, post)
@@ -1457,6 +1504,8 @@ def publish(
         sens,
         comparison_report(crop, prior_record),
         catalog,
+        # a trial's report goes with it: build/<crop>/publish.md describes the published file
+        out=None if out_dir.resolve() == PARAMS_DIR.resolve() else out_dir,
     )
     return path
 
@@ -1501,12 +1550,13 @@ def report(
     sens: dict,
     comparison: str,
     catalog: ProductCatalog | None = None,
+    out: Path | None = None,
 ) -> None:
     import pandas as pd
 
     from pipeline.fit.report import _clean, md_table
 
-    out = BUILD / crop
+    out = out or BUILD / crop
     (out / "publish.json").write_text(
         json.dumps(
             _clean(
@@ -1635,7 +1685,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument(
         "--no-sensitivity",
         action="store_true",
-        help="skip the prior-sensitivity refits (quicker; the parameter file records that they were not run)",
+        help="skip the prior-sensitivity refits (quicker; a trial, so it needs --out)",
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=PARAMS_DIR,
+        help="write a trial here instead of params/ (allowed from uncommitted changes)",
     )
     args = ap.parse_args(argv)
     if unknown := set(args.crops) - set(CROPS):
@@ -1648,6 +1704,7 @@ def main(argv: list[str]) -> int:
         try:
             path = publish(
                 crop,
+                args.out,
                 allow_miscalibration=args.allow_miscalibration,
                 allow_unrealistic=args.allow_unrealistic,
                 sensitivity=not args.no_sensitivity,
@@ -1657,7 +1714,10 @@ def main(argv: list[str]) -> int:
             status = 1
             continue
         version = json.loads(path.read_text())["version"]
-        print(f"{crop}: wrote {path} ({version}); report pipeline/build/{crop}/publish.md")
+        print(
+            f"{crop}: wrote {path} ({version}); report publish.md in "
+            f"{f'pipeline/build/{crop}' if args.out == PARAMS_DIR else args.out}"
+        )
     return status
 
 

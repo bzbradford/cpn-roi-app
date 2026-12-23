@@ -37,6 +37,7 @@ params/products.json           served by the API with every crop; published befo
 ```bash
 bin/import-trial-data                            # trial-data/exports/<system>/ → pipeline/data/ (checksums verified)
 uv run python -m pipeline.ingest                 # → build/<crop>/trials.csv
+uv run python -m pipeline.fit.corn --rows        # corn: its rows → build/corn/fit_rows.csv, which the efficacy fit reads
 uv run python -m pipeline.fit.efficacy           # corn θ by disease → build/corn/efficacy.json (~8 min; --quick skips the sensitivity refits)
 uv run python -m pipeline.publish_efficacy       # → params/efficacy/corn.json
 uv run python -m pipeline.fit.<crop>             # corn | soybean | soybean_foliar | alfalfa → build/<crop>/fit.json, report.md
@@ -48,9 +49,9 @@ uv run --group bayes python -m pipeline.fit.bayes <crop|all>      # REML vs the 
 uv run --group summaries python -m pipeline.summaries [CROP ...]  # the trial summaries book (Quarto, ~25 s)
 ```
 
-Corn's yield fit and the efficacy fit read each other's output (`fit_rows.csv`, `efficacy.json`), so after new corn data run them in turn, efficacy, corn, efficacy, corn, until neither changes. Neither runs without the other's file: with an empty `build/corn/` there is no way to start (plan 12).
+Corn's rows don't depend on θ, so `--rows` writes them first: the efficacy fit reads them, and the yield fit takes θ from it. Both publish steps refuse when the files don't belong together (the efficacy fit's record of its rows, the yield fit's of its efficacy fit).
 
-Publishing steps run from a clean commit. The legacy app's snapshot and parity fixtures: `uv run python -m pipeline.import_legacy` (rewrites `legacy/params/`), `uv run python -m pipeline.legacy.compare_ingest`, and `Rscript --vanilla pipeline/legacy/extract_legacy.R` (~15 min; `--snapshot-only` skips the fixtures). The mixed model's oracle: `Rscript --vanilla pipeline/fit/oracle/lme4_fixture.R`. Run R from the repo root with `--vanilla`: the legacy app's `.Rprofile` bootstraps renv.
+Publishing steps refuse uncommitted changes; `publish --out DIR` writes a trial elsewhere (and is where `--no-sensitivity` is allowed). The legacy app's snapshot and parity fixtures: `uv run python -m pipeline.import_legacy` (rewrites `legacy/params/`), `uv run python -m pipeline.legacy.compare_ingest`, and `Rscript --vanilla pipeline/legacy/extract_legacy.R` (~15 min; `--snapshot-only` skips the fixtures). The mixed model's oracle: `Rscript --vanilla pipeline/fit/oracle/lme4_fixture.R`. Run R from the repo root with `--vanilla`: the legacy app's `.Rprofile` bootstraps renv.
 
 ## Ingest (`ingest.py`)
 
@@ -125,7 +126,7 @@ NumPyro is in the `bayes` dependency group, not installed by `uv sync`; `tests/t
 
 ## Publishing (`publish.py`, D16 step 5)
 
-`uv run --group bayes python -m pipeline.publish [crop ...]` (with the four prior-sensitivity refits about 8 minutes for corn, less for the others; `--no-sensitivity` skips them, for a trial run only) writes `params/<crop>.json` and `build/<crop>/publish.md`. Run it from a clean commit, or the file records the commit as `-dirty`. The module docstring has the rules; in brief:
+`uv run --group bayes python -m pipeline.publish [crop ...]` (with the four prior-sensitivity refits about 8 minutes for corn, less for the others; `--no-sensitivity` skips them, for a trial run with `--out`, only) writes `params/<crop>.json` and `build/<crop>/publish.md`. Run it from a clean commit, or the file records the commit as `-dirty`. The module docstring has the rules; in brief:
 
 - **What is published:** per program the posterior mean of β + u_p and its posterior covariance (the full matrix, b0–b1 included) plus what the other programs' θ uncertainty adds, θ's SE and the gradient of the coefficients with respect to the program's own θ (D21); the crop's field SD as a function of severity, log E[σ²(S)] = c₀ + c₁ z + c₂ z², z = log(1 + S), fitted to the posterior (`bayes.field_variance`, checked to 2%), and a random slope's E[σ_s²] as the term's `field_variance` (D30): x·C·x + σ(S)² + Σ field_variance · x² is then the posterior predictive variance of a new field's benefit at S; each class's trial severities (the API averages over them) and each program's trials per class (for the thin flag). The sampler (`bayes.sample`, seed 20261212, 4 chains × 2000 draws after 2000 warm-up, `SAMPLER`, since 2026-12-14; the main model only) runs here, never in the API.
 - **Calibration is a gate.** fit.json's `model.calibration` must pass (`response.CALIBRATION_RULE`); `--allow-miscalibration` overrides it and records the check as flagged (alfalfa, since 2026-12-12).

@@ -302,7 +302,7 @@ def test_absent_reasons():
 
 
 def test_left_out_note_groups_trials_by_reason():
-    from pipeline.summaries.book import left_out_note
+    from pipeline.summaries.text import left_out_note
 
     assert left_out_note("the map", [], 5, "x") == ""
     note = left_out_note("the map", ["B", "C", "D"], 5, {"B": "none", "C": "none", "D": "partial"})

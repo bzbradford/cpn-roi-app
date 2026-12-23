@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import pytest
+
+from curation.adapters import soybean_foliar_uft as uft
 from curation.adapters.common import SCOUTED, treatment
 from curation.adapters.soybean_foliar_uft import (
     application,
@@ -135,7 +138,9 @@ def test_reps_from_plot_numbers() -> None:
     assert reps_from_plots(rows) is None  # balanced: nothing to fix
 
 
-def test_convert() -> None:
+def test_convert(monkeypatch: pytest.MonkeyPatch) -> None:
+    # the 2025 template is gitignored: no codes, so every product stays as written (the code rule: test_protocol)
+    monkeypatch.setattr(uft, "by_protocol", lambda key, rows: ([], [], None))
     rows = [
         row(0, 101, 1, 1, None),
         row(1, 102, 1, 17, "Generic Quilt"),

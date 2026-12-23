@@ -10,7 +10,18 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pipeline.ingest import CROPS, anova_mse, ingest, ingest_diseases, load, load_diseases, write
+from pipeline.ingest import (
+    CROPS,
+    NO_DISEASE,
+    anova_mse,
+    corn_severity,
+    ingest,
+    ingest_diseases,
+    load,
+    load_diseases,
+    white_mold_index,
+    write,
+)
 
 PRODUCTS = pd.DataFrame(
     {
@@ -292,3 +303,58 @@ def test_changed_tables_are_refused(tmp_path: Path) -> None:
     (root / "corn-foliar" / "plots.csv").write_text("trial_id,plot\n")
     with pytest.raises(ValueError, match="bin/import-trial-data"):
         ingest(CROPS["corn"], root)
+
+
+def rated(rows: list[tuple]) -> pd.DataFrame:
+    """Ratings as (plot, date, disease, value), whole plot."""
+    return pd.DataFrame(
+        [("T", p, "Foliar disease", d, dis, None, "whole_plot", v) for p, d, dis, v in rows],
+        columns=["trial_id", "plot", "rating", "date", "disease", "subsample", "measure", "value"],
+    )
+
+
+def test_the_main_disease_is_the_worst_on_the_checks() -> None:
+    """Without a "total foliar" rating a trial's pressure is its main disease's: the highest mean on the non-treated
+    plots, not over every plot and not the least severe. Here gray leaf spot is worst on the checks, southern
+    rust over all plots (a program that fails on it), tar spot nowhere."""
+    plots = pd.DataFrame({"trial_id": "T", "plot": ["1", "2"], "check": [True, False]})
+    r = rated(
+        [
+            (p, "2025-08-20", dis, v)
+            for dis, check, treated in (
+                ("gray leaf spot", 12, 1),
+                ("southern rust", 8, 30),
+                ("tar spot", 3, 2),
+            )
+            for p, v in (("1", check), ("2", treated))
+        ]
+    )
+    out = corn_severity(r, plots).set_index("plot")
+    assert set(out["source"]) == {"gray leaf spot"}
+    assert out["value"].to_dict() == {"1": 12, "2": 1}
+
+
+def test_a_trial_with_no_disease_names_none() -> None:
+    plots = pd.DataFrame({"trial_id": "T", "plot": ["1", "2"], "check": [True, False]})
+    r = rated([(p, None, "tar spot", 0) for p in ("1", "2")])
+    assert set(corn_severity(r, plots)["source"]) == {NO_DISEASE}
+
+
+def test_white_mold_index_last_rating_and_its_fallbacks() -> None:
+    """DIX (0–100): as recorded; else from the class counts, 100 · Σ class × plants / (3 × plants rated); else
+    incidence × severity (0–3) / 3. Each plot's last rating."""
+
+    def row(plot: str, date: str, **measures: float) -> list[tuple]:
+        return [("T", plot, "White mold", date, None, None, k, v) for k, v in measures.items()]
+
+    r = pd.DataFrame(
+        row("1", "2024-08-01", index_0_100=5)
+        + row("1", "2024-09-01", index_0_100=40, incidence_pct=99, severity_0_3=3)
+        + row("2", "2024-09-01", class_1=2, class_2=3, class_3=4, plants_rated=10)
+        + row("3", "2024-09-01", incidence_pct=60, severity_0_3=1.5),
+        columns=["trial_id", "plot", "rating", "date", "disease", "subsample", "measure", "value"],
+    )
+    got = white_mold_index(r, pd.DataFrame()).set_index("plot")["value"]
+    assert got["1"] == 40
+    assert got["2"] == pytest.approx(100 * (2 + 6 + 12) / 30)
+    assert got["3"] == pytest.approx(30)

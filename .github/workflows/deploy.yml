@@ -1,4 +1,4 @@
-# Deploy to Cloudflare (docs/deploy.md): the API's tests, then the web build, the API image and the Worker.
+# Deploy to Cloudflare (docs/deploy.md): every check (bin/ci), then the web build, the API image and the Worker.
 # Run by hand from the Actions tab (Run workflow) on main. Needs the repository secret CLOUDFLARE_API_TOKEN
 # (the account id is in worker/wrangler.jsonc). It does not deploy the trial summaries (trials.cpn-tools.workers.dev):
 # they need the gitignored trial data, so bin/publish-summaries deploys them from the maintainer's machine.
@@ -16,17 +16,13 @@ permissions:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@v4
 
       - uses: astral-sh/setup-uv@v6
-      - name: API tests
-        run: |
-          uv sync --frozen
-          uv run pytest -q tests/test_api.py tests/test_service.py tests/test_roi.py tests/test_params.py tests/test_efficacy.py
-
       - uses: pnpm/action-setup@v4
         with:
           version: 12.6.0
@@ -34,12 +30,10 @@ jobs:
         with:
           node-version: 24
 
-      - name: Web tests
-        working-directory: web
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm check
-          pnpm test
+      # Everything: the pricing, publishing and parity tests, the wording, lint, stale types and fixtures, the web
+      # app. What needs the gitignored trial data skips
+      - name: All checks
+        run: bin/ci
 
       - name: Deploy (builds the web app and the API image, then wrangler deploy)
         working-directory: worker
@@ -48,5 +42,4 @@ jobs:
           WRANGLER_HIDE_BANNER: 'true'
         run: |
           pnpm install --frozen-lockfile
-          pnpm check
           pnpm run deploy

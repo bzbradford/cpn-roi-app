@@ -77,8 +77,10 @@ form evaluates the disease term from the non-treated severity and θ.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -476,7 +478,9 @@ def theta_key(disease_id: str) -> str:
 
 def efficacy_json(path: Path = EFFICACY) -> dict:
     if not path.is_file():
-        raise FileNotFoundError(f"{path}: run python -m pipeline.fit.efficacy first (D27)")
+        raise FileNotFoundError(
+            f"{path}: run python -m pipeline.fit.corn --rows, then python -m pipeline.fit.efficacy (D27)"
+        )
     return json.loads(path.read_text())
 
 
@@ -601,6 +605,7 @@ def diseases_block(rows: pd.DataFrame, ej: dict | None = None) -> dict:
         "other_share": float(rows["w:other"].mean()),
         "rows_without_ratings_by_disease": int((rows["w:other"] == 1).sum()),
         "efficacy": {"fitted": ej["fitted"], "version": ej["version"], "rules": ej["rules"],
+                     "sha256": hashlib.sha256(EFFICACY.read_bytes()).hexdigest() if EFFICACY.is_file() else None,
                      "thin_below": ej["rules"]["thin_below"]},
         "trials": {
             p: {r["disease_id"]: int(r["trials"]) for _, r in g.iterrows()} for p, g in cells.groupby("program")
@@ -1085,13 +1090,21 @@ def wald(f: LmmFit, terms: list[str]) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def run() -> Path:
-    notes: list[str] = []
+def write_rows() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, list[str], pd.DataFrame]:
+    """The fit's rows → `build/corn/fit_rows.csv` (`in_fit`: of a published program). They don't depend on θ, so
+    they are written before anything asks for it: the efficacy fit reads them, and this fit reads its θ."""
     kept, left, every = load_rows()
     kept = prepare.responses(kept)
-    inputs = ("severity_check", "yield_check", "disease_diff", "yield_benefit")
-    data = prepare.describe(kept, inputs=inputs)
+    data = prepare.describe(kept, inputs=("severity_check", "yield_check", "disease_diff", "yield_benefit"))
     published = list(data.index[data["publish"]])
+    out = ingest.BUILD / CROP
+    kept.assign(in_fit=kept["published"].isin(published)).to_csv(out / "fit_rows.csv", index=False)
+    return kept, left, data, published, every
+
+
+def run() -> Path:
+    notes: list[str] = []
+    kept, left, data, published, every = write_rows()
     # the response on the crop's scale (D37), the proportional benefit kept as `benefit_proportion`
     rows = prepare.on_scale(kept[kept["published"].isin(published)].reset_index(drop=True), SCALE)
     members = {p: sorted(g["program"].unique()) for p, g in kept.groupby("published")}
@@ -1497,7 +1510,6 @@ def run() -> Path:
         **sections,
     }
     out = report.write(CROP, fj, sections)
-    kept.assign(in_fit=kept["published"].isin(published)).to_csv(out / "fit_rows.csv", index=False)
     return out
 
 
@@ -2003,4 +2015,8 @@ def _sections(v: dict) -> dict:
 
 
 if __name__ == "__main__":
-    print(run())
+    if sys.argv[1:] == ["--rows"]:
+        write_rows()
+        print(ingest.BUILD / CROP / "fit_rows.csv")
+    else:
+        print(run())

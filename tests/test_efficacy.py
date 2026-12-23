@@ -60,3 +60,15 @@ def test_validation_rejects_inconsistent_files() -> None:
     data["programs"][0]["estimates"][0]["disease"] = "rootworm"
     with pytest.raises(ValidationError, match="unknown disease"):
         EfficacyParams.model_validate(data)
+
+
+def test_the_calculators_control_is_the_efficacy_tables() -> None:
+    """Corn's θ by disease comes from the efficacy fit (D27), capped at 1 (D29): the two published files agree."""
+    roi = {p.id: p for p in load_params("corn").programs}
+    seen = 0
+    for p in load_efficacy("corn").programs:
+        for e in p.estimates:
+            assert p.roi_program_id is not None
+            assert roi[p.roi_program_id].theta[f"severity:{e.disease}"] == pytest.approx(min(e.theta, 1.0))
+            seen += 1
+    assert seen > 50

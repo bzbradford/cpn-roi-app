@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Refuse to deploy uncommitted changes: the deploy's id names the commit, so what runs must be that commit.
+# ALLOW_DIRTY=1 overrides (the id then says -dirty).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ -n "$(git status --porcelain)" && "${ALLOW_DIRTY:-}" != 1 ]]; then
+  echo "uncommitted changes: commit first (or ALLOW_DIRTY=1)" >&2
+  git status --short >&2
+  exit 1
+fi
