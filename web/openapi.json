@@ -2709,7 +2709,7 @@
             },
             "type": "array",
             "title": "Severities",
-            "description": "The non-treated severity of each of the class's trials: the class's expected benefit is the mean of the predictions over them, its chance to break even the mean of their chances."
+            "description": "The non-treated severity of each of the class's trials, a trial above the severity input's maximum counted at it: the class's expected benefit is the mean of the predictions over them, its chance to break even the mean of their chances."
           }
         },
         "additionalProperties": false,
@@ -3155,20 +3155,6 @@
             ],
             "title": "Headline-Amp",
             "description": "Headline AMP: $ per fl oz (default $1.4520/fl oz)."
-          },
-          "heads-up": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 10000.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Heads-Up",
-            "description": "Heads Up: $ per application (default $6.0000/application)."
           },
           "lucento": {
             "anyOf": [

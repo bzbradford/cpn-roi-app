@@ -45,7 +45,7 @@ def test_the_catalog_file_validates_and_every_crop_checks_out() -> None:
         assert cat.problems(crop, programs(crop), catalog) == []
     names = {crop: [p["name"] for p in programs(crop)] for crop in CROPS}
     assert cat.catalog_problems(catalog, names) == []  # every product used, every part a product
-    assert len(catalog.products) == 33
+    assert len(catalog.products) == 32
     for p in catalog.products:
         assert (p.default_price is None) == (p.default_price_basis is None)
         assert p.default_price is not None or p.notes[0].startswith("No default price:")

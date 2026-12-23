@@ -50,8 +50,8 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D40 | One cost per product: programs priced from their products; a checkbox per product; generics listed last | built as amended by D41, live 2026-12-20 (`docs/plans/10-product-costs.md`) |
 | D41 | One product catalog for every crop: a price per unit, shared across the tabs; per-unit or per-application entry; a default-price adjustment (amends D40) | live 2026-12-20 (catalog `2026-12-20-809fe39`; ±25%, retailer prices for Domark and Heads Up, the pricing sheet's rates, 2026-12-20) |
 | D42 | "Non-treated", not "untreated", for the check in what users read; treatment names worded at export | applied 2026-12-21 (corn `2026-12-21-bf474e5`, white mold `2026-12-21-8ccc680`, soybean foliar `2026-12-21-d730e4c`, alfalfa `2026-12-21-3f5a2af`, corn efficacy `2026-12-21-b120f28`) |
-| D43 | Heads Up not published for white mold, alone or before Domark | published 2026-12-23 (white mold `@@V@@`, catalog `@@C@@`) |
-| D44 | A pressure class never averages over a severity the calculator refuses: trials above the input's maximum count at it (amends D21) | white mold published 2026-12-23 (`@@V@@`); corn and soybean foliar at their next publish |
+| D43 | Heads Up not published for white mold, alone or before Domark | published 2026-12-23 (white mold `2026-12-23-2f30321`, catalog `2026-12-23-62ce316`) |
+| D44 | A pressure class never averages over a severity the calculator refuses: trials above the input's maximum count at it (amends D21) | white mold published 2026-12-23 (`2026-12-23-2f30321`); corn and soybean foliar at their next publish |
 
 ## Decisions
 

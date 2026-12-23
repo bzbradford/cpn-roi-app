@@ -1,13 +1,13 @@
 {
-  "version": "2026-12-20-809fe39",
+  "version": "2026-12-23-62ce316",
   "provenance": {
     "sources": [
       "2024–25 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01, sha256 cf07e0d2ab39674744c55d14d0b77e5f945ac3d772e734c00c7b775340ef5b7f): the 'U.S.Median' row ($/acre at the rate in each column heading)",
       "soybean program cost workbook (soybean-program-costs.xlsx, created 2025-04-25, sha256 b2b6f3d4bab3354ddb1ed02248f38e4b6470883ff86121a3736294f724508409): the retailer quotes on its 'Product Price Points' sheet, where neither the summary nor a legacy program prices the product",
       "the legacy calculator's default costs (pipeline/legacy/params/, from its snapshot), where a legacy program is the product alone and the summary does not price it"
     ],
-    "published": "2026-12-20",
-    "pipeline_commit": "90cd694bc34e70bcbf948764b42031269e37d9aa",
+    "published": "2026-12-23",
+    "pipeline_commit": "042fcc3134bd800921625c2d6ec40d54d472de2c",
     "notes": [
       "One default price per product, per unit, for every crop (D41): the cost summary's U.S. median ÷ its column's rate where it prices the product, else the legacy default ÷ its rate where a legacy program is the product alone, else the median of the retailer workbook's quotes, else null (the user gives the price). No proxies (D39).",
       "A program's default product cost is Σ uses × the cost per application, to the cent over its parts (cpn_roi.products.program_cost), at the rates in each crop's parameter file."
@@ -236,25 +236,6 @@
         "high": 2.215
       },
       "notes": []
-    },
-    {
-      "id": "heads-up",
-      "name": "Heads Up",
-      "generic": null,
-      "active_ingredients": "saponins of Chenopodium quinoa",
-      "unit": "application",
-      "default_price": 6.0,
-      "default_price_basis": "retailer",
-      "default_price_source": "Retailer quotes (soybean program costs, 2025)",
-      "default_price_detail": "the soybean program cost workbook (soybean-program-costs.xlsx, created 2025-04-25), sheet 'Product Price Points', row 'Heads Up': 1 retailer quote ($12.0000 per oz), median $12.0000/oz (the workbook's median $6.00/acre at 0.5 oz); priced per application at 0.5 oz/acre: $6.00",
-      "default_price_quotes": {
-        "count": 1,
-        "low": 6.0,
-        "high": 6.0
-      },
-      "notes": [
-        "A seed treatment whose rate the trials don't record: priced per acre, at the retailer workbook's 0.5 oz/acre."
-      ]
     },
     {
       "id": "lucento",

@@ -1,0 +1,1171 @@
+{
+  "request": {
+    "product_prices": {
+      "miravis-neo": 2.189051094890511,
+      "oxidate-2-0": 5.405,
+      "quadris": null
+    },
+    "default_price_change": -7
+  },
+  "response": {
+    "crop": "soybean-foliar",
+    "parameters_version": "2026-12-21-d730e4c",
+    "products_version": "2026-12-23-62ce316",
+    "default_price_change": -7.0,
+    "prices": [
+      {
+        "product": "adastrio",
+        "name": "Adastrio",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 8.0,
+        "price": 2.3249999999999997,
+        "source": "default",
+        "default_price": 2.5,
+        "application_cost": 18.6
+      },
+      {
+        "product": "affiance",
+        "name": "Affiance",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 14.0,
+        "price": 0.7666299999999999,
+        "source": "default",
+        "default_price": 0.8243333333333333,
+        "application_cost": 10.73
+      },
+      {
+        "product": "aproach-prima",
+        "name": "Aproach Prima",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 6.8,
+        "price": 2.106176470588235,
+        "source": "default",
+        "default_price": 2.264705882352941,
+        "application_cost": 14.32
+      },
+      {
+        "product": "badge-sc",
+        "name": "Badge SC",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 24.0,
+        "price": null,
+        "source": "default",
+        "default_price": null,
+        "application_cost": null
+      },
+      {
+        "product": "delaro-complete",
+        "name": "Delaro Complete",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 8.0,
+        "price": 2.7249,
+        "source": "default",
+        "default_price": 2.93,
+        "application_cost": 21.8
+      },
+      {
+        "product": "folicur",
+        "name": "Folicur",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 4.0,
+        "price": null,
+        "source": "default",
+        "default_price": null,
+        "application_cost": null
+      },
+      {
+        "product": "lucento",
+        "name": "Lucento",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 5.0,
+        "price": 3.4503,
+        "source": "default",
+        "default_price": 3.71,
+        "application_cost": 17.25
+      },
+      {
+        "product": "miravis-neo",
+        "name": "Miravis Neo",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 13.7,
+        "price": 2.189051094890511,
+        "source": "user",
+        "default_price": 1.7306569343065694,
+        "application_cost": 29.99
+      },
+      {
+        "product": "miravis-top",
+        "name": "Miravis Top",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 13.7,
+        "price": 1.3576642335766422,
+        "source": "default",
+        "default_price": 1.4598540145985401,
+        "application_cost": 18.6
+      },
+      {
+        "product": "oxidate-2-0",
+        "name": "OxiDate 2.0",
+        "generic": null,
+        "unit": "application",
+        "rate": 1.0,
+        "price": 5.405,
+        "source": "user",
+        "default_price": null,
+        "application_cost": 5.41
+      },
+      {
+        "product": "quadris",
+        "name": "Quadris",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 6.0,
+        "price": null,
+        "source": "user",
+        "default_price": 1.2,
+        "application_cost": null
+      },
+      {
+        "product": "revytek",
+        "name": "Revytek",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 8.0,
+        "price": 2.7202499999999996,
+        "source": "default",
+        "default_price": 2.925,
+        "application_cost": 21.76
+      },
+      {
+        "product": "topguard-eq",
+        "name": "Topguard EQ",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 5.0,
+        "price": 2.23014,
+        "source": "default",
+        "default_price": 2.398,
+        "application_cost": 11.15
+      },
+      {
+        "product": "topsin-4-5-fl",
+        "name": "Topsin 4.5 FL",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 20.0,
+        "price": null,
+        "source": "default",
+        "default_price": null,
+        "application_cost": null
+      },
+      {
+        "product": "trivapro",
+        "name": "Trivapro",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 13.7,
+        "price": 1.3732773722627738,
+        "source": "default",
+        "default_price": 1.4766423357664236,
+        "application_cost": 18.81
+      },
+      {
+        "product": "veltyma",
+        "name": "Veltyma",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 7.0,
+        "price": 3.0158571428571426,
+        "source": "default",
+        "default_price": 3.242857142857143,
+        "application_cost": 21.11
+      },
+      {
+        "product": "viatude",
+        "name": "Viatude",
+        "generic": null,
+        "unit": "fl oz",
+        "rate": 16.0,
+        "price": null,
+        "source": "default",
+        "default_price": null,
+        "application_cost": null
+      },
+      {
+        "product": "chlorothalonil-720",
+        "name": "chlorothalonil 720 (Echo/Equus)",
+        "generic": "chlorothalonil",
+        "unit": "fl oz",
+        "rate": 36.0,
+        "price": null,
+        "source": "default",
+        "default_price": null,
+        "application_cost": null
+      },
+      {
+        "product": "azoxystrobin-propiconazole",
+        "name": "Generic (azoxystrobin + propiconazole)",
+        "generic": "azoxystrobin + propiconazole",
+        "unit": "fl oz",
+        "rate": 12.0,
+        "price": 0.6793428571428571,
+        "source": "default",
+        "default_price": 0.7304761904761905,
+        "application_cost": 8.15
+      }
+    ],
+    "notes": [],
+    "inputs": {
+      "yield": 55.0,
+      "price": 12.0,
+      "severity": 11.9,
+      "application_cost": 10.0
+    },
+    "defaults_applied": [
+      "yield",
+      "price",
+      "severity",
+      "application_cost"
+    ],
+    "severity_input": "severity",
+    "severity_given_as": "default",
+    "pressure_class": {
+      "id": "moderate",
+      "name": "Moderate",
+      "range": "5\u201320%",
+      "label": "Moderate (5\u201320%)",
+      "lower": 5.0,
+      "upper": 20.0,
+      "representative_severity": 11.9,
+      "trials": 21,
+      "thin": false,
+      "description": "Non-treated severity 5\u201320%: 21 trials. Results average over those trials' severities (median 11.9%, mean 11.572%).",
+      "severities": [
+        5.0833,
+        5.5,
+        6.25,
+        7.1875,
+        7.5,
+        7.75,
+        8.1875,
+        9.25,
+        9.3333,
+        11.75,
+        11.875,
+        12.5875,
+        13.75,
+        13.75,
+        13.75,
+        14.75,
+        15.0,
+        16.25,
+        16.25,
+        17.35,
+        19.9
+      ]
+    },
+    "disease": null,
+    "yield_units": "bu/acre",
+    "level": 0.95,
+    "inner_level": 0.8,
+    "probability_basis": "field",
+    "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the non-treated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
+    "interval_note": "The intervals are for the average over many fields and years like the one described: how well the trials pin down the program's expected return. One field in one year varies much more; the chance to break even is the number for that. Neither includes uncertainty in your own inputs.",
+    "label_note": "The ranking does not check product labels: a program can rank well for a disease its products are not labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval.",
+    "field_sd": 0.027926413472063972,
+    "response_scale": "log",
+    "results": [
+      {
+        "program_id": 15,
+        "program": "OxiDate 2.0 @ R3",
+        "rate": "128 fl oz/100 gal of spray",
+        "applications": 1,
+        "product_cost": 5.41,
+        "cost_source": "user",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "oxidate-2-0",
+            "name": "OxiDate 2.0",
+            "unit": "application",
+            "rate": 1.0,
+            "uses": 1,
+            "price": 5.405,
+            "price_source": "user",
+            "application_cost": 5.41
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 15.41,
+        "yield_benefit": 2.209,
+        "yield_benefit_low": 0.933,
+        "yield_benefit_high": 3.506,
+        "net_benefit": 11.1,
+        "net_benefit_low": -4.21,
+        "net_benefit_high": 26.66,
+        "net_benefit_inner_low": 1.03,
+        "net_benefit_inner_high": 21.22,
+        "breakeven_cost": 26.51,
+        "breakeven_probability": 0.6928,
+        "field_sd": 0.027926413472063972,
+        "trials": 5,
+        "thin": true,
+        "flags": [
+          {
+            "kind": "thin_data",
+            "message": "Few trials: 5 trials in all (under 10) and 4 at moderate disease pressure (under 5), so this estimate is less certain and leans on the other programs.",
+            "input": null,
+            "value": null,
+            "observed_min": null,
+            "observed_max": null
+          }
+        ]
+      },
+      {
+        "program_id": 18,
+        "program": "Topguard EQ @ R3",
+        "rate": "5 fl oz",
+        "applications": 1,
+        "product_cost": 11.15,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "topguard-eq",
+            "name": "Topguard EQ",
+            "unit": "fl oz",
+            "rate": 5.0,
+            "uses": 1,
+            "price": 2.23014,
+            "price_source": "default",
+            "application_cost": 11.15
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 21.15,
+        "yield_benefit": 2.593,
+        "yield_benefit_low": 1.544,
+        "yield_benefit_high": 3.657,
+        "net_benefit": 9.97,
+        "net_benefit_low": -2.63,
+        "net_benefit_high": 22.74,
+        "net_benefit_inner_low": 1.7,
+        "net_benefit_inner_high": 18.28,
+        "breakeven_cost": 31.12,
+        "breakeven_probability": 0.6718,
+        "field_sd": 0.027926413472063972,
+        "trials": 53,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 2,
+        "program": "Affiance @ R3",
+        "rate": "14 fl oz",
+        "applications": 1,
+        "product_cost": 10.73,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "affiance",
+            "name": "Affiance",
+            "unit": "fl oz",
+            "rate": 14.0,
+            "uses": 1,
+            "price": 0.7666299999999999,
+            "price_source": "default",
+            "application_cost": 10.73
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 20.73,
+        "yield_benefit": 2.218,
+        "yield_benefit_low": 1.18,
+        "yield_benefit_high": 3.269,
+        "net_benefit": 5.88,
+        "net_benefit_low": -6.57,
+        "net_benefit_high": 18.5,
+        "net_benefit_inner_low": -2.3,
+        "net_benefit_inner_high": 14.1,
+        "breakeven_cost": 26.61,
+        "breakeven_probability": 0.6002,
+        "field_sd": 0.027926413472063972,
+        "trials": 42,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 8,
+        "program": "Generic (azoxystrobin + propiconazole) @ R3",
+        "rate": "12 fl oz",
+        "applications": 1,
+        "product_cost": 8.15,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "azoxystrobin-propiconazole",
+            "name": "Generic (azoxystrobin + propiconazole)",
+            "unit": "fl oz",
+            "rate": 12.0,
+            "uses": 1,
+            "price": 0.6793428571428571,
+            "price_source": "default",
+            "application_cost": 8.15
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 18.15,
+        "yield_benefit": 1.998,
+        "yield_benefit_low": 1.016,
+        "yield_benefit_high": 2.994,
+        "net_benefit": 5.83,
+        "net_benefit_low": -5.96,
+        "net_benefit_high": 17.78,
+        "net_benefit_inner_low": -1.91,
+        "net_benefit_inner_high": 13.61,
+        "breakeven_cost": 23.98,
+        "breakeven_probability": 0.6016,
+        "field_sd": 0.027926413472063972,
+        "trials": 40,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 10,
+        "program": "Lucento @ R3",
+        "rate": "5 fl oz",
+        "applications": 1,
+        "product_cost": 17.25,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "lucento",
+            "name": "Lucento",
+            "unit": "fl oz",
+            "rate": 5.0,
+            "uses": 1,
+            "price": 3.4503,
+            "price_source": "default",
+            "application_cost": 17.25
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 27.25,
+        "yield_benefit": 2.403,
+        "yield_benefit_low": 1.407,
+        "yield_benefit_high": 3.412,
+        "net_benefit": 1.59,
+        "net_benefit_low": -10.36,
+        "net_benefit_high": 13.7,
+        "net_benefit_inner_low": -6.26,
+        "net_benefit_inner_high": 9.47,
+        "breakeven_cost": 28.84,
+        "breakeven_probability": 0.514,
+        "field_sd": 0.027926413472063972,
+        "trials": 57,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 12,
+        "program": "Miravis Top @ R3",
+        "rate": "13.7 fl oz",
+        "applications": 1,
+        "product_cost": 18.6,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "miravis-top",
+            "name": "Miravis Top",
+            "unit": "fl oz",
+            "rate": 13.7,
+            "uses": 1,
+            "price": 1.3576642335766422,
+            "price_source": "default",
+            "application_cost": 18.6
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 28.6,
+        "yield_benefit": 2.485,
+        "yield_benefit_low": 1.36,
+        "yield_benefit_high": 3.628,
+        "net_benefit": 1.22,
+        "net_benefit_low": -12.28,
+        "net_benefit_high": 14.93,
+        "net_benefit_inner_low": -7.65,
+        "net_benefit_inner_high": 10.14,
+        "breakeven_cost": 29.82,
+        "breakeven_probability": 0.5074,
+        "field_sd": 0.027926413472063972,
+        "trials": 40,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 9,
+        "program": "Generic (azoxystrobin + propiconazole) @ R5",
+        "rate": "12 fl oz",
+        "applications": 1,
+        "product_cost": 8.15,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "azoxystrobin-propiconazole",
+            "name": "Generic (azoxystrobin + propiconazole)",
+            "unit": "fl oz",
+            "rate": 12.0,
+            "uses": 1,
+            "price": 0.6793428571428571,
+            "price_source": "default",
+            "application_cost": 8.15
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 18.15,
+        "yield_benefit": 1.539,
+        "yield_benefit_low": 0.68,
+        "yield_benefit_high": 2.408,
+        "net_benefit": 0.32,
+        "net_benefit_low": -9.99,
+        "net_benefit_high": 10.74,
+        "net_benefit_inner_low": -6.45,
+        "net_benefit_inner_high": 7.11,
+        "breakeven_cost": 18.47,
+        "breakeven_probability": 0.495,
+        "field_sd": 0.027926413472063972,
+        "trials": 38,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 3,
+        "program": "Aproach Prima @ R3",
+        "rate": "6.8 fl oz",
+        "applications": 1,
+        "product_cost": 14.32,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "aproach-prima",
+            "name": "Aproach Prima",
+            "unit": "fl oz",
+            "rate": 6.8,
+            "uses": 1,
+            "price": 2.106176470588235,
+            "price_source": "default",
+            "application_cost": 14.32
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 24.32,
+        "yield_benefit": 2.037,
+        "yield_benefit_low": 0.911,
+        "yield_benefit_high": 3.181,
+        "net_benefit": 0.13,
+        "net_benefit_low": -13.39,
+        "net_benefit_high": 13.85,
+        "net_benefit_inner_low": -8.75,
+        "net_benefit_inner_high": 9.06,
+        "breakeven_cost": 24.45,
+        "breakeven_probability": 0.4879,
+        "field_sd": 0.027926413472063972,
+        "trials": 6,
+        "thin": true,
+        "flags": [
+          {
+            "kind": "outside_observed_range",
+            "message": "Yield 55 bu/acre is outside this program's trials (57\u201376.1 bu/acre): the estimate extrapolates.",
+            "input": "yield",
+            "value": 55.0,
+            "observed_min": 56.96,
+            "observed_max": 76.125
+          },
+          {
+            "kind": "thin_data",
+            "message": "Few trials: 6 trials in all (under 10) and 0 at moderate disease pressure (under 5), so this estimate is less certain and leans on the other programs.",
+            "input": null,
+            "value": null,
+            "observed_min": null,
+            "observed_max": null
+          }
+        ]
+      },
+      {
+        "program_id": 17,
+        "program": "Revytek @ R3",
+        "rate": "8 fl oz",
+        "applications": 1,
+        "product_cost": 21.76,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "revytek",
+            "name": "Revytek",
+            "unit": "fl oz",
+            "rate": 8.0,
+            "uses": 1,
+            "price": 2.7202499999999996,
+            "price_source": "default",
+            "application_cost": 21.76
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 31.76,
+        "yield_benefit": 2.636,
+        "yield_benefit_low": 1.586,
+        "yield_benefit_high": 3.7,
+        "net_benefit": -0.13,
+        "net_benefit_low": -12.73,
+        "net_benefit_high": 12.64,
+        "net_benefit_inner_low": -8.41,
+        "net_benefit_inner_high": 8.18,
+        "breakeven_cost": 31.63,
+        "breakeven_probability": 0.4799,
+        "field_sd": 0.027926413472063972,
+        "trials": 55,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 1,
+        "program": "Adastrio @ R3",
+        "rate": "8 fl oz",
+        "applications": 1,
+        "product_cost": 18.6,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "adastrio",
+            "name": "Adastrio",
+            "unit": "fl oz",
+            "rate": 8.0,
+            "uses": 1,
+            "price": 2.3249999999999997,
+            "price_source": "default",
+            "application_cost": 18.6
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 28.6,
+        "yield_benefit": 2.328,
+        "yield_benefit_low": 1.227,
+        "yield_benefit_high": 3.445,
+        "net_benefit": -0.67,
+        "net_benefit_low": -13.88,
+        "net_benefit_high": 12.73,
+        "net_benefit_inner_low": -9.35,
+        "net_benefit_inner_high": 8.05,
+        "breakeven_cost": 27.93,
+        "breakeven_probability": 0.4707,
+        "field_sd": 0.027926413472063972,
+        "trials": 43,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 20,
+        "program": "Trivapro @ R3",
+        "rate": "13.7 fl oz",
+        "applications": 1,
+        "product_cost": 18.81,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "trivapro",
+            "name": "Trivapro",
+            "unit": "fl oz",
+            "rate": 13.7,
+            "uses": 1,
+            "price": 1.3732773722627738,
+            "price_source": "default",
+            "application_cost": 18.81
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 28.81,
+        "yield_benefit": 2.303,
+        "yield_benefit_low": 1.296,
+        "yield_benefit_high": 3.323,
+        "net_benefit": -1.17,
+        "net_benefit_low": -13.25,
+        "net_benefit_high": 11.07,
+        "net_benefit_inner_low": -9.1,
+        "net_benefit_inner_high": 6.8,
+        "breakeven_cost": 27.64,
+        "breakeven_probability": 0.461,
+        "field_sd": 0.027926413472063972,
+        "trials": 56,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 21,
+        "program": "Veltyma @ R3",
+        "rate": "7 fl oz",
+        "applications": 1,
+        "product_cost": 21.11,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "veltyma",
+            "name": "Veltyma",
+            "unit": "fl oz",
+            "rate": 7.0,
+            "uses": 1,
+            "price": 3.0158571428571426,
+            "price_source": "default",
+            "application_cost": 21.11
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 31.11,
+        "yield_benefit": 2.334,
+        "yield_benefit_low": 1.32,
+        "yield_benefit_high": 3.362,
+        "net_benefit": -3.1,
+        "net_benefit_low": -15.27,
+        "net_benefit_high": 9.23,
+        "net_benefit_inner_low": -11.09,
+        "net_benefit_inner_high": 4.93,
+        "breakeven_cost": 28.01,
+        "breakeven_probability": 0.4245,
+        "field_sd": 0.027926413472063972,
+        "trials": 52,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 5,
+        "program": "Delaro Complete @ R3",
+        "rate": "8 fl oz",
+        "applications": 1,
+        "product_cost": 21.8,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "delaro-complete",
+            "name": "Delaro Complete",
+            "unit": "fl oz",
+            "rate": 8.0,
+            "uses": 1,
+            "price": 2.7249,
+            "price_source": "default",
+            "application_cost": 21.8
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 31.8,
+        "yield_benefit": 2.347,
+        "yield_benefit_low": 1.351,
+        "yield_benefit_high": 3.357,
+        "net_benefit": -3.63,
+        "net_benefit_low": -15.59,
+        "net_benefit_high": 8.48,
+        "net_benefit_inner_low": -11.48,
+        "net_benefit_inner_high": 4.26,
+        "breakeven_cost": 28.17,
+        "breakeven_probability": 0.4141,
+        "field_sd": 0.027926413472063972,
+        "trials": 74,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 14,
+        "program": "Miravis Top @ R5",
+        "rate": "13.7 fl oz",
+        "applications": 1,
+        "product_cost": 18.6,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "miravis-top",
+            "name": "Miravis Top",
+            "unit": "fl oz",
+            "rate": 13.7,
+            "uses": 1,
+            "price": 1.3576642335766422,
+            "price_source": "default",
+            "application_cost": 18.6
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 28.6,
+        "yield_benefit": 1.981,
+        "yield_benefit_low": 0.889,
+        "yield_benefit_high": 3.089,
+        "net_benefit": -4.83,
+        "net_benefit_low": -17.93,
+        "net_benefit_high": 8.47,
+        "net_benefit_inner_low": -13.44,
+        "net_benefit_inner_high": 3.82,
+        "breakeven_cost": 23.77,
+        "breakeven_probability": 0.3929,
+        "field_sd": 0.027926413472063972,
+        "trials": 10,
+        "thin": true,
+        "flags": [
+          {
+            "kind": "thin_data",
+            "message": "Few trials: 4 at moderate disease pressure (under 5), so this estimate is less certain and leans on the other programs.",
+            "input": null,
+            "value": null,
+            "observed_min": null,
+            "observed_max": null
+          }
+        ]
+      },
+      {
+        "program_id": 7,
+        "program": "Delaro Complete @ R5",
+        "rate": "8 fl oz",
+        "applications": 1,
+        "product_cost": 21.8,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "delaro-complete",
+            "name": "Delaro Complete",
+            "unit": "fl oz",
+            "rate": 8.0,
+            "uses": 1,
+            "price": 2.7249,
+            "price_source": "default",
+            "application_cost": 21.8
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 31.8,
+        "yield_benefit": 2.049,
+        "yield_benefit_low": 1.018,
+        "yield_benefit_high": 3.094,
+        "net_benefit": -7.21,
+        "net_benefit_low": -19.59,
+        "net_benefit_high": 5.33,
+        "net_benefit_inner_low": -15.34,
+        "net_benefit_inner_high": 0.96,
+        "breakeven_cost": 24.59,
+        "breakeven_probability": 0.349,
+        "field_sd": 0.027926413472063972,
+        "trials": 32,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 11,
+        "program": "Miravis Neo @ R3",
+        "rate": "13.7 fl oz",
+        "applications": 1,
+        "product_cost": 29.99,
+        "cost_source": "user",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "miravis-neo",
+            "name": "Miravis Neo",
+            "unit": "fl oz",
+            "rate": 13.7,
+            "uses": 1,
+            "price": 2.189051094890511,
+            "price_source": "user",
+            "application_cost": 29.99
+          }
+        ],
+        "application_cost": 10.0,
+        "total_cost": 39.99,
+        "yield_benefit": 2.516,
+        "yield_benefit_low": 1.432,
+        "yield_benefit_high": 3.617,
+        "net_benefit": -9.79,
+        "net_benefit_low": -22.81,
+        "net_benefit_high": 3.41,
+        "net_benefit_inner_low": -18.34,
+        "net_benefit_inner_high": -1.2,
+        "breakeven_cost": 30.2,
+        "breakeven_probability": 0.3074,
+        "field_sd": 0.027926413472063972,
+        "trials": 37,
+        "thin": false,
+        "flags": []
+      },
+      {
+        "program_id": 13,
+        "program": "Miravis Top @ R3 fb R5",
+        "rate": "13.7 fl oz ea.",
+        "applications": 2,
+        "product_cost": 37.2,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "miravis-top",
+            "name": "Miravis Top",
+            "unit": "fl oz",
+            "rate": 13.7,
+            "uses": 2,
+            "price": 1.3576642335766422,
+            "price_source": "default",
+            "application_cost": 18.6
+          }
+        ],
+        "application_cost": 20.0,
+        "total_cost": 57.2,
+        "yield_benefit": 2.377,
+        "yield_benefit_low": 1.135,
+        "yield_benefit_high": 3.639,
+        "net_benefit": -28.68,
+        "net_benefit_low": -43.58,
+        "net_benefit_high": -13.53,
+        "net_benefit_inner_low": -38.48,
+        "net_benefit_inner_high": -18.82,
+        "breakeven_cost": 28.52,
+        "breakeven_probability": 0.0927,
+        "field_sd": 0.027926413472063972,
+        "trials": 8,
+        "thin": true,
+        "flags": [
+          {
+            "kind": "thin_data",
+            "message": "Few trials: 8 trials in all (under 10) and 2 at moderate disease pressure (under 5), so this estimate is less certain and leans on the other programs.",
+            "input": null,
+            "value": null,
+            "observed_min": null,
+            "observed_max": null
+          }
+        ]
+      },
+      {
+        "program_id": 6,
+        "program": "Delaro Complete @ R3 fb R5",
+        "rate": "8 fl oz ea.",
+        "applications": 2,
+        "product_cost": 43.6,
+        "cost_source": "default",
+        "product_cost_from": "parts",
+        "parts": [
+          {
+            "product": "delaro-complete",
+            "name": "Delaro Complete",
+            "unit": "fl oz",
+            "rate": 8.0,
+            "uses": 2,
+            "price": 2.7249,
+            "price_source": "default",
+            "application_cost": 21.8
+          }
+        ],
+        "application_cost": 20.0,
+        "total_cost": 63.6,
+        "yield_benefit": 2.144,
+        "yield_benefit_low": 1.087,
+        "yield_benefit_high": 3.215,
+        "net_benefit": -37.87,
+        "net_benefit_low": -50.55,
+        "net_benefit_high": -25.02,
+        "net_benefit_inner_low": -46.2,
+        "net_benefit_inner_high": -29.51,
+        "breakeven_cost": 25.73,
+        "breakeven_probability": 0.0397,
+        "field_sd": 0.027926413472063972,
+        "trials": 33,
+        "thin": false,
+        "flags": []
+      }
+    ],
+    "left_out": [
+      {
+        "program_id": 4,
+        "program": "Badge SC @ R3",
+        "reason": "no_default_cost",
+        "message": "Badge SC has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
+        "products": [
+          "badge-sc"
+        ],
+        "products_cleared": [],
+        "products_without_default": [
+          "badge-sc"
+        ]
+      },
+      {
+        "program_id": 16,
+        "program": "Quadris @ R3",
+        "reason": "price_null",
+        "message": "The price of Quadris was cleared: give its price in product_prices (or the program's cost in costs) to include it.",
+        "products": [
+          "quadris"
+        ],
+        "products_cleared": [
+          "quadris"
+        ],
+        "products_without_default": []
+      },
+      {
+        "program_id": 19,
+        "program": "Topsin 4.5 FL @ R3",
+        "reason": "no_default_cost",
+        "message": "Topsin 4.5 FL has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
+        "products": [
+          "topsin-4-5-fl"
+        ],
+        "products_cleared": [],
+        "products_without_default": [
+          "topsin-4-5-fl"
+        ]
+      },
+      {
+        "program_id": 22,
+        "program": "Viatude @ R3",
+        "reason": "no_default_cost",
+        "message": "Viatude has no default price: give its price in product_prices (or the program's cost in costs) to include it.",
+        "products": [
+          "viatude"
+        ],
+        "products_cleared": [],
+        "products_without_default": [
+          "viatude"
+        ]
+      },
+      {
+        "program_id": 23,
+        "program": "chlorothalonil 720 (Echo/Equus) + Folicur + Topsin 4.5 FL @ R3",
+        "reason": "no_default_cost",
+        "message": "Chlorothalonil 720 (Echo/Equus), Folicur and Topsin 4.5 FL have no default prices: give their prices in product_prices (or the program's cost in costs) to include it.",
+        "products": [
+          "chlorothalonil-720",
+          "folicur",
+          "topsin-4-5-fl"
+        ],
+        "products_cleared": [],
+        "products_without_default": [
+          "chlorothalonil-720",
+          "folicur",
+          "topsin-4-5-fl"
+        ]
+      }
+    ],
+    "by_pressure_class": [
+      {
+        "pressure_class": "none-or-trace",
+        "name": "None or trace",
+        "severity": 0.0,
+        "programs": 18,
+        "n_expected_to_pay": 0,
+        "expected_to_pay": [],
+        "best_program_id": 15,
+        "best_program": "OxiDate 2.0 @ R3",
+        "best_net_benefit": -8.44,
+        "best_breakeven_probability": 0.2137
+      },
+      {
+        "pressure_class": "low",
+        "name": "Low",
+        "severity": 2.5,
+        "programs": 18,
+        "n_expected_to_pay": 0,
+        "expected_to_pay": [],
+        "best_program_id": 15,
+        "best_program": "OxiDate 2.0 @ R3",
+        "best_net_benefit": -1.44,
+        "best_breakeven_probability": 0.4517
+      },
+      {
+        "pressure_class": "moderate",
+        "name": "Moderate",
+        "severity": 11.9,
+        "programs": 18,
+        "n_expected_to_pay": 8,
+        "expected_to_pay": [
+          15,
+          18,
+          2,
+          8,
+          10,
+          12,
+          9,
+          3
+        ],
+        "best_program_id": 15,
+        "best_program": "OxiDate 2.0 @ R3",
+        "best_net_benefit": 11.1,
+        "best_breakeven_probability": 0.6928
+      },
+      {
+        "pressure_class": "high",
+        "name": "High",
+        "severity": 33.8,
+        "programs": 18,
+        "n_expected_to_pay": 16,
+        "expected_to_pay": [
+          18,
+          15,
+          2,
+          10,
+          8,
+          17,
+          12,
+          1,
+          20,
+          3,
+          5,
+          21,
+          9,
+          14,
+          11,
+          7
+        ],
+        "best_program_id": 18,
+        "best_program": "Topguard EQ @ R3",
+        "best_net_benefit": 25.62,
+        "best_breakeven_probability": 0.7961
+      }
+    ],
+    "source": {
+      "citation": null,
+      "doi": null,
+      "source": "pipeline/publish.py: pipeline/build/soybean-foliar/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
+      "notes": [
+        "A crop of its own since 2026-12-19 (D39), with no legacy calculator: refit from the trial data (D12, D16), a meta-analytic hierarchical model with each trial's known sampling error; coefficients and field SD from its posterior, REML as the check.",
+        "The trials: 2022\u20132026 from the uniform soybean foliar fungicide trials, run to one network's protocol (DI41\u2013DI46); each trial's products checked against its protocol and product list (D38). 2025 AL Tallassee is withheld from the export at its cooperator's note (DI46); 2024 MS Stoneville's large response is kept (D39 (4)).",
+        "The severity is the main foliar disease's in the non-treated plots late in the season (% of leaf area): in these trials Septoria brown spot, frogeye leaf spot, Cercospora leaf blight or target spot, and about a quarter of the trials had no foliar disease rated. Some trials' rating scales were inferred from their values (DI51). One yield response for every disease: no disease choice yet (D39 (7)).",
+        "The benefit is an intercept plus the disease the program averts on a log damage scale, 10 \u00b7 [log(1 + S/10) \u2212 log(1 + \u03b8 \u00b7 S/10)] / 100, as corn's: the benefit rises with severity and levels off. Chosen among smooth forms only (realism checks, then calibration in every pressure class and leave-trial-out score; D20, D21).",
+        "Pressure classes are corn's (under 1%, 1\u20135%, 5\u201320%, 20% or more), provisional (Q6).",
+        "Programs pooled across label rates, with partial pooling between programs (D14); programs under 10 trials are published thin (Aproach Prima @ R3, Miravis Top @ R3 fb R5, OxiDate 2.0 @ R3; D39 (3)).",
+        "OxiDate 2.0's rate is per 100 gal of spray (128 fl oz/100 gal), not per acre: it is priced per application, with no default price: the user gives it.",
+        "Default product costs come from the product catalog (params/products.json, D41): one price per product and unit for every crop, the 2024\u201325 U.S. fungicide cost summary's U.S. medians where it prices the product; none where a product has no reliable price (the user gives it). They are interim (D39 (6)) until the maintainer's price request is answered, and a catalog publish replaces them (costs don't enter the fit).",
+        "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare.benefit_sampling_cov, scale 'unit').",
+        "Fitted on the covariate the API evaluates, the disease averted on the log damage scale with each program's pooled \u03b8 on the main foliar disease, not each trial's observed check \u2212 treated difference (D21).",
+        "The field-to-field spread grows with disease: the field SD is a function of the non-treated severity, estimated with the model (D21, `field_sd`).",
+        "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
+        "The field SD is the Bayesian model's, with one prior on the total SD of the year, site and trial terms (D23): a term the trials cannot estimate adds no spread. Publishing reports it beside the REML estimate at every pressure class and how far it moves when the priors' scales are halved and doubled (diagnostics, D28; provenance.fit.checks).",
+        "Intervals and the chance to break even include the uncertainty in each program's disease control \u03b8, by the delta method (\u03b8 independent of the yield data given it; D21).",
+        "A disease-pressure class stands for its trials: results average over their non-treated severities (D21).",
+        "Inputs outside a program's trials are flagged (L12); programs with under 10 trials, or under 5 in the pressure class used, are flagged thin (L20, L22, D21). Pressure classes are provisional (Q6).",
+        "Fitted on the log response ratio, ln(treated / non-treated yield) (D37: it predicted the held-out years better than the proportional benefit). The expected benefit is the mean over the coefficients' uncertainty and a new field, e^(\u03b7 + v/2) \u2212 1, not e^\u03b7 \u2212 1 (the median); the chance to break even is exact on the log scale. Coefficients, their covariance and the field SD are on the log scale."
+      ],
+      "caution": null
+    }
+  }
+}

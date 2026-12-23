@@ -1220,7 +1220,7 @@ export interface components {
             representative_severity: number;
             /**
              * Severities
-             * @description The non-treated severity of each of the class's trials: the class's expected benefit is the mean of the predictions over them, its chance to break even the mean of their chances.
+             * @description The non-treated severity of each of the class's trials, a trial above the severity input's maximum counted at it: the class's expected benefit is the mean of the predictions over them, its chance to break even the mean of their chances.
              */
             severities: number[];
             /**
@@ -1418,11 +1418,6 @@ export interface components {
              * @description Headline AMP: $ per fl oz (default $1.4520/fl oz).
              */
             "headline-amp"?: number | null;
-            /**
-             * Heads-Up
-             * @description Heads Up: $ per application (default $6.0000/application).
-             */
-            "heads-up"?: number | null;
             /**
              * Lucento
              * @description Lucento: $ per fl oz (default $3.7100/fl oz).

@@ -2,11 +2,11 @@
 
 The roadmap: what's next and what's left, a line or two each. An item we decide to tackle gets a numbered plan in [docs/plans/](docs/plans/README.md) with the details, and is linked here. A finished item leaves this file. Open questions are in [docs/questions.md](docs/questions.md), with what waits on other people; decisions in [docs/decisions.md](docs/decisions.md).
 
-**Now (2026-12-23):** everything built is on `main` and live: the calculator with four crops (corn, white mold, soybean foliar, alfalfa) at `roi.cpn-tools.workers.dev`, on the parameters in `params/`, and the trial summaries at `trials.cpn-tools.workers.dev`.
+**Now (2026-12-23):** everything built is on `main` and live, but plan 12's work so far, which is on its branch: the calculator with four crops (corn, white mold, soybean foliar, alfalfa) at `roi.cpn-tools.workers.dev`, on the parameters in `params/`, and the trial summaries at `trials.cpn-tools.workers.dev`.
 
 ## Next
 
-1. **Work through the whole-app review** ([plan 12](docs/plans/12-app-review.md), on the branch `review-plan-12`): 70 numbered findings, 15 done; its *Next session* section says where to start.
+1. **Work through the whole-app review** ([plan 12](docs/plans/12-app-review.md), on the branch `review-plan-12`): 70 numbered findings, 18 done; its *Next session* section says where to start.
 2. **Send out what waits on others:** the price list ([plan 9](docs/plans/9-product-prices.md)), the trial-team questions, the statistics review with its shared definitions (plans [5](docs/plans/5-statistics-plan-review.md) and [7](docs/plans/7-shared-definitions.md)), and the live link to the project lead (`docs/questions.md`, *Waiting on others*).
 
 ## Roadmap
@@ -27,7 +27,7 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 - **At soybean foliar's next publish:** say in the parameter file's notes that its low class fails C4.
 - **One-site caution:** corn's, white mold's and soybean foliar's `fit.json` have no `sites` table, so `publish.caution` can't fire for them.
 - **Fit reports:** economics tables still use the legacy defaults (white mold 40 bu/acre, published 55); legacy-parity tables mix log and proportional scales; "no trial intercept" sensitivity fits drop every grouping (relabel).
-- **Small code fixes:** `checks.realism` gives z = ∞ for a benefit and SE both 0; `published.fit` reruns the moderation trend's F test on whatever rows it gets; fits should emit a class's short name; `bayes.md`'s Student-t variant is exact only with one grouping; an outlier threshold that depends on the df.
+- **Small code fixes:** `tests/test_summaries_coding_corn.py` fails when run on its own (`pipeline.summaries.components` and its codings import each other); `checks.realism` gives z = ∞ for a benefit and SE both 0; `published.fit` reruns the moderation trend's F test on whatever rows it gets; fits should emit a class's short name; `bayes.md`'s Student-t variant is exact only with one grouping; an outlier threshold that depends on the df.
 - **Paths to the reference material:** `tmp/` was rearranged into `tmp/~reference/` and `tmp/~ingested/`. White mold's legacy comparison (`fit/soybean.py`, `LEGACY_CSV`) is now silently skipped, and `extract_legacy.R`'s defaults point at the old places.
 - **Behaviour checks:** also report programs that pay nowhere, or everywhere, across the input ranges (L26).
 - **The refit against the legacy parameters:** write up what changed and why.

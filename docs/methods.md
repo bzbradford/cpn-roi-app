@@ -9,7 +9,7 @@ Decisions (D#) are in `docs/decisions.md`, questions (Q#) in `docs/questions.md`
 
 ## Currently adopted
 
-What is in force on 2026-12-23: the rules in the code and the numbers in the published files: corn `2026-12-21-bf474e5`, soybean (white mold) `2026-12-21-8ccc680`, soybean foliar `2026-12-21-d730e4c`, alfalfa `2026-12-21-3f5a2af`, corn efficacy `2026-12-21-b120f28`, and the product catalog `2026-12-20-809fe39`. Each choice cites the decision that set it (D# in `docs/decisions.md`, questions Q# in `docs/questions.md`), the legacy-audit finding (L#), the data problem (DI#) or the review (review C R#). Where a rule was chosen on an earlier fit, the numbers that decided it are given as they were then. Ideas that were tried and set aside are in *Approaches tried*.
+What is in force on 2026-12-23: the rules in the code and the numbers in the published files: corn `2026-12-21-bf474e5`, soybean (white mold) `2026-12-23-2f30321`, soybean foliar `2026-12-21-d730e4c`, alfalfa `2026-12-21-3f5a2af`, corn efficacy `2026-12-21-b120f28`, and the product catalog `2026-12-23-62ce316`. Each choice cites the decision that set it (D# in `docs/decisions.md`, questions Q# in `docs/questions.md`), the legacy-audit finding (L#), the data problem (DI#) or the review (review C R#). Where a rule was chosen on an earlier fit, the numbers that decided it are given as they were then. Ideas that were tried and set aside are in *Approaches tried*.
 
 ### 1. The question and the shape of the pipeline
 
@@ -227,9 +227,9 @@ Chosen by the rule (calibrated; the form through the origin is inadmissible, its
 
 **REML fit** (fit.json, 2026-12-21; 157 rows, 25 trials; log scale): β₀ = 0.0054 (SE 0.010), β₁ = 1.26 (SE 0.27); SDs: residual 0.019, trial 0.014, program intercept 0.008, program slope 0.22; field SD 0.024 at the mean severity, 0.003 at DIX 0.
 
-**Published** (`2026-12-21-8ccc680`; the numbers of `2026-12-17-52c76bb`, D37, republished since for inputs, parts and wording): 11 programs, all priced from the catalog (Domark and Heads Up from the retailer quotes, D41). Program posterior means β₀ −0.003 to 0.014, β₁ 1.23–1.42. Field SD σ(S): 0.006 at DIX 0, 0.010 at 1, 0.023 at 5, 0.066 at 20, 0.119 at 40. Pressure classes (DIX): none or trace < 5 (12 trials, median 0), low 5–20 (3, thin, median 11), moderate or high ≥ 20 (10, median 32). The severity input is capped at DIX 40 (D15, L28): two Michigan trials above it drive the slope. Defaults: 55 bu/acre (up to 100, Q8b), $12/bu, the moderate-or-high class (DIX 32). At the defaults (catalog `2026-12-20-809fe39`) 0 / 2 / 9 of 11 programs are expected to pay by class; at moderate or high, Endura @ R3 +$85.25 (95% interval +$11.50 to +$164.47), chance 0.75. Calibration p 0.25; sampler max R-hat 1.0012, min ESS 2772.
+**Published** (`2026-12-23-2f30321`; the coefficients of `2026-12-17-52c76bb`, D37; republished on 2026-12-23 without Heads Up, D43, and with the class held at DIX 40, D44): 9 of the 15 fitted programs, all priced from the catalog (Domark from the retailer quotes, D41). The trials run 2017–2024. Program posterior means β₀ −0.003 to 0.014, β₁ 1.24–1.42. Field SD σ(S): 0.006 at DIX 0, 0.010 at 1, 0.023 at 5, 0.066 at 20, 0.119 at 40. Pressure classes (DIX): none or trace < 5 (12 trials, median 0), low 5–20 (3, thin, median 11), moderate or high ≥ 20 (10, median 32, mean 32 with the two above 40 counted at 40). The severity input is capped at DIX 40 (D15, L28): two Michigan trials above it drive the slope. Defaults: 55 bu/acre (up to 100, Q8b), $12/bu, the moderate-or-high class (DIX 32). At the defaults (catalog `2026-12-23-62ce316`) 0 / 1 / 7 of 9 programs are expected to pay by class; at moderate or high, Endura @ R3 +$54.24 (95% interval −$2.64 to +$114.46), chance 0.73 (before D44 +$85.25, 0.75). Calibration p 0.25; sampler max R-hat 1.0012, min ESS 2772.
 
-The program differences lean on the program-SD prior (review C R4): the prior-sensitivity refits move the served numbers by at most $7.38 and a chance by 0.02 (publish.md); the parameter file's notes say so.
+The program differences lean on the program-SD prior (review C R4): the prior-sensitivity refits move the served numbers by at most $5.27 and a chance by 0.02, and no program changes rank (publish.md); the parameter file's notes say so.
 
 #### 6.3 Alfalfa (foliar diseases)
 
@@ -384,7 +384,7 @@ Current results (rerun 2026-12-23 on the files listed at the top):
 | | Judged classes | Result | Detail |
 | --- | --- | --- | --- |
 | Corn | all four | **fails C4** | 221 trials. C2 covers 0.940 (95%) and 0.802 (80%); C3 skill 0.050; C5 p 0.41. C4: the low class's published chance is 0.32 against 0.12 implied (gap 0.20, 95% 0.00–0.33), the normal tail's skew problem (D25), frozen for the 2026 test. The moderate class, the default, now fails too, just over the 0.10 limit the other way (0.49 against 0.59, 95% −0.26 to +0.09); on the 2026-12-17 file it was just under. On the proportional scale before D37 it failed C3 too (chances of 0.7–0.8 paid 0.55; now 0.74 given, 0.65 paid) |
-| Soybean | none or trace only | passes | C2 0.953 and 0.852; C3 skill 0.10; C5 p 0.37. The heavy class has 9 held-out trials, so it is not judged |
+| Soybean | none or trace only | passes | C2 0.946 and 0.830; C3 skill 0.12; C5 p 0.36 (rerun 2026-12-23 on the 9 published programs). The heavy class has 9 held-out trials, so it is not judged |
 | Soybean foliar | all four | **fails C4** | 97 trials. C2 0.939 and 0.807; C3 skill 0.046; C5 p 0.78. C4: the low class's published chance is 0.196 against 0.499 implied, resting on 2024 MS Stoneville (DI46) and 2023 KY Bowling Green (−0.12 without the first, +0.003 without both). The moderate class's z² 1.90 (near C2's top) is three 2026 trials open with the trial team (F14) |
 | Alfalfa | low, moderate | fails C3 and C5 | C2 0.978 and 0.849; C3 skill 0.072, misses the 0.6–0.7 bin; C5 p 0.043 (2014's two Waupaca trials, z 3.3) |
 

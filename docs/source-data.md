@@ -95,7 +95,7 @@ Every crop's default product costs come from one catalog, `params/products.json`
 
 - **The 2024–25 U.S. fungicide cost summary** (`trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`, created 2025-04-01, gitignored, SHA-256 in `trial-data/data/manifest.csv`; read by `pipeline/costs.py`): one column per product, priced per acre at the rate in its heading at 22 locations; the "U.S.Median" row ÷ the heading's rate is the price per unit.
 - **The legacy calculator's default costs** (`pipeline/legacy/params/`), ÷ the legacy rate, where a legacy program is the product alone and the summary does not price it.
-- **The soybean program cost workbook's retailer quotes** (`trial-data/data/costs/raw/soybean-program-costs.xlsx`, created 2025-04-25, white mold's legacy source; read by `pipeline/costs.py`, `read_retailer`): their median, where neither of the above prices the product (Domark, Heads Up; the maintainer, 2026-12-20). Its Topsin and OxiDate 2.0 quotes are noted on those products, not used.
+- **The soybean program cost workbook's retailer quotes** (`trial-data/data/costs/raw/soybean-program-costs.xlsx`, created 2025-04-25, white mold's legacy source; read by `pipeline/costs.py`, `read_retailer`): their median, where neither of the above prices the product (Domark; the maintainer, 2026-12-20). Its Topsin and OxiDate 2.0 quotes are noted on those products, not used.
 - Unused: the 2025 alfalfa cost survey (alfalfa's legacy source).
 
 Each product carries a short source for users (`default_price_source`), the full provenance (`default_price_detail`) and the number and range of its quotes in $ per unit where known (`default_price_quotes`). The rate a crop prices a product at is the pricing sheet's "Rate to price at" (`docs/plans/9-product-prices.csv`), for now.
@@ -115,7 +115,6 @@ Each product carries a short source for users (`default_price_source`), the full
 | Folicur | fl oz | none | not in the summary (its generic tebuconazole column is a proxy, D39) |
 | Headline | fl oz | $1.6017 | legacy: alfalfa's Headline, $9.61 at 6 fl oz (the summary prices Headline SC; the trials used the EC) |
 | Headline AMP | fl oz | $1.4520 | summary, 10 fl oz: $14.52 |
-| Heads Up | application | $6.00 | retailer quote: $12.00/oz at the workbook's 0.5 oz/acre (1 quote); a seed treatment, its rate not recorded in the trials |
 | Lucento | fl oz | $3.7100 | summary, 5 fl oz: $18.55 |
 | Miravis Neo | fl oz | $1.7307 | summary, 13.7 fl oz: $23.71 |
 | Miravis Top | fl oz | $1.4599 | summary, 13.7 fl oz: $20.00 |

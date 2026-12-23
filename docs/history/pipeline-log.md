@@ -834,3 +834,26 @@ The trial-data export of 2026-12-21 words the check "non-treated" in treatment n
 
 `bayes.md` is stale for every crop (a comparison report, not on the publish path).
 
+## White mold republished: classes held at DIX 40, Heads Up out (D43, D44; plan 12, items 1, 4 and 55; 2026-12-23)
+
+Refitted on the same rows (`fit_rows.csv` and every coefficient identical), then the catalog `2026-12-23-62ce316` (was `2026-12-20-809fe39`: Heads Up removed, nothing else) and **white mold** `2026-12-23-2f30321` (was `2026-12-21-8ccc680`), from clean commit 042fcc3. For the 9 programs kept, the coefficients, covariances, θ and field SD are identical to the file replaced: the differences are the class's severities, the programs left out, and what the file says of itself.
+
+At the defaults (moderate or high, 55 bu/acre, $12, the catalog's prices):
+
+| Program | Net, before | Net, now | 95% interval, now | Chance, before → now |
+| --- | --- | --- | --- | --- |
+| Endura @ R3 | +$85.25 | +$54.24 | −$2.64 to +$114.46 | 0.747 → 0.732 |
+| Endura @ Sporecaster | +$81.38 | +$50.12 | −$13.77 to +$118.26 | 0.727 → 0.710 |
+| Cobra @ V4/V5 | +$62.50 | +$45.97 | −$0.40 to +$94.66 | 0.723 → 0.718 |
+| Endura @ R1 fb R3 | +$77.82 | +$36.80 | −$35.52 to +$114.39 | 0.659 → 0.632 |
+| Delaro Complete @ R3 | +$42.07 | +$25.99 | −$26.95 to +$81.99 | 0.623 → 0.611 |
+| Cobra @ V4/V5 fb Domark @ R3 | +$33.18 | +$17.31 | −$55.29 to +$95.87 | 0.573 → 0.559 |
+| Miravis Neo @ R3 | +$16.32 | +$5.33 | −$48.53 to +$62.43 | 0.516 → 0.502 |
+| fluazinam @ R3 | −$2.22 | −$16.94 | −$81.26 to +$51.99 | 0.413 → 0.386 |
+| fluazinam @ R1 fb Miravis Neo @ R3 | −$18.61 | −$39.48 | −$95.77 to +$20.25 | 0.329 → 0.283 |
+
+- **Expected to pay** by class (none or trace / low / moderate or high): 0 / 1 / 7 of 9 (was 0 / 2 / 9 of 11; of the 9 kept, 7 before too). Cobra @ V4/V5 passes Endura @ R1 fb R3 for third.
+- **Heads Up**, before: +$32.36 (chance 0.61) alone, +$22.74 (0.55) before Domark.
+- **The file:** trials 2017–2024 (was "2019–2024", the published programs' years); 15 programs fitted, 9 published (a note said 8); the signs and losses checks over published programs (one flag each, fluazinam @ R1 fb Miravis Neo @ R3).
+- **Sampler:** R-hat 1.0012, ESS 2772, no divergences. **Prior sensitivity:** at most $5.27 and 0.022, no program changes rank.
+- **Leave-one-year-out** (`validate soybean`, now over the 9 programs, 112 held-out rows): passes, C2 0.946 and 0.830, C3 skill 0.12, C5 p 0.36. Its ranking tables hold classes at the input's maximum too.
