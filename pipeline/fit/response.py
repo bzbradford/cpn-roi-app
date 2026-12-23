@@ -765,7 +765,9 @@ def zero_terms(fit: MetaFit, names: Sequence[str], position: int = 0) -> MetaFit
 
 # ── the tiered adoption rule (D35: R1 kinds, R2 the arbiter by level, R4 materiality, R6 AICc, R7 power) ──
 
-TIERED_SET = "2026-12-17, before any analysis it decides was run (D35; docs/plans/20261217-adoption-rules.md, package 1)"
+TIERED_SET = (
+    "2026-12-17, before any analysis it decides was run (D35; docs/plans/6-adoption-rules.md, package 1)"
+)
 KINDS = ("form", "adjustment", "moderator", "reported")
 # the level a term acts on → the grouping its held-out folds leave out (`arbiter_labels`)
 ARBITER = {"trial": "trial", "site": "site", "state": "site", "region": "site", "year": "year"}

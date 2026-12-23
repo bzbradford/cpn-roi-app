@@ -1,5 +1,5 @@
 """Cluster-robust (CR2) standard errors for the yield model's fixed effects, exploratory (statistics ideas 1 and 2,
-docs/plans/20261214-statistics-ideas.md).
+docs/plans/2-statistics-ideas.md).
 
     uv run python -m pipeline.fit.explore.robust [crop ...]
 

@@ -1,5 +1,5 @@
 /**
- * Disease pressure: a few named classes on the crop's severity scale (provisional, PLAN Q6), or a custom
+ * Disease pressure: a few named classes on the crop's severity scale (provisional, Q6), or a custom
  * value of the severity input. A class stands for its trials: the API averages its results over their
  * non-treated severities, and its representative severity (their median) is its mark on the scale; the request
  * sends the class id or the value, never both.

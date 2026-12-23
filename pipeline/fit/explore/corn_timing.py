@@ -4,7 +4,7 @@
 
 Corn's programs pool foliar applications from V10 to R3 (`corn.timing_group`: V10–V15, VT–R1, R2–R3; the
 at-planting program alone is 'at planting'; a program at planting followed by a foliar spray carries its
-foliar spray's group). The check (docs/plans/20261214-statistics-ideas.md, idea 5): restrict the foliar rows
+foliar spray's group). The check (docs/plans/2-statistics-ideas.md, idea 5): restrict the foliar rows
 to VT–R1, the commonest group, refit, and see whether the program ranking and the response hold, i.e.
 whether program differences are timing differences.
 
@@ -257,7 +257,7 @@ def main(argv: list[str]) -> int:
     lines = [
         "# Corn: a single-timing sensitivity fit (foliar at VT–R1 only)",
         "",
-        "Exploratory (pipeline/fit/explore/corn_timing.py; docs/plans/20261214-statistics-ideas.md idea 5). "
+        "Exploratory (pipeline/fit/explore/corn_timing.py; docs/plans/2-statistics-ideas.md idea 5). "
         "Not on the pipeline's path; publishes nothing.",
         "",
         f"Subset: foliar rows whose application is at VT–R1, plus the 'at planting' rows (Xyway LFR alone, kept "

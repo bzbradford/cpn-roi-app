@@ -1,4 +1,4 @@
-"""Per-program behaviour checks on a fitted yield response (PLAN Phase 4; L9, L19, L20, L22, L25).
+"""Per-program behaviour checks on a fitted yield response (L9, L19, L20, L22, L25).
 
 Each crop supplies `design(program, inputs) -> design row` (it turns the user's inputs, e.g. non-treated
 severity, into the model's terms with the program's θ) and a grid per input within the observed range.

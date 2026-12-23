@@ -1,4 +1,4 @@
-# Statistics ideas from the silage meta-analysis (parked 2026-12-14)
+# 2. Statistics ideas from the silage meta-analysis (parked 2026-12-14)
 
 A graduate student's corn silage fungicide meta-analysis (R: lme4, metafor, clubSandwich; a copy of its code is in the gitignored `tmp/`) uses the same core model as our pipeline. It is a two-stage meta-analysis: per-trial means and residual SD, then `rma.mv` by REML with the shared-check covariance and random effects environment > trial > comparison. Comparing the two turned up a few practices worth adopting here. This note collects them so they can be picked up later. The first try at ideas 1–5 is under *Results*.
 
@@ -206,7 +206,7 @@ The recommendation for Q17:
 
 ### Alfalfa's random structure (`explore/alfalfa_structure.py`)
 
-*Superseded on the 2026-12-16 data by `docs/plans/20261216-alfalfa-refit.md` (forms × structures, and the harvest-event grouping). What follows is the 2026-12-14 result on the earlier data.*
+*Superseded on the 2026-12-16 data by `docs/plans/3-alfalfa-refit.md` (forms × structures, and the harvest-event grouping). What follows is the 2026-12-14 result on the earlier data.*
 
 **Why the split moves.** Trial, site-year and year differ in only a few cases: three Arlington site-years hold more than one trial, and 2014 holds two Waupaca trials. The class predictions rest on the 3 trials with a labelled cutting interval, two of which share a site-year with unlabelled trials. So whether the variance sits on trial or on site-year moves the labelled level by 1.3–3.2 points.
 

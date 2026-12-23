@@ -1,9 +1,9 @@
 <!--
-  About and methods, adapted from the CPN documentation drafts (tmp/cpn-roi-tools/documents/
+  About and methods, adapted from the CPN documentation drafts (tmp/~reference/cpn-roi-tools/documents/
   cpn_roi_documentation.md) and rewritten for the refit (docs/decisions.md D16–D18): the meta-analytic model, pressure
   classes, the interval and the chance to break even. The per-crop facts come from the API's crop specs.
   Contributors, funding and contacts per crop are still to come: names go in case by case, once the
-  project lead confirms the list (PLAN.md, Q5).
+  project lead confirms the list (docs/questions.md, Q5).
 -->
 <script lang="ts">
   import { cropFacts } from '@/lib/about'

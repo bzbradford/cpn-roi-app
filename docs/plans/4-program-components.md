@@ -1,4 +1,4 @@
-# Programs as components: ingredients and timing in the trial summaries (2026-12-16)
+# 4. Programs as components: ingredients and timing in the trial summaries (2026-12-16)
 
 **Status:** done (2026-12-16): all four crops in the book, reviewed by the maintainer; recorded as D33, the
 method in `docs/methods.md` §11, the modules in `pipeline/README.md`.

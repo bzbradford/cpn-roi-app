@@ -6,12 +6,12 @@ All of it is gitignored reference material under `tmp/`, one folder per crop. Se
 
 | Folder | Contents |
 | --- | --- |
-| `tmp/meta-analysis-corn-fungicides/` | Corn: trial data 2019–2025, cleaning notebooks, SAS network meta-analysis (NMA), the economic analysis (R), manuscript. |
-| `tmp/meta-analysis-soybean-white-mold/` | Soybean white mold: the analysis dataset, standardised plot-level files, SAS NMA output, the economic notebooks (Python, Colab), the published manuscript and reviews. Plus two folders that arrived with the corn share and were moved here: `White Mold Meta-Analysis Project/` (plot-level Uniform White Mold Fungicide Trial workbooks 2019–2024 and a master file) and `White Mold Forecast/` (a draft statement of work only). |
-| `tmp/meta-analysis-alfalfa-main/` | Alfalfa: the original analysis repo (raw trial workbooks, upstream-pipeline output, cleaning, reports, the analyst's app). |
-| `tmp/cpn-roi-tools/` | The legacy CPN app and the original per-crop apps and APIs. |
+| `tmp/~ingested/meta-analysis-corn-fungicides/` | Corn: trial data 2019–2025, cleaning notebooks, SAS network meta-analysis (NMA), the economic analysis (R), manuscript. |
+| `tmp/~ingested/meta-analysis-soybean-white-mold/` | Soybean white mold: the analysis dataset, standardised plot-level files, SAS NMA output, the economic notebooks (Python, Colab), the published manuscript and reviews. Plus two folders that arrived with the corn share and were moved here: `White Mold Meta-Analysis Project/` (plot-level Uniform White Mold Fungicide Trial workbooks 2019–2024 and a master file) and `White Mold Forecast/` (a draft statement of work only). |
+| `tmp/~reference/meta-analysis-alfalfa-main/` | Alfalfa: the original analysis repo (raw trial workbooks, upstream-pipeline output, cleaning, reports, the analyst's app). |
+| `tmp/~reference/cpn-roi-tools/` | The legacy CPN app and the original per-crop apps and APIs. |
 
-`tmp/meta-analysis-corn-fungicides/Corn Fungicide WI/automation/` contains a cloud service-account key file and the readmes contain the trial-upload tool's password. Never copy either into the repo.
+`tmp/~ingested/meta-analysis-corn-fungicides/Corn Fungicide WI/automation/` contains a cloud service-account key file and the readmes contain the trial-upload tool's password. Never copy either into the repo.
 
 ## The shared shape
 
@@ -28,7 +28,7 @@ The per-trial input is one row per trial × program with treated and non-treated
 
 Programs rest on very different data: Adastrio, Aproach Prima, Proline, Quadris and Tilt only on 2023–2025 trials (29–50 rows); Delaro and Quilt Xcel only on 2019–2020; Veltyma and Trivapro on 200+ rows across all years.
 
-Earlier parameter generations, for reference: the published 2019–2022 fit (manuscript Table 10; `Econ-2025/parameters-inference.xlsx` sheet `params_2023v`), and a 2019–2022 "2025v" fit (sheet `params_2025v`, identical to `files/fung_models_df.rds` in the original corn v2 app under `tmp/cpn-roi-tools/`; 12 programs, 1,058 rows).
+Earlier parameter generations, for reference: the published 2019–2022 fit (manuscript Table 10; `Econ-2025/parameters-inference.xlsx` sheet `params_2023v`), and a 2019–2022 "2025v" fit (sheet `params_2025v`, identical to `files/fung_models_df.rds` in the original corn v2 app under `tmp/~reference/cpn-roi-tools/`; 12 programs, 1,058 rows).
 
 **Lineage.**
 
@@ -75,7 +75,7 @@ Raw data: `1_data/raw_data/` (105 workbooks, one per trial × cut × variety, 20
 | Plot → per-trial means and MSE | SAS (2019–22, outputs only); upload tool (external repo); Python port in a notebook | missing (upstream pipeline, external repo `UW-Madison-DSI/whitemold-meta-analysis`) | missing (checked by hand against raw means: straightforward) |
 | Merge, name standardisation, cleaning | notebooks to 2024; 2025 merge missing | missing (316 → 256 rows) | notebook (Colab) |
 | θ/τ and yield-response fits | R script (input file missing; Monte Carlo bug) | notebooks; b1 = 0.55 unexplained | notebook cells unsaved; reproduced |
-| Default costs | source of the legacy values unknown | cost xlsx in `tmp/cpn-roi-tools/documents/` | 2025 cost survey in `4_materials/` |
+| Default costs | source of the legacy values unknown | cost xlsx in `tmp/~reference/cpn-roi-tools/documents/` | 2025 cost survey in `4_materials/` |
 
 *Where it stands (2026-12-14).* The rebuild no longer depends on the missing pieces: every step from the plots on is done in this repo.
 
@@ -98,7 +98,7 @@ Every crop's default product costs come from one catalog, `params/products.json`
 - **The soybean program cost workbook's retailer quotes** (`trial-data/data/costs/raw/soybean-program-costs.xlsx`, created 2025-04-25, white mold's legacy source; read by `pipeline/costs.py`, `read_retailer`): their median, where neither of the above prices the product (Domark, Heads Up; the maintainer, 2026-12-20). Its Topsin and OxiDate 2.0 quotes are noted on those products, not used.
 - Unused: the 2025 alfalfa cost survey (alfalfa's legacy source).
 
-Each product carries a short source for users (`default_price_source`), the full provenance (`default_price_detail`) and the number and range of its quotes in $ per unit where known (`default_price_quotes`). The rate a crop prices a product at is the pricing sheet's "Rate to price at" (`docs/plans/20261218-product-prices.csv`), for now.
+Each product carries a short source for users (`default_price_source`), the full provenance (`default_price_detail`) and the number and range of its quotes in $ per unit where known (`default_price_quotes`). The rate a crop prices a product at is the pricing sheet's "Rate to price at" (`docs/plans/9-product-prices.csv`), for now.
 
 | Product | Unit | Default price | From |
 | --- | --- | --- | --- |
@@ -136,4 +136,4 @@ Each product carries a short source for users (`default_price_source`), the full
 | chlorothalonil 720 (Echo/Equus) | fl oz | none | no chlorothalonil column in the summary |
 | fluazinam (Omega/Lektivar) | fl oz | $3.6719 | summary's Omega 500F, 16 fl oz: $58.75 (3 quotes) |
 
-The prices are interim: the maintainer's price request (`docs/plans/20261218-product-prices.md`) will replace them with a catalog publish (basis `supplier`).
+The prices are interim: the maintainer's price request (`docs/plans/9-product-prices.md`) will replace them with a catalog publish (basis `supplier`).

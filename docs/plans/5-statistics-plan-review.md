@@ -1,6 +1,6 @@
-# The soybean foliar statistics plan: review, tests and evidence (2026-12-17)
+# 5. The soybean foliar statistics plan: review, tests and evidence (2026-12-17)
 
-**Status:** reviewed and tested (D34). One addition was adopted: plot outlier flags. The log response ratio is still open. Everything else was tested and not adopted under the project's rules. This note is the evidence record, and the starting point if any part has to be adopted later.
+**Status:** reviewed and tested (D34). One addition was adopted: plot outlier flags. The log response ratio was adopted later for corn and white mold (D37). Everything else was tested and not adopted under the project's rules. This note is the evidence record, and the starting point if any part has to be adopted later.
 
 **Readers:** the trial coordinator and the graduate student who wrote the plan, and whoever maintains the ROI pipeline next. The plan is `tmp/~reference/statistical-methods/plan-soybean-foliar.md` (gitignored; dated 2026-12-16), with two papers: Willbur et al. 2019 and Wise et al. 2019.
 
@@ -265,7 +265,7 @@ The patched published structure reproduces the published REML exactly (corn −5
 
 **Verdict.** No region term in any crop, so there is no region input. The North-lower pattern is real in the raw means, but it does not predict trials left out, and in soybean foliar it rests on two southern trials the data rules already flag as odd.
 
-**What would change it.** A region term that passes the rule on the 2026 trials. If one does, it would come in as Q7 in `PLAN.md` describes:
+**What would change it.** A region term that passes the rule on the 2026 trials. If one does, it would come in as Q7 (`docs/questions.md`) describes:
 - an optional `region` input, with its states listed in the parameter file;
 - the pooled answer when it is not given;
 - a flag for a state outside the trial states;

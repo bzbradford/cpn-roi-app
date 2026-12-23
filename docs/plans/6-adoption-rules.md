@@ -1,22 +1,22 @@
-# Adoption rules: implementing D35 (plan, 2026-12-17)
+# 6. Adoption rules: implementing D35 (plan, 2026-12-17)
 
 **Status:** decided (D35). Session 20 (2026-12-17) did packages 0–5 and the first three analyses of package 6, and added the log scale to `roi.py`:
 - **Package 0:** D36.
 - **Packages 1–4:** `response.TIERED_RULE`, `validate.compare_runs`, the power tables, the held-out calibration.
-- **Package 5:** `docs/plans/20261217-shared-definitions.md`.
+- **Package 5:** `docs/plans/7-shared-definitions.md`.
 - **Package 6, analyses 1–3:** D37.
 
 Session 21 (2026-12-17) added the pipeline's scale flag, refitted and republished corn and white mold (log scale; corn's inoculation adjustment), and settled Q19 and Q20 (the calibration floor: each crop's materiality threshold over its default revenue, `response.calibration_floor`). Analysis 8 ran for white mold.
 
 **Left** (as of 2026-12-18):
-- package 6, analysis 4: soybean foliar leave-site-out (with its fit, `docs/plans/20261218-soybean-foliar-crop.md` phase 2) and corn's calibration by region × class (region as a pooled moderator is in corn's report: not adopted);
+- package 6, analysis 4: soybean foliar leave-site-out (with its fit, `docs/plans/8-soybean-foliar-crop.md` phase 2) and corn's calibration by region × class (region as a pooled moderator is in corn's report: not adopted);
 - analysis 5, forward-chaining for corn;
 - ~~analysis 6~~ done 2026-12-18: inconclusive on both measures (net slope −0.05 and −0.08, 95% intervals ±0.19 and ±0.25 by CR2 over states); θ stays constant (pipeline-log);
 - ~~analysis 7~~ done 2026-12-18: the published concentration 0.5 stays (no challenger gains 2 paired SE in any crop; served numbers move by at most $2.13); pipeline-log;
 - analysis 8 for soybean foliar, with its fit.
 
 Read it with:
-- `docs/plans/20261217-statistics-plan-review.md` §11 (the objections) and §12 (the proposals R1–R10, with the reasons and risks);
+- `docs/plans/5-statistics-plan-review.md` §11 (the objections) and §12 (the proposals R1–R10, with the reasons and risks);
 - `docs/methods.md` §5.2 (form selection and the moderator rule), §7.3 (gates), §9 (calibration, realism, validation);
 - D17, D19, D20, D22, D23, D25, D28, D30 and D34 in `docs/decisions.md`.
 
@@ -122,7 +122,7 @@ A challenger that fixes an incumbent failure gets the credit in the report; whet
 
 ### 5. The shared-definitions agreement (thesis against production)
 
-A short document for the plan's authors, `docs/plans/<date>-shared-definitions.md`, written for them. It covers:
+A short document for the plan's authors, `docs/plans/7-shared-definitions.md`, written for them. It covers:
 - the export version and checksum;
 - the screening rules, including a rule for trials dominated by a disease outside the measure (Tallassee, DI46);
 - the disease measure: main disease or FLS + SBS, which moves α by about 0.4 points;

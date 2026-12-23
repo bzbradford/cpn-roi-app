@@ -1,4 +1,4 @@
-"""Alfalfa's program components (docs/plans/20261216-program-components.md, `components.Coding`).
+"""Alfalfa's program components (docs/plans/4-program-components.md, `components.Coding`).
 
 A comparison is one cut of one trial (the ingest's row: trial × cut × cutting interval × variety), and an
 alfalfa program is a sequence of sprays timed 'before cut N'. A cut's yield is coded on the spray applied

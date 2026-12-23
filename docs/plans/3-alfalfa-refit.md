@@ -1,4 +1,4 @@
-# Alfalfa refit: random structure and response form (2026-12-16)
+# 3. Alfalfa refit: random structure and response form (2026-12-16)
 
 **Status: decided (the maintainer, 2026-12-16: candidate C, D32).** This note settles PLAN item 10: the two parked method decisions (the random structure and Q9's response form), taken together on the new trial data, and the publish decision that follows.
 

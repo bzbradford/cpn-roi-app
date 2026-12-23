@@ -1,10 +1,10 @@
 # Legacy audit
 
-Findings from checking the legacy ROI calculator (`tmp/cpn-roi-tools/app`, "the app") against the original analysis code (the analyst's repos in `tmp/cpn-roi-tools/`), the docs and the cost surveys. IDs are permanent. The status in each heading is as first written; the index below gives the current one.
+Findings from checking the legacy ROI calculator (`tmp/~reference/cpn-roi-tools/app`, "the app") against the original analysis code (the analyst's repos in `tmp/~reference/cpn-roi-tools/`), the docs and the cost surveys. IDs are permanent. The status in each heading is as first written; the index below gives the current one.
 
 First pass 2026-12-08, from reading the code. Second pass the same day, after the corn and soybean trial data and analyses arrived: `docs/source-data.md` maps them and says where each legacy parameter comes from; updates below are marked *Second pass*. The legacy functions' outputs are recorded as fixtures (`pipeline/legacy/extract_legacy.R` → `tests/fixtures/legacy/`) and `tests/test_legacy_parity.py` compares the new core with them. Numbers marked "verify" still need checking against data.
 
-Most findings predate the refit from the raw trial data (D12 onward). Decisions (D#) are in `docs/decisions.md`, the methods now adopted, and the legacy ones they superseded, in `docs/methods.md`, open questions (Q#) in `PLAN.md`, and questions for the trial teams (A#, C#) in `trial-data/questions.md`.
+Most findings predate the refit from the raw trial data (D12 onward). Decisions (D#) are in `docs/decisions.md`, the methods now adopted, and the legacy ones they superseded, in `docs/methods.md`, questions (Q#) in `docs/questions.md`, and questions for the trial teams (A#, C#) in `trial-data/questions.md`.
 
 ## Index
 
@@ -202,7 +202,7 @@ The original alfalfa app defaulted to 40 days; the UI edit notes ask for 30, and
 
 ### L34. Default costs: Quilt Xcel's is its rate; white mold's rates and quotes (fixed)
 
-Found 2026-12-18 while building the product price list (`docs/plans/20261218-product-prices.md`), checking each legacy default against the 2024–25 U.S. fungicide cost summary (`trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`).
+Found 2026-12-18 while building the product price list (`docs/plans/9-product-prices.md`), checking each legacy default against the 2024–25 U.S. fungicide cost summary (`trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`).
 
 - **Corn:** 15 of the 16 single-product legacy defaults are that summary's U.S. medians to the cent (with Delaro's rate-less column read as 8 fl oz), which answers L11's question of the costs' source for corn. The 16th, **Quilt Xcel, is $10.50: its rate (10.5 fl oz), not a price**; the summary's median is $14.27. Published in `params/corn.json` since the first import.
 - **White mold:** the defaults are medians of one to three retailer quotes in the white mold cost workbook (April 2025). `params/soybean.json` writes Endura's rate as "8 fl oz" (Endura is a dry product, in oz), prices Miravis Neo at 16 fl oz where most of its trials applied 13.7, and has Delaro Complete at $27.03 against the summary's $23.44.

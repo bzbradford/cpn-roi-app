@@ -1,4 +1,4 @@
-# Shared definitions: the soybean foliar thesis analysis and the calculator (draft, 2026-12-17)
+# 7. Shared definitions: the soybean foliar thesis analysis and the calculator (draft, 2026-12-17)
 
 **For:** the authors of the soybean foliar statistics plan (a trial coordinator and a graduate student), from the calculator's maintainer.
 
@@ -6,7 +6,7 @@
 
 ## Why write this down
 
-The thesis chapter, the paper and the calculator will all report numbers from the same trials. They can use different methods; section 8 of the review (`docs/plans/20261217-statistics-plan-review.md`) explains why. What they must not differ on, without saying so, is *what they are about*:
+The thesis chapter, the paper and the calculator will all report numbers from the same trials. They can use different methods; section 8 of the review (`docs/plans/5-statistics-plan-review.md`) explains why. What they must not differ on, without saying so, is *what they are about*:
 - which rows;
 - which disease measure;
 - which classes;

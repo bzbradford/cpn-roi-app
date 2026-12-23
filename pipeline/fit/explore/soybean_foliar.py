@@ -1,5 +1,5 @@
 """Soybean foliar diseases (the 2022–25 uniform fungicide trials, `soybean-foliar`), exploratory: per-trial rows
-built the way `pipeline.ingest` builds every crop's, then the meta-analytic model for the forms PLAN.md's Q17
+built the way `pipeline.ingest` builds every crop's, then the meta-analytic model for the forms Q17
 names. Not on the pipeline's path: nothing is published.
 
     uv run python -m pipeline.fit.explore.soybean_foliar

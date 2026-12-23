@@ -1,10 +1,10 @@
-# Product prices wanted (2026-12-18)
+# 9. Product prices wanted (2026-12-18)
 
-**What it is:** the list of products whose prices we need, for the maintainer to send to whoever can supply current fungicide prices. It is phase 0, item 4 of `20261218-soybean-foliar-crop.md` (the price source for that note's choice 6). It covers every crop, so one request covers everything.
+**What it is:** the list of products whose prices we need, for the maintainer to send to whoever can supply current fungicide prices. It is phase 0, item 4 of `8-soybean-foliar-crop.md` (the price source for that note's choice 6). It covers every crop, so one request covers everything.
 
 **Files:**
-- `20261218-product-prices.xlsx`: the one to send. Sheet *Products* (frozen header and product column, filters, the two yellow columns for the supplier) and sheet *About* (what it is for, what to fill in, the units).
-- `20261218-product-prices.csv`: the same table, for the pipeline and for diffs.
+- `9-product-prices.xlsx`: the one to send. Sheet *Products* (frozen header and product column, filters, the two yellow columns for the supplier) and sheet *About* (what it is for, what to fill in, the units).
+- `9-product-prices.csv`: the same table, for the pipeline and for diffs.
 
 ## How it was built
 

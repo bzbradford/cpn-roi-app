@@ -1,5 +1,5 @@
 """Corn's program components for the trial summaries (`components.Coding`; docs/plans/
-20261216-program-components.md).
+4-program-components.md).
 
 **Growth-stage classes.** Corn's foliar sprays cluster around tasseling and silking, recorded three ways: VT,
 VT/R1 (a protocol's label for the window, not a stage between them) and R1. Which of the three a trial wrote

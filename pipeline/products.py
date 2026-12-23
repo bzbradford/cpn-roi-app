@@ -43,7 +43,7 @@ Cobra's retailer quotes, Delaro's summary column).
 the product's unit, uses). `uses` counts applications of the product (R3 fb R5: 2; a seed treatment or an
 in-furrow application: 1, with no sprayer pass); a tank mix is one part per product, sprayed in one pass. The rates are the
 ones each program was priced at before D41 (the legacy rates, the survey crops' trial rates), except where
-the pricing sheet sent to the supplier (`docs/plans/20261218-product-prices.csv`, "Rate to price at") prices
+the pricing sheet sent to the supplier (`docs/plans/9-product-prices.csv`, "Rate to price at") prices
 a product at another rate, for now (the maintainer, 2026-12-20; the rate basis is theirs to settle): white
 mold's Miravis Neo at 13.7 fl oz (was 16), alfalfa's Quadris at 6 fl oz (was 9). The programs' default costs
 change only where the one-price rule, a new price or these rates change them (`MOVES`). The publish step

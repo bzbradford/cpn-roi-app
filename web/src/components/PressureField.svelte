@@ -7,7 +7,7 @@
   import Tip from './Tip.svelte'
   import NumberField from './NumberField.svelte'
 
-  // The disease pressure: a class (provisional, PLAN Q6), or a custom value of the crop's severity input
+  // The disease pressure: a class (provisional, Q6), or a custom value of the crop's severity input
   let { crop, id }: { crop: CropState; id: string } = $props()
 
   const spec = $derived(crop.spec)

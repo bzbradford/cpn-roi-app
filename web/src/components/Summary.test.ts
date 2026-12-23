@@ -1,4 +1,4 @@
-// Component tests document the general behaviour; extend them once the design settles (PLAN.md)
+// Component tests document the general behaviour; extend them once the design settles (Q4)
 import { screen } from '@testing-library/svelte'
 import { expect, it } from 'vitest'
 

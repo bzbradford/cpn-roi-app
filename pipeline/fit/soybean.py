@@ -462,8 +462,8 @@ def negative_controls(df: pd.DataFrame | None = None, export: dict | None = None
     return prepare.negative_controls(df, types)
 
 
-# The 2009–2016 white mold trials (trial-data DI53) are in the export, so the trial summaries show them; whether
-# they enter the fit is undecided (PLAN.md): until then the fit starts at FIRST_YEAR, as before they came.
+# The 2009–2016 white mold trials (trial-data DI53) are in the export, so the trial summaries show them;
+# they stay out of the fit (D34; revisit with trial-data S15): the fit starts at FIRST_YEAR.
 FIRST_YEAR = 2017
 EARLY_REASON = "2009–2016 trial: not in the fit until it is decided whether those trials enter it (DI53)"
 

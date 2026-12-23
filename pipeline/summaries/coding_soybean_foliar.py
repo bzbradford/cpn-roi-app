@@ -1,5 +1,5 @@
 """Soybean foliar diseases: the program components' coding (`components.Coding`, docs/plans/
-20261216-program-components.md).
+4-program-components.md).
 
 The uniform trials (2022–26) spray almost every program once at R3; the other protocols are one spray at R5
 (2025–26; a few sprayed at R4 where a site ran late: MO Rock Port's R5 programs, per its note, DI54), R3

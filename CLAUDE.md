@@ -4,26 +4,27 @@ Guidance for Claude Code when working in this repository.
 
 ## Project
 
-CPN Fungicide ROI: a rebuild of the Crop Protection Network's Fungicide ROI Calculator (an R Shiny app on campus Posit Connect, copied with its source data into `tmp/cpn-roi-tools/`) as a Python pipeline and API with a Svelte frontend. The API is the product: the web app, the CPN chat agent and outside users all call the same endpoints, so every number has one implementation.
+CPN Fungicide ROI: a rebuild of the Crop Protection Network's Fungicide ROI Calculator (an R Shiny app on campus Posit Connect, copied with its source data into `tmp/~reference/cpn-roi-tools/`) as a Python pipeline and API with a Svelte frontend. The API is the product: the web app, the CPN chat agent and outside users all call the same endpoints, so every number has one implementation.
 
 It is one service in the Crop Protection Network's modernization of its decision tools. Peer projects, for reference only (borrow what fits, don't copy by default):
 
 - `../agweather2`: weather and disease/insect models (Django, Svelte via Inertia, uv workspace). Its "evaluate ported logic critically" practice applies here too.
 - `../wisp3`: irrigation scheduling (Rails, Svelte via Inertia, ECharts charts with pure option builders).
 - `../whats-on-your-seed-v2`: CPN seed-treatment search (static Svelte 5 site, Python uv pipeline, GitHub Actions). Closest in shape to this app's frontend.
-- `tmp/cpn-agent/`: the chat agent prototype (FastAPI, Claude tool loop, MCP). It carries its own ROI port (`cpn_agent/roi.py`), which this API should replace.
+- `tmp/~reference/cpn-agent/`: the chat agent prototype (FastAPI, Claude tool loop, MCP). It carries its own ROI port (`cpn_agent/roi.py`), which this API should replace.
 
 ## Documentation
 
 All project context lives in the repo, not in Claude's memory, so anyone can read it.
 
 - `README.md`: the front page for people: what the project is, how to run it, where the docs are.
-- `PLAN.md`: where things stand. **Handoff** first (rewrite it at the end of each session; the old one moves to `docs/history/handoffs.md`, its open items carried forward), then open questions for the maintainer, what waits on others, and the phased work. Read it at the start of a session.
-- `docs/decisions.md`: the decisions (D#, never renumbered; a later one says what it amends) with an index, and the answered questions (Q#). Record a new decision here, an answered question moves here from `PLAN.md`.
+- `PLAN.md`: the roadmap: what's next and what's left, a line or two per item. Read it at the start of a session. Details go in a numbered plan, not here; finished items are removed, not ticked; no session logs or handoffs.
+- `docs/questions.md`: the questions (Q#, never renumbered): open (for the maintainer, for the project lead), waiting on others, and answered. A new question goes here; an answered one moves to its *Answered* section.
+- `docs/decisions.md`: the decisions (D#, never renumbered; a later one says what it amends) with an index. Record a new decision here.
 - `docs/methods.md`: the statistical methods: what is adopted, per pipeline step and crop, in full; the approaches tried, each in brief with why we moved on. Read it before changing a fit; update it when a decision changes a method.
-- `docs/plans/`: plans and research for work not yet done or parked (`<yyyymmdd>-<topic>.md`), each tracked in `PLAN.md`.
+- `docs/plans/`: one numbered plan per piece of work (`<n>-<topic>.md`, the next number in its `README.md`, which lists them with their status). Write one when we decide to tackle a roadmap item, keep its status line current, and freeze it when done: what stays true moves to the living docs, leftovers to `PLAN.md`.
 - `docs/reviews/`: the statistical reviews and the leave-one-year-out validation report, as written (history; their outcomes are in the decisions and `docs/methods.md`).
-- `docs/history/`: the earlier handoffs and `pipeline-log.md`, the dated record of the fits as written at the time.
+- `docs/history/`: `pipeline-log.md`, the dated record of the fits as written at the time (still added to), and `handoffs.md`, the session handoffs up to 2026-12-20 (closed).
 - `docs/legacy-audit.md`: what we found checking the legacy code and data (L# IDs, never renumbered), and what we did about each. Check it before porting anything.
 - `docs/deploy.md`: the Cloudflare deployment (Worker + static assets + API container), account setup and cost.
 - `pipeline/README.md`: how the pipeline runs, from trial-data exports to `params/`: each step, its modules, rules and outputs. The models and why are in `docs/methods.md`; the dated results in `docs/history/pipeline-log.md`.
@@ -117,4 +118,4 @@ pnpm test                                        # vitest
 pnpm lint / pnpm format                          # prettier + eslint (incl. Tailwind class rules)
 ```
 
-Run R from the repo root with `--vanilla`: inside `tmp/cpn-roi-tools/app` its `.Rprofile` bootstraps renv.
+Run R from the repo root with `--vanilla`: inside `tmp/~reference/cpn-roi-tools/app` its `.Rprofile` bootstraps renv.

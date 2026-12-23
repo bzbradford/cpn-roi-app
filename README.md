@@ -37,9 +37,10 @@ Running the pipeline needs the trial data, which are not in the repo (`trial-dat
 
 ## Documentation
 
-- `PLAN.md`: where things stand, open questions, the work ahead.
+- `PLAN.md`: the roadmap; `docs/plans/`: a numbered plan per piece of work.
+- `docs/questions.md`: open questions, what waits on others, and the answered ones.
 - `docs/methods.md`: how the numbers are made: the models in force, per crop, and the approaches tried.
-- `docs/decisions.md`: the decisions (D#) and answered questions.
+- `docs/decisions.md`: the decisions (D#).
 - `pipeline/README.md`: how the pipeline runs, step by step.
 - `docs/legacy-audit.md`: what checking the legacy app's code and data found (L#).
 - `docs/source-data.md`: the trial data and original analyses per crop.

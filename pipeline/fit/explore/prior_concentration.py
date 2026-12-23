@@ -1,5 +1,5 @@
-"""The prior's Dirichlet concentration, judged leave-one-year-out (work plan `docs/plans/20261217-adoption-rules.md`,
-package 6, analysis 7; D23; `docs/plans/20261217-statistics-plan-review.md` §5.4 and §11's "the prior adds no
+"""The prior's Dirichlet concentration, judged leave-one-year-out (work plan `docs/plans/6-adoption-rules.md`,
+package 6, analysis 7; D23; `docs/plans/5-statistics-plan-review.md` §5.4 and §11's "the prior adds no
 variance"). Exploratory: nothing is published.
 
     uv run --group bayes python -m pipeline.fit.explore.prior_concentration [crop ...] [--workers N]

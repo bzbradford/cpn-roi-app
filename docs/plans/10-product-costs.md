@@ -1,6 +1,6 @@
-# One cost per product (2026-12-19)
+# 10. One cost per product (2026-12-19)
 
-**Status:** built (branch `d40-product-costs`, 2026-12-20), as amended by D41; waiting on the maintainer's dev-server review. The maintainer chose
+**Status:** done, live 2026-12-20, as amended by D41. The maintainer chose
 the direction and the selection rule on 2026-12-19, and the shared per-unit catalog on 2026-12-20.
 
 ## Why
@@ -41,7 +41,7 @@ several products or passes is the sum of its parts (Xyway LFR + Topguard EQ, + L
 
 - **The default-price adjustment is ±25%** (`PRICE_CHANGE_LIMIT`), and still moves only the prices the user
   didn't type.
-- **Rates per the pricing sheet** (`docs/plans/20261218-product-prices.csv`, "Rate to price at"), for now:
+- **Rates per the pricing sheet** (`docs/plans/9-product-prices.csv`, "Rate to price at"), for now:
   white mold's Miravis Neo at 13.7 fl oz (was 16), alfalfa's Quadris at 6 (was 9). Every other part's rate
   matches the sheet. The rate basis is for the maintainer to settle (they are asking).
 - **Domark and Heads Up are priced** from the soybean program cost workbook's retailer quotes (a new basis,

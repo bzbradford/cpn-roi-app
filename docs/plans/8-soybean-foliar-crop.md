@@ -1,13 +1,13 @@
-# Soybean foliar diseases as a crop in the calculator (2026-12-18)
+# 8. Soybean foliar diseases as a crop in the calculator (2026-12-18)
 
-**Status:** decided by D39 (2026-12-19; Q17 answered, every recommendation in section 3 accepted, the default yield 55 bu/A). Phases 0–5 done: published `2026-12-19-f4af054` and served by the API; phase 5's web tab waits on the maintainer's dev-server review before its tests are tightened. Phase 6 (a disease choice) later. The adopted method is `docs/methods.md` §6.4.
+**Status:** decided by D39 (2026-12-19; Q17 answered, every recommendation in section 3 accepted, the default yield 55 bu/A). Phases 0–5 done: published `2026-12-19-f4af054` and served by the API; live since 2026-12-20; the web tab's results side is still to be reviewed (Q4) before its tests are tightened. Phase 6 (a disease choice) later. The adopted method is `docs/methods.md` §6.4.
 
 **Why now:** the maintainer has been asked to add the soybean foliar trials to the ROI app.
 
 **Progress (sessions 22–23, 2026-12-18 to 2026-12-19):**
 - Phase 0 item 1 done (trial-data DI43, F5): Topguard EQ, Echo 720 / Equus 720 SST and Topsin 4.5 FL in fl oz/A, 2022–26 (2024–26 inferred, pending F5); re-exported (100 trials), imported, ingested (969 rows, 99 trials, 57 programs; seven program names changed one for one).
 - Item 3 done: 2025's OxiDate is 128 fl oz/100 gal (a concentration, no per-acre rate), as 2026's.
-- Item 4 done: `docs/plans/20261218-product-prices.xlsx` (and `.csv`, `.md`), 35 products over all four crops, the one to send. It found corn's Quilt Xcel default cost is its rate (legacy audit L34).
+- Item 4 done: `docs/plans/9-product-prices.xlsx` (and `.csv`, `.md`), 35 products over all four crops, the one to send. It found corn's Quilt Xcel default cost is its rate (legacy audit L34).
 - Item 2 done (the maintainer, D38): Badge is Badge SC; the generic Quilt is a Quilt Xcel generic, every generic azoxystrobin + propiconazole grouped as `Generic (azoxystrobin + propiconazole)`; a cooperator's treatment code decides a product (trial-data DI55: 2025 NC's Quilt Xcel and 2026 MS's 'Quilt' are the generic; 2025 KY's OxiDate 5.0 its own product; OK and PA Quilt Xcel, without codes, stay branded).
 - Before phase 1, done: form selection no longer counts zero at zero against a form (D28 aligned); a crop not yet published prices materiality and its calibration floor at its intended defaults (`response.Econ.from_defaults`); the held-out calibration's plot-noise term on the log scale; analysis 6 (the plan's θ-pressure specification): inconclusive, so θ is constant per program.
 - **Phase 1 done** (`pipeline/fit/soybean_foliar.py`, rules `e97721b`; refitted on the final data): 892 rows, 23 programs, 97 trials; the log damage form, k = 10, on the log ratio; calibration p 0.72; no moderator, site slope or adjustment adopted. Section 3's choices are still provisional (Q17).
@@ -28,7 +28,7 @@
 **Readers:** the maintainer, and whoever builds this next. It follows the corn foliar path end to end: ingest, fit, validation, the Bayesian publish, then the API and the web app. It reuses what D16–D37 already settled rather than reopening it.
 
 **Where the evidence is:**
-- `docs/plans/20261217-statistics-plan-review.md` (§4.1, §4.5, §5.8, §10), with D34, D35 and D37;
+- `docs/plans/5-statistics-plan-review.md` (§4.1, §4.5, §5.8, §10), with D34, D35 and D37;
 - the exploratory fits (`pipeline/fit/explore/soybean_foliar.py`, `soybean_foliar_intercept.py`; reports in `pipeline/build/soybean-foliar/`);
 - trial-data DI41–DI54 and F1–F21.
 
@@ -64,7 +64,7 @@ Badge and the generic Quilt miss the 2-year minimum only because their names dif
 - **Form:** the linear disease model, b = β₀ + β₁ · (1 − θ) · S / 100, is the baseline. It calibrates (p 0.63) and validates. The pressure-free model fails the high class (+3.8 ± 1.4 points), so it is out as a headline.
 - **The concave challenger:** corn's log damage term (k = 10) lowers the intercept from 2.1% to 1.5% and gains ΔAIC −5.3 and leave-trial-out +2.5 ± 1.7. The form rule would choose it, subject to admissibility and realism, which haven't been run for this crop.
 - **Scale:** the log response ratio is the leading candidate. 68% of trials favour it, and D37 adopted it for corn and white mold.
-- **Random structure:** year enters by the design rule and REML puts it at 0. Region fails the moderator rule, and its leave-site-out retest is pending (PLAN *Next* 1).
+- **Random structure:** year enters by the design rule and REML puts it at 0. Region fails the moderator rule, and its leave-site-out retest is pending (plan 6).
 
 ## 2. The path, in the mold of corn foliar
 

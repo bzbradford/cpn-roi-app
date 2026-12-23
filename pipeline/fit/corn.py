@@ -704,7 +704,7 @@ def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = (), scale:
 
 
 # D30 (2026-12-14): a random slope on the disease term by site. The response per point of disease varies by
-# location as much as its mean (the CR2 check, docs/plans/20261214-statistics-ideas.md; explore/corn_slopes.py):
+# location as much as its mean (the CR2 check, docs/plans/2-statistics-ideas.md; explore/corn_slopes.py):
 # REML 36 better, leave-trial-out +18 ± 9, the slope's SE 1.5× the program-only model's, and the
 # leave-one-year-out reliability (C3) passes with it. A new field's variance gains σ² · x² (the API's
 # `Term.field_variance`).
@@ -803,7 +803,7 @@ RANGES = {"severity": (0.0, 50.0)}  # the published input range (params/corn.jso
 DEFAULTS = {"severity": 2.7, "yield": 180.0, "price": 5.0, "application_cost": 10.0}
 
 
-# The maintainer's choice (2026-12-13, Q14, answered in docs/decisions.md): with the design's random effects
+# The maintainer's choice (2026-12-13, Q14, docs/questions.md): with the design's random effects
 # (D22) no smooth form passes the realism check and the rule falls back to the linear form (17 programs above
 # 0 at zero disease at the time); the log damage form published since D21 failed it on Miravis Neo alone
 # (z 3.3 against 3.01). Kept. Since D28 zero at zero is a diagnostic at publishing, not a gate; which

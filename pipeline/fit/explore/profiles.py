@@ -3,7 +3,7 @@
     uv run python -m pipeline.fit.explore.profiles [corn soybean alfalfa]   # corn about 10 min (parallel)
 
 Two descriptive diagnostics of the published REML fit (`<crop>.published_model`, `meta.fit_meta`), from the
-statistics ideas' item 4 (docs/plans/20261214-statistics-ideas.md):
+statistics ideas' item 4 (docs/plans/2-statistics-ideas.md):
 
 (a) **Profile REML criterion** of each variance parameter: each grouping's SD, the program covariance's SDs,
 the residual heterogeneity σ_r (all at the mean severity, z̄) and the heterogeneity's severity slope b

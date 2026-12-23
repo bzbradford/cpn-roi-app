@@ -108,7 +108,7 @@ def clip_range(values: pd.Series, step: float = 10) -> tuple[float, float]:
 # ── one chapter ──
 
 
-# Per crop, where the components section's generic wording doesn't fit (docs/plans/20261216-program-components.md).
+# Per crop, where the components section's generic wording doesn't fit (docs/plans/4-program-components.md).
 COMPONENT_TEXT: dict[str, dict[str, str]] = {
     "corn": {
         "parts": "the growth stage of each spray and, at planting, the placement (in-furrow or beside the row)",
@@ -984,7 +984,7 @@ class Chapter:
             "season are shared) + a random effect for the program "
             f"({text.get('program', "what its parts don't explain: rate, formulation")}), fitted by REML. Each "
             "part's effect is the added benefit of a program having it, the other parts held equal, with an "
-            "approximate 95% interval (method: the project's `docs/plans/20261216-program-components.md`).\n",
+            "approximate 95% interval (method: the project's `docs/plans/4-program-components.md`).\n",
             "These trials were not designed as factorial experiments: "
             + text.get(
                 "confounding",

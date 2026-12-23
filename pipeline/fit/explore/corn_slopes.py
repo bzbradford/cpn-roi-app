@@ -3,7 +3,7 @@ disease vary by environment beyond what the program slopes allow?
 
     uv run python -m pipeline.fit.explore.corn_slopes [variant ...]
 
-The CR2 check (`explore/robust.py`, docs/plans/20261214-statistics-ideas.md) found corn's disease-slope SE
+The CR2 check (`explore/robust.py`, docs/plans/2-statistics-ideas.md) found corn's disease-slope SE
 about 1.6× too small clustered by trial (2× by year and site), while the intercepts held. The model lets the
 slope vary only by program (its variance at 0 by REML). Here the published model (`corn.published_model`,
 REML, `gradients=False`) is refitted with an independent random slope on the disease term per level of a

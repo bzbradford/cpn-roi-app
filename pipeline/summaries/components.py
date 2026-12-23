@@ -1,5 +1,5 @@
 """Programs as components for the trial summaries: FRAC groups, growth stages, methods (docs/plans/
-20261216-program-components.md).
+4-program-components.md).
 
 A program (the ingest's `products`, `timing` and `methods`, applications separated by ' fb ', products in an
 application by ' + ') is coded into indicator components: each FRAC group of its products' ingredients, a

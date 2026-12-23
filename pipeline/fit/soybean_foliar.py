@@ -2,7 +2,7 @@
 
     uv run python -m pipeline.fit.soybean_foliar
 
-Phase 1 of `docs/plans/20261218-soybean-foliar-crop.md`. Reads the ingested table
+Phase 1 of `docs/plans/8-soybean-foliar-crop.md`. Reads the ingested table
 (`pipeline.ingest.load("soybean-foliar")`) and, for what the table does not carry, the export it came from
 (pipeline/data/soybean-foliar/: product types, label rates, the trials' irrigation and inoculation). Writes
 pipeline/build/soybean-foliar/fit.json, report.md and fit_rows.csv. Modelled on `soybean.py` (white mold: one
@@ -1009,7 +1009,7 @@ def run() -> Path:
 
 CHOICES = {
     "status": (
-        "decided: D39 (the maintainer, 2026-12-19; answers Q17; docs/plans/20261218-soybean-foliar-crop.md §3, "
+        "decided: D39 (the maintainer, 2026-12-19; answers Q17; docs/plans/8-soybean-foliar-crop.md §3, "
         "every recommendation accepted, the default yield 55 bu/A), after the first fit had been seen"
     ),
     "crop_id": CROP,
@@ -1026,7 +1026,7 @@ def _decisions_text() -> str:
     d = DEFAULTS_ECON
     return (
         f"**Data:** {DATA}.\n\n"
-        "**Decided (D39, the maintainer, 2026-12-19; answers Q17; `docs/plans/20261218-soybean-foliar-crop.md` "
+        "**Decided (D39, the maintainer, 2026-12-19; answers Q17; `docs/plans/8-soybean-foliar-crop.md` "
         f"§3, every recommendation accepted), after the first fit had been seen:** the crop id `{CROP}`; the "
         "pressure input, the main foliar disease's non-treated severity (%); the classes "
         f"(corn's cuts {CLASS_CUTS}); the programs (D14's minimum after phase 0's names, item 2 applied: Badge is "
