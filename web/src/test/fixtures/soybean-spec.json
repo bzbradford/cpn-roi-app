@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
   "name": "Soybean: white mold",
-  "parameters_version": "2026-12-23-2f30321",
+  "parameters_version": "2026-12-23-4be3467",
   "products_version": "2026-12-23-62ce316",
   "products": [
     {
@@ -204,7 +204,7 @@
       "Fitted on the log response ratio, ln(treated / non-treated yield) (D37: it predicted the held-out years better than the proportional benefit). The expected benefit is the mean over the coefficients' uncertainty and a new field, e^(\u03b7 + v/2) \u2212 1, not e^\u03b7 \u2212 1 (the median); the chance to break even is exact on the log scale. Coefficients, their covariance and the field SD are on the log scale.",
       "How far a program's slope may sit from the shared one is weakly estimated (15 programs fitted, 9 published) and follows its prior, so how strongly each program is pulled toward the others is partly a choice; the prior-sensitivity check (provenance.fit.checks) says how much the results move with it (review C, R4).",
       "Programs published only with at least 5 trials at DIX 20 or more (D21): Cobra @ R1, Endura @ R1, Endura @ R2, fluazinam (Omega/Lektivar) @ R1 fb R3 stay in the fit but are not published.",
-      "Heads Up @ planting (seed treatment) stays in the fit but is not published: Heads Up has no white mold claim (DI14) and its trials show no control: at DIX 20 or more (5 trials) the treated plots had DIX 49.6 against 49.0 non-treated and gained 0.5 bu/acre, but pooling lent it 8% control and the common response, so it was served as paying (D43).",
+      "Heads Up @ planting (seed treatment) stays in the fit but is not published: its trials show no control of white mold: at DIX 20 or more (5 trials) the treated plots had DIX 49.6 against 49.0 non-treated and gained 0.5 bu/acre, losing yield in 3 of the 5, but pooling lent it 8% control and the common response, so it was served as paying (D43).",
       "Heads Up @ planting (seed treatment) fb Domark @ R3 stays in the fit but is not published: with Heads Up; the pair cut white mold by about 5% in its 5 trials at DIX 20 or more (DIX 46.4 against 49.0) (D43)."
     ],
     "caution": null,
@@ -212,7 +212,7 @@
     "rows": 157,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
     "data_export": "soybean-white-mold, exported 2026-12-21",
-    "pipeline_commit": "042fcc3134bd800921625c2d6ec40d54d472de2c",
+    "pipeline_commit": "320ffb694db3bb37005f0f702c841e7e0efbf5a1",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",

@@ -9,7 +9,7 @@
   },
   "response": {
     "crop": "soybean",
-    "parameters_version": "2026-12-23-2f30321",
+    "parameters_version": "2026-12-23-4be3467",
     "products_version": "2026-12-23-62ce316",
     "default_price_change": -7.0,
     "prices": [
@@ -552,7 +552,7 @@
         "Fitted on the log response ratio, ln(treated / non-treated yield) (D37: it predicted the held-out years better than the proportional benefit). The expected benefit is the mean over the coefficients' uncertainty and a new field, e^(\u03b7 + v/2) \u2212 1, not e^\u03b7 \u2212 1 (the median); the chance to break even is exact on the log scale. Coefficients, their covariance and the field SD are on the log scale.",
         "How far a program's slope may sit from the shared one is weakly estimated (15 programs fitted, 9 published) and follows its prior, so how strongly each program is pulled toward the others is partly a choice; the prior-sensitivity check (provenance.fit.checks) says how much the results move with it (review C, R4).",
         "Programs published only with at least 5 trials at DIX 20 or more (D21): Cobra @ R1, Endura @ R1, Endura @ R2, fluazinam (Omega/Lektivar) @ R1 fb R3 stay in the fit but are not published.",
-        "Heads Up @ planting (seed treatment) stays in the fit but is not published: Heads Up has no white mold claim (DI14) and its trials show no control: at DIX 20 or more (5 trials) the treated plots had DIX 49.6 against 49.0 non-treated and gained 0.5 bu/acre, but pooling lent it 8% control and the common response, so it was served as paying (D43).",
+        "Heads Up @ planting (seed treatment) stays in the fit but is not published: its trials show no control of white mold: at DIX 20 or more (5 trials) the treated plots had DIX 49.6 against 49.0 non-treated and gained 0.5 bu/acre, losing yield in 3 of the 5, but pooling lent it 8% control and the common response, so it was served as paying (D43).",
         "Heads Up @ planting (seed treatment) fb Domark @ R3 stays in the fit but is not published: with Heads Up; the pair cut white mold by about 5% in its 5 trials at DIX 20 or more (DIX 46.4 against 49.0) (D43)."
       ],
       "caution": null

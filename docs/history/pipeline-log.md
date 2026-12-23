@@ -857,3 +857,4 @@ At the defaults (moderate or high, 55 bu/acre, $12, the catalog's prices):
 - **The file:** trials 2017–2024 (was "2019–2024", the published programs' years); 15 programs fitted, 9 published (a note said 8); the signs and losses checks over published programs (one flag each, fluazinam @ R1 fb Miravis Neo @ R3).
 - **Sampler:** R-hat 1.0012, ESS 2772, no divergences. **Prior sensitivity:** at most $5.27 and 0.022, no program changes rank.
 - **Leave-one-year-out** (`validate soybean`, now over the 9 programs, 112 held-out rows): passes, C2 0.946 and 0.830, C3 skill 0.12, C5 p 0.36. Its ranking tables hold classes at the input's maximum too.
+- **Republished the same day** as `2026-12-23-4be3467` (was `2026-12-23-2f30321`), wording only: the note on Heads Up said it had no white mold claim; its label claims it as a seed treatment. Every number is the same.

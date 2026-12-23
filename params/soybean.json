@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
   "name": "Soybean: white mold",
-  "version": "2026-12-23-2f30321",
+  "version": "2026-12-23-4be3467",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2017–2024",
@@ -26,7 +26,7 @@
       "Fitted on the log response ratio, ln(treated / non-treated yield) (D37: it predicted the held-out years better than the proportional benefit). The expected benefit is the mean over the coefficients' uncertainty and a new field, e^(η + v/2) − 1, not e^η − 1 (the median); the chance to break even is exact on the log scale. Coefficients, their covariance and the field SD are on the log scale.",
       "How far a program's slope may sit from the shared one is weakly estimated (15 programs fitted, 9 published) and follows its prior, so how strongly each program is pulled toward the others is partly a choice; the prior-sensitivity check (provenance.fit.checks) says how much the results move with it (review C, R4).",
       "Programs published only with at least 5 trials at DIX 20 or more (D21): Cobra @ R1, Endura @ R1, Endura @ R2, fluazinam (Omega/Lektivar) @ R1 fb R3 stay in the fit but are not published.",
-      "Heads Up @ planting (seed treatment) stays in the fit but is not published: Heads Up has no white mold claim (DI14) and its trials show no control: at DIX 20 or more (5 trials) the treated plots had DIX 49.6 against 49.0 non-treated and gained 0.5 bu/acre, but pooling lent it 8% control and the common response, so it was served as paying (D43).",
+      "Heads Up @ planting (seed treatment) stays in the fit but is not published: its trials show no control of white mold: at DIX 20 or more (5 trials) the treated plots had DIX 49.6 against 49.0 non-treated and gained 0.5 bu/acre, losing yield in 3 of the 5, but pooling lent it 8% control and the common response, so it was served as paying (D43).",
       "Heads Up @ planting (seed treatment) fb Domark @ R3 stays in the fit but is not published: with Heads Up; the pair cut white mold by about 5% in its 5 trials at DIX 20 or more (DIX 46.4 against 49.0) (D43)."
     ],
     "caution": null,
@@ -57,7 +57,7 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); the prior CV a smooth trend in the unit's non-treated severity (limma-trend: plot CV varies with disease pressure here, F test p = 0.020)",
       "fitted": "2026-12-23",
       "published": "2026-12-23",
-      "pipeline_commit": "042fcc3134bd800921625c2d6ec40d54d472de2c",
+      "pipeline_commit": "320ffb694db3bb37005f0f702c841e7e0efbf5a1",
       "seed": 20261212,
       "sampler": {
         "chains": 4,

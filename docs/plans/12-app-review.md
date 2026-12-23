@@ -16,7 +16,7 @@ Eight independent reviewers covered the methods, the statistical core, the Bayes
 
 Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3, 7, 31, 32, 33, 42, 43, 45 (fixes with no parameter change), then 36, 51–54, 56, 65 (the safety net), then 1, 4, 55 (white mold), then 5 (labels). Start at 3:
 
-1. ✅ **White mold republished (1, 4, 55)** on 2026-12-23: `2026-12-23-2f30321`, catalog `2026-12-23-62ce316` (D43, D44; numbers in the pipeline log). Items 26 and 27 follow once chosen: a crop republish and a catalog publish.
+1. ✅ **White mold republished (1, 4, 55)** on 2026-12-23: `2026-12-23-4be3467`, catalog `2026-12-23-62ce316` (D43, D44; numbers in the pipeline log). Items 26 and 27 follow once chosen: a crop republish and a catalog publish.
 2. ✅ **Label status by disease (5)** on 2026-12-23 (D45). CPN revises its table each February: reread it then (`pipeline/labels.py`).
 3. **Corn, refitted once (2, 15, 12, 20).** Corn can't be published until it is refitted: `fit.json` must now name its efficacy fit (54). Item 2 starts in `trial-data/` (drop `2019_WI_Columbia_2` at the source, a DI entry, a check for copied trials), then export, import, ingest, `fit.corn --rows`, the efficacy fit, `fit.corn`. Item 12 (the year slope) needs its validation and Bayesian fit before the maintainer decides.
 4. **The pass/fail rules (8, 9, 10), before the 2026 corn export is opened,** then the About page (6).
