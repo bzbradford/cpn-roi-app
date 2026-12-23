@@ -25,15 +25,15 @@ it('lists one row per product of the crop, branded A–Z then generics', () => {
 it('checks and unchecks products, with a mixed select-all box', async () => {
   const crop = new CropState(spec)
   renderInApp(CostTable, { crop })
-  const all = screen.getByRole('checkbox', { name: /Check all products/ }) as HTMLInputElement
+  const all = screen.getByRole('checkbox', { name: /Select all products/ }) as HTMLInputElement
   expect(all.checked).toBe(true)
   const first = crop.prices.products[0]!
-  await fireEvent.click(screen.getByRole('checkbox', { name: `Check ${first.name}` }))
+  await fireEvent.click(screen.getByRole('checkbox', { name: `Select ${first.name}` }))
   expect(crop.prices.store.isChecked(first.id)).toBe(false)
   for (const id of first.programs) expect(crop.selected[id]).toBe(false)
   expect(all.indeterminate).toBe(true)
   const n = spec.products.length
-  expect(screen.getByText(`${n - 1} of ${n} products checked · default prices`)).toBeInTheDocument()
+  expect(screen.getByText(`${n - 1} of ${n} products selected · default prices`)).toBeInTheDocument()
   await fireEvent.click(all)
   expect(crop.prices.selection).toBe('all')
 })
@@ -75,7 +75,7 @@ it('says a product has no default price until one is entered, and counts it, che
   const none = crop.prices.products.filter((p) => p.default_price === null)
   const n = none.length
   expect(screen.getAllByText('No default price')).toHaveLength(n)
-  await fireEvent.click(screen.getByRole('checkbox', { name: `Check ${none[0]!.name}` }))
+  await fireEvent.click(screen.getByRole('checkbox', { name: `Select ${none[0]!.name}` }))
   expect(screen.getByText(new RegExp(`${n} need${n === 1 ? 's' : ''} a price`))).toBeInTheDocument()
   await fireEvent.input(screen.getByRole('textbox', { name: none[0]!.name }), {
     target: { value: '5' },

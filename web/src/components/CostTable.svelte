@@ -133,10 +133,10 @@
                   class="size-4 rounded-sm border-control text-brand-600 focus:ring-brand-600"
                   checked={prices.selection === 'all'}
                   onchange={(e) => prices.checkAll(e.currentTarget.checked)}
-                  aria-label={`Check all products (${checked} of ${prices.products.length} checked)`}
+                  aria-label={`Select all products (${checked} of ${prices.products.length} selected)`}
                 />
               {:else}
-                <span class="sr-only">Checked</span>
+                <span class="sr-only">Selected</span>
               {/if}
             </th>
             <th scope="col" class="py-1.5 pr-2 font-normal">Product</th>
@@ -165,7 +165,7 @@
                   type="checkbox"
                   class="size-4 rounded-sm border-control text-brand-600 focus:ring-brand-600"
                   bind:checked={() => on, (v) => store.check([product], v)}
-                  aria-label={`Check ${product.name}`}
+                  aria-label={`Select ${product.name}`}
                 />
               </td>
               <th scope="rowgroup" class="pt-1.5 pr-2 text-left align-top font-normal">

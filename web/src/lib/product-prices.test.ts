@@ -91,7 +91,7 @@ describe('ProductPrices, shared across the crops', () => {
     store.enter(domark, 3)
     expect(m.costs[2]).toBe(26.08 + 15)
     expect(m.request).toEqual({ product_prices: { domark: 3 }, default_price_change: 10 })
-    expect(m.summary()).toBe('2 of 2 products checked · your prices, defaults +10%')
+    expect(m.summary()).toBe('2 of 2 products selected · your prices, defaults +10%')
   })
 
   it('unchecking a product mutes its programs in every crop', () => {
@@ -104,7 +104,7 @@ describe('ProductPrices, shared across the crops', () => {
     expect(f.selection).toBe('all')
     m.checkAll(false)
     expect(f.selected).toEqual({ 7: false })
-    expect(m.summary()).toBe('0 of 2 products checked · default prices · 1 needs a price')
+    expect(m.summary()).toBe('0 of 2 products selected · default prices · 1 needs a price')
   })
 
   it('reset brings back the default prices and no adjustment, and keeps the checks and view', () => {

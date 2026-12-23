@@ -63,14 +63,14 @@ export function severityFor(spec: CropSpec, choice: string | null, current: numb
 
 export interface ClassPaying {
   klass: PressureClass
-  /** Checked programs expected to pay in this class */
+  /** Selected programs expected to pay in this class */
   paying: number
-  /** Checked programs compared */
+  /** Selected programs compared */
   count: number
 }
 
 /**
- * For each class, how many of the checked programs (all but `muted`, and those not labeled for the disease
+ * For each class, how many of the selected programs (all but `muted`, and those not labeled for the disease
  * named, which the API's summary leaves out, D45) are expected to pay, from the
  * response's per-class summary (`by_pressure_class`: the calculation at each class's severity)
  */

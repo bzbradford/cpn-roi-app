@@ -1,4 +1,5 @@
 import type { ProgramResult } from '../api/client'
+import { isNotLabeled } from '../flags'
 import { formatDollars, formatTickDollars } from '../format'
 import type { EChartsCoreOption } from './echarts'
 import { niceRange, programTooltip, type CustomApi } from './netBenefit'
@@ -9,8 +10,8 @@ export const COST_BENEFIT_HEIGHT = 420
 /**
  * What each program costs against what the yield it preserves is worth, both $/acre. The diagonal is
  * breakeven: programs above it pay for themselves, by their height above it (the expected net benefit).
- * The vertical whisker is the interval of the yield's value. `muted` programs (unchecked) are small gray
- * points without labels, under the rest.
+ * The vertical whisker is the interval of the yield's value. Programs not labeled for the disease named are
+ * open points; `muted` programs (not selected) are small gray points without labels, under the rest.
  */
 export function costBenefitOption(
   results: ProgramResult[],
@@ -20,6 +21,7 @@ export function costBenefitOption(
   muted: ReadonlySet<number> = new Set(),
 ): EChartsCoreOption {
   const narrow = width < 560
+  const tone = (r: ProgramResult) => (r.net_benefit >= 0 ? palette.gain : palette.loss)
   const fontSize = narrow ? 11 : 12
   const pct = Math.round(level * 100)
   // value of the yield preserved = breakeven cost; its interval = net benefit interval + total cost
@@ -153,7 +155,7 @@ export function costBenefitOption(
         },
       },
       {
-        name: 'Not checked',
+        name: 'Not selected',
         type: 'scatter',
         z: 2,
         symbolSize: narrow ? 7 : 8,
@@ -185,11 +187,9 @@ export function costBenefitOption(
             name: p.r.program,
             // labels near the right edge go left of their point, so they stay in the chart
             label: { position: p.cost > x.min + (x.max - x.min) * 0.7 ? 'left' : 'right' },
-            itemStyle: {
-              color: p.r.net_benefit >= 0 ? palette.gain : palette.loss,
-              borderColor: palette.surface,
-              borderWidth: 2,
-            },
+            itemStyle: isNotLabeled(p.r)
+              ? { color: palette.surface, borderColor: tone(p.r), borderWidth: 2 }
+              : { color: tone(p.r), borderColor: palette.surface, borderWidth: 2 },
           })),
         label: {
           show: true,

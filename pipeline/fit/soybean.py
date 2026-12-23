@@ -453,10 +453,11 @@ PROGRAM_RULE = (
     "D14's minimum, chosen for consistency rather than tuned (recorded as set after partial sight)."
 )
 # Programs that meet the rule and still aren't published, with why (D43, the maintainer, 2026-12-23, after
-# seeing their results). By name, not by a rule: Miravis Neo @ R3 left as much white mold as the second.
+# seeing their results). By name, not by a rule: Miravis Neo @ R3 left as much white mold as the second (and
+# both gained yield in all 5 trials). Heads Up's label does claim white mold, as a seed treatment.
 _HEADS_UP = (
-    "Heads Up has no white mold claim (DI14) and its trials show no control: at DIX 20 or more (5 trials) the "
-    "treated plots had DIX 49.6 against 49.0 non-treated and gained 0.5 bu/acre, but pooling lent it 8% control "
+    "its trials show no control of white mold: at DIX 20 or more (5 trials) the treated plots had DIX 49.6 "
+    "against 49.0 non-treated and gained 0.5 bu/acre, losing yield in 3 of the 5, but pooling lent it 8% control "
     "and the common response, so it was served as paying (D43)"
 )
 NOT_PUBLISHED = {

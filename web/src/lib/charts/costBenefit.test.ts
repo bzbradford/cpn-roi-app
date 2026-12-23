@@ -47,11 +47,11 @@ it('describes the chart for screen readers', () => {
   expect(describeCostBenefit([])).toBe('No programs to show.')
 })
 
-it('draws unchecked programs as small gray points without labels', () => {
+it('draws programs not selected as small gray points without labels', () => {
   const muted = new Set([results[0]!.program_id])
   const o = costBenefitOption(results, 0.95, DEFAULT_PALETTE, 800, muted) as typeof option
   const names = (name: string) =>
     (o.series.find((s) => s.name === name)!.data as { name: string }[]).map((d) => d.name)
-  expect(names('Not checked')).toEqual([results[0]!.program])
+  expect(names('Not selected')).toEqual([results[0]!.program])
   expect(names('Programs')).not.toContain(results[0]!.program)
 })

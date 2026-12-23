@@ -69,10 +69,12 @@ describe('with a disease named, programs not labeled for it', () => {
     expect(s.headline).toBe('No program labeled for tar spot is expected to pay for itself at these inputs.')
   })
 
-  it('are named as such when nothing else is checked', () => {
-    expect(summarize(real, unlabeled)!.headline).toBe('None of the checked programs is labeled for tar spot.')
+  it('are named as such when nothing else is selected', () => {
+    expect(summarize(real, unlabeled)!.headline).toBe(
+      'None of the selected programs is labeled for tar spot.',
+    )
     expect(summarize(real, unlabeled.slice(0, 1))!.headline).toBe(
-      'Your one checked program is not labeled for tar spot.',
+      'Your one selected program is not labeled for tar spot.',
     )
   })
 })
@@ -98,14 +100,14 @@ it('names the main disease, when one was named, just before the pressure', () =>
   expect(describeInputs({ ...base, disease: null }, corn as CropSpec)).not.toMatch(/main disease/)
 })
 
-it('answers for the checked programs only', () => {
+it('answers for the selected programs only', () => {
   const all = withResults([row('A', 10, -5, 25, 0.8), row('B', 2, -9, 13, 0.6), row('C', -4, -12, 4, 0.2)])
-  const checked = all.results.slice(1)
-  const s = summarize(all, checked)!
+  const selected = all.results.slice(1)
+  const s = summarize(all, selected)!
   expect(s.best.program).toBe('B')
-  expect(s.headline).toBe('1 of 2 checked programs are expected to pay for themselves at these inputs.')
+  expect(s.headline).toBe('1 of 2 selected programs are expected to pay for themselves at these inputs.')
   expect(summarize(all, [])).toBeNull()
   expect(summarize(all, [all.results[2]!])!.headline).toBe(
-    'Your one checked program isn’t expected to pay for itself at these inputs.',
+    'Your one selected program isn’t expected to pay for itself at these inputs.',
   )
 })

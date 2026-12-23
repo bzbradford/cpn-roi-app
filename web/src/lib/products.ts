@@ -409,7 +409,7 @@ export function priceIssues(
 
 /**
  * The line under the product prices heading, for one crop: its products checked, whose prices (default,
- * the defaults moved, the user's), and how many need a price. "17 of 19 products checked · default prices
+ * the defaults moved, the user's), and how many need a price. "17 of 19 products selected · default prices
  * +3% · 5 need a price"
  */
 export function priceSummary(
@@ -425,7 +425,7 @@ export function priceSummary(
   const prices = edited ? `your prices${moved ? `, defaults${moved}` : ''}` : `default prices${moved}`
   const need = unpriced(products, user, change).length
   return [
-    `${checked} of ${products.length} product${products.length === 1 ? '' : 's'} checked`,
+    `${checked} of ${products.length} product${products.length === 1 ? '' : 's'} selected`,
     prices,
     need ? `${need} need${need === 1 ? 's' : ''} a price` : '',
   ]

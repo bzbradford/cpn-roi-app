@@ -320,7 +320,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 ### DI14. Products without a white mold claim
 
 - **Kind:** product · **Status:** for the analysis
-- **Found:** Cadet, Badge X2 and Phostrol have no white mold claim on their labels; Heads Up is labelled only as a seed treatment; Xyway LFR may not touch soybean seed in-furrow. Recorded as applied; worth a note wherever results for them are shown.
+- **Found:** Cadet, Badge X2 and Phostrol have no white mold claim on their labels; Heads Up is labelled only as a seed treatment (its label does claim white mold, as one; `products.csv`); Xyway LFR may not touch soybean seed in-furrow. Recorded as applied; worth a note wherever results for them are shown.
 
 ### DI15. Legacy programs ignore rate and method
 

@@ -32,7 +32,7 @@ export function assignSlots(previous: ReadonlyMap<number, number>, ids: number[]
 }
 
 /**
- * The compared programs' color slots: the user's picks (or, with none, the best few checked programs at
+ * The compared programs' color slots: the user's picks (or, with none, the best few selected programs at
  * `current`), keeping each program's slot from `previous`
  */
 export function compareSlots(
@@ -53,7 +53,7 @@ export function compareSlots(
 
 /**
  * The programs to compare by default: the best `n` by expected net benefit at the value nearest `at`,
- * leaving out `muted` (unchecked) ones; those not labeled for the disease named come after the rest (D45)
+ * leaving out `muted` (not selected) ones; those not labeled for the disease named come after the rest (D45)
  */
 export function topPrograms(
   sweep: SweepResponse,

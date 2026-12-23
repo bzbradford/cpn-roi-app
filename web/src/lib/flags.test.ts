@@ -9,7 +9,7 @@ import type { LeftOut, ProgramResult, RoiResponse } from './api/client'
 import type { CropSpec } from './catalog'
 import {
   cautionSentence,
-  checkedLeftOut,
+  selectedLeftOut,
   listNames,
   programNote,
   resultNote,
@@ -160,13 +160,13 @@ describe('left out and costs', () => {
     expect(leftOutLines([])).toEqual([])
   })
 
-  it('names only the programs left out that the user has checked', () => {
-    // Domark unchecked: its programs are set aside on purpose, no "enter a price" for them
+  it('names only the programs left out that the user has selected', () => {
+    // Domark not selected: its programs are set aside on purpose, no "enter a price" for them
     const selected = { 9: false, 13: true, 14: false }
-    expect(checkedLeftOut(leftOut, selected).map((x) => x.program_id)).toEqual([13])
-    // a program the selection doesn't list counts as checked
-    expect(checkedLeftOut(leftOut, {}).map((x) => x.program_id)).toEqual([9, 13, 14])
-    expect(checkedLeftOut(leftOut).map((x) => x.program_id)).toEqual([9, 13, 14])
+    expect(selectedLeftOut(leftOut, selected).map((x) => x.program_id)).toEqual([13])
+    // a program the selection doesn't list counts as selected
+    expect(selectedLeftOut(leftOut, {}).map((x) => x.program_id)).toEqual([9, 13, 14])
+    expect(selectedLeftOut(leftOut).map((x) => x.program_id)).toEqual([9, 13, 14])
   })
 
   it('lists names in words', () => {

@@ -34,7 +34,7 @@ export function csvField(value: string | number | null): string {
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
-/** `rows`: the results in display order (default as ranked); `muted`: ids of unchecked programs */
+/** `rows`: the results in display order (default as ranked); `muted`: ids of the programs not selected */
 export function resultsCsv(
   result: RoiResponse,
   rows: ProgramResult[] = result.results,
@@ -46,7 +46,7 @@ export function resultsCsv(
   const inputNames = Object.keys(result.inputs)
   const header = [
     'program',
-    'checked',
+    'selected',
     'rate',
     'applications',
     'product_cost_usd_per_acre',

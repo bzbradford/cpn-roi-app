@@ -11,16 +11,17 @@ import ResultsTable from './ResultsTable.svelte'
 
 const result = roi as RoiResponse
 
-it('lists checked programs first and the unchecked ones under "Not checked"', () => {
+it('lists the selected programs first and the others under "Not selected"', () => {
   const top = result.results[0]!
-  const { rows, muted } = arrange(result.results, { [top.program_id]: false })
-  renderInApp(ResultsTable, { result, rows, muted })
+  const { rows, muted, headings } = arrange(result.results, { [top.program_id]: false })
+  renderInApp(ResultsTable, { result, rows, muted, headings })
   const table = screen.getByRole('table')
   const headers = within(table)
     .getAllByRole('rowheader')
     .map((h) => h.textContent?.trim())
   expect(headers[0]).toContain(result.results[1]!.program)
   expect(headers.at(-1)).toContain(top.program)
-  expect(headers.at(-1)).toContain('(not checked)')
+  expect(headers.at(-1)).toContain('(not selected)')
+  expect(within(table).getByRole('rowheader', { name: 'Not selected' })).toBeInTheDocument()
   expect(within(table).getByRole('columnheader', { name: /Chance to break even/ })).toBeInTheDocument()
 })

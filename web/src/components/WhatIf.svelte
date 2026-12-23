@@ -29,7 +29,7 @@
   const input = $derived(crop.spec.inputs[state.vary])
   const slots = $derived(sweep ? state.slots : new Map<number, number>())
   const compared = $derived(sweep ? sweep.series.filter((s) => slots.has(s.program_id)) : [])
-  // checked programs first, then the unchecked ones
+  // the selected programs first, then the others
   const addable = $derived(
     sweep
       ? sweep.series
@@ -145,7 +145,9 @@
               <option value="" disabled>+ Compare…</option>
               {#each addable as s (s.program_id)}
                 <option value={s.program_id}>
-                  {s.program}{state.muted.has(s.program_id) ? ' (not checked)' : ''}
+                  {s.program}{state.muted.has(s.program_id) ? ' (not selected)' : ''}{s.not_labeled
+                    ? ' (not labeled)'
+                    : ''}
                 </option>
               {/each}
             </select>

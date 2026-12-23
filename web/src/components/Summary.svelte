@@ -8,25 +8,25 @@
 
   import Tip from './Tip.svelte'
 
-  // checked: the checked programs' results; empty when none is checked (noneChecked) or every checked one
+  // selected: the selected programs' results; empty when none is selected (noneSelected) or every selected one
   // is left out by a blank cost. The caution starts with the crop's own, when the API gives one (e.g.
   // nearly all the trials are from one site). classNote: where, at other disease pressure, programs would pay (shown
   // when none pays at the user's)
   let {
     result,
     spec,
-    checked,
-    noneChecked,
+    selected,
+    noneSelected,
     classNote = null,
   }: {
     result: RoiResponse
     spec: CropSpec
-    checked: ProgramResult[]
-    noneChecked: boolean
+    selected: ProgramResult[]
+    noneSelected: boolean
     classNote?: string | null
   } = $props()
 
-  const s = $derived(summarize(result, checked))
+  const s = $derived(summarize(result, selected))
   const caution = $derived(
     s
       ? [
@@ -44,12 +44,12 @@
   <div>
     <p class="text-xs font-bold tracking-wider text-ink-muted uppercase">{describeInputs(result, spec)}</p>
     <p class="mt-1 font-heading text-xl/tight font-bold text-ink sm:text-[1.65rem]/tight" aria-live="polite">
-      {noneChecked ? 'No programs checked.' : 'Every checked program is left out.'}
+      {noneSelected ? 'No programs selected.' : 'Every selected program is left out.'}
     </p>
     <p class="mt-1 text-ink-muted">
-      {noneChecked
-        ? 'Check the products you can use on the Program costs tab; every program is shown below, grayed out.'
-        : 'Enter prices for the products of at least one checked program on the Program costs tab.'}
+      {noneSelected
+        ? 'Select the products you can use on the Program costs tab; every program is shown below, grayed out.'
+        : 'Enter prices for the products of at least one selected program on the Program costs tab.'}
     </p>
   </div>
 {:else}

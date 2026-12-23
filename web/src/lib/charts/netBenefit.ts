@@ -34,12 +34,16 @@ export function wrappedLines(text: string, width: number, fontSize: number): num
   return lines
 }
 
-/** The chart's height: a row per program, tall enough for the label that wraps most */
-export function netBenefitHeight(results: readonly ProgramResult[], width = 800): number {
+/** The chart's height: a row per program and per section heading, tall enough for the label that wraps most */
+export function netBenefitHeight(
+  results: readonly ProgramResult[],
+  width = 800,
+  headings: ReadonlyMap<number, string> = new Map(),
+): number {
   const l = labels(width)
   const most = Math.max(1, ...results.map((r) => wrappedLines(labelOf(r), l.width, l.fontSize)))
   const row = Math.max(ROW_HEIGHT, most * l.lineHeight + 6)
-  return GRID.top + GRID.bottom + Math.max(results.length, 1) * row
+  return GRID.top + GRID.bottom + Math.max(results.length + headings.size, 1) * row
 }
 
 /** A program's label: its name, and a footnote mark when it's flagged (few trials, inputs outside its trials) */
@@ -92,7 +96,7 @@ export function bandSegments(low: number, high: number): [number, number, 'loss'
 /** The tooltip for a program, shared by the charts: both intervals, the inner (`innerPct`) first */
 export function programTooltip(r: ProgramResult, pct: number, muted = false, innerPct = 80): string {
   return [
-    `<strong>${escapeHtml(r.program)}</strong> <span style="opacity:.7">${escapeHtml(r.rate)}${muted ? ' · not checked' : ''}</span>`,
+    `<strong>${escapeHtml(r.program)}</strong> <span style="opacity:.7">${escapeHtml(r.rate)}${muted ? ' · not selected' : ''}</span>`,
     `Expected net benefit: <strong>${formatSignedDollars(r.net_benefit)}</strong>/acre`,
     `${innerPct}% interval: ${formatDollars(r.net_benefit_inner_low)} to ${formatDollars(r.net_benefit_inner_high)}`,
     `${pct}% interval: ${formatDollars(r.net_benefit_low)} to ${formatDollars(r.net_benefit_high)}`,
@@ -112,8 +116,10 @@ export function programTooltip(r: ProgramResult, pct: number, muted = false, inn
  * thinner. The expected value is a dot, and the chance to break even a number on the right. `width` (px)
  * scales the labels and ticks, down to a phone.
  *
- * Rows are drawn in the order given. `muted` programs (unchecked: not in the user's selection) are drawn
- * in gray, and a rule marks where they start; the caller lists them last.
+ * Rows are drawn in the order given (`compare.arrange`). `headings` (by the program id of a section's first
+ * row) each take a row of their own above it, under a rule, so no band runs through the words. Programs not
+ * labeled for the disease named are drawn hollow: outlined bands and an open dot. `muted` programs (not in the
+ * user's selection) are drawn in gray.
  */
 export function netBenefitOption(
   results: ProgramResult[],
@@ -122,19 +128,56 @@ export function netBenefitOption(
   width = 800,
   muted: ReadonlySet<number> = new Set(),
   innerLevel = 0.8,
+  headings: ReadonlyMap<number, string> = new Map(),
 ): EChartsCoreOption {
-  const ranked = [...results].reverse() // the category axis draws its first item at the bottom
-  const isMuted = (i: number) => muted.has(ranked[i]?.program_id ?? -1)
-  // the top-most muted row, when muted rows follow checked ones: the rule goes above it
-  const firstMutedRow = ranked.findLastIndex((r) => muted.has(r.program_id))
-  const rule = firstMutedRow >= 0 && firstMutedRow < ranked.length - 1 ? firstMutedRow : -1
-  const names = ranked.map(labelOf) // the marks' key is under the chart
+  // a row per heading and program, bottom first: the category axis draws its first item at the bottom
+  const rows = results
+    .flatMap((r): (ProgramResult | string)[] => {
+      const heading = headings.get(r.program_id)
+      return heading === undefined ? [r] : [heading, r]
+    })
+    .reverse()
+  const at = (i: number): ProgramResult | null => {
+    const row = rows[i]
+    return row === undefined || typeof row === 'string' ? null : row
+  }
+  const isMuted = (i: number) => muted.has(at(i)?.program_id ?? -1)
+  const names = rows.map((r) => (typeof r === 'string' ? '' : labelOf(r))) // the marks' key is under the chart
   const narrow = width < 560
   const { width: labelWidth, fontSize, lineHeight } = labels(width)
   const ticks = Math.max(2, Math.min(8, Math.floor((width - labelWidth - 80) / 90)))
   const { min, max, step } = xAxisRange(results, ticks)
   const pct = Math.round(level * 100)
   const innerPct = Math.round(innerLevel * 100)
+  // a section's heading, on a row of its own under a rule
+  const headingRow = (text: string, row: number, area: { x: number; width: number }, api: CustomApi) => {
+    const top = api.coord([0, row])[1] - api.size([0, 1])[1] / 2
+    return {
+      type: 'group',
+      silent: true,
+      children: [
+        {
+          type: 'line',
+          shape: { x1: area.x, y1: top, x2: area.x + area.width, y2: top },
+          style: { stroke: palette.muted, lineWidth: 1 },
+        },
+        {
+          type: 'text',
+          x: area.x + 4,
+          y: top + 6,
+          style: {
+            text,
+            fill: palette.muted,
+            font: `bold ${narrow ? 11 : 12}px Arial`,
+            verticalAlign: 'top',
+            // hides the zero line behind the words
+            backgroundColor: palette.surface,
+            padding: [1, 3, 1, 0],
+          },
+        },
+      ],
+    }
+  }
   const headingStyle = { color: palette.muted, fontSize: narrow ? 10 : 11, fontWeight: 'bold' as const }
 
   return {
@@ -149,7 +192,7 @@ export function netBenefitOption(
       textStyle: { color: palette.ink, fontSize: 12 },
       extraCssText: 'box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 6px;',
       formatter: (p: { dataIndex: number }) => {
-        const r = ranked[p.dataIndex]
+        const r = at(p.dataIndex)
         return r ? programTooltip(r, pct, isMuted(p.dataIndex), innerPct) : ''
       },
     },
@@ -199,7 +242,10 @@ export function netBenefitOption(
           fontSize,
           fontWeight: 'bold',
           color: (_: string, i: number) => (isMuted(i) ? palette.muted : palette.ink),
-          formatter: (_: string, i: number) => formatProbability(ranked[i]?.breakeven_probability ?? 0),
+          formatter: (_: string, i: number) => {
+            const r = at(i)
+            return r ? formatProbability(r.breakeven_probability) : ''
+          },
         },
       },
     ],
@@ -209,12 +255,14 @@ export function netBenefitOption(
         type: 'custom',
         renderItem: (params: { coordSys: { x: number; width: number } }, api: CustomApi) => {
           const row = api.value(0)
+          if (at(row) === null) return null // a heading's row
           const net = api.value(1)
           const low = api.value(2)
           const high = api.value(3)
           const innerLow = api.value(4)
           const innerHigh = api.value(5)
           const off = api.value(6) === 1
+          const hollow = api.value(7) === 1
           const [, y] = api.coord([0, row])
           // the outer (95%) band light and thin, the inner (80%) band darker and taller over it
           const bandOf = (
@@ -234,7 +282,13 @@ export function netBenefitOption(
               return {
                 type: 'rect',
                 shape: { x: x1, y: y - r, width: Math.max(x2 - x1, 1), height, r: radius },
-                style: { fill: withAlpha(color, off ? alpha[side] * 0.6 : alpha[side]) },
+                style: hollow
+                  ? {
+                      fill: withAlpha(color, 0.05),
+                      stroke: withAlpha(color, alpha[side] + 0.15),
+                      lineWidth: 1,
+                    }
+                  : { fill: withAlpha(color, off ? alpha[side] * 0.6 : alpha[side]) },
               }
             })
           }
@@ -244,6 +298,7 @@ export function netBenefitOption(
           ]
           const [cx] = api.coord([net, row])
           const half = api.size([0, 1])[1] / 2
+          const dot = off ? withAlpha(palette.muted, 0.7) : net >= 0 ? palette.gain : palette.loss
           return {
             type: 'group',
             children: [
@@ -258,50 +313,28 @@ export function netBenefitOption(
               {
                 type: 'circle',
                 shape: { cx, cy: y, r: off ? (narrow ? 4 : 5) : narrow ? 5 : 6 },
-                style: {
-                  fill: off ? withAlpha(palette.muted, 0.7) : net >= 0 ? palette.gain : palette.loss,
-                  stroke: palette.surface,
-                  lineWidth: 2,
-                },
+                style: hollow
+                  ? { fill: palette.surface, stroke: dot, lineWidth: 2 }
+                  : { fill: dot, stroke: palette.surface, lineWidth: 2 },
               },
-              ...(row === rule
-                ? [
-                    {
-                      type: 'line',
-                      shape: {
-                        x1: params.coordSys.x,
-                        y1: y - half,
-                        x2: params.coordSys.x + params.coordSys.width,
-                        y2: y - half,
-                      },
-                      style: { stroke: palette.muted, lineWidth: 1 },
-                    },
-                    {
-                      type: 'text',
-                      x: params.coordSys.x + 4,
-                      y: y - half + 3,
-                      style: {
-                        text: 'Not checked',
-                        fill: palette.muted,
-                        font: `bold ${narrow ? 10 : 11}px Arial`,
-                        verticalAlign: 'top',
-                      },
-                    },
-                  ]
-                : []),
             ],
           }
         },
         encode: { x: [1, 2, 3, 4, 5], y: 0, tooltip: [1] },
-        data: ranked.map((r, i) => [
-          i,
-          r.net_benefit,
-          r.net_benefit_low,
-          r.net_benefit_high,
-          r.net_benefit_inner_low,
-          r.net_benefit_inner_high,
-          muted.has(r.program_id) ? 1 : 0,
-        ]),
+        data: rows.map((r, i) =>
+          typeof r === 'string'
+            ? [i, 0, 0, 0, 0, 0, 0, 0]
+            : [
+                i,
+                r.net_benefit,
+                r.net_benefit_low,
+                r.net_benefit_high,
+                r.net_benefit_inner_low,
+                r.net_benefit_inner_high,
+                muted.has(r.program_id) ? 1 : 0,
+                isNotLabeled(r) ? 1 : 0,
+              ],
+        ),
         markLine: {
           silent: true,
           symbol: 'none',
@@ -330,6 +363,20 @@ export function netBenefitOption(
           ],
         },
       },
+      {
+        // the section headings, over the zero line (a markLine, z 5)
+        name: 'Sections',
+        type: 'custom',
+        silent: true,
+        z: 6,
+        renderItem: (params: { coordSys: { x: number; width: number } }, api: CustomApi) => {
+          const row = api.value(1)
+          const text = rows[row]
+          return typeof text === 'string' ? headingRow(text, row, params.coordSys, api) : null
+        },
+        encode: { x: 0, y: 1 },
+        data: rows.flatMap((r, i) => (typeof r === 'string' ? [[0, i]] : [])),
+      },
     ],
   }
 }
@@ -349,7 +396,7 @@ export function describe(results: ProgramResult[], pct: number, innerPct = 80): 
     (flagged
       ? ` ${flagged} of ${results.length} carry a caveat (labels, few trials, or inputs outside their trials).`
       : '') +
-    (unlabeled ? ` ${unlabeled} not labeled for the disease named, listed last.` : '')
+    (unlabeled ? ` ${unlabeled} not labeled for the disease named, in a section of their own.` : '')
   )
 }
 

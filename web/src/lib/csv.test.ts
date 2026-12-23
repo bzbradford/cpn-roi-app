@@ -34,7 +34,7 @@ it('names the file by crop and date', () => {
   expect(csvFileName('corn', new Date(2026, 11, 8))).toBe('cpn-roi-corn-2026-12-08.csv')
 })
 
-it('says which programs are checked, in display order', () => {
+it('says which programs are selected, in display order', () => {
   const [a, b] = result.results
   const lines = resultsCsv(result, [b!, a!], new Set([a!.program_id])).split('\r\n')
   expect(lines[1]!.startsWith(`${b!.program},yes,`)).toBe(true)

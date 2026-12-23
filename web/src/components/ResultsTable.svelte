@@ -1,21 +1,27 @@
 <script lang="ts">
   import type { ProgramResult, RoiResponse } from '@/lib/api/client'
   import type { CropSpec } from '@/lib/catalog'
-  import { flagTags, resultNote } from '@/lib/flags'
+  import { flagTags, isNotLabeled, resultNote } from '@/lib/flags'
   import { formatDollars, formatNumber, formatProbability, formatSignedDollars } from '@/lib/format'
 
   import FlagTags from './FlagTags.svelte'
   import Tip from './Tip.svelte'
 
-  // rows: checked programs first, then the unchecked (muted) ones
+  // rows: section by section (compare.arrange), with the heading above each section's first row; muted: the
+  // programs not selected
   let {
     result,
     spec,
     rows,
     muted,
-  }: { result: RoiResponse; spec?: CropSpec; rows: ProgramResult[]; muted: ReadonlySet<number> } = $props()
-
-  const firstMuted = $derived(rows.find((r) => muted.has(r.program_id))?.program_id)
+    headings = new Map(),
+  }: {
+    result: RoiResponse
+    spec?: CropSpec
+    rows: ProgramResult[]
+    muted: ReadonlySet<number>
+    headings?: ReadonlyMap<number, string>
+  } = $props()
 
   const pct = $derived(Math.round(result.level * 100))
   const innerPct = $derived(Math.round(result.inner_level * 100))
@@ -42,17 +48,18 @@
 >
   {#each rows as r, i (r.program_id)}
     {@const off = muted.has(r.program_id)}
-    {#if r.program_id === firstMuted && i > 0}
+    {@const heading = headings.get(r.program_id)}
+    {#if heading}
       <li class="pt-2 text-xs font-bold tracking-wide text-ink-muted uppercase" aria-hidden="true">
-        Not checked
+        {heading}
       </li>
     {/if}
     <li class={['rounded-lg border border-line p-3', off && 'bg-surface text-ink-muted']}>
       <div class="flex items-baseline justify-between gap-3">
         <p class="font-semibold">
-          {#if !off}<span class="text-ink-muted">{i + 1}.</span>{/if}
+          {#if !off && !isNotLabeled(r)}<span class="text-ink-muted">{i + 1}.</span>{/if}
           <Tip text={resultNote(r, spec)}>{r.program}</Tip>{#if off}<span class="sr-only">
-              (not checked)
+              (not selected)
             </span>{/if}
           <span class="block text-xs font-normal text-ink-muted">{r.rate}</span>
           <FlagTags tags={flagTags(r, spec, result.disease)} />
@@ -119,23 +126,24 @@
       </tr>
     </thead>
     <tbody>
-      {#each rows as r, i (r.program_id)}
+      {#each rows as r (r.program_id)}
         {@const off = muted.has(r.program_id)}
-        {#if r.program_id === firstMuted && i > 0}
+        {@const heading = headings.get(r.program_id)}
+        {#if heading}
           <tr>
             <th
               scope="rowgroup"
               colspan="6"
               class="pt-4 pb-1 text-left text-xs font-bold tracking-wide text-ink-muted uppercase"
             >
-              Not checked
+              {heading}
             </th>
           </tr>
         {/if}
         <tr class={['border-b border-line/60 hover:bg-brand-50/40', off && 'text-ink-muted']}>
           <th scope="row" class="py-2 pr-3 text-left font-normal">
             <Tip text={resultNote(r, spec)}>{r.program}</Tip>{#if off}<span class="sr-only">
-                (not checked)
+                (not selected)
               </span>{/if}
             <span class="block text-xs text-ink-muted">{r.rate}</span>
             <FlagTags tags={flagTags(r, spec, result.disease)} />

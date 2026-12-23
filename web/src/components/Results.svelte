@@ -5,9 +5,9 @@
   import { COST_BENEFIT_HEIGHT, costBenefitOption } from '@/lib/charts/costBenefit'
   import { netBenefitHeight, netBenefitOption } from '@/lib/charts/netBenefit'
   import type { CropState } from '@/lib/crop-state.svelte'
-  import { arrange, uncheckedIds } from '@/lib/compare'
+  import { arrange, notLabeledHeading, unselectedIds } from '@/lib/compare'
   import { csvFileName, resultsCsv } from '@/lib/csv'
-  import { checkedLeftOut, flagLegend, leftOutLines } from '@/lib/flags'
+  import { flagLegend, isNotLabeled, leftOutLines, selectedLeftOut } from '@/lib/flags'
   import { otherClassesNote, payingByClass } from '@/lib/pressure'
   import { panelTabs, type ResultsView } from '@/lib/panel-tabs.svelte'
   import type { RoiQuery } from '@/lib/roi-query.svelte'
@@ -29,18 +29,24 @@
   const stale = $derived(query.loading || !crop.valid || query.error !== null)
   // svelte-ignore state_referenced_locally
   const whatIf = new WhatIfState(crop)
-  // checked programs first; unchecked ones muted, below them
-  const arranged = $derived(result ? arrange(result.results, crop.selected) : null)
+  // the selected programs first, those not labeled for the disease named under them, then the rest, muted
+  const arranged = $derived(result ? arrange(result.results, crop.selected, result.disease) : null)
+  // what the open dots mean, when some selected program is not labeled for the disease named
+  const openMarks = $derived(
+    result && arranged?.selected.some(isNotLabeled)
+      ? `Open dots: ${notLabeledHeading(result.disease).toLowerCase()}.`
+      : null,
+  )
   const legend = $derived(result ? flagLegend(result.results) : [])
   const productNames = $derived(new Map(result?.prices.map((p) => [p.product, p.name]) ?? []))
-  // programs left out for want of a price, but not those the user unchecked (set aside on purpose)
-  const leftOut = $derived(result ? checkedLeftOut(result.left_out, crop.selected) : [])
+  // programs left out for want of a price, but not those the user unselected (set aside on purpose)
+  const leftOut = $derived(result ? selectedLeftOut(result.left_out, crop.selected) : [])
 
   // Where programs would pay at other disease pressure (the response's per-class summary), for the answer
   // when nothing pays at the user's pressure
   const classNote = $derived.by(() => {
     if (!result) return null
-    const counts = payingByClass(result, spec.pressure_classes, uncheckedIds(spec.programs, crop.selected))
+    const counts = payingByClass(result, spec.pressure_classes, unselectedIds(spec.programs, crop.selected))
     return otherClassesNote(counts, result.pressure_class?.id ?? null)
   })
 
@@ -85,8 +91,8 @@
         <Summary
           {result}
           {spec}
-          checked={arranged.checked}
-          noneChecked={crop.programSelection === 'none'}
+          selected={arranged.selected}
+          noneSelected={crop.programSelection === 'none'}
           {classNote}
         />
 
@@ -134,11 +140,11 @@
               Each band is the {Math.round(result.level * 100)}% interval for a program’s expected net
               benefit; the dot is the estimate. The number on the right is the
               <Tip text={result.probability_note}>chance to break even</Tip>.{#if arranged.muted.size}{' '}
-                Programs you haven’t checked are grayed out at the bottom.{/if}
+                Programs you haven’t selected are grayed out at the bottom.{/if}{#if openMarks}{' '}{openMarks}{/if}
             </p>
             <Chart
               label={`Chart: expected net benefit per acre for ${result.results.length} programs`}
-              height={(width) => netBenefitHeight(arranged.rows, width)}
+              height={(width) => netBenefitHeight(arranged.rows, width, arranged.headings)}
               build={(palette, width) =>
                 netBenefitOption(
                   arranged.rows,
@@ -147,6 +153,7 @@
                   width,
                   arranged.muted,
                   result.inner_level,
+                  arranged.headings,
                 )}
             />
             {#if legend.length}
@@ -161,7 +168,7 @@
               What each program costs against what the yield it preserves is worth at your price. Programs
               above the diagonal are expected to pay for themselves on average; the higher above it, the more
               they return. Whiskers show the
-              {Math.round(result.level * 100)}% interval.
+              {Math.round(result.level * 100)}% interval.{#if openMarks}{' '}{openMarks}{/if}
             </p>
             <Chart
               label={`Chart: total cost against the value of the yield preserved for ${result.results.length} programs`}
@@ -178,7 +185,13 @@
           </Tabs.Content>
 
           <Tabs.Content value="table" class="pt-4">
-            <ResultsTable {result} {spec} rows={arranged.rows} muted={arranged.muted} />
+            <ResultsTable
+              {result}
+              {spec}
+              rows={arranged.rows}
+              muted={arranged.muted}
+              headings={arranged.headings}
+            />
             <button
               type="button"
               class="mt-3 inline-flex items-center gap-1.5 rounded-md border border-control px-3 py-1 text-sm font-semibold text-brand-700 hover:border-brand-600 sm:hidden"

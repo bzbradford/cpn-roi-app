@@ -70,7 +70,7 @@ export function formatCost(value: number | null, decimals = 2): string {
   return decimals > 2 ? text.replace(/(\.\d\d\d*?)0+$/, '$1') : text
 }
 
-/** Which programs the user can use (checked), by program id; the rest show muted in the results */
+/** Which programs the user can use (selected), by program id; the rest show muted in the results */
 export type Selection = Record<number, boolean>
 
 /** A list in two halves, the first the longer when the count is odd: the price list's two columns */
@@ -82,8 +82,8 @@ export function halves<T>(items: readonly T[]): [T[], T[]] {
 /**
  * The calculator request for these choices: every input, and the price fields (`PriceRequest`: the prices
  * the user changed for the crop's products, the default-price adjustment when it isn't 0), so the API
- * reports which prices are the user's. Unchecked products send nothing: their programs are still
- * calculated, and the results show them muted, below the checked ones. With a pressure class, the request
+ * reports which prices are the user's. Products not selected send nothing: their programs are still
+ * calculated, and the results show them muted, below the selected ones. With a pressure class, the request
  * names the class instead of sending the severity input's value (the API takes one or the other). With a
  * main disease chosen, the request names it, but only for a crop that offers it (the other crops' requests
  * forbid the key); no disease (not sure, mixed) sends nothing.

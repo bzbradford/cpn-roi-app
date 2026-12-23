@@ -1,5 +1,5 @@
 import type { CropId } from './catalog'
-import { uncheckedIds } from './compare'
+import { unselectedIds } from './compare'
 import { compareSlots, MAX_COMPARED, type WhatIfMetric } from './charts/whatIf'
 import type { CropState } from './crop-state.svelte'
 import { SweepQuery } from './roi-query.svelte'
@@ -29,9 +29,9 @@ export class WhatIfState {
     return this.crop.values[this.vary] ?? null
   }
 
-  /** Unchecked programs: not compared by default, listed last to add */
+  /** Programs not selected: not compared by default, listed last to add */
   get muted(): ReadonlySet<number> {
-    return uncheckedIds(this.crop.spec.programs, this.crop.selected)
+    return unselectedIds(this.crop.spec.programs, this.crop.selected)
   }
 
   /** The compared programs, in their color slots (stable while each stays compared) */

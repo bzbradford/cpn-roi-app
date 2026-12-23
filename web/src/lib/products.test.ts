@@ -232,16 +232,16 @@ describe('order and inclusion', () => {
 describe('the cost tab', () => {
   it('summarises the crop’s products: checked, whose prices, how many need one', () => {
     expect(priceSummary(products, {}, {}, 0)).toBe(
-      '5 of 5 products checked · default prices · 2 need a price',
+      '5 of 5 products selected · default prices · 2 need a price',
     )
     expect(priceSummary(products, { domark: false }, {}, 3)).toBe(
-      '4 of 5 products checked · default prices +3% · 2 need a price',
+      '4 of 5 products selected · default prices +3% · 2 need a price',
     )
     expect(priceSummary(products, {}, { domark: 2 }, -2)).toBe(
-      '5 of 5 products checked · your prices, defaults −2% · 1 needs a price',
+      '5 of 5 products selected · your prices, defaults −2% · 1 needs a price',
     )
     expect(priceSummary(products, {}, { domark: 2, 'heads-up': 9 }, 0)).toBe(
-      '5 of 5 products checked · your prices',
+      '5 of 5 products selected · your prices',
     )
     expect(unpriced(products, {}, 0).map((p) => p.id)).toEqual(['domark', 'heads-up'])
   })

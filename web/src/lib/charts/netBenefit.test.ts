@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import roi from '../../test/fixtures/corn-roi.json'
+import tarSpotRoi from '../../test/fixtures/corn-tar-spot-roi.json'
 import type { ProgramResult, RoiResponse } from '../api/client'
+import { arrange } from '../compare'
 import { formatProbability } from '../format'
 import {
+  ROW_HEIGHT,
   bandSegments,
   describe as describeChart,
   netBenefitHeight,
@@ -41,7 +44,8 @@ describe('netBenefitOption', () => {
       r.net_benefit_high,
       r.net_benefit_inner_low,
       r.net_benefit_inner_high,
-      0,
+      0, // selected
+      0, // labeled
     ])
     // the inner (80%) interval lies inside the outer (95%) one
     expect(r.net_benefit_low).toBeLessThan(r.net_benefit_inner_low)
@@ -155,16 +159,52 @@ it('turns a hex color into rgba', () => {
   expect(withAlpha('#9c4239', 0.1)).toBe('rgba(156, 66, 57, 0.1)')
 })
 
-it('grays out unchecked programs and draws them last', () => {
+it('grays out the programs not selected', () => {
   const muted = new Set([results[0]!.program_id])
   const order = [...results.slice(1), results[0]!]
   const option = netBenefitOption(order, 0.95, DEFAULT_PALETTE, 800, muted) as {
     yAxis: { data: string[]; axisLabel: { color: (v: string, i: number) => string } }[]
     series: { data: number[][] }[]
   }
-  // the bottom row (first in the category axis) is the unchecked program
+  // the bottom row (first in the category axis) is the program not selected
   expect(option.yAxis[0]!.data[0]).toBe(results[0]!.program)
   expect(option.series[0]!.data[0]![6]).toBe(1)
   expect(option.yAxis[0]!.axisLabel.color('', 0)).toBe(DEFAULT_PALETTE.muted)
   expect(option.yAxis[0]!.axisLabel.color('', 1)).toBe(DEFAULT_PALETTE.ink)
+})
+
+it('gives each section heading a row of its own, and marks the programs not labeled', () => {
+  const tarSpot = tarSpotRoi as RoiResponse
+  const [first] = tarSpot.results
+  const { rows, muted, headings } = arrange(tarSpot.results, { [first!.program_id]: false }, tarSpot.disease)
+  const option = netBenefitOption(rows, 0.95, DEFAULT_PALETTE, 800, muted, 0.8, headings) as {
+    yAxis: { data: string[]; axisLabel: { formatter?: (v: string, i: number) => string } }[]
+    tooltip: { formatter: (p: { dataIndex: number }) => string }
+    series: {
+      data: number[][]
+      renderItem: (p: unknown, api: unknown) => { silent?: boolean; children: { style: { text?: string } }[] }
+    }[]
+  }
+  const { data } = option.series[0]!
+  const sections = option.series[1]!
+  expect(data).toHaveLength(rows.length + 2)
+  expect(netBenefitHeight(rows, 800, headings)).toBe(netBenefitHeight(rows) + 2 * ROW_HEIGHT)
+  // bottom first: the program not selected, its heading, the three not labeled, theirs, the rest
+  expect(option.yAxis[0]!.data[0]).toContain(first!.program)
+  expect([1, 5].map((i) => option.yAxis[0]!.data[i])).toEqual(['', ''])
+  expect(data.map((d) => d[7]).slice(0, 7)).toEqual([0, 0, 1, 1, 1, 0, 0])
+  // a heading has no chance to break even and no tooltip
+  expect(option.yAxis[1]!.axisLabel.formatter!('', 1)).toBe('')
+  expect(option.tooltip.formatter({ dataIndex: 1 })).toBe('')
+  expect(sections.data).toEqual([
+    [0, 1],
+    [0, 5],
+  ])
+  const drawn = sections.data.map((row) =>
+    sections.renderItem(
+      { coordSys: { x: 0, width: 500 } },
+      { value: (d: number) => row[d]!, coord: () => [0, 100], size: () => [0, 34] },
+    ),
+  )
+  expect(drawn.map((g) => g.children[1]!.style.text)).toEqual(['Not selected', 'Not labeled for tar spot'])
 })

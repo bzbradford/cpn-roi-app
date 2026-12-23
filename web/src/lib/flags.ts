@@ -170,12 +170,12 @@ export function listNames(names: readonly string[]): string {
 }
 
 /**
- * The programs left out that the results should name: those the user has checked (`selected`: a program
- * with a product unchecked is set aside on purpose, so it needs no "enter a price"); a program missing from
- * `selected` counts as checked
+ * The programs left out that the results should name: those the user has selected (a program
+ * with a product not selected is set aside on purpose, so it needs no "enter a price"); a program missing from
+ * `selection` counts as selected
  */
-export function checkedLeftOut(items: readonly LeftOut[], selected: Selection = {}): LeftOut[] {
-  return items.filter((x) => selected[x.program_id] !== false)
+export function selectedLeftOut(items: readonly LeftOut[], selection: Selection = {}): LeftOut[] {
+  return items.filter((x) => selection[x.program_id] !== false)
 }
 
 /**
