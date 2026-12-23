@@ -8,6 +8,7 @@ import {
   type SweepResponse,
 } from './api/client'
 import type { CropId } from './catalog'
+import { failureMessage, withRetry } from './retry'
 
 type Client = ReturnType<typeof apiClient>
 type Send<Req, Res> = (
@@ -18,7 +19,9 @@ type Send<Req, Res> = (
 
 /**
  * Asks the calculator for results as the inputs change: waits for typing to pause (debounce), cancels a
- * request that's been overtaken, and keeps showing the last results while the next ones load.
+ * request that's been overtaken, and keeps showing the last results while the next ones load. A dropped
+ * connection or a restarting API is tried again a few times (retry.ts) before `error` says so; `retry` asks
+ * once more.
  */
 export class ApiQuery<Req, Res> {
   result: Res | null = $state(null)
@@ -27,6 +30,7 @@ export class ApiQuery<Req, Res> {
 
   #timer: ReturnType<typeof setTimeout> | undefined
   #controller: AbortController | undefined
+  #last: Req | null = null
   #client: Client
   #send: Send<Req, Res>
 
@@ -42,12 +46,22 @@ export class ApiQuery<Req, Res> {
   update(request: Req | null) {
     clearTimeout(this.#timer)
     this.#controller?.abort()
+    this.#last = request
     if (!request) {
       this.loading = false
       return
     }
     this.loading = true
     this.#timer = setTimeout(() => void this.#fetch(request), this.delayMs)
+  }
+
+  /** Ask for the last request again, now (after an error) */
+  retry() {
+    if (!this.#last) return
+    clearTimeout(this.#timer)
+    this.#controller?.abort()
+    this.loading = true
+    void this.#fetch(this.#last)
   }
 
   dispose() {
@@ -59,17 +73,17 @@ export class ApiQuery<Req, Res> {
     const controller = new AbortController()
     this.#controller = controller
     try {
-      const { data, error, response } = await this.#send(this.#client, request, controller.signal)
+      const data = await withRetry(async () => {
+        const { data, error, response } = await this.#send(this.#client, request, controller.signal)
+        if (!data) throw new ApiError(errorMessage(response.status, error), response.status)
+        return data
+      }, controller.signal)
       if (controller.signal.aborted) return
-      if (!data) throw new ApiError(errorMessage(response.status, error), response.status)
       this.result = data
       this.error = null
     } catch (e) {
       if (controller.signal.aborted) return
-      this.error =
-        e instanceof ApiError
-          ? e.message
-          : 'Couldn’t reach the calculator. Check your connection and try again.'
+      this.error = failureMessage(e)
     } finally {
       if (!controller.signal.aborted) this.loading = false
     }

@@ -2,6 +2,7 @@
 
 import json
 import math
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -331,3 +332,13 @@ def test_inoculation_note_reads_the_fit(tmp_path):
     fit["model"]["beta"].pop("inoculated")
     (tmp_path / "corn" / "fit.json").write_text(json.dumps(fit))
     assert D.inoculation_note("corn", tmp_path) == ""
+
+
+def test_the_book_does_not_call_a_published_crop_missing() -> None:
+    """Every system with a chapter is a crop of the calculator now (D39), with classes of its own (D16)."""
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "reports/trial-summaries/index.qmd").read_text() + (
+        root / "pipeline/summaries/book.py"
+    ).read_text()
+    for stale in ("still to be decided", "doesn't offer that system", "Not yet a crop"):
+        assert stale not in text

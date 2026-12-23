@@ -11,6 +11,7 @@ from typing import Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
+from pydantic import ConfigDict
 
 from ..efficacy import EfficacyParams, QueryError, efficacy_crops, load_efficacy, query
 from ..params import CROPS, load_params
@@ -35,11 +36,15 @@ def _inputs_help() -> str:
     return "\n".join(lines)
 
 
-INSTRUCTIONS = """Crop Protection Network fungicide return-on-investment calculator (corn, soybean (white mold),
+INSTRUCTIONS = f"""Crop Protection Network fungicide return-on-investment calculator (corn, soybean (white mold),
 soybean (foliar diseases) and alfalfa), from multi-year university fungicide trials. Results are estimates,
 not predictions: report the numbers as the tool returns them, with their intervals, the probability note and
 the source, say which inputs were defaults, and pass on each program's flags (inputs outside its trials, few trials) and any
-programs left out (a product without a price)."""
+programs left out (a product without a price). The intervals are for the average over fields and years, not
+one field's range (interval_note).
+
+{models.LABEL_NOTE} Say so when you recommend or compare products, above all
+for a named disease."""
 
 mcp_server = MCPServer("cpn-fungicide-roi", instructions=INSTRUCTIONS)
 
@@ -64,14 +69,14 @@ def get_crop(crop: Crop) -> models.CropSpecOut:
 @mcp_server.tool(
     description=f"""Rank a crop's fungicide programs by expected net benefit ($/acre).
 
-Returns, per program: expected yield preserved and net benefit with a confidence interval, the breakeven
-cost, the chance to break even (breakeven_probability) and flags. The chance to break even is the chance
+Returns, per program: expected yield preserved and net benefit with a confidence interval on that average (not
+a range for one field), the breakeven cost, the chance to break even (breakeven_probability) and flags. The chance to break even is the chance
 the program pays for itself in a field like the user's: it includes the uncertainty in the program's
 estimated response and field-to-field variation in the true benefit, from the posterior of a hierarchical
 model of the trials; not the trials' plot noise, nor uncertainty in the user's inputs.
 
-Also returns by_pressure_class: for each disease-pressure class, the same calculation at that class's
-representative severity with the other inputs, costs and programs as given: how many programs would pay
+Also returns by_pressure_class: for each disease-pressure class, the same calculation averaged over the
+severities of that class's trials, with the other inputs, costs and programs as given: how many programs would pay
 (n_expected_to_pay of programs), their ids, and the best program with its expected net benefit and chance
 to break even. Use it when no program pays at the user's pressure ("would any pay at higher pressure?")
 instead of calling sweep_roi.
@@ -81,8 +86,9 @@ are percentages (5 = 5%); soybean (white mold) severity is the white mold diseas
 soybean-foliar severity is the main foliar disease's, % of leaf area. Inputs per crop:
 {_inputs_help()}
 
-pressure_class: a class id instead of the severity input (not both); the result is calculated at the
-class's representative severity (given in pressure_class in the result).
+pressure_class: a class id instead of the severity input (not both); the result averages over
+the severities of the class's trials. The severity echoed in inputs is only their median: to repeat a class
+result send pressure_class again, not that number.
 product_prices: prices by product id (get_crop's products), in $ per the product's unit: per fl oz or oz
 of product, or per acre per application for a product whose unit is "application". A price reaches every
 program that uses the product, at that program's rate (a program's product cost is the sum over its parts of
@@ -194,6 +200,19 @@ def get_efficacy(crop: str, disease: str | None = None, program: str | None = No
         return query(load_efficacy(crop), disease=disease, program=program)
     except QueryError as e:
         raise ToolError(f"Invalid request: {e}") from e
+
+
+def _refuse_unknown_arguments() -> None:
+    """Make every tool refuse an argument it doesn't have, as the REST models do. The SDK's argument models
+    ignore extras, so calculate_roi(crop="corn", severity=30) would answer for the default severity, unsaid."""
+    for tool in mcp_server._tool_manager.list_tools():
+        model = tool.fn_metadata.arg_model
+        strict = type(model.__name__, (model,), {"model_config": ConfigDict(extra="forbid")})
+        tool.fn_metadata.arg_model = strict
+        tool.parameters = strict.model_json_schema(by_alias=True)
+
+
+_refuse_unknown_arguments()
 
 
 def mcp_transport_security() -> TransportSecuritySettings:

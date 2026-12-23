@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CPN Fungicide ROI API",
-    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b125%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b125%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. The intervals are for the average over fields and years, not one field's\nrange. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nThe ranking does not check product labels: a program can rank well for a disease its products are not labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -702,7 +702,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -721,7 +721,7 @@
           },
           "level": {
             "type": "number",
-            "exclusiveMaximum": 1.0,
+            "maximum": 0.999,
             "minimum": 0.5,
             "title": "Level",
             "description": "Confidence level of the intervals (default 0.95).",
@@ -779,7 +779,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -798,7 +798,7 @@
           },
           "level": {
             "type": "number",
-            "exclusiveMaximum": 1.0,
+            "maximum": 0.999,
             "minimum": 0.5,
             "title": "Level",
             "description": "Confidence level of the intervals (default 0.95).",
@@ -1005,7 +1005,7 @@
           "best_breakeven_probability"
         ],
         "title": "ClassSummaryOut",
-        "description": "Where programs would pay: the calculation at one pressure class's severity, everything else as\nrequested."
+        "description": "Where programs would pay: the calculation averaged over one pressure class's trials, everything else\nas requested."
       },
       "CornInputs": {
         "properties": {
@@ -1139,7 +1139,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -1158,7 +1158,7 @@
           },
           "level": {
             "type": "number",
-            "exclusiveMaximum": 1.0,
+            "maximum": 0.999,
             "minimum": 0.5,
             "title": "Level",
             "description": "Confidence level of the intervals (default 0.95).",
@@ -1237,7 +1237,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -1256,7 +1256,7 @@
           },
           "level": {
             "type": "number",
-            "exclusiveMaximum": 1.0,
+            "maximum": 0.999,
             "minimum": 0.5,
             "title": "Level",
             "description": "Confidence level of the intervals (default 0.95).",
@@ -2978,6 +2978,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -2991,6 +2992,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3004,6 +3006,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3017,6 +3020,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3030,6 +3034,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3043,6 +3048,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3056,6 +3062,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3069,6 +3076,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3082,6 +3090,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3095,6 +3104,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3108,6 +3118,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3121,6 +3132,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3134,6 +3146,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3147,6 +3160,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3160,6 +3174,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3173,6 +3188,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3186,6 +3202,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3199,6 +3216,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3212,6 +3230,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3225,6 +3244,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3238,6 +3258,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3251,6 +3272,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3264,6 +3286,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3277,6 +3300,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3290,6 +3314,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3303,6 +3328,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3316,6 +3342,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3329,6 +3356,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3342,6 +3370,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3355,6 +3384,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3368,6 +3398,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3381,6 +3412,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3394,6 +3426,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 10000.0,
                 "minimum": 0.0
               },
               {
@@ -3575,7 +3608,8 @@
           },
           "yield_benefit_low": {
             "type": "number",
-            "title": "Yield Benefit Low"
+            "title": "Yield Benefit Low",
+            "description": "The interval at `level` on the average yield preserved over many fields and years like this one (see interval_note), not the range for one field."
           },
           "yield_benefit_high": {
             "type": "number",
@@ -3584,11 +3618,12 @@
           "net_benefit": {
             "type": "number",
             "title": "Net Benefit",
-            "description": "Expected yield benefit \u00d7 price \u2212 total cost, $/acre."
+            "description": "Expected yield benefit \u00d7 price \u2212 total cost, $/acre: the average over fields and years. It can be positive with a chance to break even under 50%, when a few large gains outweigh many small losses."
           },
           "net_benefit_low": {
             "type": "number",
-            "title": "Net Benefit Low"
+            "title": "Net Benefit Low",
+            "description": "The interval at `level` on the average net benefit (see interval_note), not the range for one field."
           },
           "net_benefit_high": {
             "type": "number",
@@ -3891,7 +3926,7 @@
             },
             "type": "object",
             "title": "Inputs",
-            "description": "Every input used, defaults included."
+            "description": "Every input used, defaults included. With a pressure class (given or default) the severity shown is the median of the class's trials, while the results average over all of them: to repeat the result send `pressure_class`, not this severity."
           },
           "defaults_applied": {
             "items": {
@@ -3913,7 +3948,7 @@
               "default"
             ],
             "title": "Severity Given As",
-            "description": "pressure_class: from the class given; value: the severity input given; default: neither given, the default class's severity used."
+            "description": "pressure_class: from the class given; value: the severity input given; default: neither given, the default class used."
           },
           "pressure_class": {
             "anyOf": [
@@ -3963,6 +3998,16 @@
             "type": "string",
             "title": "Probability Note"
           },
+          "interval_note": {
+            "type": "string",
+            "title": "Interval Note",
+            "description": "What the _low/_high intervals cover, in words."
+          },
+          "label_note": {
+            "type": "string",
+            "title": "Label Note",
+            "description": "Product labels are not checked by the ranking: pass this on."
+          },
           "field_sd": {
             "anyOf": [
               {
@@ -4006,7 +4051,7 @@
             },
             "type": "array",
             "title": "By Pressure Class",
-            "description": "Per pressure class, the same calculation at the class's representative severity with every other input, cost and program as requested: how many programs would pay, which, and the best one. Answers 'at what disease pressure would a program pay?' without a sweep."
+            "description": "Per pressure class, the same calculation averaged over the severities of the class's trials, with every other input, cost and program as requested: how many programs would pay, which, and the best one. Answers 'at what disease pressure would a program pay?' without a sweep."
           },
           "source": {
             "$ref": "#/components/schemas/SourceOut"
@@ -4030,6 +4075,8 @@
           "inner_level",
           "probability_basis",
           "probability_note",
+          "interval_note",
+          "label_note",
           "field_sd",
           "response_scale",
           "results",
@@ -4210,7 +4257,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -4229,7 +4276,7 @@
           },
           "level": {
             "type": "number",
-            "exclusiveMaximum": 1.0,
+            "maximum": 0.999,
             "minimum": 0.5,
             "title": "Level",
             "description": "Confidence level of the intervals (default 0.95).",
@@ -4288,7 +4335,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -4307,7 +4354,7 @@
           },
           "level": {
             "type": "number",
-            "exclusiveMaximum": 1.0,
+            "maximum": 0.999,
             "minimum": 0.5,
             "title": "Level",
             "description": "Confidence level of the intervals (default 0.95).",
@@ -4460,7 +4507,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -4479,7 +4526,7 @@
           },
           "level": {
             "type": "number",
-            "exclusiveMaximum": 1.0,
+            "maximum": 0.999,
             "minimum": 0.5,
             "title": "Level",
             "description": "Confidence level of the intervals (default 0.95).",
@@ -4537,7 +4584,7 @@
             },
             "type": "object",
             "title": "Costs",
-            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead."
+            "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
           "programs": {
             "anyOf": [
@@ -4556,7 +4603,7 @@
           },
           "level": {
             "type": "number",
-            "exclusiveMaximum": 1.0,
+            "maximum": 0.999,
             "minimum": 0.5,
             "title": "Level",
             "description": "Confidence level of the intervals (default 0.95).",

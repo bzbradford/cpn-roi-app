@@ -32,15 +32,20 @@
     class?: string
   } = $props()
 
-  // Follows value when something else sets it (a reset), but not while the typed text already means it
+  // Follows value when something else sets it (a reset), but not while the typed text already means it; and
+  // drops unusable text once its error is cleared from outside (a reset that leaves the value as it was)
   let text = $state(untrack(() => formatCost(value ?? null, decimals)))
+  let last = untrack(() => value ?? null)
   $effect(() => {
     const v = value ?? null
+    const cleared = error === null
     untrack(() => {
-      if (parseCost(text, decimals).value !== v) {
+      const parsed = parseCost(text, decimals)
+      if (parsed.value !== v && (!parsed.error || cleared || v !== last)) {
         text = formatCost(v, decimals)
         error = null
       }
+      last = v
     })
   })
 

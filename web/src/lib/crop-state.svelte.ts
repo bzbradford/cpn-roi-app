@@ -125,7 +125,7 @@ export class CropState {
     // usable price
     this.valid = $derived(
       Object.values(this.errors).every((e) => e === null) &&
-        this.prices.products.every((p) => this.prices.store.priceErrors[p.id] == null),
+        this.prices.products.every((p) => this.prices.errors[p.id] == null),
     )
     this.fieldChanged = $derived(
       this.pressureClass !== spec.default_pressure_class ||
@@ -189,7 +189,7 @@ export class CropState {
    * defaults: on every crop tab, not only this one. The product checks and the price view stay
    */
   resetCosts() {
-    this.prices.store.reset()
+    this.prices.reset()
     this.values[APPLICATION_COST] = this.spec.inputs[APPLICATION_COST]?.default ?? null
   }
 }

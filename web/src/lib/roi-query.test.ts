@@ -62,14 +62,49 @@ describe('RoiQuery', () => {
     expect(q.loading).toBe(false)
   })
 
-  it('reports an unreachable API', async () => {
+  it('reports an unreachable API after trying again, and asks once more on retry', async () => {
+    let up = false
     const fetch = fakeFetch(() => {
+      if (up) return [200, roi]
       throw new TypeError('Failed to fetch')
     })
     const q = new RoiQuery('corn', 0, apiClient(fetch))
     q.update(request(5))
     await vi.advanceTimersByTimeAsync(1)
+    expect(q.error).toBeNull() // still trying
+    expect(q.loading).toBe(true)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fetch.calls).toHaveLength(4)
     expect(q.error).toMatch(/Couldn’t reach the calculator/)
+    expect(q.loading).toBe(false)
+    up = true
+    q.retry()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(q.error).toBeNull()
+    expect(q.result).toEqual(roi as RoiResponse)
+  })
+
+  it('waits out a restarting API (503) without showing an error', async () => {
+    let calls = 0
+    const fetch = fakeFetch(() => (++calls < 3 ? [503, { detail: 'starting' }] : [200, roi]))
+    const q = new RoiQuery('corn', 0, apiClient(fetch))
+    q.update(request(5))
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(q.error).toBeNull()
+    expect(q.result).toEqual(roi as RoiResponse)
+  })
+
+  it('stops trying for a request that was overtaken', async () => {
+    const fetch = fakeFetch((_url, body) =>
+      (body as RoiRequest).inputs.severity === 1 ? [503, {}] : [200, roi],
+    )
+    const q = new RoiQuery('corn', 0, apiClient(fetch))
+    q.update(request(1))
+    await vi.advanceTimersByTimeAsync(1)
+    q.update(request(5))
+    await vi.advanceTimersByTimeAsync(12_000)
+    expect(fetch.calls).toHaveLength(2)
+    expect(q.error).toBeNull()
   })
 
   it('cancels a pending request when the inputs become unusable', async () => {

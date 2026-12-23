@@ -4,12 +4,15 @@ uv run uvicorn cpn_roi.api.app:app --reload
 """
 
 import json
+import math
 import os
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -22,7 +25,7 @@ from ..service import InputError, calculate, sweep
 from . import models
 from .mcp import mcp_server, mcp_transport_security
 
-DESCRIPTION = """
+DESCRIPTION = f"""
 The Crop Protection Network's fungicide return-on-investment calculator, from multi-year university
 fungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide
 program's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to
@@ -34,12 +37,15 @@ The models are fitted to the trials by a hierarchical meta-analytic model; the p
 its posterior summaries, and every number here is a closed-form calculation from them. The chance to break
 even (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the
 uncertainty in each program's estimated response and the field-to-field variation in the true benefit,
-not the trials' plot-level noise. Results flag inputs outside a program's trials and programs with few
+not the trials' plot-level noise. The intervals are for the average over fields and years, not one field's
+range. Results flag inputs outside a program's trials and programs with few
 trials.
 
 Fungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each
 disease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%
 intervals on that and for one new trial.
+
+{models.LABEL_NOTE}
 
 Estimates, not predictions. Every response carries the parameter version, citation and caveats.
 The same operations are available as MCP tools at `/mcp`.
@@ -86,6 +92,22 @@ async def input_error(_: Request, exc: InputError) -> JSONResponse:
         for key, msg in exc.problems.items()
     ]
     return JSONResponse(status_code=422, content={"detail": detail})
+
+
+def _finite(x: Any) -> Any:
+    """x with its NaN and infinite numbers as text: JSON has none, so an error that echoes one can't be sent."""
+    if isinstance(x, float) and not math.isfinite(x):
+        return str(x)
+    if isinstance(x, dict):
+        return {k: _finite(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_finite(v) for v in x]
+    return x
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": _finite(jsonable_encoder(exc.errors()))})
 
 
 def _crop_or_404(crop: str) -> str:

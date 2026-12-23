@@ -7,6 +7,7 @@ import {
   bandSegments,
   describe as describeChart,
   netBenefitHeight,
+  wrappedLines,
   netBenefitOption,
   niceStep,
   xAxisRange,
@@ -123,8 +124,24 @@ it('shortens the axis title and narrows the labels on a phone', () => {
   expect(phone.yAxis[0]!.axisLabel.width).toBeLessThan(130)
 })
 
-it('grows with the number of programs', () => {
-  expect(netBenefitHeight(10)).toBeGreaterThan(netBenefitHeight(2))
+it('grows with the number of programs, and with labels that wrap on a phone', () => {
+  expect(netBenefitHeight(results)).toBeGreaterThan(netBenefitHeight(results.slice(0, 2)))
+  expect(netBenefitHeight(results, 340)).toBeGreaterThan(netBenefitHeight(results, 900))
+})
+
+it('names every program: no label is dropped for want of room', () => {
+  const phone = netBenefitOption(results, 0.95, DEFAULT_PALETTE, 340) as {
+    yAxis: { data: string[]; axisLabel: { interval: number } }[]
+  }
+  expect(phone.yAxis.map((a) => a.axisLabel.interval)).toEqual([0, 0])
+  expect(phone.yAxis[0]!.data).toHaveLength(results.length)
+})
+
+it.each([
+  ['Tilt', 100, 1],
+  ['Xyway LFR (at planting) fb Lucento (foliar) *', 102, 3],
+])('wraps %s into %d px on %d lines', (text, width, lines) => {
+  expect(wrappedLines(text, width, 11)).toBe(lines)
 })
 
 it('describes the chart for screen readers', () => {

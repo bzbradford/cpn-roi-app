@@ -347,7 +347,7 @@ class Chapter:
         )
         self.add(
             f"Checks by pressure class ({s.unit}). {s.class_note} These classes are only "
-            "for describing the data: the classes the ROI tool will offer are still to be decided.\n",
+            "for describing the data: the calculator's own classes are cut at other severities.\n",
             table(
                 ["Class", "Checks", "Trials", "Share of checks"],
                 [[k, r.checks, r.trials, pct(r.checks / len(rated))] for k, r in cls.iterrows()],
@@ -1691,7 +1691,7 @@ class Chapter:
                 "compiled sheet (DI41), 2026 from the cooperators' own sheets (DI48). Most programs are one "
                 "spray at R3; 2025 added sprays at R5 and R3 followed by R5, and 2026 two new products "
                 "(Zorina, Maxentis). One 2026 trial (NY Geneva) "
-                "rated white mold, not summarised here. Not yet a crop in the ROI tool (Q17).\n"
+                "rated white mold, not summarised here.\n"
             ),
             ("alfalfa", "intro"): (
                 "All trials are in Wisconsin. A comparison is one cut: the yield of the treated plots at "

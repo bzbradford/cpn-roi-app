@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import inspect
+import json
 from collections.abc import Iterator
 
 import pytest
@@ -8,6 +10,7 @@ from fastapi.testclient import TestClient
 from cpn_roi.api.app import app
 from cpn_roi.params import CROPS, load_params
 from cpn_roi.products import application_cost, default_prices, load_products, program_cost
+from cpn_roi.service import calculate
 
 
 def dc(p) -> float | None:
@@ -299,6 +302,14 @@ def test_mcp_tools(client: TestClient) -> None:
     assert error["isError"]
     assert "between 0 and 50" in error["content"][0]["text"]
 
+    # an argument the tool doesn't have is refused, as REST refuses an unknown field: not answered at the defaults
+    for args in ({"crop": "corn", "severity": 30}, {"crop": "corn", "product_price": {"quadris": 1.0}}):
+        error = mcp(client, "tools/call", {"name": "calculate_roi", "arguments": args}, version=v)
+        name = next(k for k in args if k != "crop")
+        assert error["isError"] and name in error["content"][0]["text"]
+        assert client.post("/v1/roi/corn", json={name: args[name]}).status_code == 422
+    assert all(t["inputSchema"]["additionalProperties"] is False for t in tools)
+
     by_class = mcp(
         client,
         "tools/call",
@@ -458,3 +469,41 @@ def test_the_product_catalog_route(client: TestClient) -> None:
     assert len(body["products"]) == len(load_products().products)
     schema = client.get("/openapi.json").json()["components"]["schemas"]["ProductPrices"]
     assert set(schema["properties"]) == {p.id for p in load_products().products}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '{"costs": {"1": NaN}}',
+        '{"costs": {"1": Infinity}}',
+        '{"costs": {"1": 1e9}}',
+        '{"inputs": {"price": NaN}}',
+        '{"inputs": {"severity": Infinity}}',
+        '{"level": NaN}',
+        '{"level": 0.9999999999}',
+        '{"default_price_change": NaN}',
+        '{"product_prices": {"quadris": NaN}}',
+        '{"product_prices": {"quadris": 1e306}}',
+    ],
+)
+def test_numbers_no_result_can_come_from_are_refused(client: TestClient, body: str) -> None:
+    """NaN, infinite and absurd numbers: a 422 naming the field, not a 500 or a program ranked first at a 100%
+    chance (JSON has no NaN, but Python's reader takes it)."""
+    r = client.post("/v1/roi/corn", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 422
+    assert set(json.loads(body)) & set(map(str, r.json()["detail"][0]["loc"]))
+
+
+def test_a_class_result_is_described_as_an_average(client: TestClient) -> None:
+    """A class averages over its trials' severities (D21): the echoed median severity gives another answer, and
+    nothing says otherwise."""
+    by_default = client.post("/v1/roi/soybean", json={}).json()
+    klass = by_default["pressure_class"]["id"]
+    assert (
+        client.post("/v1/roi/soybean", json={"pressure_class": klass}).json()["results"]
+        == by_default["results"]
+    )
+    assert "average" in by_default["interval_note"] and "label" in by_default["label_note"]
+    schema = json.dumps(client.get("/openapi.json").json())
+    assert "at the class's representative severity" not in schema
+    assert "representative severity" not in inspect.getdoc(calculate).split("inputs:")[0]

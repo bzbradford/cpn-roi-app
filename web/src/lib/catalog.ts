@@ -1,5 +1,6 @@
 /** Each crop's inputs, programs and sources, from the API (GET /v1/crops/{crop}). */
 import { ApiError, apiClient, errorMessage, type CropSpec } from './api/client'
+import { withRetry } from './retry'
 
 export type { CropSpec, InputSpec, ProgramSpec } from './api/client'
 
@@ -27,8 +28,11 @@ export const SHARED_FIELD: Partial<Record<CropId, { group: string; inputs: reado
 /** The input every crop has that belongs with the costs rather than the field inputs */
 export const APPLICATION_COST = 'application_cost'
 
-export async function loadCrop(crop: CropId, client = apiClient()): Promise<CropSpec> {
-  const { data, error, response } = await client.GET('/v1/crops/{crop}', { params: { path: { crop } } })
-  if (!data) throw new ApiError(errorMessage(response.status, error), response.status)
-  return data
+/** A crop's spec, tried again a few times when the calculator can't be reached (retry.ts) */
+export function loadCrop(crop: CropId, client = apiClient()): Promise<CropSpec> {
+  return withRetry(async () => {
+    const { data, error, response } = await client.GET('/v1/crops/{crop}', { params: { path: { crop } } })
+    if (!data) throw new ApiError(errorMessage(response.status, error), response.status)
+    return data
+  })
 }

@@ -4,12 +4,48 @@ import { formatDollars, formatProbability, formatSignedDollars, formatTickDollar
 import type { EChartsCoreOption } from './echarts'
 import { withAlpha, type Palette } from './palette'
 
-/** Pixels per program row, so the chart grows with the number of programs */
+/** Pixels per program row at least, so the chart grows with the number of programs */
 export const ROW_HEIGHT = 34
 const GRID = { top: 58, bottom: 52, left: 8, right: 8 }
 
-export function netBenefitHeight(count: number): number {
-  return GRID.top + GRID.bottom + Math.max(count, 1) * ROW_HEIGHT
+/** The program labels' column and type size at a chart width (px) */
+function labels(width: number): { width: number; fontSize: number; lineHeight: number } {
+  const narrow = width < 560
+  const fontSize = narrow ? 11 : 12
+  return {
+    width: Math.round(Math.min(170, width * (narrow ? 0.3 : 0.24))),
+    fontSize,
+    lineHeight: fontSize + 2,
+  }
+}
+
+/** Lines a label takes when wrapped at words into `width` px (Arial averages about 0.5 em a character) */
+export function wrappedLines(text: string, width: number, fontSize: number): number {
+  const room = Math.max(1, Math.floor(width / (fontSize * 0.5)))
+  let lines = 1
+  let used = 0
+  for (const word of text.split(' ')) {
+    if (used && used + 1 + word.length > room) {
+      lines++
+      used = 0
+    }
+    used += (used ? 1 : 0) + word.length
+  }
+  return lines
+}
+
+/** The chart's height: a row per program, tall enough for the label that wraps most */
+export function netBenefitHeight(results: readonly ProgramResult[], width = 800): number {
+  const l = labels(width)
+  const most = Math.max(1, ...results.map((r) => wrappedLines(labelOf(r), l.width, l.fontSize)))
+  const row = Math.max(ROW_HEIGHT, most * l.lineHeight + 6)
+  return GRID.top + GRID.bottom + Math.max(results.length, 1) * row
+}
+
+/** A program's label: its name, and a footnote mark when it's flagged (few trials, inputs outside its trials) */
+function labelOf(r: ProgramResult): string {
+  const marks = flagMarks(r)
+  return marks ? `${r.program} ${marks}` : r.program
 }
 
 /** A round tick step (1, 2, 2.5 or 5 × a power of ten) giving about `ticks` intervals over `span` */
@@ -92,19 +128,13 @@ export function netBenefitOption(
   // the top-most muted row, when muted rows follow checked ones: the rule goes above it
   const firstMutedRow = ranked.findLastIndex((r) => muted.has(r.program_id))
   const rule = firstMutedRow >= 0 && firstMutedRow < ranked.length - 1 ? firstMutedRow : -1
-  // a footnote mark after a flagged program's name (few trials, inputs outside its trials); the key is
-  // under the chart
-  const names = ranked.map((r) => {
-    const marks = flagMarks(r)
-    return marks ? `${r.program} ${marks}` : r.program
-  })
+  const names = ranked.map(labelOf) // the marks' key is under the chart
   const narrow = width < 560
-  const labelWidth = Math.round(Math.min(170, width * (narrow ? 0.3 : 0.24)))
+  const { width: labelWidth, fontSize, lineHeight } = labels(width)
   const ticks = Math.max(2, Math.min(8, Math.floor((width - labelWidth - 80) / 90)))
   const { min, max, step } = xAxisRange(results, ticks)
   const pct = Math.round(level * 100)
   const innerPct = Math.round(innerLevel * 100)
-  const fontSize = narrow ? 11 : 12
   const headingStyle = { color: palette.muted, fontSize: narrow ? 10 : 11, fontWeight: 'bold' as const }
 
   return {
@@ -149,7 +179,8 @@ export function netBenefitOption(
           color: (_: string, i: number) => (isMuted(i) ? palette.muted : palette.ink),
           width: labelWidth,
           overflow: 'break',
-          lineHeight: fontSize + 2,
+          interval: 0, // every program named: ECharts would drop labels it thinks too tall
+          lineHeight,
           fontSize,
         },
       },
@@ -164,6 +195,7 @@ export function netBenefitOption(
         axisTick: { show: false },
         axisLine: { show: false },
         axisLabel: {
+          interval: 0,
           fontSize,
           fontWeight: 'bold',
           color: (_: string, i: number) => (isMuted(i) ? palette.muted : palette.ink),

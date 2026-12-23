@@ -44,6 +44,8 @@ from .products import (
 from .roi import Economics, ProbabilityBasis, benefit, class_benefit, economics
 
 DEFAULT_LEVEL = 0.95
+MAX_LEVEL = 0.999  # a wider interval says nothing the normal tails can support
+MAX_PRICE = 10_000.0  # $ per unit of product or per acre: far above any fungicide, so a typo is refused
 INNER_LEVEL = 0.80  # the inner interval every result also carries (net_benefit_inner_*)
 
 FlagKind = Literal["outside_observed_range", "thin_data", "thin_disease_data"]
@@ -141,8 +143,8 @@ def price_problems(
     for pid, price in product_prices.items():
         if pid not in known:
             problems[f"product_prices.{pid}"] = "unknown product id; the crop spec lists its products' ids"
-        elif price is not None and (price < 0 or not math.isfinite(price)):
-            problems[f"product_prices.{pid}"] = "must not be negative"
+        elif price is not None and not 0 <= price <= MAX_PRICE:
+            problems[f"product_prices.{pid}"] = f"must be between 0 and {MAX_PRICE:,.0f} ($)"
     if not -PRICE_CHANGE_LIMIT <= change <= PRICE_CHANGE_LIMIT:
         problems["default_price_change"] = (
             f"must be between {-PRICE_CHANGE_LIMIT:g} and {PRICE_CHANGE_LIMIT:g} (%)"
@@ -228,7 +230,7 @@ class LeftOut:
 
 @dataclass(frozen=True)
 class ClassSummary:
-    """Where programs would pay: the same calculation at one pressure class's representative severity,
+    """Where programs would pay: the same calculation averaged over one pressure class's trials (D21),
     every other input and cost as requested, over the request's programs (those with a cost)."""
 
     pressure_class: PressureClass
@@ -331,16 +333,16 @@ def calculate(
     """Rank a crop's programs by expected net benefit.
 
     inputs: by parameter-file name; missing or None takes the default (listed in `defaults_applied`).
-    pressure_class: a class id instead of a value of the severity input (not both); the class's
-      representative severity is used.
+    pressure_class: a class id instead of a value of the severity input (not both); the results
+      average over the class's trials' severities (D21), and the inputs echo their median.
     costs: product cost overrides by program id ($/acre for the program's products, in place of its parts'
       sum); None leaves that program out.
     product_prices: $ per the product's unit, by catalog product id; None leaves out every program that uses
       the product. A product without a default price needs one here, or its programs are left out.
     default_price_change: percent (−25 to 25) applied to the catalog's default prices, not to given ones.
     programs: only these program ids (default: all).
-    by_class: also summarise, per pressure class, which programs would pay at its representative severity
-      and the other inputs as given (`by_pressure_class`; the sweep leaves it out).
+    by_class: also summarise, per pressure class, which programs would pay over its trials' severities
+      with the other inputs as given (`by_pressure_class`; the sweep leaves it out).
     disease: a disease id or name the crop offers (`params.diseases`, D27), or None / "unknown": the trials'
       mix. The severity input is then that disease's severity.
     """
@@ -386,15 +388,15 @@ def calculate(
         if params.default_pressure_class is not None:
             klass = params.pressure_class(params.default_pressure_class)
 
-    if not 0.5 <= level < 1:
-        problems["level"] = "must be at least 0.5 and less than 1"
+    if not 0.5 <= level <= MAX_LEVEL:
+        problems["level"] = f"must be between 0.5 and {MAX_LEVEL:g}"
 
     by_id = {p.id: p for p in params.programs}
     for pid in sorted(set(costs) - set(by_id)):
         problems[f"costs.{pid}"] = "unknown program id"
     for pid, cost in costs.items():
-        if cost is not None and cost < 0:
-            problems[f"costs.{pid}"] = "must not be negative"
+        if cost is not None and not 0 <= cost <= MAX_PRICE:
+            problems[f"costs.{pid}"] = f"must be between 0 and {MAX_PRICE:,.0f} ($/acre)"
     selected = list(dict.fromkeys(programs)) if programs is not None else list(by_id)
     for pid in selected:
         if pid not in by_id:

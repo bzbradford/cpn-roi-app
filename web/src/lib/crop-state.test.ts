@@ -83,13 +83,15 @@ it('notices a changed field input, and resets the field without touching prices'
 
 it('treats a bad price for one of its products as unusable until it is fixed or reset', () => {
   const s = new CropState(spec)
-  s.prices.store.priceErrors[s.prices.products[0]!.id] = 'Can’t be negative'
+  s.prices.errors[s.prices.products[0]!.id] = 'Can’t be negative'
   expect(s.valid).toBe(false)
   expect(s.request).toBeNull()
   s.resetCosts()
   expect(s.valid).toBe(true)
-  s.prices.store.priceErrors['not-a-corn-product'] = 'Not a number'
-  expect(s.valid).toBe(true) // another crop's product
+  // another crop's tab, with the same product and shared prices, is not held up by this one's bad text
+  s.prices.errors[s.prices.products[0]!.id] = 'Not a number'
+  const other = new CropState(spec, undefined, s.prices.store)
+  expect(other.valid).toBe(true)
 })
 
 describe('CropState.request', () => {

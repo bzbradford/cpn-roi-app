@@ -114,4 +114,23 @@ describe('CostInput', () => {
     expect(box.value).toBe('23.44')
     expect(bound.error).toBeNull()
   })
+
+  it('drops unusable text when its error is cleared from outside, though the value never moved', async () => {
+    const { box, bound } = setup({ value: 7.2 })
+    await fireEvent.input(box, { target: { value: 'abc' } })
+    expect(box.value).toBe('abc')
+    expect(bound.error).toBe('Not a number')
+    expect(bound.value).toBe(7.2)
+    bound.error = null // a reset that leaves the value at the default it already had
+    flushSync()
+    expect(box.value).toBe('7.20')
+  })
+
+  it('keeps the text being typed when an unusable entry clears the value', async () => {
+    const { box, bound } = setup({ value: 10 })
+    await fireEvent.input(box, { target: { value: 'abc' } })
+    bound.value = null // as the application cost does
+    flushSync()
+    expect(box.value).toBe('abc')
+  })
 })

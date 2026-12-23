@@ -33,8 +33,6 @@ export class ProductPrices {
   prices: UserPrices = $state({})
   /** Which products the user has, by id; no entry: checked */
   checks: ProductChecks = $state({})
-  /** Why a typed price can't be used, by product id; the last usable price stays in `prices` */
-  priceErrors: Record<string, string | null> = $state({})
   /** Whether the boxes show and take prices per unit or per application */
   view: PriceView = $state('application')
   /** The default-price adjustment, percent (−25 to 25, whole) */
@@ -72,19 +70,14 @@ export class ProductPrices {
     this.checks = checkProducts(this.checks, products, on)
   }
 
-  /** True when any price is the user's, the adjustment isn't 0, or a typed price is unusable */
+  /** True when any price is the user's or the adjustment isn't 0 */
   get changed(): boolean {
-    return (
-      Object.keys(this.prices).length > 0 ||
-      this.change !== 0 ||
-      Object.values(this.priceErrors).some((e) => e != null)
-    )
+    return Object.keys(this.prices).length > 0 || this.change !== 0
   }
 
   /** Prices back to the defaults and the adjustment to 0; the checks and the view stay */
   reset() {
     this.prices = {}
-    this.priceErrors = {}
     this.change = 0
   }
 }
@@ -108,6 +101,11 @@ export class CropPrices {
   /** The crop's products, branded A–Z then generics A–Z */
   readonly products: Product[]
   readonly programs: readonly PricedProgram[]
+  /**
+   * Why a price typed on this crop's tab can't be used, by product id. The crop's own, not shared: the bad
+   * text is in this tab's box, and the other crops go on with the last usable price
+   */
+  errors: Record<string, string | null> = $state({})
   /** Each program's product cost by id; null: some product has no price */
   readonly costs: Costs
   /** Each program checked (all its products are) or not, by id */
@@ -129,9 +127,15 @@ export class CropPrices {
     this.selection = $derived(productSelectionState(this.products, store.checks))
     this.changed = $derived(
       store.change !== 0 ||
-        this.products.some((p) => Object.hasOwn(store.prices, p.id) || store.priceErrors[p.id] != null),
+        this.products.some((p) => Object.hasOwn(store.prices, p.id) || this.errors[p.id] != null),
     )
     this.request = $derived(buildPriceRequest(this.products, store.prices, store.change))
+  }
+
+  /** The shared prices and adjustment back to the defaults, and this tab's unusable entries cleared */
+  reset() {
+    this.store.reset()
+    this.errors = {}
   }
 
   /** Check or uncheck every product of the crop */
@@ -146,12 +150,6 @@ export class CropPrices {
 
   /** The cost tab's issues, with the application cost's error */
   issues(applicationError: string | null): TabIssues {
-    return priceIssues(
-      this.products,
-      this.store.prices,
-      this.store.change,
-      this.store.priceErrors,
-      applicationError,
-    )
+    return priceIssues(this.products, this.store.prices, this.store.change, this.errors, applicationError)
   }
 }

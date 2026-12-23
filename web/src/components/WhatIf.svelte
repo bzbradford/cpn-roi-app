@@ -14,6 +14,7 @@
   import { varyOptions } from '@/lib/what-if'
 
   import Chart from './Chart.svelte'
+  import RequestError from './RequestError.svelte'
 
   // The state outlives the tab (choices are kept when the user looks elsewhere and comes back); the sweep is
   // only asked for while the tab is open
@@ -93,9 +94,7 @@
   </div>
 
   {#if state.query.error}
-    <p class="rounded-md border border-loss/40 bg-loss/5 p-3 text-sm text-loss" role="alert">
-      {state.query.error}
-    </p>
+    <RequestError message={state.query.error} retry={() => state.query.retry()} />
   {/if}
 
   {#if sweep && input}

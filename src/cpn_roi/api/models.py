@@ -29,6 +29,8 @@ from ..products import (
 from ..roi import ProbabilityBasis, field_sd_at
 from ..service import (
     DEFAULT_LEVEL,
+    MAX_LEVEL,
+    MAX_PRICE,
     MAX_SWEEP_VALUES,
     Calculation,
     ClassSummary,
@@ -53,6 +55,17 @@ PROBABILITY_NOTES: dict[str, str] = {
     "uncertainty in the trial estimates only; field-to-field variation is not available for this crop, so the "
     "chance in any one field is more uncertain than this suggests.",
 }
+
+INTERVAL_NOTE = (
+    "The intervals are for the average over many fields and years like the one described: how well the trials "
+    "pin down the program's expected return. One field in one year varies much more; the chance to break even "
+    "is the number for that. Neither includes uncertainty in your own inputs."
+)
+# The trials say what a program did, not where it may be used: for every client to pass on
+LABEL_NOTE = (
+    "The ranking does not check product labels: a program can rank well for a disease its products are not "
+    "labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval."
+)
 
 
 class Out(BaseModel):
@@ -537,7 +550,7 @@ def _product_prices_model() -> type[BaseModel]:
         )
         fields[x.id.replace("-", "_")] = (
             float | None,
-            Field(None, alias=x.id, ge=0, description=f"{x.name}: $ per {unit} ({default})."),
+            Field(None, alias=x.id, ge=0, le=MAX_PRICE, description=f"{x.name}: $ per {unit} ({default})."),
         )
     model = create_model(
         "ProductPrices",
@@ -606,7 +619,7 @@ def _request_model(crop: str) -> type[BaseModel]:
                 default_factory=dict,
                 description="Overrides: product cost for the whole program, $/acre, by program id, used in place "
                 "of its products' prices (the response says so when a price of one of its products is given "
-                "too). null leaves the program out. Most requests need `product_prices` instead.",
+                f"too), 0 to {MAX_PRICE:,.0f}. null leaves the program out. Most requests need `product_prices` instead.",
             ),
         ),
         programs=(
@@ -616,7 +629,10 @@ def _request_model(crop: str) -> type[BaseModel]:
         level=(
             float,
             Field(
-                DEFAULT_LEVEL, ge=0.5, lt=1, description="Confidence level of the intervals (default 0.95)."
+                DEFAULT_LEVEL,
+                ge=0.5,
+                le=MAX_LEVEL,
+                description="Confidence level of the intervals (default 0.95).",
             ),
         ),
     )
@@ -704,10 +720,19 @@ class ProgramResultOut(Out):
     )
     total_cost: float = Field(description="Product plus application cost, $/acre.")
     yield_benefit: float = Field(description="Expected yield preserved, in the crop's yield units per acre.")
-    yield_benefit_low: float
+    yield_benefit_low: float = Field(
+        description="The interval at `level` on the average yield preserved over many fields and years like "
+        "this one (see interval_note), not the range for one field."
+    )
     yield_benefit_high: float
-    net_benefit: float = Field(description="Expected yield benefit × price − total cost, $/acre.")
-    net_benefit_low: float
+    net_benefit: float = Field(
+        description="Expected yield benefit × price − total cost, $/acre: the average over fields and years. It can "
+        "be positive with a chance to break even under 50%, when a few large gains outweigh many small losses."
+    )
+    net_benefit_low: float = Field(
+        description="The interval at `level` on the average net benefit (see interval_note), not the range for "
+        "one field."
+    )
     net_benefit_high: float
     net_benefit_inner_low: float = Field(description="The net benefit's interval at `inner_level` (80%).")
     net_benefit_inner_high: float
@@ -780,8 +805,8 @@ class SourceOut(Out):
 
 
 class ClassSummaryOut(Out):
-    """Where programs would pay: the calculation at one pressure class's severity, everything else as
-    requested."""
+    """Where programs would pay: the calculation averaged over one pressure class's trials, everything else
+    as requested."""
 
     pressure_class: str = Field(description="The class id.")
     name: str
@@ -831,12 +856,16 @@ class RoiResponse(Out):
         description="Notes on the request: a program whose `costs` override sets aside a price given for one "
         "of its products.",
     )
-    inputs: dict[str, float] = Field(description="Every input used, defaults included.")
+    inputs: dict[str, float] = Field(
+        description="Every input used, defaults included. With a pressure class (given or default) the severity "
+        "shown is the median of the class's trials, while the results average over all of them: to repeat the "
+        "result send `pressure_class`, not this severity."
+    )
     defaults_applied: list[str]
     severity_input: str = Field(description="The input the disease pressure sets.")
     severity_given_as: SeverityGivenAs = Field(
         description="pressure_class: from the class given; value: the severity input given; default: "
-        "neither given, the default class's severity used."
+        "neither given, the default class used."
     )
     pressure_class: PressureClassOut | None = Field(
         description="The class given (or the default one); null when a severity value was given."
@@ -851,6 +880,8 @@ class RoiResponse(Out):
     )
     probability_basis: ProbabilityBasis
     probability_note: str
+    interval_note: str = Field(description="What the _low/_high intervals cover, in words.")
+    label_note: str = Field(description="Product labels are not checked by the ranking: pass this on.")
     field_sd: float | None = Field(
         description="SD of a new field's true benefit around a program's mean at the severity used, on "
         "`response_scale` (proportional benefit, or log response ratio; a pressure class: the root mean "
@@ -865,7 +896,7 @@ class RoiResponse(Out):
     results: list[ProgramResultOut] = Field(description="Highest expected net benefit first.")
     left_out: list[LeftOutOut] = Field(description="Programs left out, with the reason.")
     by_pressure_class: list[ClassSummaryOut] = Field(
-        description="Per pressure class, the same calculation at the class's representative severity with "
+        description="Per pressure class, the same calculation averaged over the severities of the class's trials, with "
         "every other input, cost and program as requested: how many programs would pay, which, and the best "
         "one. Answers 'at what disease pressure would a program pay?' without a sweep."
     )
@@ -892,6 +923,8 @@ def roi_response(calc: Calculation) -> RoiResponse:
         inner_level=calc.inner_level,
         probability_basis=calc.probability_basis,
         probability_note=PROBABILITY_NOTES[calc.probability_basis],
+        interval_note=INTERVAL_NOTE,
+        label_note=LABEL_NOTE,
         field_sd=calc.field_sd,
         response_scale=p.form.scale,
         results=[

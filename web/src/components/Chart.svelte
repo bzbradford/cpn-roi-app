@@ -7,17 +7,21 @@
   import { readPalette, type Palette } from '@/lib/charts/palette'
 
   // build turns the palette and the chart's width (px, to the nearest 20) into its option; it's rerun when
-  // the data it reads or the width changes
+  // the data it reads or the width changes. height may follow the width too (labels that wrap on a phone)
   let {
     build,
     height,
     label,
-  }: { build: (palette: Palette, width: number) => EChartsCoreOption; height: number; label: string } =
-    $props()
+  }: {
+    build: (palette: Palette, width: number) => EChartsCoreOption
+    height: number | ((width: number) => number)
+    label: string
+  } = $props()
 
   let element: HTMLDivElement
   let chart: ECharts | undefined = $state()
   let width = $state(0)
+  const pixels = $derived(typeof height === 'function' ? height(width || 800) : height)
 
   onMount(() => {
     let disposed = false
@@ -49,9 +53,9 @@
   })
 
   $effect(() => {
-    void height
+    void pixels
     chart?.resize()
   })
 </script>
 
-<div bind:this={element} role="img" aria-label={label} style:height={`${height}px`} class="w-full"></div>
+<div bind:this={element} role="img" aria-label={label} style:height={`${pixels}px`} class="w-full"></div>

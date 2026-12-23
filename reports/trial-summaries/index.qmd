@@ -6,7 +6,7 @@ Everything here is description of the data, not the calculator's model: no smoot
 
 ## How to read it
 
-There is a chapter per crop and disease system, each with the same sections (soybean foliar diseases have a chapter, though the calculator doesn't offer that system yet):
+There is a chapter per crop and disease system, each with the same sections:
 
 - **Coverage:** a map of the sites, trials by year and state, and how many checks, comparisons, programs and plots.
 - **Disease pressure:** the non-treated plots' disease rating, by year, state and disease. Each dot is one non-treated check.
@@ -19,7 +19,7 @@ A few words used throughout:
 - A **trial** is one site in one year (for soybean, one environment). Some trials ran several hybrids or varieties, or several experiments side by side, each with its own non-treated plots: each of those is a separate **non-treated check**.
 - A **comparison** is one treatment against the non-treated check it was planted with. Its **yield benefit** is the difference in mean yield, as a percentage of the check's yield.
 - The **sampling interval** of a comparison is the range its benefit could have moved by chance alone, given how much the trial's plots varied within a treatment (a 95% interval, from the trial's own error mean square and plot counts). It shows how much of the spread between trials is plot noise.
-- **Pressure classes** group the checks by their non-treated disease rating. They are picked for this report to describe the data; the classes the calculator will offer growers are still to be decided.
+- **Pressure classes** group the checks by their non-treated disease rating. They are picked for this report to describe the data; the calculator's own classes are cut at other severities, and its results average over each class's trials.
 - **Programs** are grouped more coarsely here than the data record them (each chapter says how): rates, for instance, are pooled.
 
 ## Where the data come from

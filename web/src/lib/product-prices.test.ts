@@ -111,13 +111,13 @@ describe('ProductPrices, shared across the crops', () => {
     const store = new ProductPrices()
     const m = new CropPrices([neoMold, domark], mold, store)
     store.enter(domark, 3)
-    store.priceErrors.domark = 'Not a number'
+    m.errors.domark = 'Not a number'
     store.change = -3
     store.check([domark], false)
     store.view = 'application'
     expect(store.changed).toBe(true)
     expect(m.issues(null)).toEqual({ errors: 1, needCost: 0 })
-    store.reset()
+    m.reset()
     expect(store.changed).toBe(false)
     expect(m.changed).toBe(false)
     expect(m.costs).toEqual({ 1: 23.71, 2: null })

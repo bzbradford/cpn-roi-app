@@ -148,7 +148,7 @@
         {#each half as product (product.id)}
           {@const id = `${ids}-price-${product.id}`}
           {@const on = store.isChecked(product.id)}
-          {@const error = store.priceErrors[product.id] ?? null}
+          {@const error = prices.errors[product.id] ?? null}
           {@const price = store.priceOf(product)}
           {@const blank = price === null}
           {@const cleared = blank && priceEdited(product, store.prices)}
@@ -181,7 +181,7 @@
                     : `$/${product.unit}`}
                   decimals={priceDecimals(product, store.view)}
                   bind:value={() => store.shown(product), (v) => store.enter(product, v ?? null)}
-                  bind:error={() => error, (e) => (store.priceErrors[product.id] = e)}
+                  bind:error={() => error, (e) => (prices.errors[product.id] = e)}
                   describedby={[error ? `${id}-error` : blank ? `${id}-status` : '', `${id}-note`]
                     .filter(Boolean)
                     .join(' ')}

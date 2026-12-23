@@ -302,7 +302,7 @@ export interface components {
         AlfalfaRoiRequest: {
             /**
              * Costs
-             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
@@ -337,7 +337,7 @@ export interface components {
         AlfalfaSweepRequest: {
             /**
              * Costs
-             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
@@ -413,8 +413,8 @@ export interface components {
         };
         /**
          * ClassSummaryOut
-         * @description Where programs would pay: the calculation at one pressure class's severity, everything else as
-         *     requested.
+         * @description Where programs would pay: the calculation averaged over one pressure class's trials, everything else
+         *     as requested.
          */
         ClassSummaryOut: {
             /**
@@ -492,7 +492,7 @@ export interface components {
         CornRoiRequest: {
             /**
              * Costs
-             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
@@ -532,7 +532,7 @@ export interface components {
         CornSweepRequest: {
             /**
              * Costs
-             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
@@ -1601,7 +1601,7 @@ export interface components {
             flags: components["schemas"]["FlagOut"][];
             /**
              * Net Benefit
-             * @description Expected yield benefit × price − total cost, $/acre.
+             * @description Expected yield benefit × price − total cost, $/acre: the average over fields and years. It can be positive with a chance to break even under 50%, when a few large gains outweigh many small losses.
              */
             net_benefit: number;
             /** Net Benefit High */
@@ -1613,7 +1613,10 @@ export interface components {
              * @description The net benefit's interval at `inner_level` (80%).
              */
             net_benefit_inner_low: number;
-            /** Net Benefit Low */
+            /**
+             * Net Benefit Low
+             * @description The interval at `level` on the average net benefit (see interval_note), not the range for one field.
+             */
             net_benefit_low: number;
             /**
              * Parts
@@ -1659,7 +1662,10 @@ export interface components {
             yield_benefit: number;
             /** Yield Benefit High */
             yield_benefit_high: number;
-            /** Yield Benefit Low */
+            /**
+             * Yield Benefit Low
+             * @description The interval at `level` on the average yield preserved over many fields and years like this one (see interval_note), not the range for one field.
+             */
             yield_benefit_low: number;
         };
         /** ProvenanceOut */
@@ -1732,7 +1738,7 @@ export interface components {
         RoiResponse: {
             /**
              * By Pressure Class
-             * @description Per pressure class, the same calculation at the class's representative severity with every other input, cost and program as requested: how many programs would pay, which, and the best one. Answers 'at what disease pressure would a program pay?' without a sweep.
+             * @description Per pressure class, the same calculation averaged over the severities of the class's trials, with every other input, cost and program as requested: how many programs would pay, which, and the best one. Answers 'at what disease pressure would a program pay?' without a sweep.
              */
             by_pressure_class: components["schemas"]["ClassSummaryOut"][];
             /** Crop */
@@ -1758,11 +1764,21 @@ export interface components {
             inner_level: number;
             /**
              * Inputs
-             * @description Every input used, defaults included.
+             * @description Every input used, defaults included. With a pressure class (given or default) the severity shown is the median of the class's trials, while the results average over all of them: to repeat the result send `pressure_class`, not this severity.
              */
             inputs: {
                 [key: string]: number;
             };
+            /**
+             * Interval Note
+             * @description What the _low/_high intervals cover, in words.
+             */
+            interval_note: string;
+            /**
+             * Label Note
+             * @description Product labels are not checked by the ranking: pass this on.
+             */
+            label_note: string;
             /**
              * Left Out
              * @description Programs left out, with the reason.
@@ -1812,7 +1828,7 @@ export interface components {
             results: components["schemas"]["ProgramResultOut"][];
             /**
              * Severity Given As
-             * @description pressure_class: from the class given; value: the severity input given; default: neither given, the default class's severity used.
+             * @description pressure_class: from the class given; value: the severity input given; default: neither given, the default class used.
              * @enum {string}
              */
             severity_given_as: "pressure_class" | "value" | "default";
@@ -1871,7 +1887,7 @@ export interface components {
         SoybeanFoliarRoiRequest: {
             /**
              * Costs
-             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
@@ -1906,7 +1922,7 @@ export interface components {
         SoybeanFoliarSweepRequest: {
             /**
              * Costs
-             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
@@ -1978,7 +1994,7 @@ export interface components {
         SoybeanRoiRequest: {
             /**
              * Costs
-             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;
@@ -2013,7 +2029,7 @@ export interface components {
         SoybeanSweepRequest: {
             /**
              * Costs
-             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too). null leaves the program out. Most requests need `product_prices` instead.
+             * @description Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead.
              */
             costs?: {
                 [key: string]: number | null;

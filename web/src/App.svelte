@@ -6,10 +6,14 @@
   import AppHeader from './components/AppHeader.svelte'
   import CropPanel from './components/CropPanel.svelte'
   import { CROP_LABELS, CROPS, loadCrop, type CropId } from './lib/catalog'
+  import { failureMessage } from './lib/retry'
   import { isEmbedded, isFramed, postHeightToParent } from './lib/embed'
 
   type View = CropId | 'about'
   let view: View = $state('corn')
+
+  // each crop's spec, asked for once; "Try again" asks anew for a crop that failed
+  const specs = $state(Object.fromEntries(CROPS.map((id) => [id, loadCrop(id)])))
 
   const embedded = isEmbedded(location.search, isFramed())
   onMount(() => (embedded ? postHeightToParent() : undefined))
@@ -58,14 +62,23 @@
     <main class="mx-auto max-w-page px-3 py-5 sm:p-6">
       {#each CROPS as id (id)}
         <Tabs.Content value={id}>
-          {#await loadCrop(id)}
+          {#await specs[id]}
             <p class="text-ink-muted">Loading…</p>
           {:then spec}
-            {#key spec.crop}
+            {#if spec}
               <CropPanel {spec} />
-            {/key}
+            {/if}
           {:catch error}
-            <p class="text-loss">Couldn’t load {CROP_LABELS[id]}: {error.message}</p>
+            <div class="space-y-2" role="alert">
+              <p class="text-loss">Couldn’t load {CROP_LABELS[id]}. {failureMessage(error)}</p>
+              <button
+                type="button"
+                class="rounded-md border border-control px-3 py-1 text-sm font-semibold text-brand-700 hover:border-brand-600"
+                onclick={() => (specs[id] = loadCrop(id))}
+              >
+                Try again
+              </button>
+            </div>
           {/await}
         </Tabs.Content>
       {/each}

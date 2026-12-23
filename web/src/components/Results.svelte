@@ -15,6 +15,7 @@
 
   import Chart from './Chart.svelte'
   import Tip from './Tip.svelte'
+  import RequestError from './RequestError.svelte'
   import ResultsTable from './ResultsTable.svelte'
   import Sources from './Sources.svelte'
   import Summary from './Summary.svelte'
@@ -70,7 +71,7 @@
     </p>
   {/if}
   {#if query.error}
-    <p class="rounded-md border border-loss/40 bg-loss/5 p-3 text-sm text-loss" role="alert">{query.error}</p>
+    <RequestError message={query.error} retry={() => query.retry()} />
   {/if}
 
   {#if result}
@@ -137,7 +138,7 @@
             </p>
             <Chart
               label={`Chart: expected net benefit per acre for ${result.results.length} programs`}
-              height={netBenefitHeight(result.results.length)}
+              height={(width) => netBenefitHeight(arranged.rows, width)}
               build={(palette, width) =>
                 netBenefitOption(
                   arranged.rows,
@@ -189,6 +190,11 @@
         </Tabs.Root>
       </div>
     {/if}
+
+    <p class="text-sm text-ink-muted">
+      <strong class="text-ink">Read the label.</strong>
+      {result.label_note}
+    </p>
 
     <Sources {result} {spec} {defaults} />
   {:else if query.loading}

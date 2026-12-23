@@ -38,7 +38,6 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 - **Finish the component tests** once the design settles (Q4): loading, errors, empty and phone states, the what-if view, CSV, embed mode.
 - **Playwright and axe in CI,** against fixture-backed API routes.
 - **What-if ranges from the data or the presets:** corn's realistic severities take a tenth of the chart, and alfalfa's defoliation runs past what was observed (38.75%).
-- **The ranking chart's wrapped Xyway labels** overlap at phone width.
 
 ### API and hosting
 
