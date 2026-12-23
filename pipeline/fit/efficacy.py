@@ -85,7 +85,7 @@ THIN_BELOW = 5
 LEVEL = 0.95
 Z = float(stats.norm.ppf(0.5 + LEVEL / 2))
 EXCLUDED_DISEASES = {"total foliar"}
-VERSION = "pipeline.fit.efficacy 1"
+VERSION = "pipeline.fit.efficacy 2"  # 2: `covariance`, each program's estimates over the diseases
 MEASURE = (
     "θ: disease severity on treated plots as a share of the non-treated check's, at the last rating, in a typical "
     "trial (the median over trials: the model averages log θ); percent control = 100 · (1 − θ)"
@@ -412,6 +412,15 @@ def result(
         "cells": [
             {**{k: _py(v) for k, v in r.items()}, "disease_id": slug(r["disease"])} for _, r in c.iterrows()
         ],
+        # program → disease → disease: the prediction-error covariance of the cells' log θ (their `log_se`
+        # squared on the diagonal); the diseases share their trials, so they are not independent
+        "covariance": {
+            p: {
+                slug(a): {slug(b): float(cv.loc[f"d:{a}", f"d:{b}"]) for b in ef.diseases}
+                for a in ef.diseases
+            }
+            for p, cv in f.coefficient_cov.items()
+        },
         "sensitivity": []
         if sens is None
         else [{k: _py(v) for k, v in r.items()} for _, r in sens.iterrows()],

@@ -66,6 +66,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 | DI53 | soybean | 2009–2016 white mold trials (IL, IA, MI, WI): the white mold columns mean different things per trial (whole-plot severity with a miscomputed index, swapped or fractional columns, a 1–4 scale, a count, incidence and index from different plants), a generated yield series, a copied check, plot and rep errors, trials without a location | data, analysis | worked around | S12–S18 |
 | DI54 | soybean foliar | the cooperators' 2022–23 workbooks against the compiled 2022–25 sheet: values copied faithfully, but a treatment layout in plot order, diseases under the wrong column or from the wrong rating, a scale read as %, dry-matter yields, a lost yield; two trials contradicted by their sources. The 2025 template (2026-12-18): KY's frogeye one reading of three, NC Rocky Mount's row width, LA's Trivapro timing and dates | data | worked around (open: F15–F21) | F15–F21 |
 | DI55 | soybean foliar | the trials against their protocols (2024–26): codes used as list places or last year's codes, substitutions in the protocol's codes, brands and generics of the code's product, rates and timings that differ; the code rule | data | worked around (open: F18, F22) | F3, F9, F18, F22 |
+| DI56 | corn | 2019_WI_Columbia_2 is a copy of 2019_WI_Columbia (the 2019 'Rodeo' workbook holds the other's plots) | data, analysis | worked around | C31 |
 
 ## Corn
 
@@ -243,6 +244,14 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 - **Done:** curated once, from the plots (`2021_MI_Ingham_3`, legacy ID 2021_MI_Foliar728, trial type coordinated, noted in its Provenance); `corn_trial_means.py` skips 21_MI_1-Xy (`corn_upload.ANOVA_IDS`), and `checks/corn_trial_means_parity.py` checks the workbook's means against these plots. The rate stays as the plots give it (15.2 + 5).
 - **Settles it:** the Michigan team's rate (C25).
 - **2026-12-14:** the coordinator's 2021 Xyway workbook has the trial too (sheet MI, not converted): the same 30 yields as the upload-tool workbook, and Xyway LFR fb Topguard EQ at 10.5 fb 5 (timing IF fb R2), as the ANOVA workbook has it. Two coordinator sources now say 10.5, the upload-tool workbook 15.2; the clean workbook keeps 15.2 until the Michigan team answers C25.
+
+### DI56. 2019_WI_Columbia_2 is a copy of 2019_WI_Columbia (2026-12-23)
+
+- **Kind:** data, analysis · **Status:** worked around · **Questions:** C31
+- **Found** (2026-12-23, the whole-app review): the upload-tool workbooks `19_WI_Foliar` and `19_WI_Foliar Rodeo` hold the same trial: all 96 plots have the same number, rep, treatment, tar spot and gray leaf spot severities and yield (to 13 decimals), and the hybrid (DKC52-68RIB) and the planting and harvest dates agree. Only the order of the rows differs. The copies we hold from before the files were edited (DI3) already agree, apart from spellings. The 2020 and 2021 'Rodeo' workbooks are trials of their own.
+- **Affects:** corn's yield fit (19 rows and one trial too many) and its efficacy by disease, tar spot most: Revytek's 3 trials with tar spot are 2, under the minimum to report, and Delaro's and Quilt Xcel's 2 are this trial twice. The legacy fit input has both too.
+- **Done:** 2019_WI_Columbia_2 withheld from the export (`export.WITHHELD_TRIALS`; its clean workbook kept, to be replaced if the team has another trial's data): 234 corn trials (was 235). The export now stops when two trials share half of their plots' yields, or nine in ten yields whatever the plot number (`export.copied_trials`): no other pair in any crop comes close (at most 19% and 67%, short trials with yields in whole bushels).
+- **Settles it:** the Wisconsin team's answer on what the 2019 'Rodeo' workbook should hold.
 
 ### DI37. Corn: things the D16 fits and trial summaries found
 

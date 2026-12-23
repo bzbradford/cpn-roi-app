@@ -2,8 +2,8 @@
 
     uv run python -m curation.export [SYSTEM ...] [--no-xlsx]
 
-Reads data/<system>/clean/*.xlsx through the validator (a workbook with errors stops the export) and
-writes exports/<system>/:
+Reads data/<system>/clean/*.xlsx through the validator (a workbook with errors stops the export, and so do
+two trials that are copies of each other, `copied_trials`) and writes exports/<system>/:
 
 - trials.csv       one row per trial: the Trial sheet's fields, its data level and the source files it
                    was curated from (from its Provenance sheet)
@@ -35,7 +35,9 @@ import io
 import json
 import re
 import sys
+from collections import Counter
 from datetime import date
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -67,8 +69,15 @@ WITHHELD: dict[str, dict[tuple[str, int, int], str]] = {
 
 
 # Single trials kept out, by trial ID → why (DI54: the cooperators' workbooks contradict the compiled sheet in
-# a way only they can settle; DI46: the cooperator's own account makes the trial's response untrustworthy).
+# a way only they can settle; DI46: the cooperator's own account makes the trial's response untrustworthy;
+# DI56: a copy of another trial).
 WITHHELD_TRIALS: dict[str, dict[str, str]] = {
+    "corn-foliar": {
+        "2019_WI_Columbia_2": (
+            "a copy of 2019_WI_Columbia: its workbook ('19_WI_Foliar Rodeo') has the same 96 plots, treatments, "
+            "ratings and yields, in another order (DI56)"
+        ),
+    },
     "soybean-foliar": {
         "2023_MS_Stoneville": (
             "the cooperator's harvest and rating sheets give different treatments for 29 of 40 plots, and 19 "
@@ -289,6 +298,38 @@ class Export:
         }
 
 
+# Two trials are copies when at least COPY_PLOTS of the smaller one's harvested plots have the same plot number
+# and yield in the other, or COPY_YIELDS the same yields whatever the plot number (a copy renumbered). Real
+# pairs share at most 19% and 67% (short trials with yields rounded to whole bushels); the one copy shared all.
+COPY_PLOTS = 0.5
+COPY_YIELDS = 0.9
+COPY_MIN = 8  # plots with a yield: fewer can agree by chance
+
+
+def copied_trials(harvests: list[dict[str, Any]]) -> list[str]:
+    """Pairs of trials in a system's harvests that look like one trial entered twice (DI56), described."""
+    plots: dict[str, Counter[Any]] = {}
+    yields: dict[str, Counter[Any]] = {}
+    for r in harvests:
+        y = next((v for k, v in r.items() if "yield" in k and v is not None), None)
+        if y is None:
+            continue
+        plots.setdefault(r["trial_id"], Counter())[(r.get("harvest"), str(r["plot"]), y)] += 1
+        yields.setdefault(r["trial_id"], Counter())[(r.get("harvest"), y)] += 1
+    out = []
+    for a, b in combinations(sorted(plots), 2):
+        n = min(plots[a].total(), plots[b].total())
+        if n < COPY_MIN:
+            continue
+        same_plots = (plots[a] & plots[b]).total()
+        same_yields = (yields[a] & yields[b]).total()
+        if same_plots >= COPY_PLOTS * n or same_yields >= COPY_YIELDS * n:
+            out.append(
+                f"{a} and {b}: {same_yields} of {n} yields the same, {same_plots} of them on the same plot number"
+            )
+    return out
+
+
 def export(
     system: str, data_dir: Path = DATA, exports_dir: Path = EXPORTS, workbook: bool = True
 ) -> dict[str, Any]:
@@ -310,6 +351,11 @@ def export(
         sources.append({"file": path.relative_to(data_dir).as_posix(), "sha256": sha256(path.read_bytes())})
     if errors:
         raise SystemExit(f"{system}: workbooks with errors, nothing exported:\n  " + "\n  ".join(errors))
+    if copies := copied_trials(ex.rows["harvests"]):
+        raise SystemExit(
+            f"{system}: trials that look like copies, nothing exported (withhold one: WITHHELD_TRIALS):\n  "
+            + "\n  ".join(copies)
+        )
     ex.rows["trials"].sort(key=lambda t: t["trial_id"])
 
     out = exports_dir / system

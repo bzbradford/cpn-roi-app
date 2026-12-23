@@ -12,7 +12,7 @@ import openpyxl
 import pytest
 
 from curation.adapters.common import CleanTrial, write
-from curation.export import export, non_treated
+from curation.export import copied_trials, export, non_treated
 
 
 def trial() -> CleanTrial:
@@ -209,3 +209,45 @@ def test_source_files(tmp_path: Path) -> None:
 def test_no_source_files(exported: tuple[Path, dict]) -> None:
     out, _ = exported
     assert read(out / "trials.csv")[0]["source_files"] == ""  # missing is blank
+
+
+def plot_rows(trial_id: str, yields: list[float], first_plot: int = 101) -> list[dict]:
+    return [
+        {"trial_id": trial_id, "plot": str(first_plot + i), "harvest": 1, "yield_bu_a": y}
+        for i, y in enumerate(yields)
+    ]
+
+
+def test_copied_trials_are_found() -> None:
+    a = [180.0 + 1.37 * i for i in range(12)]
+    other = [201.0 + 0.91 * i for i in range(12)]
+    assert copied_trials(plot_rows("A", a) + plot_rows("B", other)) == []
+    # the same plots, listed in another order
+    found = copied_trials(plot_rows("A", a) + plot_rows("B", a)[::-1])
+    assert found == ["A and B: 12 of 12 yields the same, 12 of them on the same plot number"]
+    # the same yields under other plot numbers
+    assert len(copied_trials(plot_rows("A", a) + plot_rows("B", a, first_plot=501))) == 1
+    # half the plots copied into a longer trial
+    assert len(copied_trials(plot_rows("A", a) + plot_rows("B", a[:6] + other))) == 1
+
+
+def test_a_few_equal_yields_are_not_a_copy() -> None:
+    a = [180.0 + i for i in range(12)]
+    b = a[:4] + [220.0 + i for i in range(8)]  # a third of the plots agree
+    assert copied_trials(plot_rows("A", a) + plot_rows("B", b)) == []
+    # too few plots to tell
+    assert copied_trials(plot_rows("A", a[:4]) + plot_rows("B", a[:4])) == []
+    # missing yields are not equal yields
+    none = [{"trial_id": t, "plot": str(i), "yield_bu_a": None} for t in "AB" for i in range(12)]
+    assert copied_trials(none) == []
+
+
+def test_a_copied_trial_stops_the_export(tmp_path: Path) -> None:
+    for name in ("Boone", "Story"):
+        ct = trial()
+        ct.trial = ct.trial | {"trial_id": f"2025_IA_{name}", "county": name}
+        ct.plots = [{"plot": str(101 + i), "rep": 1, "trt": 1 + i % 2} for i in range(12)]
+        ct.harvests = [{"plot": str(101 + i), "harvest": 1, "yield_bu_a": 200.0 + 1.3 * i} for i in range(12)]
+        write(ct, tmp_path / f"data/corn-foliar/clean/2025_IA_{name}.xlsx")
+    with pytest.raises(SystemExit, match="2025_IA_Boone and 2025_IA_Story"):
+        export("corn-foliar", tmp_path / "data", tmp_path / "exports")

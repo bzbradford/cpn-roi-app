@@ -74,6 +74,8 @@ Trial IDs are as they appear in the data: `<year>_<state>_<n>` (e.g. `21_IN_2`),
 
 **C9. Ten workbooks were edited after they were received.** *Open · DI3.* We have both the original and the edited version of 19_WI_Foliar, 19_WI_Foliar Rodeo, 20_WI_Foliar, 20_WI_Foliar Rodeo, 21_WI_Foliar, 21_WI_Foliar Rodeo, 21_WI_Xyway1, 22_WI_Foliar, 22_WI_Xyway1 and 22_WI_Xyway2. Is there a record of what was changed and why? (We can diff them; the reasons are what we can't see.)
 
+**C31. The 2019 'Rodeo' workbook.** *Open · DI56.* `19_WI_Foliar Rodeo` and `19_WI_Foliar` (Columbia County, 2019) hold the same 96 plots, with the same treatments, ratings and yields. In 2020 and 2021 the 'Rodeo' workbook is a trial of its own. Was there a separate 2019 Rodeo trial, and could we have its data? We use the plots once until then.
+
 **C10. VJR90** *Open · DI22.* (2022_MI_Foliar014: alone at R1, after Topguard EQ, and after Xyway LFR 2×2). What is it?
 
 **C11. 2025 "additive" trials: Impact SIX and Monty's Liquid Carbon.** *Open · DI22.* What is Impact SIX (maker, contents)? Which Monty's Liquid Carbon formulation was used, and at what rate?

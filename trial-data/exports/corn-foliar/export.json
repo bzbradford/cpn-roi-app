@@ -3,11 +3,11 @@
   "title": "Corn foliar fungicide trial",
   "yield_basis": "Grain yield adjusted to 15.5% moisture",
   "template_version": "0.1",
-  "exported": "2026-12-21",
+  "exported": "2026-12-23",
   "tables": {
     "harvests.csv": {
-      "rows": 10437,
-      "sha256": "f2062a4fbf5c213d4382779d5aa4baad0f341ce812676fab02d35ee9dfe60244"
+      "rows": 10341,
+      "sha256": "e39329782b480832286f414beae1e2144b8041619f48fd2b58e1ae36567cde2e"
     },
     "ingredients.csv": {
       "rows": 119,
@@ -18,28 +18,28 @@
       "sha256": "a24d9499b657f059d18e4f4f654eeede3b0efb32cf42b616dc0e3219bf078872"
     },
     "plots.csv": {
-      "rows": 10437,
-      "sha256": "bd7efdcf72d3d16109d0b57b53cd693c60250b9d81fbb5ab9b95e5e1ae6c5174"
+      "rows": 10341,
+      "sha256": "fbbbdf9d0e66dd2da42cd8d35f82981f6fb7b7d3a2981138f8a97e3d27d827ab"
     },
     "products.csv": {
       "rows": 125,
       "sha256": "8b473d1c98a335eeaa5ad29875ae62868af6e06adde3828517f97edcdc9800b2"
     },
     "ratings.csv": {
-      "rows": 163618,
-      "sha256": "2eb131354ae7f28b606ec99d5f773445bc1c82d61d5204041f0717811340ea8c"
+      "rows": 162178,
+      "sha256": "e52d7d87b8de18213634b5c4371b1d04524845a26274beaab68a7a25266c92b9"
     },
     "treatments.csv": {
-      "rows": 2434,
-      "sha256": "41cf4eeed6db9c63cac0b4cdb756b1da08fd3add90e3a30e208c41501916d727"
+      "rows": 2412,
+      "sha256": "244ede45f3ae0d603e4a95587bf0d02fd48645ab4daeccb19d1cdb6f623e0d05"
     },
     "trial_means.csv": {
       "rows": 0,
       "sha256": "d53e0bc02ab20d56d4d434d8ca97f828bc389339464219aa76686e3777a2ad9b"
     },
     "trials.csv": {
-      "rows": 235,
-      "sha256": "38fd49f96653805020cef52343ef06b611a97daf30cf6bc5a68bf33699f16e39"
+      "rows": 234,
+      "sha256": "b417a2d5c25431bc71bc36fb31aa5a808b34f7b04616d4b720ae3b2dfcc19986"
     }
   },
   "sources": [
@@ -154,10 +154,6 @@
     {
       "file": "corn-foliar/clean/2019_WI_Columbia.xlsx",
       "sha256": "003468b34d69a72878e0c16d9f69ddbeb467b34026b797212c9a8e667a9a553f"
-    },
-    {
-      "file": "corn-foliar/clean/2019_WI_Columbia_2.xlsx",
-      "sha256": "a8a48a2d5e62ed4dcd6b625639098b2d559991ae7a496b0ae540ff09b9bbb4bf"
     },
     {
       "file": "corn-foliar/clean/2020_AR_Jefferson.xlsx",
@@ -985,6 +981,10 @@
     }
   ],
   "withheld": [
+    {
+      "trial_id": "2019_WI_Columbia_2",
+      "reason": "a copy of 2019_WI_Columbia: its workbook ('19_WI_Foliar Rodeo') has the same 96 plots, treatments, ratings and yields, in another order (DI56)"
+    },
     {
       "trial_id": "2024_NC_Rowan",
       "reason": "ratings and yields thought invalid (the trial coordinator and the maintainer, 2026-12-16; DI52)"

@@ -83,7 +83,7 @@ Seven files in `costs/raw/`: the 2024–25 U.S. fungicide cost summaries (all pr
 
 | System | Source | Clean trials | Not converted |
 | --- | --- | --- | --- |
-| corn-foliar | upload-tool workbooks 2019–2025 (`adapters/corn_upload.py`) | 129 of 131 | 2024 GA, both versions (DI2); the 10 pre-edit `originals/` (DI3) and 3 `dropped/` (DI4) wait on answers |
+| corn-foliar | upload-tool workbooks 2019–2025 (`adapters/corn_upload.py`) | 129 of 131 (one withheld from the export: 2019_WI_Columbia_2, a copy of 2019_WI_Columbia, DI56) | 2024 GA, both versions (DI2); the 10 pre-edit `originals/` (DI3) and 3 `dropped/` (DI4) wait on answers |
 | corn-foliar | 2022 uniform trials workbook, state sheets (`adapters/corn_uniform_2022.py`) | 21 of 21 | none (DI20) |
 | corn-foliar | 2019 and 2020 uniform-trial plot workbooks (`adapters/corn_uniform_2019_2020.py`) | 46: the 44 trials of these years first curated from their means (same trial IDs), 2019 AL Baldwin's May planting and 2020 MO Knox | none (DI26–DI30) |
 | corn-foliar | 2021 uniform and 2021–22 Xyway plot workbooks (`adapters/corn_uniform_2021_2022.py`) | 42: the trials first curated from their means (same trial IDs) | 21_MI_1-Xy's sheet (its plots come from the upload-tool workbook, DI35) |

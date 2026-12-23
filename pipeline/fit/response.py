@@ -43,6 +43,7 @@ import pandas as pd
 from scipy import linalg
 from scipy.stats import norm
 
+from pipeline.fit import pool
 from pipeline.fit.meta import MetaFit, SamplingCov, fit_meta
 
 LOG2PI = float(np.log(2 * np.pi))
@@ -435,7 +436,7 @@ def fit_form(
     slopes: dict[str, tuple[np.ndarray | pd.Series, str]] | None = None,
 ) -> MetaFit:
     """`form` in the meta-analytic model on `rows` (with V₀ `sampling`), plus `extra` fixed columns and
-    `slopes`, random slopes on groupings (`meta.fit_meta`; not for step forms).
+    `slopes`, random slopes on groupings (`meta.fit_meta`; a step form takes those on a column it has).
 
     A step form's program deviation is one shift for every class: fitted as a program random intercept
     on a reparametrised design (class 0's level, then each class's difference from it), so every class
@@ -455,8 +456,9 @@ def fit_form(
         base = present[0]
         Xr = X.copy()
         Xr[base] = 1.0  # the base column becomes the intercept: level_0 + shift_j
+        sl = {k: v for k, v in (slopes or {}).items() if v[1] in Xr}
         f = fit_meta(Xr, rows[response], rows[program], [base] if random is None else rnd, sampling,
-                     groups, cov=cov, method=method)  # fmt: skip
+                     groups, cov=cov, method=method, slopes=sl or None)  # fmt: skip
         return _step_levels(f, base, present)
     return fit_meta(
         X, rows[response], rows[program], rnd, sampling, groups, cov=cov, method=method, slopes=slopes
@@ -536,13 +538,15 @@ def profile_smooth(
     check: a constant that makes the curve kink or fall is not a plausible one), with a note giving every
     value's −2 log L and violations, and saying when the best is at the grid's edge; and the ML best
     whatever its realism (a term's constant for combining with other terms)."""
+
+    def one(form: Form) -> tuple[float, list[str]]:
+        ml = fit_form(rows, form, sampling, method="ML", **kw)
+        return ml.reml, screen(ml, form) if screen else []
+
+    fitted = iter(pool.each(one, [form for grid in families.values() for _, form in grid]))
     out = {}
     for name, grid in families.items():
-        res = []
-        for c, form in grid:
-            ml = fit_form(rows, form, sampling, method="ML", **kw)
-            bad = screen(ml, form) if screen else []
-            res.append((c, form, ml.reml, bad))
+        res = [(c, form, *next(fitted)) for c, form in grid]
         ok = [r for r in res if not r[3]]
         best = min(ok, key=lambda r: r[2]) if ok else None
         ml_best = min(res, key=lambda r: r[2])
@@ -577,12 +581,13 @@ def smooth_forms(
     level_ks: Sequence[float],
     damage_ks: Sequence[float],
     unit: str = "%",
+    **kw,
 ) -> tuple[dict[str, tuple[Form, int]], list[str]]:
     """The admissible smooth candidates, each constant profiled by ML over its grid among the values whose
     fit passes the realism check: a saturating disease difference; a disease difference on a log damage
     scale; and a smooth severity level (1 − exp(−S/k), S/(S + k), k · log(1 + S/k)) beside the disease
     difference, linear or saturating (at the saturating form's ML constant, whatever that form's own
-    realism). Corn and soybean."""
+    realism). `kw`: `fit_form`'s (the published structure's `slopes` and `extra` columns). Corn and soybean."""
 
     def screen(fit, form):
         return spec.check(fit, form, api, classes).gated
@@ -591,7 +596,7 @@ def smooth_forms(
         "disease_diff saturating": [(c, saturating_form(c)) for c in saturations],
         "disease_diff on a log damage scale": [(k, averted_form(k)) for k in damage_ks],
     }
-    prof = profile_smooth(rows, S, fam, screen)
+    prof = profile_smooth(rows, S, fam, screen, **kw)
     c = prof["disease_diff saturating"][2].params[
         "saturation"
     ]  # the ML best: a constant for the combinations
@@ -602,7 +607,7 @@ def smooth_forms(
             fam2[f"severity level {lab} + disease_diff saturating at {c:g}"] = [
                 (k, level_form(k, shape=shape, saturation=c)) for k in level_ks
             ]
-    prof |= profile_smooth(rows, S, fam2, screen)
+    prof |= profile_smooth(rows, S, fam2, screen, **kw)
     forms, notes = {}, []
     for form, note, _ in prof.values():
         notes.append(note)
@@ -1412,10 +1417,11 @@ def moderators(
     fam = pd.Series({k: t.family or k for k, t in tests.items()})
     sizes = fam.value_counts()
     out, detail = [], {}
-    for name, t in tests.items():
-        if not (t.terms or t.groups or t.slopes):
-            continue
-        r = term_test(rows, form, sampling, t, base, context, **kw)
+    tests = {k: t for k, t in tests.items() if t.terms or t.groups or t.slopes}
+    for t in tests.values():  # the incumbent's scores once, before the tests run side by side
+        base.loto_at(rows, t.level)
+    results = pool.each(lambda t: term_test(rows, form, sampling, t, base, context, **kw), tests.values())
+    for (name, t), r in zip(tests.items(), results, strict=True):
         ok, why = verdict(name, t, r, int(sizes[fam[name]]))
         m = r["materiality"]
         out.append({
@@ -1990,12 +1996,12 @@ def weights_table(
     labels, environments) the calibration (`calibration`: passed, χ² p, each class's gap)."""
     from pipeline.fit import prepare
 
-    out, scores = [], {}
-    for label, v, scale, trend in WEIGHTS:
+    def one(w):
+        label, v, scale, trend = w
         S = prepare.benefit_sampling_cov(rows, variance=v, scale=scale, trend=trend)
         f = fit_form(rows, form, S, extra=extra, **kw)
         ml = fit_form(rows, form, S, extra=extra, method="ML", **kw)
-        scores[label] = loto(f)
+        lo = loto(f)
         se = np.sqrt(np.diag(f.cov_beta.to_numpy()))
         r = {
             "variance": label,
@@ -2004,7 +2010,7 @@ def weights_table(
             "field_sd": f.field_sd,
             "sampling_sd": f.sampling_sd,
             "aic_ml": ml.aic,
-            "loto_log_score": scores[label].log_score,
+            "loto_log_score": lo.log_score,
         }
         if api is not None and classes is not None:
             X = api.design(form, rows)
@@ -2014,8 +2020,11 @@ def weights_table(
             r["class_gaps"] = "; ".join(
                 f"{g:+.3f} ± {e:.3f}" for g, e in zip(c.classes["gap"], c.classes["se"], strict=True)
             )
-        out.append(r)
-    t = pd.DataFrame(out)
+        return r, lo
+
+    res = pool.each(one, WEIGHTS)
+    scores = {r["variance"]: lo for r, lo in res}
+    t = pd.DataFrame([r for r, _ in res])
     t["loto_vs_own"] = t["loto_log_score"] - scores["own"].log_score
     t["loto_vs_own_se"] = [scores[v].se_diff(scores["own"]) if v != "own" else 0.0 for v in t["variance"]]
     return t
@@ -2125,6 +2134,7 @@ def leverage(
     points: dict[str, float],
     extra: dict[str, np.ndarray] | None = None,
     severity: str = "severity_check",
+    slopes: dict[str, tuple[np.ndarray, str]] | None = None,
     **kw,
 ) -> pd.DataFrame:
     """How much groups of trials drive `fit` (`form` on `rows`): per subset {label: row mask}, its rows'
@@ -2156,7 +2166,10 @@ def leverage(
         mask = np.asarray(mask, bool)
         keep = rows[~mask].reset_index(drop=True)
         ex = {k: np.asarray(v)[~mask] for k, v in extra.items()} if extra else None
-        f = fit_form(keep, form, prepare.benefit_sampling_cov(keep, variance="moderated"), extra=ex, **kw)
+        sl = {k: (np.asarray(lab)[~mask], col) for k, (lab, col) in slopes.items()} if slopes else None
+        f = fit_form(
+            keep, form, prepare.benefit_sampling_cov(keep, variance="moderated"), extra=ex, slopes=sl, **kw
+        )
         c = curve(f)
         out.append(
             {
@@ -2210,15 +2223,21 @@ def study(
     weights = weights_table(
         rows, forms[ref][0], extra, api=api, classes=(cuts, labels, by), floor=floor, **kw
     )
-    fits, cals, real = {}, {}, {}
-    for name, (form, k) in forms.items():
+
+    def one(name: str):
+        form, _ = forms[name]
         f = fit_form(rows, form, S, extra=extra, **kw)
         ml = fit_form(rows, form, S, extra=extra, method="ML", **kw)
-        fits[name] = (f, ml, k)
-        cals[name] = calibration(f, rows, api.design(form, rows), cuts, labels, by=by, fine_cuts=fine_cuts,
-                                 floor=floor, scale=scale)  # fmt: skip
-        if spec is not None and api.frame is not None:
-            real[name] = spec.check(f, form, api, reps)
+        cal = calibration(f, rows, api.design(form, rows), cuts, labels, by=by, fine_cuts=fine_cuts,
+                          floor=floor, scale=scale)  # fmt: skip
+        checked = spec is not None and api.frame is not None
+        return f, ml, cal, spec.check(f, form, api, reps) if checked else None
+
+    fits, cals, real = {}, {}, {}
+    for (name, (_, k)), (f, ml, cal, rl) in zip(forms.items(), pool.each(one, forms), strict=True):
+        fits[name], cals[name] = (f, ml, k), cal
+        if rl is not None:
+            real[name] = rl
     table = compare(
         fits, ref, calibrations=cals, kinds={k: v[0].kind for k, v in forms.items()}, realism=real,
         inadmissible={k: v[0].inadmissible for k, v in forms.items() if v[0].inadmissible},

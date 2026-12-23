@@ -796,10 +796,16 @@ def posterior_summary(crop: Crop, post: Posterior, programs: list[str]) -> dict:
     diag = diagnostics(named)
     return {
         "terms": crop.terms,
-        # D30: per term with a random slope, E[σ_s²] (a new field's variance gains it × the term's value²)
+        # D30: per term with random slopes, E[Σ σ_s²] (a new field's variance gains it × the term's value²)
         "slope_variance": {
-            col: float((post.sd_slopes[..., j] ** 2).mean())
-            for j, (_, col) in enumerate(crop.prob.slopes.values())
+            col: float(
+                sum(
+                    (post.sd_slopes[..., j] ** 2).mean()
+                    for j, (_, c) in enumerate(crop.prob.slopes.values())
+                    if c == col
+                )
+            )
+            for _, col in crop.prob.slopes.values()
         },
         "programs": progs,
         "field_variance": field_variance(post, crop.severity_max),

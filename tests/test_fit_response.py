@@ -765,3 +765,26 @@ def test_pooled_slope_materiality_finds_its_levels():
                            random=["intercept"])  # fmt: skip
     assert "region × disease_diff" in r["blups"]
     assert r["materiality"] is not None
+
+
+def test_interval_check_compares_with_the_crops_programs():
+    """`REALISM_RULE` (5), D46: a program tried only under disease may have a wide interval there and an
+    ordinary one without disease; an interval much narrower than any program's own trials support fails."""
+    from pipeline.fit import checks
+
+    ses = {"seen at 0": lambda s: 0.005 + 0.0002 * s, "seen from 10": lambda s: 0.005 + 0.0009 * s}
+
+    def run(ses):
+        def curve(p, inp, x, base):
+            return 0.001 * x, ses[p](x)
+
+        observed = {"seen at 0": {"severity": (0.0, 40.0)}, "seen from 10": {"severity": (10.0, 40.0)}}
+        return checks.realism(
+            curve, list(ses), {"severity": (0.0, 50.0)}, {"severity": 5.0}, "severity", observed=observed
+        )
+
+    assert not [v for v in run(ses).violations if "collapses" in v]
+    narrow = run(ses | {"seen from 10": lambda s: 0.001 + 0.0009 * s})  # 0.001 at 0, under half of 0.005
+    assert [v for v in narrow.violations if "collapses" in v] == [
+        "seen from 10, severity (defaults): interval collapses (SE 0.001)"
+    ]

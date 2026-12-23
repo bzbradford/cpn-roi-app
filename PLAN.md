@@ -6,7 +6,7 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 
 ## Next
 
-1. **Work through the whole-app review** ([plan 12](docs/plans/12-app-review.md), on the branch `review-plan-12`): 70 numbered findings, 19 done; its *Next session* section says where to start.
+1. **Work through the whole-app review** ([plan 12](docs/plans/12-app-review.md), on the branch `review-plan-12`): 70 numbered findings, 23 done; its *Next session* section says where to start.
 2. **Send out what waits on others:** the price list ([plan 9](docs/plans/9-product-prices.md)), the trial-team questions, the statistics review with its shared definitions (plans [5](docs/plans/5-statistics-plan-review.md) and [7](docs/plans/7-shared-definitions.md)), and the live link to the project lead (`docs/questions.md`, *Waiting on others*).
 
 ## Roadmap
@@ -19,7 +19,7 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 - **Alfalfa:** the rows without RFQ (Q16), once A8 is answered.
 - **A disease choice for soybean foliar** ([plan 8](docs/plans/8-soybean-foliar-crop.md), phase 6): waits on F6 and F19.
 - **White mold's site slope:** revisit with more trials (likely unidentified with 25).
-- **Corn efficacy, known limits to improve:** θ's SE treats the diseases as independent; the 0.1 offset is the choice its results are most sensitive to; rare diseases aren't fitted; severity ranges aren't split by disease; timings and rates are pooled (V10–R3); Curvularia's programs barely differ.
+- **Corn efficacy, known limits to improve:** the 0.1 offset is the choice its results are most sensitive to; rare diseases aren't fitted; severity ranges aren't split by disease; timings and rates are pooled (V10–R3); Curvularia's programs barely differ.
 - **To watch:** Xyway LFR's control eroding over 2019–22; soybean foliar's θ shifting by year (F6); corn's intercept SE, 1.58× too small by CR2 clustered by state (D37); corn's foliar timing term, which gains but stays under the bar; corn's slopes over-predicting programs against their own high-class trials (L30, last checked before D22: recheck).
 
 ### Pipeline

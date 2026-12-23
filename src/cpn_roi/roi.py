@@ -16,7 +16,7 @@ too, and every quantity has a closed form: no simulation (D9; legacy audit L2).
 - The chance to break even is the chance the yield benefit pays for the program in a field like the
   user's (D8, L3): N(mean, SE² + F²) above cost / revenue, the exact normal tail, with F² the field
   variance: σ(S)², the field SD at the non-treated severity (`params.FieldSd`: it grows with disease, D21),
-  plus Σ_t v_t x_t² over the terms with a random slope over sites (`Term.field_variance` v_t, D30: a new
+  plus Σ_t v_t x_t² over the terms with random slopes over sites and years (`Term.field_variance` v_t, D30, D46: a new
   field's coefficient on the term departs from the program's by N(0, v_t), x_t the term at the inputs for
   that program, so for corn's disease term it depends on the program's θ and the severity; `field_sd_at`).
   Published parameters take β and C from the posterior of the hierarchical model and the variances as

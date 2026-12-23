@@ -127,7 +127,7 @@ FLAT = (
     0.005  # a curve rising less than this (half a point of benefit) over the range counts as rising this much
 )
 SE_FLOOR = 1e-4  # an interval narrower than ± 0.02 points of benefit has collapsed
-SE_OUTSIDE = 0.5  # outside a program's observed range its SE may not fall below this share of its SE inside
+SE_OUTSIDE = 0.5  # outside a program's observed range: its least SE, as a share of the crop's least inside
 REALISM_RULE = (
     "each program's predicted benefit, swept over every input that enters it across the input's whole "
     "published range (401 points; other inputs at their defaults, and at each pressure class's severity and "
@@ -143,7 +143,9 @@ REALISM_RULE = (
     "program tested only under low disease is not held to its low-disease maximum where it extrapolates; the "
     "extrapolation is flagged to the user, L12; a violation of this one is about a program's data, not the "
     "form's shape, so it does not make a form inadmissible); (5) honest intervals: the SE never falls below "
-    "0.0001 anywhere, nor outside the program's observed range below half its smallest SE inside it. A form "
+    "0.0001 anywhere, nor outside a program's observed range below half the smallest SE any of the crop's "
+    "programs has inside its own (until D46, 2026-12-23, half the program's own: a program tried only under "
+    "disease failed when its SE there grew, though the one without disease was as wide as before). A form "
     "whose fit violates (1), (2) or (5) is not admissible, whatever its metrics, and the same three gate "
     "publishing; (3) and (4) are reported as diagnostics in both (D28: zero at zero is an ideal the data "
     "need not meet; until 2026-12-18 (3) still made a form inadmissible, aligned before the soybean foliar "
@@ -241,6 +243,7 @@ def realism(
     for name, values in (discrete or {}).items():
         contexts += [(f"{name} {v:g}", {**defaults, name: v}) for v in values if v != defaults.get(name)]
     out, bad, beyond = [], [], []
+    widths = []  # per sweep: its row, its name, (input, context), the least SE inside and outside the range
     for p in programs:
         for inp, (lo, hi) in ranges.items():
             ctx = list(contexts)
@@ -291,11 +294,20 @@ def realism(
                 outside = (
                     se if inside is None else se[(xs < observed[p][inp][0]) | (xs > observed[p][inp][1])]
                 )
-                r["se_ok"] = bool(se.min() >= SE_FLOOR and (inside is None or not len(outside)
-                                                             or outside.min() >= SE_OUTSIDE * inside))  # fmt: skip
-                if not r["se_ok"]:
-                    bad.append(f"{where}: interval collapses (SE {se.min():.2g})")
+                least = None if inside is None or not len(outside) else float(outside.min())
+                widths.append((r, where, (inp, label), inside, least))
                 out.append(r)
+    # (5) needs every program's sweep: the crop's least SE inside a program's own range, per input and context
+    crop_inside: dict[tuple[str, str], float] = {}
+    for _, _, key, inside, _ in widths:
+        if inside is not None:
+            crop_inside[key] = min(inside, crop_inside.get(key, np.inf))
+    for r, where, key, _, least in widths:
+        r["se_ok"] = bool(
+            r["se_min"] >= SE_FLOOR and (least is None or least >= SE_OUTSIDE * crop_inside[key])
+        )
+        if not r["se_ok"]:
+            bad.append(f"{where}: interval collapses (SE {r['se_min']:.2g})")
     return Realism(pd.DataFrame(out), bad, beyond)
 
 

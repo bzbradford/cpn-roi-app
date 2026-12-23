@@ -8,7 +8,7 @@ form's terms evaluated at the inputs (`Term`: a constant, an input's value or an
 smooth transform of it, the change the program's disease control makes to it, scaled, possibly levelling
 off), and its coefficients have a full covariance. A new field's
 benefit varies around that by the crop's `field_sd`, a function of the non-treated severity (`FieldSd`), and,
-where a term has a `field_variance` (a random slope over sites, D30), by its coefficient's departure from the
+where a term has a `field_variance` (random slopes over sites and years, D30, D46), by its coefficient's departure from the
 program's, which adds field_variance · x² at the term's value x.
 Each program's disease control θ carries its SE and the gradient of the coefficients with respect to it,
 so intervals include θ's uncertainty (D21). The core (`cpn_roi.roi`) evaluates any form the same way, so a
@@ -208,8 +208,8 @@ class Term(Strict):
     field_variance: float | None = Field(
         default=None,
         ge=0,
-        description="Variance of a new field's coefficient on this term around its program's (a random slope "
-        "over sites, D30): adds field_variance · x² to the field variance at the inputs. Null: none.",
+        description="Variance of a new field's coefficient on this term around its program's (random slopes "
+        "over sites and years, summed; D30, D46): adds field_variance · x² to the field variance at the inputs. Null: none.",
     )
 
     @model_validator(mode="after")

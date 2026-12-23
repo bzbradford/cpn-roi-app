@@ -385,8 +385,9 @@ NOTES = {
         "with the project lead (Q7).",
         "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare."
         "benefit_sampling_cov, scale 'unit').",
-        "The yield per point of disease averted varies by site (a random slope, D30), so a field's spread "
-        "grows with the disease its program prevents (the disease term's `field_variance`).",
+        "The yield per point of disease averted varies by site and by year (random slopes, D30, D46), so the "
+        "ranges allow for years unlike the trials' average, and a field's spread grows with the disease its "
+        "program prevents (the disease term's `field_variance`).",
         COVARIATE_NOTE["corn"],
         *COMMON_NOTES,
     ],
@@ -823,9 +824,9 @@ def field_sd_basis(fj: dict, summary: dict) -> str:
         "out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and "
         "a half-normal on the residual SD (D23; scales in provenance.fit.priors)."
         + (
-            " Besides it, a random slope by site on "
+            " Besides it, random slopes by site and by year on "
             + ", ".join(f"{t} (variance {v:.4g})" for t, v in summary["slope_variance"].items())
-            + " (D30): a new site's response per unit of that term departs from its program's, so a field's "
+            + " (D30, D46): the response per unit of that term at a new site in a new year departs from its program's, so a field's "
             "variance gains the term's `field_variance` × its value at the inputs², which grows with the "
             "disease the program prevents; not included in the SDs above."
             if summary.get("slope_variance")

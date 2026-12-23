@@ -61,7 +61,7 @@ sampling covariance from its trial unit's MSE and plot counts, at the unit's mea
 one check sharing its error; program random intercept and disease slope (diagonal G; the unstructured fit is
 reported beside it), the design's random intercepts (trial, site-year, year, site, program × year:
 `prepare.random_groups`, D22), residual heterogeneity, all scaled by a function of the non-treated severity
-(D21), and a random slope on the disease term by site (`SLOPES`, D30), by REML. V₀'s MSEs are moderated
+(D21), and random slopes on the disease term by site and by year (`SLOPES`, D30, D46), by REML. V₀'s MSEs are moderated
 toward the crop's CV by their error df (`prepare.moderation`); means-only trials, if any, would enter with
 the coordinator's MSE and plot counts, their df imputed. `study` also covers the weights (each unit's own
 MSE, the pooled CV, moderated at each row's own means or at the unit's mean yield), the candidate forms
@@ -81,6 +81,7 @@ import hashlib
 import json
 import re
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -532,7 +533,8 @@ def efficacy_thetas(rows: pd.DataFrame, ej: dict | None = None) -> dict[str, The
     """θ per program from the efficacy fit: `severity:<id>` per fitted disease (its partially pooled estimate,
     every program × disease) and `severity`, the program's θ over the rows' disease mix on the same scale,
     exp(Σ_d s_d log θ_p,d) with s_d the rows' mean share of each fitted disease (renormalised), its SE by the
-    delta method with the diseases' estimates taken as independent (an approximation). `severity` is what a
+    delta method with the efficacy fit's covariance between the program's estimates, sᵀ C s (until 2026-12-23
+    they were taken as independent, which left the SE too small). `severity` is what a
     row without ratings by disease, and the API without a disease, uses (D27 (1), amended: on the efficacy
     fit's scale, not the pooled ratio of sums). Each estimate is capped at `THETA_MAX` before both (D29); its
     SE is the delta method's at the capped value."""
@@ -546,16 +548,19 @@ def efficacy_thetas(rows: pd.DataFrame, ej: dict | None = None) -> dict[str, The
     )
     shares = {i: float(rows[f"w:{i}"].mean()) for i in names}
     tot = sum(shares.values())
-    out, lm, lv = {}, 0.0, 0.0
+    s = pd.Series({i: shares[i] / tot for i in names})
+    lv = pd.Series(
+        {p: float(s @ pd.DataFrame(c).loc[s.index, s.index] @ s) for p, c in ej["covariance"].items()}
+    )
+    out, lm = {}, 0.0
     for i in names:
         c = cells[cells["disease_id"] == i].set_index("program")
         table = pd.DataFrame(
             {"theta": c["theta"], "se": c["theta"] * c["log_se"], "rows": c["rows"], "trials": c["trials"]}
         )
         out[theta_key(i)] = ThetaFit(table, float("nan"), float("nan"), float("nan"), [])
-        lm = lm + shares[i] / tot * c["log_theta"]
-        lv = lv + (shares[i] / tot * c["log_se"]) ** 2
-    mix = pd.DataFrame({"theta": np.exp(lm), "se": np.exp(lm) * np.sqrt(lv)})
+        lm = lm + s[i] * c["log_theta"]
+    mix = pd.DataFrame({"theta": np.exp(lm), "se": np.exp(lm) * np.sqrt(lv.reindex(lm.index))})
     note = "θ over the trials' disease mix: " + ", ".join(f"{names[i]} {shares[i] / tot:.3f}" for i in names)
     notes = [note] + [
         f"θ capped at {THETA_MAX:g} (D29): {r.program}, {r.disease} (estimated {r.theta:.3f}, 95% CI "
@@ -648,6 +653,18 @@ INOCULATION_TESTS = {
 }
 
 
+def slope_labels(rows: pd.DataFrame) -> dict[str, tuple[np.ndarray, str]]:
+    """The published random slopes on `rows`, as `response.fit_form` takes them (`SLOPES`): every
+    comparison in the report runs on the published structure."""
+    labels = prepare.random_groups(rows, drop=False)
+    return {pm.slope_name(g, c): (labels[g], c) for g, c in SLOPES}
+
+
+def nuisance_columns(nuisance: list[str], rows: pd.DataFrame) -> dict[str, np.ndarray]:
+    """The nuisance terms' columns on `rows`: each row's own, or 0 on the API's frames (natural infection)."""
+    return {c: NUISANCE[c](rows) if "inoculated" in rows else np.zeros(len(rows)) for c in nuisance}
+
+
 def inoculation(
     rows: pd.DataFrame, form: response.Form, context: response.Context | None = None
 ) -> tuple[pd.DataFrame, list[str]]:
@@ -658,10 +675,7 @@ def inoculation(
         name: response.Test({c: NUISANCE[c](rows) for c in cols}, kind="adjustment", family="inoculated")
         for name, cols in INOCULATION_TESTS.items()
     }
-    # on the published structure: the site slope on the disease term (D30), as `spec` fits it
-    labels = prepare.random_groups(rows, drop=False)
-    slopes = {pm.slope_name(g, c): (labels[g], c) for g, c in SLOPES}
-    m, detail = response.moderators(rows, form, S, tests, context, slopes=slopes)
+    m, detail = response.moderators(rows, form, S, tests, context, slopes=slope_labels(rows))
     t = pd.DataFrame({
         "test": m["moderator"],
         "terms": [", ".join(INOCULATION_TESTS[k]) for k in m["moderator"]],
@@ -684,7 +698,7 @@ def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = (), scale:
     """Corn's frozen rules for `pm.fit`: θ per program and disease from the efficacy fit, capped at 1
     (`efficacy_thetas`, D27, D29), each row's covariates the API's at its disease mix (`mix_covariates`),
     `form` with the `nuisance` columns (evaluated at 0 by the API), program deviations on the form's random
-    terms (diagonal G), the site slope on the disease term (`SLOPES`, D30), the pressure classes, the rows'
+    terms (diagonal G), the site and year slopes on the disease term (`SLOPES`, D30, D46), the pressure classes, the rows'
     response `scale` (`SCALE`)."""
     nuisance = list(nuisance)
 
@@ -713,7 +727,11 @@ def spec(form: response.Form, nuisance: list[str] | tuple[str, ...] = (), scale:
 # REML 36 better, leave-trial-out +18 ± 9, the slope's SE 1.5× the program-only model's, and the
 # leave-one-year-out reliability (C3) passes with it. A new field's variance gains σ² · x² (the API's
 # `Term.field_variance`).
-SLOPES: tuple[tuple[str, str], ...] = (("site", "disease_diff"),)
+# D46 (2026-12-23): and by year. The response per point of disease also differs between years, and the trials
+# are a sample of years, as they are of sites: a random effect, never an input (a grower can't say what the
+# next year will be). REML 9 better, the slope's SE 1.5× the site-only model's; predictions tie. A new field
+# is a new site in a new year, so its variance gains the two slopes' sum.
+SLOPES: tuple[tuple[str, str], ...] = (("site", "disease_diff"), ("year", "disease_diff"))
 
 
 def fit_rows(scale: str = SCALE) -> pd.DataFrame:
@@ -820,30 +838,49 @@ FORM_CHOICE = (
     "tolerable (Q14); zero at zero is a diagnostic at publishing since D28.",
 )
 
+CHOSEN_FORM = response.averted_form(10.0)  # `FORM_CHOICE`'s
 
-def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
+
+def study_context(
+    rows: pd.DataFrame, theta: pd.Series, nuisance: list[str] | tuple[str, ...] = ()
+) -> response.Context:
+    """How the tests' materiality evaluates corn (`response.Context`): the API with the `nuisance` terms, the
+    pressure classes, the default inputs, the published economics on the rows' scale."""
+    api = replace(yield_model.api(theta), extra=lambda r: nuisance_columns(list(nuisance), r))
+    econ = replace(response.published_econ(CROP), scale=SCALE)
+    return response.Context(
+        api, ("trial_id",), tuple(CLASS_CUTS), tuple(CLASS_LABELS), dict(DEFAULTS), "severity", econ
+    )
+
+
+def study(rows: pd.DataFrame, theta: pd.Series, nuisance: list[str] | tuple[str, ...] = ()) -> response.Study:
     """Weights, the response form, its realism and calibration, moderators and pressure classes (D16 step 2,
-    revisited twice on 2026-12-12; `response.study`, `response.RULE`)."""
+    revisited twice on 2026-12-12; `response.study`, `response.RULE`), every fit on the published structure:
+    the random slopes (`SLOPES`, D30, D46) and the `nuisance` terms (inoculation, Q19). Until 2026-12-23 they ran
+    without both, so a comparison could rest on variation the published model already carries."""
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
-    api = yield_model.api(theta)
+    kw = {"slopes": slope_labels(rows), "extra": nuisance_columns(list(nuisance), rows)}
+    api = study_context(rows, theta, nuisance).api
     spec = response.realism_spec(rows, theta, RANGES, DEFAULTS)
     cl = response.pressure_classes(rows, CLASS_CUTS, CLASS_LABELS)
     reps = dict(zip(cl.labels, cl.representative, strict=True))
     notes = []
-    _, fine, merged = response.monotone_step(rows, FINE_CUTS, S)
-    _, cls, merged2 = response.monotone_step(rows, CLASS_CUTS, S)
+    _, fine, merged = response.monotone_step(rows, FINE_CUTS, S, **kw)
+    _, cls, merged2 = response.monotone_step(rows, CLASS_CUTS, S, **kw)
     notes += [f"monotone step from {FINE_CUTS}: {n}" for n in merged]
     notes += [f"monotone step from {CLASS_CUTS}: {n}" for n in merged2]
     pos = rows.loc[rows["disease_diff"] > 0, "disease_diff"]
     knots = np.round(np.quantile(pos, [0.5, 0.75, 0.9, 0.95, 0.99]), 3)
-    prof = response.profile_knot(rows, knots, S)
+    prof = response.profile_knot(rows, knots, S, **kw)
     knot = float(prof.loc[prof["ml"].idxmin(), "knot"])
     notes.append(
         "hinge knot (inadmissible, a reference) by ML profile over "
         + ", ".join(f"{k:g} ({m:.1f})" for k, m in zip(prof["knot"], prof["ml"], strict=True))
         + f": {knot:g}" + (" (the largest tried: no levelling off)" if knot == knots.max() else "")
     )  # fmt: skip
-    smooth, snotes = response.smooth_forms(rows, S, spec, api, reps, SATURATIONS, LEVEL_KS, DAMAGE_KS, "%")
+    smooth, snotes = response.smooth_forms(
+        rows, S, spec, api, reps, SATURATIONS, LEVEL_KS, DAMAGE_KS, "%", **kw
+    )
     notes += snotes
     forms = {
         "linear in disease_diff": (response.linear_form(), 0),
@@ -858,16 +895,16 @@ def study(rows: pd.DataFrame, theta: pd.Series) -> response.Study:
         "severity level capped at 2.5% + disease_diff saturating at 0.5 (published until 2026-12-12)": (
             response.level_form(2.5, saturation=0.5), 2),
     }  # fmt: skip
-    forms.setdefault(FORM_CHOICE[0], (response.averted_form(10.0), 1))
+    forms.setdefault(FORM_CHOICE[0], (CHOSEN_FORM, 1))
     st = response.study(
         rows, forms, "linear in disease_diff", moderator_tests(rows), CLASS_CUTS, CLASS_LABELS, api,
-        fine_cuts=FINE_CUTS, spec=spec, choice=FORM_CHOICE, econ=response.published_econ(CROP), scale=SCALE,
+        fine_cuts=FINE_CUTS, spec=spec, choice=FORM_CHOICE, econ=response.published_econ(CROP), scale=SCALE, **kw,
     )  # fmt: skip
     trial_sev = rows.groupby("trial_id")["severity_check"].transform("mean")
     st.leverage = response.leverage(
         rows, st.forms_by_name[st.chosen], st.form_fits[st.chosen],
         {"trials over 50%": (trial_sev > 50).to_numpy(), "trials over 20%": (trial_sev > 20).to_numpy()},
-        {f"{s:g}%": s for s in (1, 2.7, 10.7, 41.5, 50)},
+        {f"{s:g}%": s for s in (1, 2.7, 10.7, 41.5, 50)}, **kw,
     )  # fmt: skip
     st.notes = notes + st.notes
     return st
@@ -1124,10 +1161,11 @@ def run() -> Path:
     rows = mix_covariates(rows, {k: v.table["theta"] for k, v in eff.items()})
     diseases = diseases_block(rows)
 
-    # D16 step 2 (revisited): weights, the response form with its calibration, moderators, classes
-    st = study(rows, theta)
+    # the inoculation adjustment on the maintainer's form (`FORM_CHOICE`), then D16 step 2 (revisited) on the
+    # published structure with it: weights, the response form with its calibration, moderators, classes
+    inoc, nuisance = inoculation(rows, CHOSEN_FORM, study_context(rows, theta))
+    st = study(rows, theta, nuisance)
     form = st.forms_by_name[st.chosen]
-    inoc, nuisance = inoculation(rows, form, st.context)
     form_d = yield_model.form_block(form, "% leaf area (non-treated)", response.RULE, SCALE)
     form_d["nuisance"] = nuisance
 

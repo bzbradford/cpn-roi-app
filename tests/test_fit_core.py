@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from pipeline.fit import checks, prepare
+from pipeline.fit import checks, prepare, published
 from pipeline.fit.lmm import fit_lmm
 from pipeline.fit.theta import fit_theta, ratio_estimate
 
@@ -190,7 +192,7 @@ def test_random_structures_refits_the_nested_groupings():
         return pd.DataFrame({"intercept": 1.0, "x": r["x"].to_numpy()})
 
     spec = SimpleNamespace(
-        design=design, random=["intercept"], cuts=[10.0, 25.0], labels=["low", "mid", "high"]
+        design=design, random=["intercept"], cuts=[10.0, 25.0], labels=["low", "mid", "high"], slopes=()
     )
     groups = prepare.random_groups(d)
     assert list(groups)[:1] == ["trial"] and "year" in groups and len(groups) > 2
@@ -212,6 +214,15 @@ def test_random_structures_refits_the_nested_groupings():
     assert by_year["trials"].sum() == len(trial_means)
     text = pm.structures_section(out, by_year, summary)
     assert "trial + year" in text and "review C, R5" in text
+
+
+def test_slope_variances_on_one_term_add_up():
+    """A new field is a new site in a new year: its coefficient's variance is the slopes' sum, not the last."""
+    f = SimpleNamespace(
+        slope_labels={"site × x": (None, "x"), "year × x": (None, "x"), "site × z": (None, "z")},
+        slope_var={"site × x": 0.2, "year × x": 0.15, "site × z": 0.01},
+    )
+    assert published.slope_variance(f) == pytest.approx({"x": 0.35, "z": 0.01})
 
 
 def test_field_sd_x_gives_one_value_per_row_without_random_slopes():

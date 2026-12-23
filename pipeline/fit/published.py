@@ -160,6 +160,15 @@ def _fit(spec: Spec, rows: pd.DataFrame) -> MetaFit:
     )  # fmt: skip
 
 
+def slope_variance(f: MetaFit) -> dict[str, float]:
+    """Per fixed column, the variance of a new field's coefficient on it: its random slopes' variances
+    summed (independent, a new field being a new level of each grouping)."""
+    out: dict[str, float] = {}
+    for g, (_, col) in f.slope_labels.items():
+        out[col] = out.get(col, 0.0) + float(f.slope_var[g])
+    return out
+
+
 def slope_name(grouping: str, column: str) -> str:
     """A random slope's name in the fit (`Spec.slopes`)."""
     return f"{grouping} × {column}"
@@ -230,6 +239,8 @@ def random_structures(pub: Published) -> pd.DataFrame:
     groups = prepare.random_groups(rows)
     X = spec.design(rows)
     S = prepare.benefit_sampling_cov(rows, variance="moderated")
+    labels = prepare.random_groups(rows, drop=False)
+    slopes = {slope_name(g, c): (labels[g], c) for g, c in spec.slopes}  # kept under every structure
     out, seen = [], set()
     for keep in (("trial",), ("trial", "year"), tuple(groups)):
         sub = {g: groups[g] for g in keep if g in groups}
@@ -240,7 +251,14 @@ def random_structures(pub: Published) -> pd.DataFrame:
             f
             if tuple(sub) == tuple(groups)
             else fit_meta(
-                X, rows["yield_benefit"], rows["published"], list(spec.random), S, sub, cov="diagonal"
+                X,
+                rows["yield_benefit"],
+                rows["published"],
+                list(spec.random),
+                S,
+                sub,
+                cov="diagonal",
+                slopes=slopes,
             )
         )
         row = {"groupings": " + ".join(sub), "reml": float(fit_s.reml), "field_sd": float(fit_s.field_sd)}
@@ -336,7 +354,7 @@ def fit_json_block(pub: Published) -> dict:
             "field_sd": f.field_sd,
             "field_sd_at_0": f.field_sd_zero,
             # random slopes on groupings (D30): term → variance of a new field's coefficient on it
-            "slope_variance": {col: f.slope_var[g] for g, (_, col) in f.slope_labels.items()},
+            "slope_variance": slope_variance(f),
         },
         "programs": progs,
         "classes": [

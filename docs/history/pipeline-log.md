@@ -858,3 +858,33 @@ At the defaults (moderate or high, 55 bu/acre, $12, the catalog's prices):
 - **Sampler:** R-hat 1.0012, ESS 2772, no divergences. **Prior sensitivity:** at most $5.27 and 0.022, no program changes rank.
 - **Leave-one-year-out** (`validate soybean`, now over the 9 programs, 112 held-out rows): passes, C2 0.946 and 0.830, C3 skill 0.12, C5 p 0.36. Its ranking tables hold classes at the input's maximum too.
 - **Republished the same day** as `2026-12-23-4be3467` (was `2026-12-23-2f30321`), wording only: the note on Heads Up said it had no white mold claim; its label claims it as a seed treatment. Every number is the same.
+
+## Corn refitted without the copied trial, and the year slope tried (plan 12, items 2, 12, 15 and 20; 2026-12-23, not published)
+
+**The data.** 2019_WI_Columbia_2, a copy of 2019_WI_Columbia (trial-data DI56), is withheld: 234 trials exported (was 235), 220 trials and 1,710 rows in the fit (was 221 and 1,729).
+
+**Efficacy** (1,562 rows, 153 trials; was 1,581 and 154): 78 reported cells (was 79: Revytek against tar spot has 2 trials, under the minimum of 3). Mean control moves by at most 0.1 points but for tar spot, 40.5% → 41.4%. The largest cell move is Trivapro against tar spot, 3.4 points more control.
+
+**θ over the disease mix** has its SE from the covariance between a program's diseases (they were taken as independent): 12–48% larger, θ itself unchanged by it.
+
+**The comparisons on the published structure** (the site slope and the inoculation term in every fit; they ran without both): the rule picks the published form, 14.4 ML AIC ahead of the linear form (was 4.3) and 13.5 ahead of the next admissible one; region's effect is $1.40/acre with a gain of 0.1 ± 0.2 (was $8.18); disease, yield level and trial type add nothing; foliar timing gains 5.6 ± 4.0. No moderator is adopted.
+
+**REML:** β₀ 0.0089 (SE 0.0038), β₁ 0.681 (0.134), inoculated 0.025 (0.0075), site slope SD 0.44. Calibration p 0.90, the largest class gap 0.5 points (moderate, SE 0.6).
+
+**A trial publish** (no prior-sensitivity refits, not kept) passes every gate: R-hat 1.0032, ESS 1160, no divergences. Against `2026-12-21-bf474e5` at the defaults: moderate returns +$0.04 to +$0.46/acre, 10 of 19 expected to pay as before, Quadris first at +$7.32; high −$1.30 to +$0.05, where D44 now holds the 16 trials above 50% at 50.
+
+**The year slope** (`explore/corn_slopes.py`, against the site slope alone, which is published):
+
+| | Site slope | Site + year slopes |
+| --- | --- | --- |
+| −2 log restricted likelihood | −5856.6 | −5865.6 (boundary p 0.001) |
+| Disease slope (SE) | 0.681 (0.134) | 0.686 (0.197) |
+| Robust (CR2) / model SE, by trial / year / site | 0.92 / 1.30 / 1.17 | 0.63 / 0.96 / 0.80 |
+| Leave-trial-out | | +4.9 ± 4.0 |
+| Leave-one-year-out | fails C4 (low) | fails C4 (low; moderate at −0.11 against the 0.10 limit) |
+| Cover 95 / 80, C3 skill, C5 p | 0.939 / 0.802, 0.050, 0.42 | 0.942 / 0.806, 0.050, 0.43 |
+| Field variance of the slope (posterior; REML) | 0.226; 0.194 | 0.495; 0.346 |
+| Median 95% half-width, moderate / high | $11.9 / $19.2 | $16.0 / $28.2 |
+| Programs with the whole range above $0 at high pressure | 9 | 0 |
+
+Trial + site slopes fit as well as site + year (−5866.2; leave-trial-out +5.1 ± 4.6) but leave the slope's SE at 0.134. Expected returns differ by at most $2.00 (high) and chances by at most 0.03. The trial publish of site + year is refused by the realism rule's (5) on 1 of 114 sweeps: Xyway LFR fb Trivapro against southern rust has an SE of 0.0057 at no disease, the same as with the site slope alone (0.0056), but its SE inside its own trials' range rose, so the ratio falls below a half. The numbers above are from a scratch copy, published there by override. **Adopted the same day (D46)**, with the rule amended: the same file passes it. The refit for publishing was started on 2026-12-23.

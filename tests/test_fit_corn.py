@@ -243,3 +243,72 @@ def test_smoke_on_build():
         cov = np.array(p["covariance"])
         k = len(out["model"]["fixed"])
         assert cov.shape == (k, k) and cov[0, -1] != 0 and np.linalg.eigvalsh(cov).min() > 0
+
+
+def efficacy_of_two_diseases(rho: float) -> dict:
+    """An efficacy.json with one program, two diseases at log θ SEs 0.2 and 0.3 correlated `rho`."""
+    ses = {"rust": 0.2, "spot": 0.3}
+    return {
+        "diseases": [{"id": i, "name": i.title()} for i in ses],
+        "cells": [
+            {"program": "P", "disease": i.title(), "disease_id": i, "trials": 4, "rows": 8,
+             "log_theta": np.log(t), "theta": t, "log_se": ses[i], "ci_lo": 0.1, "ci_hi": 1.0}
+            for i, t in (("rust", 0.4), ("spot", 0.6))
+        ],
+        "covariance": {
+            "P": {a: {b: ses[a] * ses[b] * (1 if a == b else rho) for b in ses} for a in ses}
+        },
+    }  # fmt: skip
+
+
+def test_mix_theta_se_uses_the_diseases_covariance():
+    """The program's θ over the mix, 3:1 rust to spot: its log SE is √(sᵀ C s), not the diseases' SEs taken as
+    independent (plan 12, item 20)."""
+    rows = pd.DataFrame({"w:rust": [0.6, 0.6], "w:spot": [0.2, 0.2], "w:other": [0.2, 0.2]})
+    got = {r: corn.efficacy_thetas(rows, efficacy_of_two_diseases(r))[corn.MIX].table for r in (0.0, 0.8)}
+    theta = np.exp(0.75 * np.log(0.4) + 0.25 * np.log(0.6))
+    for rho, t in got.items():
+        var = (0.75 * 0.2) ** 2 + (0.25 * 0.3) ** 2 + 2 * rho * 0.75 * 0.25 * 0.2 * 0.3
+        assert t.loc["P", "theta"] == pytest.approx(theta)
+        assert t.loc["P", "se"] == pytest.approx(theta * np.sqrt(var))
+
+
+def test_study_runs_on_the_published_structure(monkeypatch):
+    """The form and moderator comparisons get the published random slopes and the inoculation term, as `spec`
+    fits them (plan 12, item 15)."""
+    rng = np.random.default_rng(3)
+    n = 24
+    rows = pd.DataFrame(
+        {
+            "trial_id": [f"20{19 + i % 6}_IA_S{i % 8}" for i in range(n)],
+            "severity_check": rng.uniform(0, 40, n),
+            "severity_treated": rng.uniform(0, 10, n),
+            "disease_diff": rng.uniform(0, 0.3, n),
+            "inoculated": (np.arange(n) % 5 == 0).astype(float),
+        }
+    )
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    def step(rows, cuts, sampling, **kw):
+        seen.update(kw)
+        raise Stop
+
+    labels = {
+        "site": np.array([f"s{i % 8}" for i in range(n)]),
+        "year": np.array([str(2019 + i % 6) for i in range(n)]),
+    }
+    monkeypatch.setattr(corn.prepare, "random_groups", lambda r, drop=True: labels)
+    monkeypatch.setattr(corn.prepare, "benefit_sampling_cov", lambda r, variance: None)
+    monkeypatch.setattr(corn.response, "realism_spec", lambda *a: None)
+    monkeypatch.setattr(corn.response, "monotone_step", step)
+    theta = pd.Series({"P": 0.4})
+    with pytest.raises(Stop):
+        corn.study(rows.assign(published="P"), theta, ["inoculated"])
+    assert set(seen["slopes"]) == {"site × disease_diff", "year × disease_diff"}  # D30, D46
+    assert {column for _, column in seen["slopes"].values()} == {"disease_diff"}
+    assert seen["extra"]["inoculated"].tolist() == rows["inoculated"].tolist()
+    # the API's frames have no inoculated column: natural infection
+    assert corn.nuisance_columns(["inoculated"], rows.drop(columns="inoculated"))["inoculated"].sum() == 0

@@ -45,6 +45,7 @@ VARIANTS: dict[str, tuple[tuple[str, str], ...]] = {
     "site slope": (("site", TERM),),
     "year slope": (("year", TERM),),
     "trial + site slopes": (("trial", TERM), ("site", TERM)),
+    "site + year slopes": (("site", TERM), ("year", TERM)),  # plan 12, item 12 (2026-12-23)
 }
 
 
