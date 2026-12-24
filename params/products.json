@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-23-62ce316",
+  "version": "2026-12-23-1aa626d",
   "provenance": {
     "sources": [
       "2024–25 U.S. fungicide cost summary (2024-25_fungicide-costs_US_all.xlsx, created 2025-04-01, sha256 cf07e0d2ab39674744c55d14d0b77e5f945ac3d772e734c00c7b775340ef5b7f): the 'U.S.Median' row ($/acre at the rate in each column heading)",
@@ -7,7 +7,7 @@
       "the legacy calculator's default costs (pipeline/legacy/params/, from its snapshot), where a legacy program is the product alone and the summary does not price it"
     ],
     "published": "2026-12-23",
-    "pipeline_commit": "042fcc3134bd800921625c2d6ec40d54d472de2c",
+    "pipeline_commit": "d80250106ff71ab72e6025af8d2282e2ac47c888",
     "notes": [
       "One default price per product, per unit, for every crop (D41): the cost summary's U.S. median ÷ its column's rate where it prices the product, else the legacy default ÷ its rate where a legacy program is the product alone, else the median of the retailer workbook's quotes, else null (the user gives the price). No proxies (D39).",
       "A program's default product cost is Σ uses × the cost per application, to the cent over its parts (cpn_roi.products.program_cost), at the rates in each crop's parameter file."
@@ -104,14 +104,14 @@
       "generic": null,
       "active_ingredients": "lactofen",
       "unit": "fl oz",
-      "default_price": 0.3375,
-      "default_price_basis": "legacy",
-      "default_price_source": "The earlier calculator's default (retailer quotes, soybean program costs, 2025)",
-      "default_price_detail": "the legacy calculator's soybean default for Cobra @ V4/V5 ($2.70/acre at 8 fl oz; Legacy app defaults, described as U.S. median prices (check against the soybean program cost workbook, L8)) ÷ 8 = $0.3375/fl oz; the median of 3 quotes, $0.3312–$1.2008/fl oz (retailer: 'Cobra')",
+      "default_price": 0.33414062499999997,
+      "default_price_basis": "retailer",
+      "default_price_source": "Retailer quotes (soybean program costs, 2025)",
+      "default_price_detail": "the soybean program cost workbook (soybean-program-costs.xlsx, created 2025-04-25), sheet 'Product Price Points', row 'Cobra': 3 retailer quotes ($0.3312, $0.3370, $1.2008 per fl oz), median $0.3370/fl oz (the workbook's median $2.70/acre at 8 fl oz); $1.2008 set aside: $153.70 per gal beside $42.40 and $43.14: probably $53.70 mistyped (the maintainer, 2026-12-23); the median of the other 2: $0.3341/fl oz",
       "default_price_quotes": {
-        "count": 3,
+        "count": 2,
         "low": 0.33125,
-        "high": 1.20078125
+        "high": 0.33703125
       },
       "notes": []
     },

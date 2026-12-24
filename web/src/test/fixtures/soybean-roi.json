@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
-  "parameters_version": "2026-12-23-4be3467",
-  "products_version": "2026-12-23-62ce316",
+  "parameters_version": "2026-12-23-05639eb",
+  "products_version": "2026-12-23-1aa626d",
   "default_price_change": 0.0,
   "prices": [
     {
@@ -10,10 +10,10 @@
       "generic": null,
       "unit": "fl oz",
       "rate": 8.0,
-      "price": 0.3375,
+      "price": 0.33414062499999997,
       "source": "default",
-      "default_price": 0.3375,
-      "application_cost": 2.7
+      "default_price": 0.33414062499999997,
+      "application_cost": 2.67
     },
     {
       "product": "delaro-complete",
@@ -53,11 +53,11 @@
       "name": "Miravis Neo",
       "generic": null,
       "unit": "fl oz",
-      "rate": 13.7,
+      "rate": 16.0,
       "price": 1.7306569343065694,
       "source": "default",
       "default_price": 1.7306569343065694,
-      "application_cost": 23.71
+      "application_cost": 27.69
     },
     {
       "product": "fluazinam",
@@ -201,7 +201,7 @@
       "program": "Cobra @ V4/V5",
       "rate": "8 fl oz",
       "applications": 1,
-      "product_cost": 2.7,
+      "product_cost": 2.67,
       "cost_source": "default",
       "product_cost_from": "parts",
       "parts": [
@@ -211,23 +211,23 @@
           "unit": "fl oz",
           "rate": 8.0,
           "uses": 1,
-          "price": 0.3375,
+          "price": 0.33414062499999997,
           "price_source": "default",
-          "application_cost": 2.7
+          "application_cost": 2.67
         }
       ],
       "application_cost": 10.0,
-      "total_cost": 12.7,
+      "total_cost": 12.67,
       "yield_benefit": 4.889,
       "yield_benefit_low": 1.025,
       "yield_benefit_high": 8.947,
-      "net_benefit": 45.97,
-      "net_benefit_low": -0.4,
-      "net_benefit_high": 94.66,
-      "net_benefit_inner_low": 15.17,
-      "net_benefit_inner_high": 77.3,
+      "net_benefit": 46.0,
+      "net_benefit_low": -0.37,
+      "net_benefit_high": 94.69,
+      "net_benefit_inner_low": 15.2,
+      "net_benefit_inner_high": 77.33,
       "breakeven_cost": 58.67,
-      "breakeven_probability": 0.7178,
+      "breakeven_probability": 0.718,
       "field_sd": 0.09949404927562307,
       "trials": 13,
       "thin": false,
@@ -324,7 +324,7 @@
       "program": "Cobra @ V4/V5 fb Domark @ R3",
       "rate": "8 + 5 fl oz",
       "applications": 2,
-      "product_cost": 12.23,
+      "product_cost": 12.2,
       "cost_source": "default",
       "product_cost_from": "parts",
       "parts": [
@@ -334,9 +334,9 @@
           "unit": "fl oz",
           "rate": 8.0,
           "uses": 1,
-          "price": 0.3375,
+          "price": 0.33414062499999997,
           "price_source": "default",
-          "application_cost": 2.7
+          "application_cost": 2.67
         },
         {
           "product": "domark",
@@ -350,17 +350,17 @@
         }
       ],
       "application_cost": 20.0,
-      "total_cost": 32.23,
+      "total_cost": 32.2,
       "yield_benefit": 4.129,
       "yield_benefit_low": -1.922,
       "yield_benefit_high": 10.675,
-      "net_benefit": 17.31,
-      "net_benefit_low": -55.29,
-      "net_benefit_high": 95.87,
-      "net_benefit_inner_low": -31.38,
-      "net_benefit_inner_high": 67.35,
+      "net_benefit": 17.34,
+      "net_benefit_low": -55.26,
+      "net_benefit_high": 95.9,
+      "net_benefit_inner_low": -31.35,
+      "net_benefit_inner_high": 67.38,
       "breakeven_cost": 49.54,
-      "breakeven_probability": 0.5592,
+      "breakeven_probability": 0.5593,
       "field_sd": 0.09949404927562307,
       "trials": 7,
       "thin": true,
@@ -392,9 +392,9 @@
     {
       "program_id": 6,
       "program": "Miravis Neo @ R3",
-      "rate": "13.7 fl oz",
+      "rate": "16 fl oz",
       "applications": 1,
-      "product_cost": 23.71,
+      "product_cost": 27.69,
       "cost_source": "default",
       "product_cost_from": "parts",
       "parts": [
@@ -402,25 +402,25 @@
           "product": "miravis-neo",
           "name": "Miravis Neo",
           "unit": "fl oz",
-          "rate": 13.7,
+          "rate": 16.0,
           "uses": 1,
           "price": 1.7306569343065694,
           "price_source": "default",
-          "application_cost": 23.71
+          "application_cost": 27.69
         }
       ],
       "application_cost": 10.0,
-      "total_cost": 33.71,
+      "total_cost": 37.69,
       "yield_benefit": 3.253,
       "yield_benefit_low": -1.235,
       "yield_benefit_high": 8.012,
-      "net_benefit": 5.33,
-      "net_benefit_low": -48.53,
-      "net_benefit_high": 62.43,
-      "net_benefit_inner_low": -30.56,
-      "net_benefit_inner_high": 41.95,
+      "net_benefit": 1.35,
+      "net_benefit_low": -52.51,
+      "net_benefit_high": 58.45,
+      "net_benefit_inner_low": -34.54,
+      "net_benefit_inner_high": 37.97,
       "breakeven_cost": 39.04,
-      "breakeven_probability": 0.5025,
+      "breakeven_probability": 0.4806,
       "field_sd": 0.09949404927562307,
       "trials": 9,
       "thin": true,
@@ -501,9 +501,9 @@
     {
       "program_id": 7,
       "program": "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3",
-      "rate": "16 + 13.7 fl oz",
+      "rate": "12 + 13.7 fl oz",
       "applications": 2,
-      "product_cost": 82.46,
+      "product_cost": 67.77,
       "cost_source": "default",
       "product_cost_from": "parts",
       "parts": [
@@ -511,11 +511,11 @@
           "product": "fluazinam",
           "name": "fluazinam (Omega/Lektivar)",
           "unit": "fl oz",
-          "rate": 16.0,
+          "rate": 12.0,
           "uses": 1,
           "price": 3.671875,
           "price_source": "default",
-          "application_cost": 58.75
+          "application_cost": 44.06
         },
         {
           "product": "miravis-neo",
@@ -529,17 +529,17 @@
         }
       ],
       "application_cost": 20.0,
-      "total_cost": 102.46,
+      "total_cost": 87.77,
       "yield_benefit": 5.248,
       "yield_benefit_low": 0.558,
       "yield_benefit_high": 10.226,
-      "net_benefit": -39.48,
-      "net_benefit_low": -95.77,
-      "net_benefit_high": 20.25,
-      "net_benefit_inner_low": -77.0,
-      "net_benefit_inner_high": -1.18,
+      "net_benefit": -24.79,
+      "net_benefit_low": -81.08,
+      "net_benefit_high": 34.94,
+      "net_benefit_inner_low": -62.31,
+      "net_benefit_inner_high": 13.51,
       "breakeven_cost": 62.98,
-      "breakeven_probability": 0.2833,
+      "breakeven_probability": 0.3467,
       "field_sd": 0.09949404927562307,
       "trials": 12,
       "thin": false,
@@ -557,8 +557,8 @@
       "expected_to_pay": [],
       "best_program_id": 2,
       "best_program": "Cobra @ V4/V5",
-      "best_net_benefit": -5.14,
-      "best_breakeven_probability": 0.3039
+      "best_net_benefit": -5.11,
+      "best_breakeven_probability": 0.3049
     },
     {
       "pressure_class": "low",
@@ -571,8 +571,8 @@
       ],
       "best_program_id": 2,
       "best_program": "Cobra @ V4/V5",
-      "best_net_benefit": 12.64,
-      "best_breakeven_probability": 0.6361
+      "best_net_benefit": 12.67,
+      "best_breakeven_probability": 0.6364
     },
     {
       "pressure_class": "moderate-or-high",

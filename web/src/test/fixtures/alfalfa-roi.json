@@ -1,7 +1,7 @@
 {
   "crop": "alfalfa",
-  "parameters_version": "2026-12-21-3f5a2af",
-  "products_version": "2026-12-23-62ce316",
+  "parameters_version": "2026-12-23-d1a1b42",
+  "products_version": "2026-12-23-1aa626d",
   "default_price_change": 0.0,
   "prices": [
     {
@@ -75,9 +75,9 @@
     "upper": 15.0,
     "representative_severity": 7.0,
     "trials": 15,
-    "from_trials": null,
+    "from_trials": 8,
     "thin": false,
-    "description": "Non-treated severity 5\u201315%: 15 trials. Results average over those trials' severities (median 7%, mean 7.317%).",
+    "description": "Non-treated severity 5\u201315%: 15 harvests from 8 trials. Results average over those harvests' severities (median 7%, mean 7.317%).",
     "severities": [
       5.0,
       5.0,
@@ -280,7 +280,7 @@
       "flags": [
         {
           "kind": "thin_data",
-          "message": "Few trials: 5 trials in all (under 10) and 4 at moderate disease pressure (under 5), so this estimate is less certain and leans on the other programs.",
+          "message": "Few trials: 5 trials in all (under 10) and 4 harvests at moderate disease pressure (under 5), so this estimate is less certain and leans on the other programs.",
           "input": null,
           "value": null,
           "observed_min": null,

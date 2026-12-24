@@ -6,7 +6,7 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 
 ## Next
 
-1. **Work through the whole-app review** ([plan 12](docs/plans/12-app-review.md), on the branch `review-plan-12`): 70 numbered findings, 35 done; its *Next session* section says where to start.
+1. **Work through the whole-app review** ([plan 12](docs/plans/12-app-review.md), on the branch `review-plan-12`): 70 numbered findings, 52 done; its *Next session* section says where to start.
 2. **Send out what waits on others:** the price list ([plan 9](docs/plans/9-product-prices.md)), the trial-team questions, the statistics review with its shared definitions (plans [5](docs/plans/5-statistics-plan-review.md) and [7](docs/plans/7-shared-definitions.md)), and the live link to the project lead (`docs/questions.md`, *Waiting on others*).
 
 ## Roadmap

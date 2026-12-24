@@ -14,15 +14,15 @@ Eight independent reviewers covered the methods, the statistical core, the Bayes
 
 ## Next session
 
-Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3, 7, 31, 32, 33, 42, 43, 45 (fixes with no parameter change), then 36, 51–54, 56, 65 (the safety net), then 1, 4, 55 (white mold), then 5 (labels), then 2, 12, 15 and 20 (corn, refitted and published), then 8, 9, 10 (the pass/fail rules, D47), 6 and 11 (the About page), then 22, 23, 30, 57–60. Start at 5:
+Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3, 7, 31, 32, 33, 42, 43, 45 (fixes with no parameter change), then 36, 51–54, 56, 65 (the safety net), then 1, 4, 55 (white mold), then 5 (labels), then 2, 12, 15 and 20 (corn, refitted and published), then 8, 9, 10 (the pass/fail rules, D47), 6 and 11 (the About page), then 22, 23, 30, 57–60, then 17, 19, 26, 27, 34, 35, 37, 38, 40, 41, 46–48, 50, 64, 66, 67. Start at 5:
 
-1. ✅ **White mold republished (1, 4, 55)** on 2026-12-23: `2026-12-23-4be3467`, catalog `2026-12-23-62ce316` (D43, D44; numbers in the pipeline log). Items 26 and 27 follow once chosen: a crop republish and a catalog publish.
+1. ✅ **White mold republished (1, 4, 55)** on 2026-12-23: `2026-12-23-4be3467`, catalog `2026-12-23-62ce316` (D43, D44; numbers in the pipeline log).
 2. ✅ **Label status by disease (5)** on 2026-12-23 (D45). CPN revises its table each February: reread it then (`pipeline/labels.py`).
 3. ✅ **Corn published with the year slope (2, 12, 15, 20; D44, D46)** on 2026-12-23: `2026-12-23-a550a57`, efficacy `2026-12-23-754ad7f` (numbers in the pipeline log). The trial summaries book is due a redeploy (234 corn trials) with the rest of the branch.
 4. ✅ **The pass/fail rules (8, 9, 10; D47) and the About page (6, 11)** on 2026-12-23.
-5. **Next, no choice needed:** the API and deployment (34, 35, 37, 38, 40), the web app's small fixes (41, 46, 47, 48, 50), the docs and tests (64, 66, 67), and two comparisons to take to the working group (17, 19). Otherwise what the maintainer picks from *Choices*.
+5. **Next, no choice needed:** loading a crop when it is opened (49), what the site slope stands for (13), the long modules and unused code (68, 69). Otherwise what the maintainer picks from *Choices*.
 
-**Waiting on the maintainer:** the About page's wording (6, 30); which rates to price (26), Cobra's default price (27), then the rest of the table under *Choices*. To look at in the dev server: corn's wider ranges (D46), where no program's whole range is above $0 at any pressure now (with no disease named); the "Try again" boxes, the label note under the results, the ranking chart on a phone; corn with tar spot chosen (the headline, the § mark, the order), a corn program's note (harvest restriction).
+**Waiting on the maintainer:** the About page's wording (6, 30); whether a program tried at two rates should be two programs (D48, with 21); then the rest of the table under *Choices*. To look at in the dev server: corn's wider ranges (D46), where no program's whole range is above $0 at any pressure now (with no disease named); the "Try again" boxes, the label note under the results, the ranking chart on a phone; corn with tar spot chosen (the headline, the § mark, the order), a corn program's note (harvest restriction).
 
 ## A. Do first
 
@@ -48,9 +48,9 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 14. **"10 of 19 corn programs pay" depends on a fixed constant.** Medium, S to say, M to fix, R. The median program nets about $1 at moderate pressure. With the curve's k at 5, 10 (published), 20 or 50, 10, 10, 7 and 5 programs pay, and k = 5, 10 and 20 fit about equally well. *Fix:* report the sensitivity, or average over k; and see 25.
 15. ✅ **Corn's form and moderator comparisons run on a model without the site slope and the inoculation term.** Medium, M, ✔ in the code. `pipeline/fit/corn.py:857`. Region's effect looks material in the report ($8.18/acre) and vanishes on the published model; the verdict (not adopted) holds. The others weren't rerun. *Fix:* pass the published structure through `response.study`. *Built:* every comparison now has the site slope and the inoculation term. The rule picks the published form more clearly (14.4 ML AIC ahead of the linear form, was 4.3; 13.5 ahead of the next admissible one), region's effect goes to nothing ($1.40/acre, gain 0.1 ± 0.2) and no moderator is adopted; foliar timing comes closest, as before (5.6 ± 4.0).
 16. **Alfalfa's one disease-control figure rests on an unpublished 3-trial program.** Medium, S–M, refit, ✔ (the weight). Aproach + Fontelis takes 66% of the weight, so all four programs show about 30% control, too precisely. Without it they range from 25% (Quadris) to 39% (Priaxor). Returns move at most $0.34; nothing pays either way. *Fix:* a small-sample SE that counts effective trials (`pipeline/fit/theta.py`). **Choice.**
-17. **Veltyma beats Quadris side by side, but ranks 7th.** Medium, M, R on raw data, not a refit. In 34 shared trials Veltyma yielded 2.3 points more (SE 0.8), about $20, against a $15.50 cost gap. *Do:* compare head-to-head differences with what the model gives, for the main pairs.
+17. ✅ **Veltyma beats Quadris side by side, but ranks 7th.** Medium, M, R on raw data, not a refit. In 34 shared trials Veltyma yielded 2.3 points more (SE 0.8), about $20, against a $15.50 cost gap. *Do:* compare head-to-head differences with what the model gives, for the main pairs. No pair stands out: of 76 pairs with 20 or more shared trials none passes the limit shared over them (4 pass 2 SE), and Veltyma against Quadris is z 1.5 (2.2 points observed, 1.1 by the model). The observed differences are 1.44 times the model's (95% 0.87 to 2.02): perhaps shrunk a little far; look again with 2026 (`explore/head_to_head.py`).
 18. **One response for every disease may undersell southern rust at moderate pressure.** Medium, L, R, inconclusive. Observed 7.8% against 3.7% in 16 trials, the only one of 8 cells past 2 SE. Retest on the 2026 trials with Q7.
-19. **Corn's efficacy against CPN's table (was open in `PLAN.md`).** Medium, S, R. The order agrees for southern rust (rank correlation 0.73) and tar spot (0.68), partly for northern corn leaf blight (0.57), and not for gray leaf spot (−0.08). *Do:* take the last two to the corn working group before anyone quotes them.
+19. ✅ **Corn's efficacy against CPN's table (was open in `PLAN.md`).** Medium, S, R. The order agrees for southern rust (rank correlation 0.73) and tar spot (0.68), partly for northern corn leaf blight (0.57), and not for gray leaf spot (−0.08). *Do:* take the last two to the corn working group before anyone quotes them. Written up for the group in `docs/questions.md` (*Waiting on others*).
 20. ✅ **θ over corn's disease mix has an SE 12–48% too small.** Low, S, R. Ranges widen by at most 6%. *Fix:* use the diseases' covariance from the efficacy fit. *Built* (`corn.efficacy_thetas`): the 19 programs' SEs rise 12–48%.
 21. **Alfalfa's Aproach pools 6 and 12 fl oz, which differ.** Low, S–M, R. 12 beat 6 by 3.1 points in 19 units (2 trials), and it is priced at 6. **Choice.**
 22. ✅ **Trials never rated for disease enter as 0% (DI50), and the methods don't say so.** Low, S, R. Leaving corn's out moves benefits by −0.13 to +0.30 points. *Fix:* state the rule, correct DI34, add corn's sensitivity fit. *Built:* without its 15 `none found` trials corn's median benefit moves by −0.17 to +0.11 points.
@@ -60,8 +60,8 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 
 24. **The default pressure class decides the headline.** Medium, M, R (Q8a). Averaged over all trials instead of the default class: corn 6 of 19 pay (10 now), white mold 5 of 11 (9), soybean foliar 0 of 18 (4). Nothing shows the cost of being wrong: Endura is +$85 or −$39. *Options:* an "unsure, average of the trials" choice, as the default or beside it; the loss if disease stays low, next to the headline. **Choice.**
 25. **Rankings read as product differences when they are mostly price.** Medium, M, R. Corn's net return follows cost (rank correlation −0.70), not yield (0.03); the top ten span $7 to $1 with ranges about $25 wide. *Fix:* set "about break even" apart from "expected to pay", say when the leaders can't be told apart, and consider serving paired differences. **Choice** (wording).
-26. **More programs are priced at rates the trials didn't use than Q8(d) says.** Medium, S, republish, R. At the tested rates: Xyway fb Topguard EQ −$16.58 → about −$9.47 (32 of 39 trials at 10.5 fl oz, priced at 15.2), Xyway fb Lucento −$21.13 → −$10.77, fluazinam fb Miravis Neo −$18.61 → −$3.92; Miravis Neo @ R3 the other way, +$16.3 → +$12.3 (7 of 9 trials at 16, priced at 13.7). **Choice.**
-27. **Cobra's default price is the median of three quotes: about $42, $43 and $154 per gallon.** Medium, S, catalog publish, R by two reviewers. The low two may be a generic or per quart. At the high one Cobra's cost goes from $2.70 to $9.61. Topsin was refused a price for the same spread. *Fix:* ask the supplier; until then label it or give none. **Choice.**
+26. ✅ **More programs are priced at rates the trials didn't use than Q8(d) says.** Medium, S, republish, R. At the tested rates: Xyway fb Topguard EQ −$16.58 → about −$9.47 (32 of 39 trials at 10.5 fl oz, priced at 15.2), Xyway fb Lucento −$21.13 → −$10.77, fluazinam fb Miravis Neo −$18.61 → −$3.92; Miravis Neo @ R3 the other way, +$16.3 → +$12.3 (7 of 9 trials at 16, priced at 13.7). **Choice.** **Decided (the maintainer, 2026-12-23):** the rate the trials used (D48). *Published.*
+27. ✅ **Cobra's default price is the median of three quotes: about $42, $43 and $154 per gallon.** Medium, S, catalog publish, R by two reviewers. The low two may be a generic or per quart. At the high one Cobra's cost goes from $2.70 to $9.61. Topsin was refused a price for the same spread. *Fix:* ask the supplier; until then label it or give none. **Choice.** **Decided (the maintainer, 2026-12-23):** the high quote set aside, probably $53.70 mistyped (D48). The default was already the middle quote: $2.70 → $2.67.
 28. **Corn's defaults look better than late 2026 does.** Medium, S, republish, R (market figures partly unconfirmed). At $4.60 corn, 6 of 19 pay; at $4.60 with a $12 application, 3. The defaults are $5.00 and $10. With Q11. **Choice.**
 29. **White mold's tab doesn't say which timings and products are missing.** Medium, S, T. Only R3, Sporecaster-timed, early Cobra and Heads Up programs are shown (D21's rule); CPN's soybean table is based on R1–R2. *Fix:* a note naming what isn't shown and why. **Choice** (wording).
 30. ✅ **List what the economics leave out:** Low, S, T. Drying, standability, silage, mycotoxins, resistance, next year's white mold. *Built* as a section of the About page (a draft).
@@ -71,26 +71,26 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 31. ✅ **A cost of NaN ranks first with a 100% chance; other odd numbers crash the request.** Medium, S, ✔. *Fix:* accept finite numbers only, with upper limits, and test it.
 32. ✅ **The API, MCP and app describe class results wrongly.** Medium, S, ✔. `mcp.py:74,85`, `models.py:868`, `PressureField.svelte:19`. They say "at the class's representative severity" (the app: "at the average severity"); results are averaged over the class's trials. Sending the echoed inputs back gives another answer. *Fix:* the texts, and say how to reproduce a class result.
 33. ✅ **The interval fields don't say they are for the average field,** nor why a positive return can have a chance under 50%. Medium, S, R. *Fix:* field descriptions and a line in the MCP help.
-34. **Corn recomputes everything on each request.** Medium, M, R locally. About 0.3 CPU-seconds, 3.5 for a 51-point sweep, more on the small live container. *Fix:* cache the benefits, which don't depend on prices. Before trying `lite`.
-35. **A request that reaches a stopping container gets Cloudflare's error page.** Medium, S, T. `worker/src/index.ts`. *Fix:* track the stopping state, catch forwarding errors, time out the health check.
+34. ✅ **Corn recomputes everything on each request.** Medium, M, R locally. About 0.3 CPU-seconds, 3.5 for a 51-point sweep, more on the small live container. *Fix:* cache the benefits, which don't depend on prices. Before trying `lite`. *Built:* a corn answer 180 → 8 ms and a 51-point price sweep 2.2 s → 0.09 s once a class has been calculated, the same numbers.
+35. ✅ **A request that reaches a stopping container gets Cloudflare's error page.** Medium, S, T. `worker/src/index.ts`. *Fix:* track the stopping state, catch forwarding errors, time out the health check. *Built, not run on Cloudflare:* it waits for the stopping container, sends a failed request once more, and times out a health check.
 36. ✅ **A deploy can ship untested or uncommitted code.** Medium, S, T by two reviewers. The workflow skips the pricing, publish, parity and wording tests, lint and `bin/types --check`; it doesn't require `main` or mark a dirty tree. *Fix:* run `bin/ci` first and refuse a dirty tree.
-37. **No limit on request lists.** Low, S, R. 200,000 unknown ids return a 17 MB error.
-38. **A severity sweep's `thin` flag is the first value's.** Low, S, R.
+37. ✅ **No limit on request lists.** Low, S, R. 200,000 unknown ids return a 17 MB error. *Built:* 100 entries, 20 errors, 100 KB.
+38. ✅ **A severity sweep's `thin` flag is the first value's.** Low, S, R. *Built:* `thin` is the program's in all, `thin_at` one per value.
 39. **MCP answers are large for an agent** (corn 60 KB). Low, M, R. **Choice:** a compact default.
-40. **Small:** Low, S. Net a cent off its parts in 9% of results; images and actions pinned by tag only; `.dockerignore` misses `trial-data/`; `/mcp` redirects; `docs/deploy.md` says "not yet deployed" of live changes.
+40. ✅ **Small:** Low, S. Net a cent off its parts in 9% of results; images and actions pinned by tag only; `.dockerignore` misses `trial-data/`; `/mcp` redirects; `docs/deploy.md` says "not yet deployed" of live changes. *Done*, but for pinning images and actions by digest, left by tag so security updates arrive; the cent is explained in the field's description.
 
 ## F. The web app
 
-41. **"Rests on only 13 trials" when the shortage is in one class.** Medium, S, R. `web/src/lib/flags.ts:55-102`. The flag fires for under 5 trials in the class but always prints the total. *Fix:* the API sends the class's count.
+41. ✅ **"Rests on only 13 trials" when the shortage is in one class.** Medium, S, R. `web/src/lib/flags.ts:55-102`. The flag fires for under 5 trials in the class but always prints the total. *Fix:* the API sends the class's count. *Built.*
 42. ✅ **A bad price typed on one crop blocks another crop's results** behind a box that looks fine. Medium, S, R. `CostInput.svelte`, `product-prices.svelte.ts`.
 43. ✅ **A failed request is a dead end.** Medium, S, R. No retry, and the message can be a raw "Failed to fetch". *Fix:* retry 503s and dropped connections, then offer "Try again".
 44. **Notes don't open on touch screens.** Medium, M, R in emulation. Definitions, price sources and caveats are unreachable on phones. **Choice** (design).
 45. ✅ **Corn's last-ranked program has no name in the ranking chart on a phone.** Medium, S, R. `web/src/lib/charts/netBenefit.ts:148`.
-46. **Alfalfa's class "trials" are cuttings** (31 + 15 + 4 from 15 trials). Medium, S, R. *Fix:* carry the unit in the parameter file.
-47. **"0,5" is read as 5.** Low, S, R. `web/src/lib/inputs.ts:16`.
-48. **The CSV lacks the mark Excel needs for "×" and "–".** Low, S, R (Excel not tried).
+46. ✅ **Alfalfa's class "trials" are cuttings** (31 + 15 + 4 from 15 trials). Medium, S, R. *Fix:* carry the unit in the parameter file. *Built:* "31 harvests from 12 trials".
+47. ✅ **"0,5" is read as 5.** Low, S, R. `web/src/lib/inputs.ts:16`. *Built:* refused, with thousands separators still read.
+48. ✅ **The CSV lacks the mark Excel needs for "×" and "–".** Low, S, R (Excel not tried). *Built.*
 49. **Every crop loads and recalculates, open or not.** Low, M, R. 12 calls on opening.
-50. **Small wording and dead code.** Low, S. "Each band is the 95% interval" (two bands are drawn); "a application cost"; chart descriptions count unchecked programs; an unreachable "using defaults" note; mixed minus signs.
+50. ✅ **Small wording and dead code.** Low, S. "Each band is the 95% interval" (two bands are drawn); "a application cost"; chart descriptions count unchecked programs; an unreachable "using defaults" note; mixed minus signs. *Done.*
 
 ## G. The pipeline and its safety net
 
@@ -110,13 +110,13 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 61. **The book doesn't say which trials the calculator uses.** Medium, M, R. White mold: 57 trials in the book, 25 in the fit. **Choice:** mark them, or also summarise the fitted trials alone.
 62. **A trial the calculator rejects lifts the book's corn averages.** Medium, S, R. 2025 AL Escambia: the 2025 mean is 6.0% with it, 4.3% without. **Choice:** leave it out of the means, or mark it.
 63. **The public book prints internal notes about named trials,** a cooperator's words among them. Low, S, R. No person is named. **Choice.**
-64. **Class descriptions disagree with their tables,** and one sentence misstates what the models use. Low, S, R.
+64. ✅ **Class descriptions disagree with their tables,** and one sentence misstates what the models use. Low, S, R. *Done;* needs the book's redeploy.
 
 ## I. Tooling, docs and code
 
 65. ✅ **`bin/ci` fails on a fresh clone.** Medium, S, R. Missing packages and a test that needs a gitignored workbook; others skip silently. Do before CI on GitHub.
-66. **Four sampler tests take 144 of the suite's 201 seconds.** Low, S, R. *Fix:* a `slow` marker that `bin/ci` still runs.
-67. **`pipeline/README.md` gives earlier fits as current.** Low, S, R. Point to `docs/methods.md`.
+66. ✅ **Four sampler tests take 144 of the suite's 201 seconds.** Low, S, R. *Fix:* a `slow` marker that `bin/ci` still runs. *Built:* plain `pytest` skips them, `bin/ci` runs them beside the rest.
+67. ✅ **`pipeline/README.md` gives earlier fits as current.** Low, S, R. Point to `docs/methods.md`. *Done.*
 68. **Very long modules.** Low, L, T. `response.py` (2,305 lines) does five jobs; `corn.py`, `book.py`, `publish.py` and `validate.py` are over 1,500. After 51.
 69. **Unused and duplicated code,** and 10,800 lines of finished exploratory scripts. Low, S, T. Listed in the quality and stat-core reports.
 70. **A type checker would report about 1,760 errors, nearly all pandas noise.** Low, M, R. Start with `src/` (15). **Choice:** how far.
@@ -140,8 +140,8 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 | 8, 10 | How the two pass/fail tests are judged; amend D36 before the 2026 corn export is opened | **Decided (D47):** a simulated limit for C4, a t limit shared over the classes for calibration |
 | 24 | The default class, and an "unsure" option | "Unsure" beside the classes, with the loss if disease stays low |
 | 25 | How the headline and ranking are worded | Three groups: pays, about break even, doesn't |
-| 26 | Label or tested rates (Q8d) | Tested rates |
-| 27, 28 | Cobra's price; the corn price and application cost defaults (Q11) | No Cobra default until confirmed; $12 application |
+| 26 | Label or tested rates (Q8d) | **Decided:** tested rates (D48) |
+| 27, 28 | Cobra's price; the corn price and application cost defaults (Q11) | Cobra **decided** (D48); $12 application |
 | 12 | A year slope for corn | **Decided:** adopted, a random effect (D46) |
 | 16, 21 | Alfalfa's θ and Aproach's rates | Fix θ; a note for Aproach |
 | 6, 29, 44 | Wording, and notes on phones | Draft, then the maintainer edits |
@@ -152,7 +152,7 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 
 1. ✅ **Fixes with no parameter change:** 3, 31, 32, 33, 7, 42, 43, 45, and a "read the label" line from 5.
 2. ✅ **The safety net:** 51, 52, 53, 54, 56, 65, 36. These come before any republish.
-3. **White mold:** ✅ 1, 4, 55; then 26, 27 once chosen.
+3. ✅ **White mold:** 1, 4, 55, 26, 27.
 4. ✅ **Corn, refitted once:** 2, 12, 15, 20; and the label status by disease (5).
 5. ✅ **The tests' rules, then the texts that quote them:** 8, 9, 10, 6.
 6. The rest by section.

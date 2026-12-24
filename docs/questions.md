@@ -16,9 +16,8 @@ Ids are never renumbered or reused; the next is Q22. An answered question moves 
   - the rest of the About page's wording (plan 12 lists what is out of date).
 
   Settled: unchecked programs stay in the results, grayed out below the checked ones, and the answer covers the checked ones; the cost tab's layout (2026-12-20).
-- **Q8. Publishing choices to review (D18).** Two parts are left; (b), (c), (e) and (f) are under *Answered*.
+- **Q8. Publishing choices to review (D18).** One part is left; (b) to (f) are under *Answered*.
   - (a) *The default class.* Moderate pressure for every crop (`publish.DEFAULT_CLASS`): corn 5–20%, white mold moderate-or-high (its class median is DIX 32), soybean foliar 5–20%, alfalfa moderate. Is that what a grower should see first?
-  - (d) *Rates priced that the trials didn't use.* Corn's two-pass Xyway programs are priced at 15.2 fl oz of Xyway (the Lucento trials used 5.9–8.35), and white mold's fluazinam fb Miravis Neo at 16 fl oz of fluazinam (trials: 12). Since D41 the rate alone sets these costs. Keep the label rates, or price what was tested?
 - **Q11. Crop price defaults from USDA** ([plan 1](plans/1-commodity-prices.md)). Recommended: corn and soybean from the WASDE season-average farm price, alfalfa from NASS prices received by state, fetched on a schedule into a dated, sourced `params/prices.json`. To decide before it starts:
   - the alfalfa price per dry or as-fed ton (the yield is dry, L13);
   - the hay price range (100–300 leaves out some states);
@@ -64,10 +63,15 @@ The maintainer tracks who and when in the gitignored `tmp/TODO.md`; record answe
 - **The authors of the soybean foliar statistics plan:** the maintainer sends them the review ([plan 5](plans/5-statistics-plan-review.md)) and the shared definitions to agree ([plan 7](plans/7-shared-definitions.md)).
 - **The original analyst:** the soybean slope (L28), and a review of the per-program behaviour checks.
 - **The project lead:** the white mold severity scale (L7), with Q5–Q7.
+- **The corn disease working group:** two diseases where our trials don't order the products as the Crop Protection Network's efficacy table does (CPN-2011-W, 02/2026; plan 12 item 19). Southern rust and tar spot agree (rank correlation 0.73 and 0.68), so only these two need an answer, before anyone quotes our numbers for them. Control is the share of the disease removed in a typical trial, with its 95% interval and trials:
+  - *Northern corn leaf blight:* seven products rated very good show 22–39%, about what Tilt, rated good, shows (30%, −1 to 51, 9 trials): Delaro 22 (−6 to 43, 12), Proline 29 (−16 to 57, 3), Aproach Prima 30 (−1 to 52, 8), Delaro Complete 31 (9 to 48, 13), Headline AMP 32 (13 to 46, 26), Quilt Xcel 37 (12 to 54, 9), Trivapro 39 (22 to 52, 29). Revytek (79) and Veltyma (73), rated highest, do lead.
+  - *Gray leaf spot:* Quadris, rated excellent, shows 55% (44 to 64, 10 trials), level with Tilt, rated good (54%, 43 to 63, 8), and below Revytek and Veltyma (74 each).
+  - *Asked:* does this match what the group sees? Could timing explain it (our trials pool V10 to R3), late infection after a VT spray, or strobilurin resistance in gray leaf spot?
 - **The CPN website team:** DNS for a custom domain (no rush; [plan 11](plans/11-tools-site.md)).
 
 ## Answered
 
+- **Q8 (d). Rates priced that the trials didn't use: answered (the maintainer, 2026-12-23, D48).** Price what was tested: the rate most of a program's own trials applied.
 - **Q8 (b), (c), (e), (f). Publishing choices (D18): answered (by 2026-12-19; (b) by the maintainer, 2026-12-13).**
   - (b) Soybean's default yield is 55 bu/acre (`publish.SOYBEAN_INPUTS`, shared with soybean foliar since 2026-12-19, up to 100), about Wisconsin's recent average and the middle of the trials' non-treated yields (program medians 50–61); the legacy 40 sat well below them.
   - (c) The posterior-vs-REML limit (0.5 SE): no crop needs an override since D23 (max z: corn 0.43, soybean 0.30). Soybean's override after D22 (z +0.51) was a symptom of the per-grouping priors (review C, R1); corn's under D21 (z −0.60) went with D22.

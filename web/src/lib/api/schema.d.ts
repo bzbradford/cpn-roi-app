@@ -1441,7 +1441,7 @@ export interface components {
             "chlorothalonil-720"?: number | null;
             /**
              * Cobra
-             * @description Cobra: $ per fl oz (default $0.3375/fl oz).
+             * @description Cobra: $ per fl oz (default $0.3341/fl oz).
              */
             cobra?: number | null;
             /**

@@ -125,15 +125,16 @@ def test_a_listed_move_that_does_not_happen_is_a_problem(monkeypatch) -> None:
     assert bad == ["corn: Tilt (foliar): listed to move 3.23 → 3.5, but costs 3.23"]
     monkeypatch.setitem(cat.MOVES, "corn", {})
     _, bad = cat.cost_moves("corn", programs("corn"), catalog)
-    assert bad == ["corn: Quilt Xcel (foliar): its default moves 10.5 → 14.27, not listed in MOVES"]
+    assert "corn: Quilt Xcel (foliar): its default moves 10.5 → 14.27, not listed in MOVES" in bad
+    assert len(bad) == 3  # and the two Xyway programs' (D48)
 
 
 def test_one_price_per_product_across_crops() -> None:
     """A product in several crops has one price per unit: its programs' costs are that price × each crop's
-    rate (Miravis Neo at 13.7 fl oz in corn, soybean foliar and, by the pricing sheet, white mold)."""
+    rate (Miravis Neo at 13.7 fl oz in corn and soybean foliar, 16 in white mold: D48)."""
     catalog = load_products()
     price = catalog.by_id["miravis-neo"].default_price
-    for crop, rate in (("corn", 13.7), ("soybean-foliar", 13.7), ("soybean", 13.7)):
+    for crop, rate in (("corn", 13.7), ("soybean-foliar", 13.7), ("soybean", 16)):
         (p,) = [p for p in load_params(crop).programs if [x.product for x in p.parts] == ["miravis-neo"]]
         assert p.parts[0].rate == rate
         assert program_cost(p.parts, default_prices(catalog)) == application_cost(price, rate)

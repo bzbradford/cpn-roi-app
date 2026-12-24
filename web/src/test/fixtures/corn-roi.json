@@ -1,7 +1,7 @@
 {
   "crop": "corn",
-  "parameters_version": "2026-12-23-a550a57",
-  "products_version": "2026-12-23-62ce316",
+  "parameters_version": "2026-12-23-b99307d",
+  "products_version": "2026-12-23-1aa626d",
   "default_price_change": 0.0,
   "prices": [
     {
@@ -808,6 +808,53 @@
       "flags": []
     },
     {
+      "program_id": 19,
+      "program": "Xyway LFR (at planting) fb Topguard EQ (foliar)",
+      "rate": "10.5 + 5 fl oz",
+      "applications": 1,
+      "product_cost": 27.86,
+      "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "xyway-lfr",
+          "name": "Xyway LFR",
+          "unit": "fl oz",
+          "rate": 10.5,
+          "uses": 1,
+          "price": 1.511842105263158,
+          "price_source": "default",
+          "application_cost": 15.87
+        },
+        {
+          "product": "topguard-eq",
+          "name": "Topguard EQ",
+          "unit": "fl oz",
+          "rate": 5.0,
+          "uses": 1,
+          "price": 2.398,
+          "price_source": "default",
+          "application_cost": 11.99
+        }
+      ],
+      "application_cost": 10.0,
+      "total_cost": 37.86,
+      "yield_benefit": 5.738,
+      "yield_benefit_low": 2.303,
+      "yield_benefit_high": 9.22,
+      "net_benefit": -9.17,
+      "net_benefit_low": -26.35,
+      "net_benefit_high": 8.24,
+      "net_benefit_inner_low": -20.45,
+      "net_benefit_inner_high": 2.16,
+      "breakeven_cost": 28.69,
+      "breakeven_probability": 0.3677,
+      "field_sd": 0.03494543522713671,
+      "trials": 39,
+      "thin": false,
+      "flags": []
+    },
+    {
       "program_id": 18,
       "program": "Xyway LFR (at planting)",
       "rate": "15.2 fl oz",
@@ -845,6 +892,65 @@
       "flags": []
     },
     {
+      "program_id": 20,
+      "program": "Xyway LFR (at planting) fb Lucento (foliar)",
+      "rate": "8.35 + 5 fl oz",
+      "applications": 1,
+      "product_cost": 31.17,
+      "cost_source": "default",
+      "product_cost_from": "parts",
+      "parts": [
+        {
+          "product": "xyway-lfr",
+          "name": "Xyway LFR",
+          "unit": "fl oz",
+          "rate": 8.35,
+          "uses": 1,
+          "price": 1.511842105263158,
+          "price_source": "default",
+          "application_cost": 12.62
+        },
+        {
+          "product": "lucento",
+          "name": "Lucento",
+          "unit": "fl oz",
+          "rate": 5.0,
+          "uses": 1,
+          "price": 3.71,
+          "price_source": "default",
+          "application_cost": 18.55
+        }
+      ],
+      "application_cost": 10.0,
+      "total_cost": 41.17,
+      "yield_benefit": 6.178,
+      "yield_benefit_low": 1.664,
+      "yield_benefit_high": 10.774,
+      "net_benefit": -10.28,
+      "net_benefit_low": -32.85,
+      "net_benefit_high": 12.7,
+      "net_benefit_inner_low": -25.13,
+      "net_benefit_inner_high": 4.66,
+      "breakeven_cost": 30.89,
+      "breakeven_probability": 0.3671,
+      "field_sd": 0.0402615514344578,
+      "trials": 13,
+      "thin": true,
+      "flags": [
+        {
+          "kind": "thin_data",
+          "message": "Few trials: 3 at moderate disease pressure (under 5), so this estimate is less certain and leans on the other programs.",
+          "input": null,
+          "value": null,
+          "observed_min": null,
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": 3,
+          "pressure_class": "moderate"
+        }
+      ]
+    },
+    {
       "program_id": 10,
       "program": "Proline (foliar)",
       "rate": "5.7 fl oz",
@@ -878,53 +984,6 @@
       "breakeven_probability": 0.3115,
       "field_sd": 0.030193239681548963,
       "trials": 46,
-      "thin": false,
-      "flags": []
-    },
-    {
-      "program_id": 19,
-      "program": "Xyway LFR (at planting) fb Topguard EQ (foliar)",
-      "rate": "15.2 + 5 fl oz",
-      "applications": 1,
-      "product_cost": 34.97,
-      "cost_source": "default",
-      "product_cost_from": "parts",
-      "parts": [
-        {
-          "product": "xyway-lfr",
-          "name": "Xyway LFR",
-          "unit": "fl oz",
-          "rate": 15.2,
-          "uses": 1,
-          "price": 1.511842105263158,
-          "price_source": "default",
-          "application_cost": 22.98
-        },
-        {
-          "product": "topguard-eq",
-          "name": "Topguard EQ",
-          "unit": "fl oz",
-          "rate": 5.0,
-          "uses": 1,
-          "price": 2.398,
-          "price_source": "default",
-          "application_cost": 11.99
-        }
-      ],
-      "application_cost": 10.0,
-      "total_cost": 44.97,
-      "yield_benefit": 5.738,
-      "yield_benefit_low": 2.303,
-      "yield_benefit_high": 9.22,
-      "net_benefit": -16.28,
-      "net_benefit_low": -33.46,
-      "net_benefit_high": 1.13,
-      "net_benefit_inner_low": -27.56,
-      "net_benefit_inner_high": -4.95,
-      "breakeven_cost": 28.69,
-      "breakeven_probability": 0.2918,
-      "field_sd": 0.03494543522713671,
-      "trials": 39,
       "thin": false,
       "flags": []
     },
@@ -983,65 +1042,6 @@
           "observed_max": null,
           "program_trials": 5,
           "class_trials": 4,
-          "pressure_class": "moderate"
-        }
-      ]
-    },
-    {
-      "program_id": 20,
-      "program": "Xyway LFR (at planting) fb Lucento (foliar)",
-      "rate": "15.2 + 5 fl oz",
-      "applications": 1,
-      "product_cost": 41.53,
-      "cost_source": "default",
-      "product_cost_from": "parts",
-      "parts": [
-        {
-          "product": "xyway-lfr",
-          "name": "Xyway LFR",
-          "unit": "fl oz",
-          "rate": 15.2,
-          "uses": 1,
-          "price": 1.511842105263158,
-          "price_source": "default",
-          "application_cost": 22.98
-        },
-        {
-          "product": "lucento",
-          "name": "Lucento",
-          "unit": "fl oz",
-          "rate": 5.0,
-          "uses": 1,
-          "price": 3.71,
-          "price_source": "default",
-          "application_cost": 18.55
-        }
-      ],
-      "application_cost": 10.0,
-      "total_cost": 51.53,
-      "yield_benefit": 6.178,
-      "yield_benefit_low": 1.664,
-      "yield_benefit_high": 10.774,
-      "net_benefit": -20.64,
-      "net_benefit_low": -43.21,
-      "net_benefit_high": 2.34,
-      "net_benefit_inner_low": -35.49,
-      "net_benefit_inner_high": -5.7,
-      "breakeven_cost": 30.89,
-      "breakeven_probability": 0.2745,
-      "field_sd": 0.0402615514344578,
-      "trials": 13,
-      "thin": true,
-      "flags": [
-        {
-          "kind": "thin_data",
-          "message": "Few trials: 3 at moderate disease pressure (under 5), so this estimate is less certain and leans on the other programs.",
-          "input": null,
-          "value": null,
-          "observed_min": null,
-          "observed_max": null,
-          "program_trials": null,
-          "class_trials": 3,
           "pressure_class": "moderate"
         }
       ]
@@ -1114,12 +1114,12 @@
         5,
         7,
         14,
+        20,
         2,
         4,
         3,
-        21,
-        20,
-        19
+        19,
+        21
       ],
       "best_program_id": 13,
       "best_program": "Revytek (foliar)",

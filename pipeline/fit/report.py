@@ -294,7 +294,7 @@ def write(crop: str, fit_json: dict, sections: dict[str, str | pd.DataFrame]) ->
     """Write fit.json and report.md; `sections` are the report's sections in order (markdown or tables)."""
     out = BUILD / crop
     out.mkdir(parents=True, exist_ok=True)
-    (out / "fit.json").write_text(json.dumps(fit_json, indent=1, allow_nan=False) + "\n")
+    (out / "fit.json").write_text(json.dumps(_clean(fit_json), indent=1, allow_nan=False) + "\n")
     parts = [f"# {crop.capitalize()} fit, {fit_json['fitted']}\n"]
     for title, body in sections.items():
         parts.append(f"## {title}\n")

@@ -499,6 +499,8 @@ def _problems(p: CropParams) -> list[str]:
                 out.append(f"pressure class {c.id}: thin must mean under {p.class_thin_below} trials")
             if not spec.min <= c.representative_severity <= spec.max:
                 out.append(f"pressure class {c.id}: representative severity outside the input's range")
+            if any(s > spec.max for s in c.severities):  # D44
+                out.append(f"pressure class {c.id}: averages over a severity above the input's maximum")
             if c.representative_severity < c.lower or (
                 c.upper is not None and c.representative_severity > c.upper
             ):

@@ -1,8 +1,8 @@
 {
   "crop": "alfalfa",
   "name": "Alfalfa",
-  "parameters_version": "2026-12-21-3f5a2af",
-  "products_version": "2026-12-23-62ce316",
+  "parameters_version": "2026-12-23-d1a1b42",
+  "products_version": "2026-12-23-1aa626d",
   "products": [
     {
       "id": "aproach",
@@ -152,12 +152,12 @@
     "rows": 273,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
     "data_export": "alfalfa-foliar, exported 2026-12-21",
-    "pipeline_commit": "e482b186314dfba03ee4f67c4cc966a8b3110b85",
+    "pipeline_commit": "d80250106ff71ab72e6025af8d2282e2ac47c888",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
         "result": "flagged",
-        "detail": "Low (under 5% defoliation): observed 0.014, predicted 0.032, gap -0.017 (SE 0.010, 31 environments); Moderate (5\u201315%): observed 0.090, predicted 0.043, gap +0.047 (SE 0.022, 15 environments); High (15% or more): observed 0.028, predicted 0.090, gap -0.062 (SE 0.023, 4 environments, not gated); joint \u03c7\u00b2 p = 0.022; FAILED (Moderate (5\u201315%): gap +0.0468 (SE 0.0217); joint \u03c7\u00b2 7.64 on 2 df, p = 0.022), published by override"
+        "detail": "Low (under 5% defoliation): observed 0.014, predicted 0.032, gap -0.017 (SE 0.010, 31 environments); Moderate (5\u201315%): observed 0.090, predicted 0.043, gap +0.047 (SE 0.022, 15 environments); High (15% or more): observed 0.028, predicted 0.090, gap -0.062 (SE 0.023, 4 environments, not gated); joint \u03c7\u00b2 p = 0.022; FAILED (joint \u03c7\u00b2 7.64 on 2 df, p = 0.022), published by override"
       },
       {
         "name": "the Bayesian model is the published REML model",
@@ -197,7 +197,7 @@
       {
         "name": "product parts and default costs (D40, D41)",
         "result": "info",
-        "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 4 of 4 programs priced at the catalog's defaults (2026-12-20-809fe39); against the pre-D41 defaults: Aproach 13.59 \u2192 10.23 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $13.59 at 6 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($13.64 at 8 fl oz) at 6); Priaxor 17.81 \u2192 15.28 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $17.81 at 4 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($19.10 at 5 fl oz) at 4); Quadris 14.77 \u2192 7.2 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $14.77 at 9 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit at 6 fl oz, the pricing sheet's rate)"
+        "detail": "every part a catalog product, rate texts and passes agree with the parts; 4 of 4 programs priced at the catalog's defaults (2026-12-23-1aa626d); against the pre-D41 defaults: Aproach 13.59 \u2192 10.23 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $13.59 at 6 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($13.64 at 8 fl oz) at 6); Priaxor 17.81 \u2192 15.28 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $17.81 at 4 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit ($19.10 at 5 fl oz) at 4); Quadris 14.77 \u2192 7.2 (alfalfa's legacy default (the 2025 alfalfa cost survey, unconfirmed) $14.77 at 9 fl oz \u2192 the 2024\u201325 U.S. fungicide cost summary's U.S. median per unit at its trials' 6 fl oz)"
       },
       {
         "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
@@ -217,7 +217,7 @@
       {
         "name": "pays nowhere or everywhere (L26) over defoliation 0\u201350 % at the defaults",
         "result": "info",
-        "detail": "nowhere: none; everywhere: none (default prices of catalog 2026-12-20-809fe39)"
+        "detail": "nowhere: none; everywhere: none (default prices of catalog 2026-12-23-1aa626d)"
       },
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
@@ -238,9 +238,9 @@
       "upper": 5.0,
       "representative_severity": 1.0,
       "trials": 31,
-      "from_trials": null,
+      "from_trials": 12,
       "thin": false,
-      "description": "Non-treated severity under 5%: 31 trials. Results average over those trials' severities (median 1%, mean 1.511%).",
+      "description": "Non-treated severity under 5%: 31 harvests from 12 trials. Results average over those harvests' severities (median 1%, mean 1.511%).",
       "severities": [
         0.0,
         0.0,
@@ -284,9 +284,9 @@
       "upper": 15.0,
       "representative_severity": 7.0,
       "trials": 15,
-      "from_trials": null,
+      "from_trials": 8,
       "thin": false,
-      "description": "Non-treated severity 5\u201315%: 15 trials. Results average over those trials' severities (median 7%, mean 7.317%).",
+      "description": "Non-treated severity 5\u201315%: 15 harvests from 8 trials. Results average over those harvests' severities (median 7%, mean 7.317%).",
       "severities": [
         5.0,
         5.0,
@@ -314,9 +314,9 @@
       "upper": null,
       "representative_severity": 25.0,
       "trials": 4,
-      "from_trials": null,
+      "from_trials": 2,
       "thin": true,
-      "description": "Non-treated severity 15% or more: 4 trials (thin: under 5). Results average over those trials' severities (median 25%, mean 25%).",
+      "description": "Non-treated severity 15% or more: 4 harvests from 2 trials (thin: under 5). Results average over those harvests' severities (median 25%, mean 25%).",
       "severities": [
         16.875,
         20.0,
@@ -543,7 +543,7 @@
     }
   ],
   "diseases": [],
-  "class_unit": "trial",
+  "class_unit": "harvest",
   "disease_thin_below": null,
   "disease_note": null,
   "label_source": null

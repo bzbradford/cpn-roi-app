@@ -70,16 +70,12 @@ def test_a_class_never_averages_over_a_severity_the_calculator_refuses() -> None
     assert "above" not in publish.pressure_classes(classes(), 0.1, "%", 18)[2]["description"]
 
 
-# still published from before D44, until its next publish
-BEFORE_D44 = {"soybean-foliar"}
-
-
-@pytest.mark.parametrize("crop", publish.CROPS)
-def test_the_published_classes_stay_within_the_input(crop: str) -> None:
-    params = parse_params(json.loads((PARAMS_DIR / f"{crop}.json").read_text()))
-    top = params.inputs[params.severity_input].max
-    over = any(s > top for c in params.pressure_classes for s in c.severities)
-    assert over == (crop in BEFORE_D44)  # when the last leaves the list, the check moves to params._problems
+def test_a_file_whose_class_passes_the_inputs_maximum_does_not_load() -> None:
+    data = json.loads((PARAMS_DIR / "corn.json").read_text())
+    assert max(data["pressure_classes"][-1]["severities"]) == data["inputs"]["severity"]["max"] == 50
+    data["pressure_classes"][-1]["severities"][0] = 87.9
+    with pytest.raises(ValueError, match="above the input's maximum"):
+        parse_params(data)
 
 
 def test_the_default_class_is_the_configured_one_and_not_thin(monkeypatch) -> None:

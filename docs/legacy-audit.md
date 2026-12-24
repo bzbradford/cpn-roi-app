@@ -46,7 +46,7 @@ Status (2026-12-14): **fixed** (corrected in the current code, parameters or app
 | L32 | Yield input described as disease-free | fixed | Q8f |
 | L33 | Soybean default yield of 40 bu/acre | replaced | Q8b: 55 bu/acre |
 | L34 | Default costs: Quilt Xcel's is its rate; white mold's rates and quotes | fixed | D41: the product catalog (`params/products.json`, 2026-12-20): Quilt Xcel $14.27, Endura in oz, white mold's prices the summary's (L35) |
-| L35 | One product, different legacy prices per crop | replaced | D41: one price per product and unit for every crop, from the 2024–25 U.S. cost summary where it prices the product; rates per the pricing sheet for now (white mold's Miravis Neo 13.7 fl oz, alfalfa's Quadris 6) |
+| L35 | One product, different legacy prices per crop | replaced | D41: one price per product and unit for every crop, from the 2024–25 U.S. cost summary where it prices the product; each program at the rate most of its own trials applied (D48; until 2026-12-23 the pricing sheet's: white mold's Miravis Neo 13.7 fl oz, alfalfa's Quadris 6) |
 
 ## Calculation
 

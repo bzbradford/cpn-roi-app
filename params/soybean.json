@@ -1,7 +1,7 @@
 {
   "crop": "soybean",
   "name": "Soybean: white mold",
-  "version": "2026-12-23-4be3467",
+  "version": "2026-12-23-05639eb",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2017–2024",
@@ -57,7 +57,7 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); the prior CV a smooth trend in the unit's non-treated severity (limma-trend: plot CV varies with disease pressure here, F test p = 0.020)",
       "fitted": "2026-12-23",
       "published": "2026-12-23",
-      "pipeline_commit": "320ffb694db3bb37005f0f702c841e7e0efbf5a1",
+      "pipeline_commit": "d80250106ff71ab72e6025af8d2282e2ac47c888",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -133,7 +133,7 @@
         {
           "name": "product parts and default costs (D40, D41)",
           "result": "info",
-          "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 9 of 9 programs priced at the catalog's defaults (2026-12-23-62ce316); against the pre-D41 defaults: Delaro Complete @ R3 27.03 → 23.44 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.03 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit (corn's and soybean foliar's)); Endura @ R1 fb R3 82.64 → 71.44 (2 × Endura's: white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) 2 × $41.32 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit); Endura @ R3 41.32 → 35.72 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $41.32 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit, $35.72 at 8 oz with MW10's per-oz quote read per acre); Miravis Neo @ R3 27.92 → 23.71 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.92 at 16 fl oz → the 2024–25 U.S. fungicide cost summary's U.S. median per unit at 13.7 fl oz, the pricing sheet's rate); fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3 86.96 → 82.46 (the sum of its parts at the summary's prices: fluazinam $58.75 + Miravis Neo $23.71 (13.7 fl oz)); fluazinam (Omega/Lektivar) @ R3 59.04 → 58.75 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $59.04 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit (Omega 500F, $58.75 at 16 fl oz)); Cobra @ V4/V5 fb Domark @ R3 None → 12.23 (none → Cobra $2.70 + Domark $9.53 (the soybean program cost workbook's retailer quotes, their median)); Endura @ Sporecaster 41.32 → 35.72 (priced as Endura @ R3)"
+          "detail": "every part a catalog product, rate texts and passes agree with the parts; 9 of 9 programs priced at the catalog's defaults (2026-12-23-1aa626d); against the pre-D41 defaults: Cobra @ V4/V5 2.7 → 2.67 (the retailer quotes' median, without the one of $153.70 per gal); Delaro Complete @ R3 27.03 → 23.44 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.03 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit (corn's and soybean foliar's)); Endura @ R1 fb R3 82.64 → 71.44 (2 × Endura's: white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) 2 × $41.32 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit); Endura @ R3 41.32 → 35.72 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $41.32 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit, $35.72 at 8 oz with MW10's per-oz quote read per acre); Miravis Neo @ R3 27.92 → 27.69 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $27.92 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit, at 16 fl oz); fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3 86.96 → 67.77 (its parts at the summary's prices and its trials' rates (D48): fluazinam $44.06 (12 fl oz, was 16) + Miravis Neo $23.71 (13.7 fl oz)); fluazinam (Omega/Lektivar) @ R3 59.04 → 58.75 (white mold's legacy default (the soybean program cost workbook's retailer quotes, L8) $59.04 → the 2024–25 U.S. fungicide cost summary's U.S. median per unit (Omega 500F, $58.75 at 16 fl oz)); Cobra @ V4/V5 fb Domark @ R3 None → 12.2 (none → Cobra $2.67 + Domark $9.53 (the soybean program cost workbook's retailer quotes, their median)); Endura @ Sporecaster 41.32 → 35.72 (priced as Endura @ R3)"
         },
         {
           "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
@@ -153,7 +153,7 @@
         {
           "name": "pays nowhere or everywhere (L26) over severity 0–40 DIX at the defaults",
           "result": "info",
-          "detail": "nowhere: fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3; everywhere: none (default prices of catalog 2026-12-23-62ce316)"
+          "detail": "nowhere: fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3, fluazinam (Omega/Lektivar) @ R3; everywhere: none (default prices of catalog 2026-12-23-1aa626d)"
         },
         {
           "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
@@ -611,13 +611,13 @@
     {
       "id": 6,
       "name": "Miravis Neo @ R3",
-      "rate": "13.7 fl oz",
+      "rate": "16 fl oz",
       "applications": 1,
       "at_planting": false,
       "parts": [
         {
           "product": "miravis-neo",
-          "rate": 13.7,
+          "rate": 16.0,
           "uses": 1
         }
       ],
@@ -686,13 +686,13 @@
     {
       "id": 7,
       "name": "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3",
-      "rate": "16 + 13.7 fl oz",
+      "rate": "12 + 13.7 fl oz",
       "applications": 2,
       "at_planting": false,
       "parts": [
         {
           "product": "fluazinam",
-          "rate": 16.0,
+          "rate": 12.0,
           "uses": 1
         },
         {

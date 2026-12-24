@@ -1125,10 +1125,11 @@ def build(
     fitted: dict,
     priors: dict | None = None,
     catalog: ProductCatalog | None = None,
+    commit: str | None = None,
 ) -> dict:
     """The parameter file's content. `fitted`: the published model's fit (`fitted_data`); `priors`: the
     Bayesian model's (`bayes.Priors.to_dict`); `catalog`: the product catalog the parts are checked against
-    (default `params/products.json`)."""
+    (default `params/products.json`); `commit`: the pipeline's, as the gate read it (default: read now)."""
     catalog = catalog or load_products()
     form = fj["model"]["form"]
     terms = form_terms(form)
@@ -1231,7 +1232,7 @@ def build(
                 + fj["model"]["weights"]["method"],
                 "fitted": fj["fitted"],
                 "published": dt.date.today().isoformat(),
-                "pipeline_commit": git_commit(),
+                "pipeline_commit": commit or git_commit(),
                 "seed": SEED,
                 "sampler": sampler,
                 "priors": priors or {},
@@ -1430,7 +1431,8 @@ def publish(
     allow_unrealistic: bool = False,
     sensitivity: bool = True,
 ) -> Path:
-    gate_keep(git_commit(), sensitivity, out_dir)
+    commit = git_commit()  # once: a file edited while the sampler runs isn't what is published
+    gate_keep(commit, sensitivity, out_dir)
     bayes = _bayes()
     fj = bayes.fit_json(crop)
     ingest = json.loads((BUILD / crop / "ingest.json").read_text())
@@ -1497,7 +1499,7 @@ def publish(
     fitted = fitted_data(fj, crop_model.prob)
     prior_record = priors.to_dict(crop_model.prob)
     catalog = load_products()  # one catalog for the parts' check, the behaviour checks and the report
-    data = build(crop, fj, summary, checks, sampler, legacy, fitted, prior_record, catalog)
+    data = build(crop, fj, summary, checks, sampler, legacy, fitted, prior_record, catalog, commit)
     params = parse_params(versioned(data))  # validate (the checks below need the parsed form)
     field_check, field_rows = field_sd_check(params, reml.field_sd_at)
     data["provenance"]["fit"]["checks"].append(field_check)

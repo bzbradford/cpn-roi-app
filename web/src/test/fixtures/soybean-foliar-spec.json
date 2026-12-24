@@ -1,8 +1,8 @@
 {
   "crop": "soybean-foliar",
   "name": "Soybean: foliar diseases",
-  "parameters_version": "2026-12-21-d730e4c",
-  "products_version": "2026-12-23-62ce316",
+  "parameters_version": "2026-12-21-682bc7a",
+  "products_version": "2026-12-23-1aa626d",
   "products": [
     {
       "id": "adastrio",
@@ -499,7 +499,7 @@
       "none-or-trace": 0.014359267106078974,
       "low": 0.01934000941925921,
       "moderate": 0.027926413472063972,
-      "high": 0.04120366493651237
+      "high": 0.04020247574819415
     }
   },
   "field_sd_basis": "The posterior mean of a new field's variance in a new year at a new site (the year, site, site-year, trial and program \u00d7 year variances and the residual heterogeneity, D22) in the hierarchical meta-analytic model, as a function of the non-treated severity S (D21): every heterogeneity component scales with exp(b \u00b7 log(1 + S/k)), b estimated (REML 0.340), so the field-to-field spread grows with disease. Published as log E[\u03c3\u00b2(S)] = c\u2080 + c\u2081 z + c\u2082 z\u00b2, z = log(1 + S/1), fitted to the posterior over S from 0 to 82.5 (largest relative error 0.0072), so that x\u1d40Cx + \u03c3(S)\u00b2 is the posterior predictive variance. Field SD 0.0141 at 0, 0.0165 at 1, 0.0222 at 5, 0.0334 at 20, 0.0427 at 40. The trials' plot-level sampling error is left out (D16). Priors: one half-normal on the groupings' total SD, divided among them by a Dirichlet, and a half-normal on the residual SD (D23; scales in provenance.fit.priors).",
@@ -533,7 +533,7 @@
     "rows": 892,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
     "data_export": "soybean-foliar, exported 2026-12-21",
-    "pipeline_commit": "e482b186314dfba03ee4f67c4cc966a8b3110b85",
+    "pipeline_commit": "d80250106ff71ab72e6025af8d2282e2ac47c888-dirty",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -578,7 +578,7 @@
       {
         "name": "product parts and default costs (D40, D41)",
         "result": "info",
-        "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 18 of 23 programs priced at the catalog's defaults (2026-12-20-809fe39); against the pre-D41 defaults: no moves"
+        "detail": "every part a catalog product, rate texts and passes agree with the parts; 18 of 23 programs priced at the catalog's defaults (2026-12-23-1aa626d); against the pre-D41 defaults: no moves"
       },
       {
         "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
@@ -598,7 +598,7 @@
       {
         "name": "pays nowhere or everywhere (L26) over severity 0\u201350 % at the defaults",
         "result": "info",
-        "detail": "nowhere: Delaro Complete @ R3 fb R5, Miravis Top @ R3 fb R5; everywhere: none (default prices of catalog 2026-12-20-809fe39)"
+        "detail": "nowhere: Delaro Complete @ R3 fb R5, Miravis Top @ R3 fb R5; everywhere: none (default prices of catalog 2026-12-23-1aa626d)"
       },
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
@@ -745,7 +745,7 @@
       "trials": 18,
       "from_trials": null,
       "thin": false,
-      "description": "Non-treated severity 20% or more: 18 trials. Results average over those trials' severities (median 33.8%, mean 36.645%).",
+      "description": "Non-treated severity 20% or more: 18 trials. Results average over those trials' severities (median 33.8%, mean 34.145%; the 2 above 50%, the highest severity the calculator takes, count as 50).",
       "severities": [
         20.0,
         20.0,
@@ -763,8 +763,8 @@
         42.5,
         44.1667,
         45.0,
-        62.5,
-        82.5
+        50.0,
+        50.0
       ]
     }
   ],

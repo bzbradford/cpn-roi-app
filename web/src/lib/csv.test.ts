@@ -52,10 +52,10 @@ it('carries the main disease by id, when one was named', () => {
 
 it('lists a program’s products with the prices used', () => {
   const r = result.results.find((x) => x.parts.length === 2)!
-  expect(partsText(r.parts)).toMatch(/^Xyway LFR: 15\.2 fl oz at \$1\.5118\/fl oz \(default\); /)
+  expect(partsText(r.parts)).toMatch(/^Xyway LFR: 10\.5 fl oz at \$1\.5118\/fl oz \(default\); /)
   const part = r.parts[0]!
   expect(partsText([{ ...part, uses: 2, price_source: 'user' }])).toMatch(
-    /: 2 × 15\.2 fl oz at .* \(yours\)$/,
+    /: 2 × 10\.5 fl oz at .* \(yours\)$/,
   )
   expect(partsText([{ ...part, unit: 'application', rate: 1, price: 6 }])).toBe(
     'Xyway LFR: $6.00/application (default)',

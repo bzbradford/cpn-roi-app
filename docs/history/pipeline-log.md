@@ -954,3 +954,27 @@ Every other figure is unchanged, but soybean foliar's expected returns in the hi
 A 2-point miss in one class is caught in corn 45–86% of the time by the new rule, 47–87% by the simulated one, 65–94% by the old. (The review's 21.5% for corn was on the fit without the year slope.)
 
 **Running the years side by side** (`CPN_FIT_WORKERS`): corn's validation 12 → 5 minutes.
+
+## The trials' rates priced, Cobra's odd quote set aside, every crop republished (D44, D48; plan 12, items 17, 26, 27, 46; 2026-12-23)
+
+**The catalog** `2026-12-23-1aa626d` (was `2026-12-23-62ce316`): Cobra $0.3375 → $0.3341/fl oz, the median of $42.40 and $43.14 per gal, with $153.70 set aside. Nothing else changed.
+
+**The crops** (the posteriors are the files' before, every coefficient identical):
+
+- **Corn** `2026-12-23-b99307d` (was `2026-12-23-a550a57`) and **white mold** `2026-12-23-05639eb` (was `2026-12-23-4be3467`): the rates of four programs.
+- **Soybean foliar** `2026-12-21-682bc7a` (was `2026-12-21-d730e4c`): its 2 trials above 50% held at 50 (D44). High pressure moves by at most $0.39/acre, nothing else. Every crop now follows D44, and `params._problems` refuses a file that doesn't.
+- **Alfalfa** `2026-12-23-d1a1b42` (was `2026-12-21-3f5a2af`; `--allow-miscalibration`, refitted for the counts, the same numbers): its classes say how many trials their harvests come from (31 from 12, 15 from 8, 4 from 2).
+
+At the default inputs, net $/acre:
+
+| Program | Cost | Moderate | High |
+| --- | --- | --- | --- |
+| corn, Xyway LFR fb Topguard EQ | $34.97 → $27.86 | −$16.28 → −$9.17 | +$1.37 → +$8.48 |
+| corn, Xyway LFR fb Lucento | $41.53 → $31.17 | −$20.64 → −$10.28 | +$3.89 → +$14.25 |
+| white mold, Miravis Neo @ R3 | $23.71 → $27.69 | +$5.33 → +$1.35 (moderate or high) | |
+| white mold, fluazinam fb Miravis Neo | $82.46 → $67.77 | −$39.48 → −$24.79 (moderate or high) | |
+| white mold, Cobra @ V4/V5 | $2.70 → $2.67 | +$45.97 → +$46.00 (moderate or high) | |
+
+As many programs are expected to pay in every class as before (corn 10 of 19 at moderate and 17 at high, white mold 7 of 9). The validation was rerun on the new files: corn, white mold and soybean foliar pass, alfalfa fails C3 and C5, as before.
+
+**Programs side by side** (`explore/head_to_head.py`, item 17): the 76 pairs of corn programs with 20 or more trials in common, their difference in the same trial units against the model's. 4 are beyond 2 SE and none beyond the limit shared over the pairs (the largest: Veltyma over Aproach Prima, 3.7 points against 1.2, z 2.7); mean z² 1.09. Veltyma over Quadris: 2.2 points (SE 0.7) against 1.1. The observed differences are 1.44 times the model's (95% 0.87 to 2.02): the pooling may draw the programs a little too close, which these trials can't settle.

@@ -314,3 +314,10 @@ def test_a_trial_directory_is_not_params(tmp_path: Path) -> None:
         publish.gate_keep(
             "unknown", True, PARAMS_DIR / ".." / "params"
         )  # the same directory, spelled otherwise
+
+
+def test_the_file_records_the_commit_the_gate_passed() -> None:
+    data = publish.build(
+        "soybean", fit_json(), posterior(), [], {}, publish.crop_base("soybean"), FITTED, commit="c" * 40
+    )
+    assert data["provenance"]["fit"]["pipeline_commit"] == "c" * 40

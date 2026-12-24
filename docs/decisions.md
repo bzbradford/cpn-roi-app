@@ -51,10 +51,11 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D41 | One product catalog for every crop: a price per unit, shared across the tabs; per-unit or per-application entry; a default-price adjustment (amends D40) | live 2026-12-20 (catalog `2026-12-20-809fe39`; ±25%, retailer prices for Domark and Heads Up, the pricing sheet's rates, 2026-12-20) |
 | D42 | "Non-treated", not "untreated", for the check in what users read; treatment names worded at export | applied 2026-12-21 (corn `2026-12-21-bf474e5`, white mold `2026-12-21-8ccc680`, soybean foliar `2026-12-21-d730e4c`, alfalfa `2026-12-21-3f5a2af`, corn efficacy `2026-12-21-b120f28`) |
 | D43 | Heads Up not published for white mold, alone or before Domark | published 2026-12-23 (white mold `2026-12-23-4be3467`, catalog `2026-12-23-62ce316`) |
-| D44 | A pressure class never averages over a severity the calculator refuses: trials above the input's maximum count at it (amends D21) | published 2026-12-23: white mold (`2026-12-23-4be3467`) and corn (`2026-12-23-a550a57`); soybean foliar at its next publish |
+| D44 | A pressure class never averages over a severity the calculator refuses: trials above the input's maximum count at it (amends D21) | published 2026-12-23: white mold (`2026-12-23-4be3467`), corn (`2026-12-23-a550a57`) and soybean foliar (`2026-12-21-682bc7a`) |
 | D45 | With a disease named, programs not labeled for it are flagged, listed last and left out of the "expected to pay" counts | built 2026-12-23 (`params/labels/corn.json` `2026-12-23-7d0c77e`) |
 | D46 | Corn's disease slope varies by year as well as by site, both random effects (amends D30); the realism rule's interval check compares with the crop's programs (amends D20's rule) | published 2026-12-23 (`2026-12-23-a550a57`) |
 | D47 | The two pass/fail tests allow for their own error: C4 judged against a correct model's gaps, on chances as served; the calibration gate's limit shared over the classes (amends D19, D21, D36's use of C4) | built 2026-12-23; confirmed by the maintainer the same day |
+| D48 | A program is priced at the rate most of its own trials applied; Cobra's $153.70 quote is set aside (settles D41's rate basis, Q8(d)) | published 2026-12-23 (catalog `2026-12-23-1aa626d`, corn `2026-12-23-b99307d`, white mold `2026-12-23-05639eb`) |
 
 ## Decisions
 
@@ -265,6 +266,19 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
   2. **The calibration gate (D19, Q20).** A class failed at 2 SE, for up to four classes at once: a correct model was refused 13% (corn), 15% (soybean foliar), 7% (alfalfa) and 2% (white mold) of the time. The limit is now the two-sided 5% shared over the gated classes (Bonferroni), from t on the class's trials − 1 (`response.calibration_limit`: about 2.6 SE for corn). The floor and the joint χ² stay. Simulated from the published fits: 4.4%, 4.8%, 4.3%, 0.9%. A limit set by simulation (the plan's suggestion) catches a 2-point miss about as often (corn 47–87% by class, this rule 45–86%), so the simpler rule is used. It takes effect at each crop's next fit. No verdict or published form changes on the current fits: alfalfa still fails, by the joint test (p 0.022), as does every admissible form of it.
   3. **D36.** Test 4's "fixes a C3 or C4 failure" means C4 as amended here. Nothing else registered there changes.
   4. **C3 on the 2026 trials is scored as served; the earlier years stay on every row.** Scored only on naturally infected trials it would miss a bin: chances of 0.7–0.8 paid 0.49 of the time (24 trials) against 0.64 with the inoculated ones. A correct model misses that bin by as much about 1 time in 15, and misses some bin in 18% of runs, so this is a lead, not a finding. It is reported (`reliability_served`, and on the About page); changing C3 for 2019–2025 after seeing it would be choosing the rule by its result. For 2026 the rule is set beforehand (the maintainer): C3 counts only the naturally infected trials (`validate.C3_SERVED_FROM`), since theirs are the chances users are given. When D25 pools the eight years, 2019–2025 enter as they were scored and 2026 as served. D25's own Brier comparison keeps the rows it was registered with, every 2026 trial.
+
+- **D48 (2026-12-23, the maintainer; the whole-app review, items 26 and 27; settles D41's rate basis and Q8(d)). A program is priced at the rate its trials used.** The benefit served is what that rate gave; at another rate the product would control disease differently, so its cost has to be of what was tested. The rate is the one most of the program's own trial rows applied (`products.usual_rates`; `tests/test_products.py` holds `PARTS` to it). It changes four programs, every other one being priced so already:
+
+  | Program | Was | Now | Trials at the new rate |
+  | --- | --- | --- | --- |
+  | corn, Xyway LFR fb Topguard EQ | 15.2 + 5 fl oz, $34.97 | 10.5 + 5, $27.86 | 32 of 39 (5 at 7.6, 2 at 15.2) |
+  | corn, Xyway LFR fb Lucento | 15.2 + 5, $41.53 | 8.35 + 5, $31.17 | 12 of 13 |
+  | white mold, Miravis Neo @ R3 | 13.7, $23.71 | 16, $27.69 | 7 of 9 |
+  | white mold, fluazinam fb Miravis Neo | 16 + 13.7, $82.46 | 12 + 13.7, $67.77 | 12 of 12 |
+
+  - A product can now have several rates in a crop (Xyway LFR at 15.2 alone, 10.5 and 8.35 before a foliar spray). The price list's "per application" view uses the rate the product has alone (`rate`), and its note names the others (`other_rates`); each program is costed at its own.
+  - **Cobra:** the quote of $153.70 per gal, beside $42.40 and $43.14, is probably $53.70 mistyped, and is set aside (`RetailerPrice.set_aside`). The median had kept it from mattering: $2.70 → $2.67 per acre. New supplier prices replace all of these.
+  - *Not settled here:* programs still pool the label rates their trials used (D14). By the same reasoning a program tried at two rates is two programs. Where a second rate has some weight: Cobra @ V4/V5 (8 fl oz in 7 trials, 6 in 6), alfalfa's Aproach (12 in 2 of 5 trials, 19 of 52 rows; item 21), Headline AMP (14.4 in 17 of 129), Xyway fb Topguard EQ (7.6 in 5 of 39), Xyway LFR alone (under 15.2 in 17 of 71). Splitting them is a refit.
 
 ## Questions
 

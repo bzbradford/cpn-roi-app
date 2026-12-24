@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "version": "2026-12-23-a550a57",
+  "version": "2026-12-23-b99307d",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/corn/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2019–2025",
@@ -57,7 +57,7 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
       "fitted": "2026-12-23",
       "published": "2026-12-23",
-      "pipeline_commit": "1a325205c8fe39216b93eca40531901b23d121fc",
+      "pipeline_commit": "d80250106ff71ab72e6025af8d2282e2ac47c888",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -139,7 +139,7 @@
         {
           "name": "product parts and default costs (D40, D41)",
           "result": "info",
-          "detail": "every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; 19 of 19 programs priced at the catalog's defaults (2026-12-23-62ce316); against the pre-D41 defaults: Quilt Xcel (foliar) 10.5 → 14.27 (L34: the legacy $10.50 is the rate (10.5 fl oz), not a price; the 2024–25 U.S. fungicide cost summary's U.S. median per unit, $14.27 at 10.5)"
+          "detail": "every part a catalog product, rate texts and passes agree with the parts; 19 of 19 programs priced at the catalog's defaults (2026-12-23-1aa626d); against the pre-D41 defaults: Quilt Xcel (foliar) 10.5 → 14.27 (L34: the legacy $10.50 is the rate (10.5 fl oz), not a price; the 2024–25 U.S. fungicide cost summary's U.S. median per unit, $14.27 at 10.5); Xyway LFR (at planting) fb Topguard EQ (foliar) 34.97 → 27.86 (Xyway LFR at its trials' 10.5 fl oz, $15.87 (was 15.2, $22.98; D48) + Topguard EQ $11.99); Xyway LFR (at planting) fb Lucento (foliar) 41.53 → 31.17 (Xyway LFR at its trials' 8.35 fl oz, $12.62 (was 15.2, $22.98; D48) + Lucento $18.55)"
         },
         {
           "name": "the published field SD beside REML's at each pressure class (a diagnostic, D28; reporting line 30% or 0.005)",
@@ -159,12 +159,12 @@
         {
           "name": "pays nowhere or everywhere (L26) over severity 0–50 % at the defaults",
           "result": "info",
-          "detail": "nowhere: none; everywhere: none (default prices of catalog 2026-12-23-62ce316)"
+          "detail": "nowhere: none; everywhere: none (default prices of catalog 2026-12-23-1aa626d)"
         },
         {
           "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
           "result": "info",
-          "detail": "field SD at the default severity (9.6): 0.0232 / 0.0234 / 0.0232 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 10 of 19 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.005, expected net by at most $0.23, 2 of 19 programs change rank, 10 expected to pay; × 2: chance to break even by at most 0.005, expected net by at most $0.33, 2 of 19 programs change rank, 10 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.003, expected net by at most $0.25, 0 of 19 programs change rank, 10 expected to pay; × 2: chance to break even by at most 0.002, expected net by at most $0.12, 0 of 19 programs change rank, 10 expected to pay."
+          "detail": "field SD at the default severity (9.6): 0.0232 / 0.0234 / 0.0232 (heterogeneity priors × 0.5 / × 1 / × 2). At the default class and costs, 10 of 19 programs expected to pay; under the heterogeneity priors × 0.5: chance to break even by at most 0.005, expected net by at most $0.23, 2 of 19 programs change rank, 10 expected to pay; × 2: chance to break even by at most 0.004, expected net by at most $0.33, 2 of 19 programs change rank, 10 expected to pay; under the program-SD priors × 0.5: chance to break even by at most 0.003, expected net by at most $0.25, 0 of 19 programs change rank, 10 expected to pay; × 2: chance to break even by at most 0.002, expected net by at most $0.12, 0 of 19 programs change rank, 10 expected to pay."
         }
       ]
     }
@@ -2448,13 +2448,13 @@
     {
       "id": 19,
       "name": "Xyway LFR (at planting) fb Topguard EQ (foliar)",
-      "rate": "15.2 + 5 fl oz",
+      "rate": "10.5 + 5 fl oz",
       "applications": 1,
       "at_planting": true,
       "parts": [
         {
           "product": "xyway-lfr",
-          "rate": 15.2,
+          "rate": 10.5,
           "uses": 1
         },
         {
@@ -2576,13 +2576,13 @@
     {
       "id": 20,
       "name": "Xyway LFR (at planting) fb Lucento (foliar)",
-      "rate": "15.2 + 5 fl oz",
+      "rate": "8.35 + 5 fl oz",
       "applications": 1,
       "at_planting": true,
       "parts": [
         {
           "product": "xyway-lfr",
-          "rate": 15.2,
+          "rate": 8.35,
           "uses": 1
         },
         {
@@ -2692,7 +2692,7 @@
         "Xyway LFR 8.35 fl oz/A @ planting [in-furrow] fb Lucento 5 fl oz/A @ VT/R1"
       ],
       "notes": [
-        "The trials applied Xyway LFR at 5.9–8.35 fl oz; the default cost prices it at the legacy 15.2 fl oz."
+        "The trials applied Xyway LFR at 8.35 fl oz (12 of 13) or 5.9; it is priced at 8.35."
       ]
     },
     {
