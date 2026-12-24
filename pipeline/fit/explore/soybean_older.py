@@ -102,7 +102,7 @@ def era(rows: pd.DataFrame) -> np.ndarray:
 def data_section() -> dict:
     df = ingest.load("soybean")
     export, _ = ingest.read_export(soybean.SYSTEM)
-    nc = soybean.negative_controls(df, export)
+    nc = prepare.crop_negative_controls("soybean", df, export)
     flagged = set(nc.loc[nc["flagged"], "trial_id"])
     ann = soybean.annotate(df, export)
     old = ann[ann["year"].astype(int) < SPLIT]

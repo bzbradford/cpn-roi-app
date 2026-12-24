@@ -161,13 +161,6 @@ def clustered_mean(x: np.ndarray, cluster: np.ndarray) -> tuple[float, float, in
     return m, se, k
 
 
-def predictive_z(obs, pred, pred_var, field_var, sampling_var) -> np.ndarray:
-    """z = (obs − pred) / √(prediction variance + field variance + the row's sampling variance)."""
-    return (np.asarray(obs, float) - np.asarray(pred, float)) / np.sqrt(
-        np.asarray(pred_var, float) + np.asarray(field_var, float) + np.asarray(sampling_var, float)
-    )
-
-
 def coverage(z: np.ndarray, levels: Sequence[float] = LEVELS) -> dict[float, float]:
     """Share of |z| inside each central normal interval."""
     z = np.asarray(z, float)

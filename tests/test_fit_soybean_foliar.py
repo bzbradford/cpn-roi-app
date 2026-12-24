@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pipeline.fit import response
+from pipeline.fit import prepare, response
 from pipeline.fit import soybean_foliar as sf
 from pipeline.fit.prepare import Skip
 
@@ -95,14 +95,14 @@ def test_rate_status():
         {"rate_min": [3.0, 0.75], "rate_max": [5.5, 2.5], "rate_unit": ["fl oz/A", "lb/A"]},
         index=["Lucento", "Badge X2"],
     )
-    assert sf._rate_status("Lucento", "5", "fl oz/A", labels)[0] == "on"
-    assert sf._rate_status("Lucento", "5.55", "fl oz/A", labels)[0] == "on"  # within 1%
-    assert sf._rate_status("Lucento", "6", "fl oz/A", labels)[0] == "off"
-    assert sf._rate_status("Lucento", "", "fl oz/A", labels)[0] == "unknown"
-    assert sf._rate_status("Badge X2", "32", "oz/A", labels)[0] == "on"  # 2 lb/A
-    assert sf._rate_status("Lucento", "0.3", "pt/A", labels)[0] == "on"  # 4.8 fl oz/A
-    assert sf._rate_status("Trivapro", "13.7", "fl oz/A", labels)[0] == "unchecked"
-    assert sf._rate_status("Lucento", "5", "", labels)[0] == "unchecked"
+    assert prepare.rate_status("Lucento", "5", "fl oz/A", labels, sf.UNIT_TO_LABEL)[0] == "on"
+    assert prepare.rate_status("Lucento", "5.55", "fl oz/A", labels, sf.UNIT_TO_LABEL)[0] == "on"  # within 1%
+    assert prepare.rate_status("Lucento", "6", "fl oz/A", labels, sf.UNIT_TO_LABEL)[0] == "off"
+    assert prepare.rate_status("Lucento", "", "fl oz/A", labels, sf.UNIT_TO_LABEL)[0] == "unknown"
+    assert prepare.rate_status("Badge X2", "32", "oz/A", labels, sf.UNIT_TO_LABEL)[0] == "on"  # 2 lb/A
+    assert prepare.rate_status("Lucento", "0.3", "pt/A", labels, sf.UNIT_TO_LABEL)[0] == "on"  # 4.8 fl oz/A
+    assert prepare.rate_status("Trivapro", "13.7", "fl oz/A", labels, sf.UNIT_TO_LABEL)[0] == "unchecked"
+    assert prepare.rate_status("Lucento", "5", "", labels, sf.UNIT_TO_LABEL)[0] == "unchecked"
 
 
 def test_regions():

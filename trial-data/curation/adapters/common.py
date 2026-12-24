@@ -200,31 +200,21 @@ LIQUID_UNITS = {"fl oz/A", "pt/A", "qt/A", "gal/A", "L/ha", "fl oz/100 gal"}
 DRY_UNITS = {"oz/A", "lb/A"}
 
 
-def _label_units() -> dict[str, list[tuple[str, float | None, float | None, str]]]:
-    out: dict[str, list[tuple[str, float | None, float | None, str]]] = {}
+def _label_units() -> dict[str, set[str]]:
+    """Per product, the units of its label rates."""
+    out: dict[str, set[str]] = {}
     with (SCHEMA_DIR / "label-rates.csv").open() as f:
         for r in csv.DictReader(f):
-            lo = float(r["rate_min"]) if re.fullmatch(r"[\d.]+", r["rate_min"]) else None
-            hi = float(r["rate_max"]) if re.fullmatch(r"[\d.]+", r["rate_max"]) else None
-            out.setdefault(r["product"], []).append((r["crop"], lo, hi, r["rate_unit"]))
+            out.setdefault(r["product"], set()).add(r["rate_unit"])
     return out
 
 
 _LABEL_UNITS = _label_units()
 
 
-def unit_in_label_range(product: str, rate: float, crop: str) -> str | None:
-    """The label's unit when the rate lies in a label range for the product (this crop's ranges first)."""
-    rows = sorted(_LABEL_UNITS.get(product, []), key=lambda r: r[0] != crop)
-    for _, lo, hi, unit in rows:
-        if lo is not None and hi is not None and lo <= rate <= hi:
-            return unit
-    return None
-
-
 def is_liquid(product: str) -> bool | None:
     """From the product's label rate units, else its formulation; None when unknown."""
-    units = {u for _, _, _, u in _LABEL_UNITS.get(product, [])}
+    units = _LABEL_UNITS.get(product, set())
     if units & LIQUID_UNITS and not units & DRY_UNITS:
         return True
     if units & DRY_UNITS and not units & LIQUID_UNITS:

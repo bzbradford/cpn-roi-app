@@ -166,7 +166,6 @@ UNIT_TO_LABEL = {
     ("pt/A", "fl oz/A"): 16.0,
     ("fl oz/A", "qt/A"): 1 / 32,
 }
-RATE_TOL = 0.01  # white mold's: a rate within 1% of a bound is on the label
 # Generics grouped by their active ingredients (`pipeline.fit.products`, shared with corn): the maintainer,
 # 2026-12-18, after the first run had left every generic out (a rule change after a result).
 GENERICS_RULE = (
@@ -275,29 +274,6 @@ Z95 = checks.Z95
 # ── annotation from the export ──
 
 
-def _rate_status(product: str, rate: str, unit: str, labels: pd.DataFrame) -> tuple[str, str]:
-    """('on', '') | ('off', why) | ('unknown', why) | ('unchecked', why) for one product's rate."""
-    if product not in labels.index:
-        return "unchecked", f"{product}: no soybean label range"
-    lab = labels.loc[product]
-    try:
-        r = float(rate)
-    except ValueError:
-        return "unknown", f"{product}: rate not recorded"
-    lo, hi, lunit = lab["rate_min"], lab["rate_max"], lab["rate_unit"]
-    factor = 1.0 if unit == lunit else UNIT_TO_LABEL.get((unit, lunit))
-    try:
-        lo, hi = float(lo), float(hi)
-    except ValueError:
-        factor = None
-    if factor is None:
-        return "unchecked", f"{product}: {rate} {unit or '(no unit)'} vs label {lo}–{hi} {lunit}"
-    v = r * factor
-    if v < lo * (1 - RATE_TOL) or v > hi * (1 + RATE_TOL):
-        return "off", f"{product} {rate} {unit} (label {lo:g}–{hi:g} {lunit})"
-    return "on", ""
-
-
 ORDER = {"off": 3, "unknown": 2, "unchecked": 1, "on": 0}
 
 
@@ -315,7 +291,7 @@ def annotate(df: pd.DataFrame, export: dict[str, pd.DataFrame]) -> pd.DataFrame:
     for (trial, trt), g in tr.groupby(["trial_id", "trt"], sort=False):
         g = g[g["product"] != "Nontreated"]
         statuses = [
-            _rate_status(p, r, u, labels)
+            prepare.rate_status(p, r, u, labels, UNIT_TO_LABEL)
             for p, r, u in zip(g["product"], g["rate"], g["rate_unit"], strict=True)
             if p not in adjuvants
         ]
@@ -406,20 +382,12 @@ NEGATIVE_REASON = (
 )
 
 
-def negative_controls(df: pd.DataFrame | None = None, export: dict | None = None) -> pd.DataFrame:
-    """The negative-control screen (`prepare.NEGATIVE_RULE`, D21) over every ingested treatment."""
-    df = ingest.load(CROP) if df is None else df
-    export = ingest.read_export(SYSTEM)[0] if export is None else export
-    types = dict(zip(export["products"]["product"], export["products"]["type"], strict=True))
-    return prepare.negative_controls(df, types)
-
-
 def load_rows(df: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(kept rows with `published`, left-out counts by reason) from the ingested table (or `df`, the same
     table with another severity measure); a trial the negative-control screen flags is left out whole."""
     df = ingest.load(CROP) if df is None else df
     export, _ = ingest.read_export(SYSTEM)
-    nc = negative_controls(df, export)
+    nc = prepare.crop_negative_controls(CROP, df, export)
     flagged = set(nc.loc[nc["flagged"], "trial_id"])
 
     def classify_screened(row: pd.Series) -> str | Skip:
@@ -883,7 +851,7 @@ def run() -> Path:
 
     th = fit_theta(rows, program="published")
     theta = th.table["theta"]
-    nc = negative_controls()
+    nc = prepare.crop_negative_controls(CROP)
     rows = yield_model.api_covariates(rows, theta)  # D21 fix 1 (observed kept as *_obs)
     econ_m = material_econ(rows)
 

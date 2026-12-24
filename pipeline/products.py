@@ -993,10 +993,6 @@ def published_programs(build: Path = ROOT / "pipeline/build") -> dict[str, list[
     return out
 
 
-def load_catalog(path: Path = CATALOG_FILE) -> ProductCatalog:
-    return ProductCatalog.model_validate_json(Path(path).read_text())
-
-
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="python -m pipeline.products", description=__doc__.splitlines()[0])
     ap.add_argument("--write", action="store_true", help="write params/products.json")

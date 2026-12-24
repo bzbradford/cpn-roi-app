@@ -13,6 +13,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 
+from pipeline import ingest
 from pipeline.fit.meta import SamplingCov
 from pipeline.ingest import UNIT  # the trial unit: its rows are compared with the same check plots
 
@@ -562,3 +563,46 @@ def negative_controls(df: pd.DataFrame, types: dict[str, str]) -> pd.DataFrame:
             }
         )
     return pd.DataFrame(out)
+
+
+def crop_negative_controls(
+    crop: str, df: pd.DataFrame | None = None, export: dict[str, pd.DataFrame] | None = None
+) -> pd.DataFrame:
+    """`negative_controls` over every ingested treatment of a crop, with its export's product types (`df`
+    and `export`: the ingested table and the export's tables, if already read)."""
+    df = ingest.load(crop) if df is None else df
+    export = ingest.read_export(ingest.CROPS[crop].system)[0] if export is None else export
+    types = dict(zip(export["products"]["product"], export["products"]["type"], strict=True))
+    return negative_controls(df, types)
+
+
+# ── a rate against its soybean label range (white mold and soybean foliar) ──
+
+RATE_TOL = 0.01  # a rate within 1% of a bound is on the label
+
+
+def rate_status(
+    product: str, rate: str, unit: str, labels: pd.DataFrame, units: dict[tuple[str, str], float]
+) -> tuple[str, str]:
+    """('on', '') | ('off', why) | ('unknown', why) | ('unchecked', why) for one product's rate. `labels`: the
+    soybean rows of label-rates.csv by product; `units`: the factor from a rate's unit to the label's, for
+    the pairs the crop converts."""
+    if product not in labels.index:
+        return "unchecked", f"{product}: no soybean label range"
+    lab = labels.loc[product]
+    try:
+        r = float(rate)
+    except ValueError:
+        return "unknown", f"{product}: rate not recorded"
+    lo, hi, lunit = lab["rate_min"], lab["rate_max"], lab["rate_unit"]
+    factor = 1.0 if unit == lunit else units.get((unit, lunit))
+    try:
+        lo, hi = float(lo), float(hi)
+    except ValueError:
+        factor = None
+    if factor is None:
+        return "unchecked", f"{product}: {rate} {unit or '(no unit)'} vs label {lo}–{hi} {lunit}"
+    v = r * factor
+    if v < lo * (1 - RATE_TOL) or v > hi * (1 + RATE_TOL):
+        return "off", f"{product} {rate} {unit} (label {lo:g}–{hi:g} {lunit})"
+    return "on", ""

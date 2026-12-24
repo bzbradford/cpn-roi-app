@@ -27,11 +27,6 @@ Z95 = checks.Z95
 # Bayes, `prepare.moderation`); `own` and `pooled` are the sensitivity fits.
 SAMPLING: prepare.Variance = "moderated"
 Model = Literal["meta", "lmm", "lmm_ivw"]
-MODEL_NAMES = {
-    "meta": "meta-analytic (known sampling covariance, D16)",
-    "lmm": "D14 mixed model, rows unweighted",
-    "lmm_ivw": "D14 mixed model, inverse-variance weights",
-}
 
 
 def fit(
@@ -188,13 +183,10 @@ def api_rows(theta: pd.Series, scale: float = 0.01):
 
 def api(theta: pd.Series):
     """`response.Api` for corn and soybean: rows as the API evaluates them (`api_rows`), and a frame of the
-    API's inputs (`severity`) for a program, for the realism sweeps."""
+    API's inputs for a program (`api_frame`), for the realism sweeps."""
     from pipeline.fit import response
 
-    def frame(program: str, inputs: pd.DataFrame) -> pd.DataFrame:
-        return pd.DataFrame({"published": program, "severity_check": inputs["severity"].to_numpy(float)})
-
-    return response.Api(api_rows(theta), frame=frame)
+    return response.Api(api_rows(theta), frame=api_frame)
 
 
 def form_block(form, unit: str, chosen_by: str, scale: str = "proportion") -> dict:

@@ -90,29 +90,6 @@ Z95 = checks.Z95
 # ── annotation from the export ──
 
 
-def _rate_status(product: str, rate: str, unit: str, labels: pd.DataFrame) -> tuple[str, str]:
-    """('on', '') | ('off', why) | ('unknown', why) | ('unchecked', why) for one product's rate."""
-    if product not in labels.index:
-        return "unchecked", f"{product}: no soybean label range"
-    lab = labels.loc[product]
-    try:
-        r = float(rate)
-    except ValueError:
-        return "unknown", f"{product}: rate not recorded"
-    lo, hi, lunit = lab["rate_min"], lab["rate_max"], lab["rate_unit"]
-    factor = 1.0 if unit == lunit else UNIT_TO_LABEL.get((unit, lunit))
-    try:
-        lo, hi = float(lo), float(hi)
-    except ValueError:
-        factor = None
-    if factor is None:
-        return "unchecked", f"{product}: {rate} {unit or '(no unit)'} vs label {lo}–{hi} {lunit}"
-    v = r * factor
-    if v < lo * 0.99 or v > hi * 1.01:
-        return "off", f"{product} {rate} {unit} (label {lo:g}–{hi:g} {lunit})"
-    return "on", ""
-
-
 def annotate(df: pd.DataFrame, export: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Adds to the ingested rows what the classification needs from the export: `app_notes` (each
     application's notes, ' fb '-joined), `rate_status` (worst over the products: off > unknown >
@@ -135,7 +112,7 @@ def annotate(df: pd.DataFrame, export: dict[str, pd.DataFrame]) -> pd.DataFrame:
             .tolist()
         )
         statuses = [
-            _rate_status(p, r, u, labels)
+            prepare.rate_status(p, r, u, labels, UNIT_TO_LABEL)
             for p, r, u in zip(g["product"], g["rate"], g["rate_unit"], strict=True)
             if p not in adjuvants
         ]
@@ -469,14 +446,6 @@ NOT_PUBLISHED = {
 }
 
 
-def negative_controls(df: pd.DataFrame | None = None, export: dict | None = None) -> pd.DataFrame:
-    """The negative-control screen (`prepare.NEGATIVE_RULE`, D21) over every ingested treatment."""
-    df = ingest.load(CROP) if df is None else df
-    export = ingest.read_export(SYSTEM)[0] if export is None else export
-    types = dict(zip(export["products"]["product"], export["products"]["type"], strict=True))
-    return prepare.negative_controls(df, types)
-
-
 # The 2009–2016 white mold trials (trial-data DI53) are in the export, so the trial summaries show them;
 # they stay out of the fit (D34; revisit with trial-data S15): the fit starts at FIRST_YEAR.
 FIRST_YEAR = 2017
@@ -488,7 +457,7 @@ def load_rows() -> tuple[pd.DataFrame, pd.DataFrame]:
     left out whole (D21), and trials before `FIRST_YEAR`."""
     df = ingest.load(CROP)
     export, _ = ingest.read_export(SYSTEM)
-    nc = negative_controls(df, export)
+    nc = prepare.crop_negative_controls(CROP, df, export)
     flagged = set(nc.loc[nc["flagged"], "trial_id"])
 
     def classify_screened(row: pd.Series) -> str | Skip:
@@ -596,7 +565,7 @@ def run() -> Path:
 
     th = fit_theta(rows, program="published")
     theta = th.table["theta"]
-    nc = negative_controls()
+    nc = prepare.crop_negative_controls(CROP)
     # D21 fix 1: every row at the covariate the API evaluates, (1 − θ_p) · DIX (observed kept as *_obs)
     rows = yield_model.api_covariates(rows, theta)
 

@@ -39,11 +39,6 @@ def test_clustered_mean_counts_a_cluster_once():
     assert se == pytest.approx(np.sqrt(2 * (2**2 + 2**2)) / 4)
 
 
-def test_predictive_z_adds_the_three_variances():
-    z = v.predictive_z(0.05, 0.02, 0.0001, 0.0004, 0.0004)
-    assert z == pytest.approx(0.03 / 0.03)
-
-
 def test_coverage_of_central_intervals():
     z = np.array([0.0, 1.0, 2.0, 3.0, np.nan])
     c = v.coverage(z, (0.5, 0.8, 0.95))

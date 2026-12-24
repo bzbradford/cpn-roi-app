@@ -334,20 +334,12 @@ NEGATIVE_REASON = (
 )
 
 
-def negative_controls(df: pd.DataFrame | None = None, export: dict | None = None) -> pd.DataFrame:
-    """The negative-control screen (`prepare.NEGATIVE_RULE`, D21) over every ingested treatment."""
-    df = ingest.load(CROP) if df is None else df
-    export = ingest.read_export(SYSTEM)[0] if export is None else export
-    types = dict(zip(export["products"]["product"], export["products"]["type"], strict=True))
-    return prepare.negative_controls(df, types)
-
-
 def load_rows() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """(kept rows with `published` and `timing_group`, left-out counts by reason, every row annotated
     with its reason). Trials the negative-control screen flags are left out whole (D21, DI38)."""
     df = ingest.load(CROP)
     export, _ = ingest.read_export(SYSTEM)
-    nc = negative_controls(df, export)
+    nc = prepare.crop_negative_controls(CROP, df, export)
     flagged = set(nc.loc[nc["flagged"], "trial_id"])
     df = annotate(df, export)
 
@@ -815,9 +807,6 @@ def moderator_tests(rows: pd.DataFrame) -> dict[str, response.Test]:
 SATURATIONS = (0.1, 0.2, 0.3, 0.5, 1.0, 2.0)  # disease difference (proportion) where tanh levels off
 LEVEL_KS = (1.0, 2.5, 5.0, 10.0, 20.0, 40.0)  # non-treated severity (%) of a smooth severity level's bend
 DAMAGE_KS = (2.5, 5.0, 10.0, 20.0, 50.0, 100.0)  # severity (%) of the log damage scale's bend
-LEVEL_KNOTS = (
-    2.5,
-)  # the capped severity level published until 2026-12-12: kept as an inadmissible reference
 RANGES = {"severity": (0.0, 50.0)}  # the published input range (params/corn.json)
 # The other inputs' values in the fit's realism sweeps (`response.realism_spec`, `checks.realism`'s
 # "defaults" context). Only severity enters corn's benefit, and it is the swept input, so these values do
@@ -1166,7 +1155,7 @@ def run() -> Path:
     th = fit_theta(rows, program="published")
     mor = mean_of_ratios(rows, program="published")
     theta = th.table["theta"]
-    nc = negative_controls()
+    nc = prepare.crop_negative_controls(CROP)
 
     # D21 fix 1: every row at the covariate the API evaluates, (1 − θ) · S (observed kept as *_obs); D27: each
     # row's θ from its disease mix, from the efficacy fit; `theta` from here on is the program's θ over the

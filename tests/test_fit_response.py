@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 from scipy import linalg, stats
 
-from pipeline.fit import prepare, response
+from pipeline.fit import prepare, published, response
 from pipeline.fit.meta import SamplingCov, fit_meta
 
 
@@ -215,11 +215,18 @@ def test_classes_are_left_closed_with_trial_means_as_representatives():
     assert c[0]["lower"] == 0 and c[-1]["upper"] is None
 
 
+def one_severity(preds: pd.DataFrame) -> pd.DataFrame:
+    """Class predictions whose class holds one severity: a single node, its SD the SE and field SD together."""
+    sd = np.hypot(preds["se"], preds["field_sd"])
+    return preds.assign(node_benefit=[np.array([b]) for b in preds["benefit"]],
+                        node_sd=[np.array([s]) for s in sd])  # fmt: skip
+
+
 def test_class_economics_is_the_normal_tail():
     preds = pd.DataFrame({"program": ["A", "B"], "class": ["x", "x"], "severity": [5.0, 5.0],
                           "benefit": [0.03, 0.01], "se": [0.01, 0.005], "field_sd": [0.03, 0.03]})  # fmt: skip
-    e = response.class_economics(preds, {"A": 20.0}, 900.0)
-    assert list(e["program"]) == ["A"]
+    e = published.class_economics(one_severity(preds), {"A": 20.0}, 900.0)
+    assert list(e["program"]) == ["A"]  # a program without a cost is left out
     r = e.iloc[0]
     assert r["net"] == pytest.approx(900 * 0.03 - 20)
     assert r["p_breakeven"] == pytest.approx(stats.norm.sf(20 / 900, 0.03, np.hypot(0.01, 0.03)))
@@ -229,7 +236,7 @@ def test_class_economics_is_the_normal_tail():
 def test_class_economics_on_the_log_scale_is_the_lognormal_mean():
     preds = pd.DataFrame({"program": ["A"], "class": ["x"], "severity": [5.0], "benefit": [0.03],
                           "se": [0.01], "field_sd": [0.03]})  # fmt: skip
-    r = response.class_economics(preds, {"A": 20.0}, 900.0, "log").iloc[0]
+    r = published.class_economics(one_severity(preds), {"A": 20.0}, 900.0, "log").iloc[0]
     v = 0.01**2 + 0.03**2
     assert r["benefit"] == 0.03  # the model's scale, kept
     assert r["expected"] == pytest.approx(np.expm1(0.03 + v / 2))
@@ -363,12 +370,13 @@ def test_choose_requires_calibration_then_breaks_ties():
 
 def test_smooth_transforms_match_the_api():
     import math
+    from typing import get_args
 
     from cpn_roi.params import Transform
     from cpn_roi.roi import transform
 
     x = np.array([0.0, 0.5, 3.0, 40.0])
-    for shape in response.SHAPES:
+    for shape in get_args(Transform.model_fields["kind"].annotation):
         got = response.transform(x, shape, 5.0)
         want = [transform(Transform(kind=shape, k=5.0), float(v)) for v in x]
         assert got == pytest.approx(want)
@@ -435,6 +443,15 @@ def test_realism_flags_each_rule():
     high = checks.realism(curve_of(lambda x: 0.004 * x), ["A"], {"severity": (0, 50)}, {}, "severity",
                           max_observed={"A": 0.03}, observed={"A": {"severity": (0, 10)}}, max_crop=0.3)  # fmt: skip
     assert high.beyond_data and not high.shape_violations
+    # each violation carries its rule's number, and (1), (2) and (5) gate whatever the words say
+    assert [r for r, _ in falls.found] == [checks.MONOTONE, checks.ZERO_AT_ZERO]
+    assert [r for r, _ in corner.found] == [checks.SMOOTH]
+    assert (checks.HONEST_INTERVALS, collapsed.gated[-1]) in collapsed.found
+    assert [r for r, _ in high.found] == [checks.BOUNDED]
+    every = checks.Realism(pd.DataFrame(), [(n, f"rule {n}") for n in (5, 4, 3, 2, 1)])
+    assert every.gated == ["rule 5", "rule 2", "rule 1"]
+    assert every.zero_violations == ["rule 3"] and every.beyond_data == ["rule 4"]
+    assert every.shape_violations == ["rule 5", "rule 3", "rule 2", "rule 1"]
 
 
 def test_zero_at_zero_does_not_make_a_form_inadmissible():

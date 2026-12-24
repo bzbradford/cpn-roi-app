@@ -21,7 +21,7 @@ and (4) are diagnostics in both (D28; form selection aligned 2026-12-18).
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -128,6 +128,7 @@ FLAT = (
 )
 SE_FLOOR = 1e-4  # an interval narrower than ± 0.02 points of benefit has collapsed
 SE_OUTSIDE = 0.5  # outside a program's observed range: its least SE, as a share of the crop's least inside
+SMOOTH, MONOTONE, ZERO_AT_ZERO, BOUNDED, HONEST_INTERVALS = 1, 2, 3, 4, 5  # `REALISM_RULE`'s numbers
 REALISM_RULE = (
     "each program's predicted benefit, swept over every input that enters it across the input's whole "
     "published range (401 points; other inputs at their defaults, and at each pressure class's severity and "
@@ -175,11 +176,19 @@ def kink_index(x: np.ndarray, y: np.ndarray, window: float = KINK_WINDOW, flat: 
 
 @dataclass
 class Realism:
-    """`realism`'s result: one row per program × input × context, and the violations in words."""
+    """`realism`'s result: one row per program × input × context, and what was found: each violation's
+    rule, by its number in `REALISM_RULE`, and its words."""
 
     table: pd.DataFrame
-    violations: list[str]
-    beyond_data: list[str] = field(default_factory=list)  # the violations of (4), also in `violations`
+    found: list[tuple[int, str]]
+
+    def of(self, *rules: int) -> list[str]:
+        """The violations of these rules, in words, in the order found."""
+        return [text for rule, text in self.found if rule in rules]
+
+    @property
+    def violations(self) -> list[str]:
+        return [text for _, text in self.found]
 
     @property
     def passed(self) -> bool:
@@ -189,18 +198,23 @@ class Realism:
     def shape_violations(self) -> list[str]:
         """Violations of (1)–(3) and (5): the curves' shape including zero at zero. (4) is about the
         program's data: no form fixes it, so it never counts against a form."""
-        return [v for v in self.violations if v not in self.beyond_data]
+        return self.of(SMOOTH, MONOTONE, ZERO_AT_ZERO, HONEST_INTERVALS)
+
+    @property
+    def beyond_data(self) -> list[str]:
+        """Violations of (4), bounded by the data."""
+        return self.of(BOUNDED)
 
     @property
     def zero_violations(self) -> list[str]:
         """Violations of (3), zero at zero."""
-        return [v for v in self.violations if v.endswith(", not 0")]
+        return self.of(ZERO_AT_ZERO)
 
     @property
     def gated(self) -> list[str]:
         """Violations of (1), (2) and (5), the curves' shape: what makes a candidate form inadmissible and
         gates publishing (D28). Zero at zero (3) and bounded by the data (4) are diagnostics."""
-        return [v for v in self.shape_violations if v not in self.zero_violations]
+        return self.of(SMOOTH, MONOTONE, HONEST_INTERVALS)
 
     def as_dict(self) -> dict:
         return {
@@ -242,7 +256,8 @@ def realism(
     contexts: list[tuple[str, dict[str, float]]] = [("defaults", dict(defaults))]
     for name, values in (discrete or {}).items():
         contexts += [(f"{name} {v:g}", {**defaults, name: v}) for v in values if v != defaults.get(name)]
-    out, bad, beyond = [], [], []
+    out: list[dict] = []
+    bad: list[tuple[int, str]] = []
     widths = []  # per sweep: its row, its name, (input, context), the least SE inside and outside the range
     for p in programs:
         for inp, (lo, hi) in ranges.items():
@@ -258,20 +273,21 @@ def realism(
                      "max": float(m.max()), "se_min": float(se.min()), "smooth": k <= KINK_MAX}  # fmt: skip
                 where = f"{p}, {inp} ({label})"
                 if not r["smooth"]:
-                    bad.append(f"{where}: not smooth (kink index {k:.1f} > {KINK_MAX:g})")
+                    bad.append((SMOOTH, f"{where}: not smooth (kink index {k:.1f} > {KINK_MAX:g})"))
                 if inp == severity:
                     drop = float(np.min(np.diff(m)))
                     r["monotone"] = drop >= -1e-9 or not (controls or {}).get(p, True)
                     if not r["monotone"]:
-                        bad.append(f"{where}: benefit falls as severity rises (by {-drop:.2g} per step)")
+                        bad.append(
+                            (MONOTONE, f"{where}: benefit falls as severity rises (by {-drop:.2g} per step)")
+                        )
                     if label == "defaults":
                         z = abs(m[0]) / se[0] if se[0] > 0 else np.inf
                         r["zero_z"] = float(z)
                         r["zero_ok"] = bool(z <= z_zero)
                         if not r["zero_ok"]:
-                            bad.append(
-                                f"{where}: benefit at {inp} {lo:g} is {m[0]:+.4f} (z {z:.1f} > {z_zero:.2f}), not 0"
-                            )
+                            text = f"benefit at {inp} {lo:g} is {m[0]:+.4f} (z {z:.1f} > {z_zero:.2f}), not 0"
+                            bad.append((ZERO_AT_ZERO, f"{where}: {text}"))
                 if max_observed is not None and p in max_observed:
                     rng = (observed or {}).get(p, {}).get(inp)
                     own = np.ones_like(xs, bool) if rng is None else (xs >= rng[0]) & (xs <= rng[1])
@@ -281,11 +297,11 @@ def realism(
                     r["bounded"] = not bool(over.any())
                     if over.any():
                         j = int(np.argmax(m - cap))
-                        beyond.append(
+                        text = (
                             f"{where}: predicts {m[j]:.3f} at {inp} {xs[j]:g}, above the largest observed "
                             f"{'in its trials' if own[j] else 'in the crop'} ({cap[j]:.3f})"
                         )
-                        bad.append(beyond[-1])
+                        bad.append((BOUNDED, text))
                 inside = None
                 if observed and p in observed and inp in observed[p]:
                     a, b = observed[p][inp]
@@ -307,8 +323,8 @@ def realism(
             r["se_min"] >= SE_FLOOR and (least is None or least >= SE_OUTSIDE * crop_inside[key])
         )
         if not r["se_ok"]:
-            bad.append(f"{where}: interval collapses (SE {r['se_min']:.2g})")
-    return Realism(pd.DataFrame(out), bad, beyond)
+            bad.append((HONEST_INTERVALS, f"{where}: interval collapses (SE {r['se_min']:.2g})"))
+    return Realism(pd.DataFrame(out), bad)
 
 
 def params_curve(params) -> Curve:

@@ -440,12 +440,6 @@ def published_model(
     return pm.fit(spec(), rows, theta_rows, gradients=gradients)
 
 
-def negative_controls() -> pd.DataFrame:
-    tables, _ = ingest.read_export(ingest.CROPS[CROP].system)
-    types = dict(zip(tables["products"]["product"], tables["products"]["type"], strict=True))
-    return prepare.negative_controls(ingest.load(CROP), types)
-
-
 # ── the run ──
 
 
@@ -512,9 +506,6 @@ def run() -> dict:
     X_api = design_matrix(am).assign(**a.extra(am))
     cal = response.calibration(lmm, m, X_api, CLASS_CUTS, CLASS_LABELS, by=ENVIRONMENT,
                                floor=response.crop_calibration_floor(CROP))  # fmt: skip
-    preds = response.class_predictions(
-        lmm, dsg, st.classes, programs=published, inputs=defaults, severity_input="defoliation"
-    )
     costs = {}
     for p in published:
         lp = legacy.get(p) or legacy.get({v: k for k, v in LEGACY_NAMES.items()}.get(p, ""))
@@ -690,7 +681,7 @@ def run() -> dict:
         prog["rates"] = rates.get(p, {})
         prog["observed_ranges"] = ranges.get(p)
     fit_json["excluded_units"] = [[*k, v] for k, v in SUSPECT_UNITS.items()]
-    nc = negative_controls()
+    nc = prepare.crop_negative_controls(CROP)
     pm.add_to_fit_json(fit_json, pub, diag, nc)
     fit_json["model"]["programs_without_theta"] = dropped
 

@@ -28,8 +28,8 @@ would cost 200 fits per form; holding them fixed favours no form over another.
 **Pressure classes** (`PressureClasses`): cut points on non-treated severity, a label per class and a
 representative severity (the mean of the class's trials' non-treated severity, each trial once: for a
 form linear in S the class prediction is then exactly the average of the predictions over the class's
-trials). `class_predictions` evaluates every program's benefit and SE per class in closed form from its
-coefficients and their covariance; the API needs nothing more (D9).
+trials). The classes' predicted benefits and economics are `published.class_predictions` and
+`published.class_economics`.
 """
 
 from __future__ import annotations
@@ -253,9 +253,6 @@ def hinge_form(knot: float, dd: str = "disease_diff", term: str = "disease_diff"
         {"knot": knot},
         "a hinge: the slope drops to 0 at the knot (a corner)",
     )
-
-
-SHAPES = ("exp", "hyperbolic", "log")  # the smooth transforms of severity (`cpn_roi.params.Transform`)
 
 
 def transform(x: np.ndarray, shape: str, k: float) -> np.ndarray:
@@ -783,7 +780,6 @@ ARBITER = {"trial": "trial", "site": "site", "state": "site", "region": "site", 
 ADJUSTMENT_Z = 2.0  # an adjustment's estimate: |z| > 2 (one term), or the Wald test at the same p
 ADJUSTMENT_P = float(2 * norm.sf(ADJUSTMENT_Z))  # 0.0455
 POWER = 0.80
-POWER_Z = float(TIE_SE + norm.ppf(POWER))  # 2.84: an effect this many SE is detected 80% of the time at 2 SE
 MATERIAL_MIN = 2.0  # $/acre: the materiality threshold is at least this …
 MATERIAL_COST_SHARE = 0.10  # … and at least this share of the median default program cost
 MATERIAL_FLIP_SHARE = 0.10  # or "pays or not" flips in this share of the grid's cells
@@ -1573,37 +1569,6 @@ def pressure_classes(
     )  # fmt: skip
 
 
-def class_predictions(
-    fit: MetaFit,
-    design: Callable[[str, dict[str, float]], np.ndarray],
-    classes: PressureClasses,
-    programs: Sequence[str] | None = None,
-    inputs: dict[str, float] | None = None,
-    severity_input: str = "severity",
-) -> pd.DataFrame:
-    """Per program × class: the predicted benefit at the class's representative severity (other inputs at
-    `inputs`), its SE (the program's coefficient covariance, θ as known) and the field SD for the chance
-    to break even (random slopes' part included, `MetaFit.field_sd_x`)."""
-    out = []
-    for p in programs or fit.programs:
-        for lab, rep in zip(classes.labels, classes.representative, strict=True):
-            X = design(p, {**(inputs or {}), severity_input: rep})
-            m, se = fit.predict(p, X)
-            out.append(
-                {
-                    "program": p,
-                    "class": lab,
-                    "severity": rep,
-                    "benefit": float(m[0]),
-                    "se": float(se[0]),
-                    "field_sd": float(fit.field_sd_x(rep, X)[0])
-                    if hasattr(fit, "field_sd_x")
-                    else fit.field_sd,
-                }
-            )
-    return pd.DataFrame(out)
-
-
 def observed_ranges(rows: pd.DataFrame, columns: dict[str, str], by: str = "published") -> dict[str, dict]:
     """Per program, the observed range of each input over its rows ({input name: column}): min, 5%,
     median, 95%, max, and the trials behind it (L12: flag inputs outside it)."""
@@ -1619,31 +1584,6 @@ def observed_ranges(rows: pd.DataFrame, columns: dict[str, str], by: str = "publ
         r["trials"] = int(g["trial_id"].nunique())
         out[str(p)] = r
     return out
-
-
-def class_economics(
-    preds: pd.DataFrame, costs: dict[str, float], revenue: float, scale: str = "proportion"
-) -> pd.DataFrame:
-    """`class_predictions` priced as the API prices one severity (`cpn_roi.roi.economics`, D8, D9): the
-    expected proportional benefit `expected`, net = revenue · expected − cost ($/A), its 95% interval, and
-    the chance to break even in a field like the user's, P(benefit > cost / revenue) with the benefit on the
-    model's `scale` ~ N(mean, SE² + field SD²). On the log scale `benefit` stays the log response ratio and
-    `expected` is its lognormal mean. Programs without a cost are left out."""
-    from pipeline.fit.yield_model import priced
-
-    p = preds[preds["program"].isin(costs)].copy()
-    p["total_cost"] = p["program"].map(costs)
-    e = pd.DataFrame(
-        [
-            priced(m, s, f, c, revenue, scale)
-            for m, s, f, c in zip(p["benefit"], p["se"], p["field_sd"], p["total_cost"], strict=True)
-        ],
-        index=p.index,
-    )
-    p["expected"] = e["expected"]
-    p["net"], p["net_lo95"], p["net_hi95"] = e["net"], e["net_lo95"], e["net_hi95"]
-    p["p_breakeven"] = e["p_breakeven"]
-    return p
 
 
 # ── calibration: the model's class predictions against the trials ──
@@ -1845,7 +1785,7 @@ def calibration(
 def plausibility(
     cal: Calibration, econ: pd.DataFrame, crop_yield: float, revenue: float, unit: str = "bu/A"
 ) -> pd.DataFrame:
-    """Per class at the default inputs (`econ`: `class_economics`): programs priced and expected to pay,
+    """Per class at the default inputs (`econ`: `published.class_economics`): programs priced and expected to pay,
     the predicted benefit (median over programs, and its range) in proportion and in `unit` at the default
     yield, beside the trials' observed mean benefit in the class (proportion, and in `unit` at the trials'
     own yields and scaled to the default yield). Both proportional on either scale: the expected benefit

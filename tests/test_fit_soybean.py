@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from pipeline import ingest
+from pipeline.fit import prepare
 from pipeline.fit import soybean as sb
 from pipeline.fit.prepare import Skip
 
@@ -111,14 +112,14 @@ def test_rate_status_against_label():
         },
         index=["Endura", "Topsin M", "Phostrol", "Heads Up"],
     )
-    assert sb._rate_status("Endura", "8", "oz/A", labels)[0] == "on"
-    assert sb._rate_status("Endura", "12", "oz/A", labels)[0] == "off"
-    assert sb._rate_status("Topsin M", "20", "oz/A", labels)[0] == "on"  # 1.25 lb/A
-    assert sb._rate_status("Topsin M", "40", "oz/A", labels)[0] == "off"  # 2.5 lb/A
-    assert sb._rate_status("Phostrol", "64", "fl oz/A", labels)[0] == "on"  # 4 pt/A
-    assert sb._rate_status("Heads Up", "", "", labels)[0] == "unknown"
-    assert sb._rate_status("Heads Up", "3", "fl oz/A", labels)[0] == "unchecked"
-    assert sb._rate_status("NanoStress", "4", "", labels)[0] == "unchecked"
+    assert prepare.rate_status("Endura", "8", "oz/A", labels, sb.UNIT_TO_LABEL)[0] == "on"
+    assert prepare.rate_status("Endura", "12", "oz/A", labels, sb.UNIT_TO_LABEL)[0] == "off"
+    assert prepare.rate_status("Topsin M", "20", "oz/A", labels, sb.UNIT_TO_LABEL)[0] == "on"  # 1.25 lb/A
+    assert prepare.rate_status("Topsin M", "40", "oz/A", labels, sb.UNIT_TO_LABEL)[0] == "off"  # 2.5 lb/A
+    assert prepare.rate_status("Phostrol", "64", "fl oz/A", labels, sb.UNIT_TO_LABEL)[0] == "on"  # 4 pt/A
+    assert prepare.rate_status("Heads Up", "", "", labels, sb.UNIT_TO_LABEL)[0] == "unknown"
+    assert prepare.rate_status("Heads Up", "3", "fl oz/A", labels, sb.UNIT_TO_LABEL)[0] == "unchecked"
+    assert prepare.rate_status("NanoStress", "4", "", labels, sb.UNIT_TO_LABEL)[0] == "unchecked"
 
 
 def test_annotate_from_export():
