@@ -1014,3 +1014,21 @@ The published nets moved by these differences give 11, 10, 8, 6 and 2 paying at 
 - **Less sure:** the site alone (on the departure with the year on the whole term, REML 3.1 worse). Trials also differ in how far apart their programs' control was (quartiles 0.33 to 1.40 of what the pooled θ gives), which may be part of either slope.
 
 No change to the model.
+
+## Corn republished with a $12 application: `2026-12-23-9e0076e` (D49; plan 12, item 28; 2026-12-24)
+
+Corn's default application cost goes from $10 to $12 per acre, from Iowa State's 2026 custom rate survey (D49). Nothing was refitted: the same `fit.json`, seed and priors, with the prior-sensitivity refits. Every gate passes. The file differs from `2026-12-23-b99307d` in the default, the note citing the survey, two diagnostics computed at the defaults, the version, date and commit. Every coefficient, covariance, field SD, θ and class is identical.
+
+At the defaults, net $/acre with its 95% interval and the chance to break even:
+
+| Class | Expected to pay, of 19 | Best program | At $10 | At $12 |
+| --- | --- | --- | --- | --- |
+| None or trace | 0 → 0 | Tilt | −$6.67 (−$15.39 to +$2.11), 0.26 | −$8.67 (−$17.39 to +$0.11), 0.20 |
+| Low | 0 → 0 | Tilt | −$2.29 (−$11.49 to +$6.98), 0.43 | −$4.29 (−$13.49 to +$4.98), 0.38 |
+| Moderate | 10 → 7 | Quadris | +$7.54 (−$6.75 to +$21.99), 0.59 | +$5.54 (−$8.75 to +$19.99), 0.56 |
+| High | 17 → 17 | Revytek | +$30.56 (−$4.75 to +$66.85), 0.66 | +$28.56 (−$6.75 to +$64.85), 0.65 |
+
+- **Below $0 now at moderate pressure:** Quilt Xcel (+$1.97 → −$0.03), Trivapro (+$1.65 → −$0.35) and Miravis Neo (+$1.36 → −$0.64). All three are close enough to $0 that the priors' scale moves the count: 7 or 8 pay under the four refits.
+- **Every program with a spray is $2.00 lower.** Xyway LFR alone has none and is unchanged, so it moves up one or two places in each class. Proline now pays at no severity from 0 to 50%.
+- **The materiality threshold** goes from $3.00 to $3.20 and the calibration floor from 0.33 to 0.36 points. No verdict in `fit.json` changes: every moderator fails on its predictive gain, inoculation is adopted on its Wald test, and no class's calibration gap reaches its SE limit.
+- **The validation, rerun, passes C1 to C5.** C1, C2 and C5 don't depend on the cost. C3's skill is 0.050 as before; C4's smallest p is 0.25 (was 0.24).

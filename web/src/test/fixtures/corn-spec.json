@@ -1,7 +1,7 @@
 {
   "crop": "corn",
   "name": "Corn",
-  "parameters_version": "2026-12-23-b99307d",
+  "parameters_version": "2026-12-23-9e0076e",
   "products_version": "2026-12-23-1aa626d",
   "products": [
     {
@@ -461,6 +461,7 @@
       "The benefit is an intercept plus the disease the program averts on a log damage scale, 10 \u00b7 [log(1 + S/10) \u2212 log(1 + \u03b8 \u00b7 S/10)] / 100: each point of severity costs less yield the more disease there is, so the benefit rises with severity and levels off (bounded by 10 \u00b7 log(1/\u03b8) / 100 times the slope). Chosen among smooth forms only (realism checks, then calibration in every pressure class and leave-trial-out score; D20, D21). Region \u00d7 slope (South vs North) is not adopted and open with the project lead (Q7).",
       "Trials weighted by their plot noise relative to their mean yield, not by their own result (prepare.benefit_sampling_cov, scale 'unit').",
       "The yield per point of disease averted varies by site and by year (random slopes, D30, D46), so the ranges allow for years unlike the trials' average, and a field's spread grows with the disease its program prevents (the disease term's `field_variance`).",
+      "The default application cost, $12 per acre, is near Iowa State University's 2026 averages for tall corn: $11.15 by ground rig, $12.00 by air and $12.50 by drone (2026 Iowa Farm Custom Rate Survey, Ag Decision Maker A3-10, FM 1698, March 2026).",
       "Fitted on the covariate the API evaluates, the disease averted on the log damage scale with each trial's disease-mix \u03b8 (D27, capped at 1, D29), not each trial's observed check \u2212 treated difference (D21).",
       "The field-to-field spread grows with disease: the field SD is a function of the non-treated severity, estimated with the model (D21, `field_sd`).",
       "The chance to break even is for a field in a year to come: it includes how much years, sites and fields differ (D22). The interval is on the expected benefit over years and fields; it widens with fewer years of trials.",
@@ -476,7 +477,7 @@
     "rows": 1710,
     "model": "Bayesian hierarchical meta-analytic model: posterior summaries (pipeline.fit.bayes) (pipeline.fit.bayes 3)",
     "data_export": "corn-foliar, exported 2026-12-23",
-    "pipeline_commit": "d80250106ff71ab72e6025af8d2282e2ac47c888",
+    "pipeline_commit": "b690bae1fd3825f5289fde99a7c803f8025178f0",
     "checks": [
       {
         "name": "calibration by pressure class (response.CALIBRATION_RULE)",
@@ -541,12 +542,12 @@
       {
         "name": "pays nowhere or everywhere (L26) over severity 0\u201350 % at the defaults",
         "result": "info",
-        "detail": "nowhere: none; everywhere: none (default prices of catalog 2026-12-23-1aa626d)"
+        "detail": "nowhere: Proline (foliar); everywhere: none (default prices of catalog 2026-12-23-1aa626d)"
       },
       {
         "name": "prior sensitivity: the model refitted with the heterogeneity priors' scale and the program-SD priors' scale halved and doubled (review C R2, R4)",
         "result": "info",
-        "detail": "field SD at the default severity (9.6): 0.0232 / 0.0234 / 0.0232 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 10 of 19 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.005, expected net by at most $0.23, 2 of 19 programs change rank, 10 expected to pay; \u00d7 2: chance to break even by at most 0.004, expected net by at most $0.33, 2 of 19 programs change rank, 10 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.003, expected net by at most $0.25, 0 of 19 programs change rank, 10 expected to pay; \u00d7 2: chance to break even by at most 0.002, expected net by at most $0.12, 0 of 19 programs change rank, 10 expected to pay."
+        "detail": "field SD at the default severity (9.6): 0.0232 / 0.0234 / 0.0232 (heterogeneity priors \u00d7 0.5 / \u00d7 1 / \u00d7 2). At the default class and costs, 7 of 19 programs expected to pay; under the heterogeneity priors \u00d7 0.5: chance to break even by at most 0.004, expected net by at most $0.23, 2 of 19 programs change rank, 8 expected to pay; \u00d7 2: chance to break even by at most 0.005, expected net by at most $0.33, 2 of 19 programs change rank, 8 expected to pay; under the program-SD priors \u00d7 0.5: chance to break even by at most 0.003, expected net by at most $0.25, 0 of 19 programs change rank, 8 expected to pay; \u00d7 2: chance to break even by at most 0.002, expected net by at most $0.12, 0 of 19 programs change rank, 7 expected to pay."
       }
     ]
   },
@@ -879,7 +880,7 @@
     "application_cost": {
       "label": "Application cost",
       "unit": "$/acre",
-      "default": 10.0,
+      "default": 12.0,
       "min": 0.0,
       "max": 50.0,
       "step": 0.5,

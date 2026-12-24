@@ -109,7 +109,7 @@ it('puts the application cost beside its label, and an unusable entry holds the 
   const crop = new CropState(spec)
   renderInApp(CostTable, { crop })
   const box = screen.getByRole('textbox', { name: 'Application cost' })
-  expect(box).toHaveValue('10.00')
+  expect(box).toHaveValue('12.00')
   await fireEvent.input(box, { target: { value: 'x' } })
   expect(box).toHaveAccessibleDescription('Not a number')
   expect(crop.values['application_cost']).toBeNull() // not the last usable cost, quietly

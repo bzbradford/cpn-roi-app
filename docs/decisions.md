@@ -56,6 +56,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D46 | Corn's disease slope varies by year as well as by site, both random effects (amends D30); the realism rule's interval check compares with the crop's programs (amends D20's rule) | published 2026-12-23 (`2026-12-23-a550a57`) |
 | D47 | The two pass/fail tests allow for their own error: C4 judged against a correct model's gaps, on chances as served; the calibration gate's limit shared over the classes (amends D19, D21, D36's use of C4) | built 2026-12-23; confirmed by the maintainer the same day |
 | D48 | A program is priced at the rate most of its own trials applied; Cobra's $153.70 quote is set aside (settles D41's rate basis, Q8(d)) | published 2026-12-23 (catalog `2026-12-23-1aa626d`, corn `2026-12-23-b99307d`, white mold `2026-12-23-05639eb`) |
+| D49 | Corn's default application cost is $12 per acre; the other crops stay at $10 | published 2026-12-24 (corn `2026-12-23-9e0076e`) |
 
 ## Decisions
 
@@ -279,6 +280,12 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
   - A product can now have several rates in a crop (Xyway LFR at 15.2 alone, 10.5 and 8.35 before a foliar spray). The price list's "per application" view uses the rate the product has alone (`rate`), and its note names the others (`other_rates`); each program is costed at its own.
   - **Cobra:** the quote of $153.70 per gal, beside $42.40 and $43.14, is probably $53.70 mistyped, and is set aside (`RetailerPrice.set_aside`). The median had kept it from mattering: $2.70 → $2.67 per acre. New supplier prices replace all of these.
   - *Not settled here:* programs still pool the label rates their trials used (D14). By the same reasoning a program tried at two rates is two programs. Where a second rate has some weight: Cobra @ V4/V5 (8 fl oz in 7 trials, 6 in 6), alfalfa's Aproach (12 in 2 of 5 trials, 19 of 52 rows; item 21), Headline AMP (14.4 in 17 of 129), Xyway fb Topguard EQ (7.6 in 5 of 39), Xyway LFR alone (under 15.2 in 17 of 71). Splitting them is a refit. *Not split for now (the maintainer, the same day):* a rate term is to be raised with the collaborators instead (Q22).
+
+- **D49 (2026-12-24, the maintainer; the whole-app review, item 28). Corn's default application cost is $12 per acre, not $10.** Most corn programs are sprayed around tasseling, over a tall crop. Iowa State University's 2026 Iowa Farm Custom Rate Survey (Ag Decision Maker A3-10, FM 1698, revised March 2026; checked at the source) averages $11.15 per acre for a self-propelled ground rig in a tall crop (65 responses), $12.00 by air (54) and $12.50 by drone (47), materials not included. Set in `publish_tables.APPLICATION_COST` and cited in the corn file's notes.
+  - *Corn only:* white mold, soybean foliar and alfalfa stay at $10. Corn's $5.00 price stays until Q11.
+  - *What it changes:* a program with one spray is $2.00 per acre lower everywhere; Xyway LFR alone, with none, is unchanged. At moderate pressure 7 of 19 programs are expected to pay instead of 10 (Quilt Xcel, Trivapro and Miravis Neo fall just below $0); at high pressure still 17. The model, its coefficients and the ranges' widths are the same.
+  - *The materiality threshold follows, as its rule says* (10% of the median default program cost): $3.00 → $3.20 per acre, and the calibration floor 0.33 → 0.36 points of benefit. No recorded verdict in the current fit changes.
+  - *The tests registered in D36 keep the $3.00 written there.* `response.published_econ` now gives $3.20, so the threshold has to be set by hand when they run.
 
 ## Questions
 

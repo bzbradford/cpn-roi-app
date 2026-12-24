@@ -20,7 +20,7 @@ describe('CropState', () => {
     const first = spec.programs[0]!
     const product = s.prices.products.find((p) => p.id === first.parts[0]!.product)!
     s.prices.store.enter(product, null)
-    s.values.application_cost = 12
+    s.values.application_cost = 14
     expect(s.costs[first.id]).toBeNull()
     const second = spec.programs.find((p) => p.parts.every((part) => part.product !== product.id))!
     expect(s.costs[second.id]).toBe(second.default_cost)
@@ -52,7 +52,7 @@ describe('CropState', () => {
     expect(s.costsChanged).toBe(true)
     s.resetCosts()
     expect(s.costsChanged).toBe(false)
-    expect(s.values.application_cost).toBe(10)
+    expect(s.values.application_cost).toBe(spec.inputs.application_cost!.default)
     expect(s.values.yield).toBe(150)
     expect(s.prices.store.change).toBe(0)
   })

@@ -469,7 +469,7 @@ export interface components {
         CornInputs: {
             /**
              * Application Cost
-             * @description Application cost ($/acre). Sprayer application cost, added to the product cost for each application in a program. Default 10.
+             * @description Application cost ($/acre). Sprayer application cost, added to the product cost for each application in a program. Default 12.
              */
             application_cost?: number | null;
             /**

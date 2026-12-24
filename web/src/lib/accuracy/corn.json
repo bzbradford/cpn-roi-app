@@ -1,6 +1,6 @@
 {
   "crop": "corn",
-  "parameters_version": "2026-12-23-b99307d",
+  "parameters_version": "2026-12-23-9e0076e",
   "years": [
     2019,
     2025
@@ -9,11 +9,11 @@
   "cover95": 0.9421,
   "high_chances": {
     "from": 0.7,
-    "cases": 139,
+    "cases": 128,
     "trials": 24,
-    "predicted": 0.7333,
-    "paid": 0.482,
-    "null_p": 0.0585
+    "predicted": 0.7351,
+    "paid": 0.4922,
+    "null_p": 0.06
   },
   "failed": [],
   "judged_classes": [
