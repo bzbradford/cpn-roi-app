@@ -442,6 +442,20 @@ def test_both_soybean_crops_share_the_yield_and_price_inputs() -> None:
     assert import_legacy.load("soybean")["inputs"]["yield"]["max"] == 80  # the legacy file is untouched
 
 
+def test_only_corn_has_its_own_application_cost() -> None:
+    """D49: corn's default is $12/acre (sprayed over a tall crop), sourced in its notes; the others stay at $10."""
+    got = {}
+    for crop in publish.CROPS:
+        base = publish.crop_base(crop)
+        cls = {"id": publish.DEFAULT_CLASS[crop], "thin": False, "representative_severity": 7}
+        cost = publish.inputs(crop, base, [cls])[0]["application_cost"]
+        got[crop] = cost["default"]
+        assert base["inputs"]["application_cost"]["default"] == 10  # the base is untouched
+        assert {**cost, "default": 10} == base["inputs"]["application_cost"]  # nothing else moves
+    assert got == {"corn": 12, "soybean": 10, "soybean-foliar": 10, "alfalfa": 10}
+    assert any("application cost, $12 per acre" in n and "A3-10" in n for n in publish.NOTES["corn"])
+
+
 def test_caution_when_one_site_holds_nearly_all_the_trials() -> None:
     sites = [
         {"site": "WI_Arlington", "trials": 11, "rows": 251},

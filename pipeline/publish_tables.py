@@ -231,6 +231,9 @@ NOTES = {
         "The yield per point of disease averted varies by site and by year (random slopes, D30, D46), so the "
         "ranges allow for years unlike the trials' average, and a field's spread grows with the disease its "
         "program prevents (the disease term's `field_variance`).",
+        "The default application cost, $12 per acre, is near Iowa State University's 2026 averages for tall corn: "
+        "$11.15 by ground rig, $12.00 by air and $12.50 by drone (2026 Iowa Farm Custom Rate Survey, Ag Decision "
+        "Maker A3-10, FM 1698, March 2026).",
         COVARIATE_NOTE["corn"],
         *COMMON_NOTES,
     ],
@@ -348,6 +351,13 @@ SOYBEAN_INPUTS = {
     "price": {"label": "Sale price", "unit": "$/bu", "default": 12, "min": 0.01, "max": 18, "step": 0.01,
               "description": "Expected sale price of harvested grain."},
 }  # fmt: skip
+
+# The default application cost, $/acre per sprayer pass, where it isn't the base's $10 (D49, the maintainer,
+# 2026-12-24). Corn: most of its programs are sprayed around tasseling, over a tall crop, which costs more. Iowa
+# State University Extension, 2026 Iowa Farm Custom Rate Survey (Ag Decision Maker A3-10, FM 1698, revised March
+# 2026; extension.iastate.edu/agdm/crops/pdf/a3-10.pdf), averages for spraying, materials not included: ground,
+# self-propelled, tall crop $11.15 (65 responses), aerial $12.00 (54), drone $12.50 (47). `NOTES` cites it.
+APPLICATION_COST = {"corn": 12}
 
 # The base of a crop without a legacy app, in the legacy parameters' shape (`import_legacy.load`): its name,
 # inputs, cost source and citation (none: no calculator of its own yet). Soybean foliar (D39 (5)): yield and

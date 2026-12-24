@@ -1228,7 +1228,7 @@ CALIBRATION_MIN = 0.01  # the floor without a crop's economics: 1 percentage poi
 
 def calibration_floor(econ: Econ | None) -> float:
     """A class's calibration gap below this is immaterial (Q20): the crop's materiality threshold over its
-    default revenue (corn $3.00 / $900 = 0.33 points), or `CALIBRATION_MIN` without economics."""
+    default revenue (corn $3.20 / $900 = 0.36 points since D49), or `CALIBRATION_MIN` without economics."""
     return CALIBRATION_MIN if econ is None else econ.threshold / econ.revenue
 
 

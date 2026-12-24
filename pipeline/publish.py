@@ -65,8 +65,8 @@ What is published (the orchestrated decision of session 7, docs/decisions.md D16
   representative severity (`DEFAULT_CLASS`: moderate pressure for every crop, the maintainer's choice;
   never a thin class), corn's severity step 0.1 (its lowest class's median is a fraction of a
   percent), soybean's DIX capped at 40 (D15, L28); the yield described as the yield without
-  a fungicide (`YIELD_DESCRIPTION`, Q8f), the two soybean crops' shared yield and price (`SOYBEAN_INPUTS`: 55 bu/acre up to 100, Q8b; $12/bu), alfalfa
-  without the RFQ input (D24);
+  a fungicide (`YIELD_DESCRIPTION`, Q8f), the two soybean crops' shared yield and price (`SOYBEAN_INPUTS`: 55 bu/acre up to 100, Q8b; $12/bu), corn's
+  application cost ($12/acre, `APPLICATION_COST`, D49; $10 for the others), alfalfa without the RFQ input (D24);
 - a crop-level caution (`caution`) where nearly all the trials are from one site (alfalfa);
 - provenance: the trial-data export's checksums, the years, trials and comparisons in the published
   model's fit (every program in it, published or not), the model, its weights and versions, the
@@ -101,6 +101,7 @@ from cpn_roi.roi import benefit, economics
 from pipeline import import_legacy
 from pipeline import products as catalog_build
 from pipeline.publish_tables import (
+    APPLICATION_COST,
     BASES,
     CLASS_UNIT,
     COMMON_NOTES,
@@ -128,6 +129,7 @@ from pipeline.publish_tables import (
 
 # The tables' names stay available here as `publish.X`; listed so that ruff keeps the imports this module doesn't use.
 __all__ = [
+    "APPLICATION_COST",
     "BASES",
     "CLASS_UNIT",
     "COMMON_NOTES",
@@ -304,6 +306,8 @@ def inputs(crop: str, legacy: dict, classes: list[dict]) -> tuple[dict, str]:
     if crop in SOYBEAN_CROPS:
         out.update(json.loads(json.dumps(SOYBEAN_INPUTS)))
     out["yield"]["description"] = YIELD_DESCRIPTION[crop]
+    if crop in APPLICATION_COST:
+        out["application_cost"]["default"] = APPLICATION_COST[crop]
     sev = out[SEVERITY_INPUT[crop]]
     sev.pop("presets", None)  # the pressure classes replace them (the API offers them as presets)
     if crop == "corn":
