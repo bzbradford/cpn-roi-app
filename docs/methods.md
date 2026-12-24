@@ -377,7 +377,7 @@ A held-out row's prediction is its program's BLUP coefficients at the row's cova
 
 - **C1** expected benefit: no judged class's mean observed − predicted beyond 1 point and 2 SE;
 - **C2** spread: the 95% predictive interval covers 90–98% and the 80% covers 72–88% of held-out rows; mean z² 0.5–2.0 per judged class;
-- **C3** the chance as a trial sees it (plot noise included): Brier skill against the training years' class frequency ≥ 0, pooled over thresholds (the default cost; 2, 4, 6, 8% of the yield's value), and no bin of predicted chance (≥ 30 rows from ≥ 10 trials) off by more than 0.15 and 2 SE;
+- **C3** the chance as a trial sees it (plot noise included): Brier skill against the training years' class frequency ≥ 0, pooled over thresholds (the default cost; 2, 4, 6, 8% of the yield's value), and no bin of predicted chance (≥ 30 rows from ≥ 10 trials) off by more than 0.15 and 2 SE. Trials of 2026 on count only where predicted as served (natural infection; D47, set before any was seen);
 - **C4** the published chance, over the rows predicted as served (corn: naturally infected trials): a judged class fails when the chance the held-out residuals imply without plot noise is more than 0.10 away and further than a correct model's would be (p < 0.05 over the judged classes, against 4,000 sets of held-out years simulated from the model). *Amended 2026-12-23 (D47), before any 2026 corn trial was seen;* until then the 0.10 alone over every row, which a correct model fails most of the time. It has little power: a pass is not a confirmation;
 - **C5** years: χ² test of the per-year standardised mean residuals, p ≥ 0.05.
 
@@ -394,7 +394,7 @@ Three diagnostics sit beside the criteria: reliability with SEs clustered by hel
 
 #### 9.4 The 2026 test (D21, D25)
 
-The 2026 trials are the out-of-sample test of the frozen models: exported and ingested as usual, then `pipeline.validate --years 2026` with no refit, no change of form, class, screen or program list, and the same criteria (C5 as |z| ≤ 2 for the one year; a crop without a class of 10 or more 2026 environments is reported as not judged). The procedure is in `docs/reviews/2026-12-12-loyo-validation.md`, *The 2026 check*. Set in advance for corn (D25): the challenger to the normal tail is a shifted lognormal field deviation (mean 0, SD σ(S), shape s = 0.44) convolved with the normal coefficient uncertainty; the form with the lower Brier score on the 2026 rows is adopted (log score as a check, trial-bootstrap interval reported); and with 2026 in, C3's bins are judged with SEs clustered by year over the eight years.
+The 2026 trials are the out-of-sample test of the frozen models: exported and ingested as usual, then `pipeline.validate --years 2026` with no refit, no change of form, class, screen or program list, and the same criteria (C3 and C4 on the naturally infected trials, D47; C5 as |z| ≤ 2 for the one year; a crop without a class of 10 or more 2026 environments is reported as not judged). The procedure is in `docs/reviews/2026-12-12-loyo-validation.md`, *The 2026 check*. Set in advance for corn (D25): the challenger to the normal tail is a shifted lognormal field deviation (mean 0, SD σ(S), shape s = 0.44) convolved with the normal coefficient uncertainty; the form with the lower Brier score on the 2026 rows is adopted (log score as a check, trial-bootstrap interval reported); and with 2026 in, C3's bins are judged with SEs clustered by year over the eight years.
 
 ### 10. Known limits
 

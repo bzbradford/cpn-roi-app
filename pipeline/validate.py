@@ -103,6 +103,7 @@ CHANCE_TOL = 0.10  # C4: published vs implied chance, per judged class at the de
 CHANCE_P = 0.05  # ... and beyond what a correct model gives (D47), family-wise over the judged classes
 NULL_DRAWS = 4000  # held-out years simulated from the model for C4's reference (`null_gaps`)
 SERVED_AT = {"inoculated": 0.0}  # a nuisance term the calculator holds at a value: C4 scores the rows there
+C3_SERVED_FROM = 2026  # and C3 does for the trials of this year on (D47 (4), set before any was seen)
 YEAR_P = 0.05  # C5: χ² test of the years' standardised mean residuals
 YEAR_Z_2026 = 2.0  # C5 with one held-out year: |the year's standardised mean residual| ≤ 2
 CRITERIA = {
@@ -113,7 +114,9 @@ CRITERIA = {
     "each judged class",
     "C3": "Brier skill score against the training years' class frequency ≥ 0, pooled over the thresholds (the "
     "program's default cost, 2/4/6/8% of the yield's value); no bin of predicted chance with ≥ 30 rows "
-    "(row × threshold) from ≥ 10 trials misses by > 0.15 and > 2 SE",
+    "(row × threshold) from ≥ 10 trials misses by > 0.15 and > 2 SE. Trials of 2026 on count only where "
+    "predicted as served (natural infection): set 2026-12-23 (D47), before any 2026 corn trial was seen; the "
+    "earlier years stay on every row, as they were scored",
     "C4": "in each judged class, at the default costs, |mean published chance − mean chance implied by the "
     "held-out residuals without plot noise| > 0.10 fails when it is also beyond what a correct model gives: "
     "two-sided p < 0.05 / judged classes against the gap's distribution over held-out years simulated from the "
@@ -814,6 +817,11 @@ def as_served(d: pd.DataFrame) -> np.ndarray:
     return ok
 
 
+def c3_rows(thr: pd.DataFrame) -> pd.DataFrame:
+    """The cases C3 scores (`C3_SERVED_FROM`): every one before 2026, those predicted as served from it on."""
+    return thr[thr["served"] | (thr["year"] < C3_SERVED_FROM)]
+
+
 def simulate_residuals(Sigma: np.ndarray, year: int, draws: int = NULL_DRAWS) -> np.ndarray:
     """rows × draws of a fold's observed − predicted from the model's joint predictive covariance (`Sigma`,
     `predict_heldout`: what the year's rows, trials, sites and the coefficients' errors share included).
@@ -1373,6 +1381,7 @@ def summarise(
     yt = year_test(yr["mean_resid"].to_numpy(), yr["model_sd"].to_numpy())
     yr["z"] = yt["z"]
     rk, tops = ranking_summary(ranks, full_rank, st)
+    t3 = c3_rows(thr)
     dp = d.assign(resid=d["resid_p"], yield_benefit=d["obs_p"], pred=d["pred_p"]) if "resid_p" in d else d
     res = {
         "crop": st.crop,
@@ -1397,17 +1406,17 @@ def summarise(
         "spread_all": spread_table(d, st, None),
         "spread_by_class": spread_table(d, st, "class"),
         "spread_by_year": spread_table(d, st, "year"),
-        "brier_all": brier_table(thr, st, None),
-        "brier_by_threshold": brier_table(thr, st, "threshold"),
-        "brier_by_class": brier_table(thr, st, "class"),
-        "reliability": reliability(thr["p_obs"].to_numpy(), thr["paid"].to_numpy(), thr["trial_id"].to_numpy(),
-                                   year=thr["year"].to_numpy()),
+        "brier_all": brier_table(t3, st, None),
+        "brier_by_threshold": brier_table(t3, st, "threshold"),
+        "brier_by_class": brier_table(t3, st, "class"),
+        "reliability": reliability(t3["p_obs"].to_numpy(), t3["paid"].to_numpy(), t3["trial_id"].to_numpy(),
+                                   year=t3["year"].to_numpy()),
         "reliability_cost": reliability(
-            *(thr.loc[thr["threshold"] == "program cost", c].to_numpy() for c in ("p_obs", "paid", "trial_id")),
-            year=thr.loc[thr["threshold"] == "program cost", "year"].to_numpy(),
+            *(t3.loc[t3["threshold"] == "program cost", c].to_numpy() for c in ("p_obs", "paid", "trial_id")),
+            year=t3.loc[t3["threshold"] == "program cost", "year"].to_numpy(),
         ),
-        "chance_by_year": chance_by_year(thr["p_obs"].to_numpy(), thr["paid"].to_numpy(), thr["year"].to_numpy(),
-                                         thr["trial_id"].to_numpy()),
+        "chance_by_year": chance_by_year(t3["p_obs"].to_numpy(), t3["paid"].to_numpy(), t3["year"].to_numpy(),
+                                         t3["trial_id"].to_numpy()),
         "chance_by_class": chance_table(thr, st, draws),
         # the chances users are given (corn: natural infection), beside C3's over every row; a diagnostic
         "reliability_served": served_reliability(thr, draws),
@@ -1424,18 +1433,19 @@ def summarise(
     res["year_gap"] = year_gap(res["chance_by_year"]["gap"].to_numpy())
     rel = res["reliability"]
     miss = [b for b, m in zip(rel["bin"], rel["misses"], strict=True) if m]
-    res["missed_bins_by_year"] = bins_by_year(thr, miss)
+    res["missed_bins_by_year"] = bins_by_year(t3, miss)
     # the published field SD in place of each fold's (R7): C2 to C4 again, a diagnostic
     alt_d = d.assign(var_field=d["var_field_pf"], z=d["resid"] / d["sd_obs_pf"])
     alt_thr = thr.assign(
         p_obs=thr["p_obs_pf"], p_pub=thr["p_pub_pf"], p_post=thr["p_post_pf"], tau=thr["tau_pf"]
     )
+    alt3 = c3_rows(alt_thr)
     alt = {
         "spread_all": spread_table(alt_d, st, None),
         "spread_by_class": spread_table(alt_d, st, "class"),
-        "brier_all": brier_table(alt_thr, st, None),
-        "reliability": reliability(alt_thr["p_obs"].to_numpy(), alt_thr["paid"].to_numpy(),
-                                   alt_thr["trial_id"].to_numpy(), year=alt_thr["year"].to_numpy()),
+        "brier_all": brier_table(alt3, st, None),
+        "reliability": reliability(alt3["p_obs"].to_numpy(), alt3["paid"].to_numpy(),
+                                   alt3["trial_id"].to_numpy(), year=alt3["year"].to_numpy()),
         # the model's draws at the published spread: each row's scaled to it, what the rows share kept
         "chance_by_class": chance_table(
             alt_thr, st, draws * (d["sd_obs_pf"] / d["sd_obs"]).to_numpy(np.float32)[:, None]
@@ -1548,7 +1558,7 @@ def markdown(res: dict) -> str:
         parts.append("The bins that miss, by held-out year:\n")
         parts.append(_md(res["missed_bins_by_year"]))
     parts.append("Reliability over the rows predicted as served (corn: naturally infected trials), every "
-                 "threshold: the chances users are given (a diagnostic, C3 is judged on every row). `null_…`: the "
+                 "threshold: the chances users are given (a diagnostic, C3 is judged on every row before 2026). `null_…`: the "
                  "gap when the model is right, and the observed gap's p in that, bin by bin:\n")  # fmt: skip
     parts.append(_md(res["reliability_served"]))
     if hc := res["high_chances"]:

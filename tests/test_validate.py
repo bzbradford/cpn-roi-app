@@ -280,6 +280,12 @@ def test_the_chance_table_leaves_out_rows_not_predicted_as_served():
     assert low["published"] == pytest.approx(t.loc[~odd, "p_pub"].mean())
 
 
+def test_c3_scores_the_2026_trials_as_served_and_the_earlier_years_whole():
+    assert v.C3_SERVED_FROM == 2026  # registered before the 2026 corn export was opened (D47)
+    t = pd.DataFrame({"year": [2025, 2025, 2026, 2026], "served": [True, False, True, False]})
+    assert v.c3_rows(t).index.tolist() == [0, 1, 2]
+
+
 def test_as_served_is_natural_infection():
     assert v.as_served(pd.DataFrame({"x:inoculated": [0.0, 1.0]})).tolist() == [True, False]
     assert v.as_served(pd.DataFrame({"x:interval_unlabelled": [0.0, 1.0]})).tolist() == [True, True]

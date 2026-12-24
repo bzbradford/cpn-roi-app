@@ -22,7 +22,7 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 4. ✅ **The pass/fail rules (8, 9, 10; D47) and the About page (6, 11)** on 2026-12-23.
 5. **Next:** what the maintainer picks from *Choices*; without one, the items that need none: 57–60 (tests), 23 (fit reports), 22 (DI50 in the methods), 30.
 
-**Waiting on the maintainer:** confirm D47, and whether C3 is scored as served for 2026 (D47 (4)), both before the 2026 corn export is opened; the About page's wording (6); which rates to price (26), Cobra's default price (27), then the rest of the table under *Choices*. To look at in the dev server: corn's wider ranges (D46), where no program's whole range is above $0 at any pressure now (with no disease named); the "Try again" boxes, the label note under the results, the ranking chart on a phone; corn with tar spot chosen (the headline, the § mark, the order), a corn program's note (harvest restriction).
+**Waiting on the maintainer:** the About page's wording (6); which rates to price (26), Cobra's default price (27), then the rest of the table under *Choices*. To look at in the dev server: corn's wider ranges (D46), where no program's whole range is above $0 at any pressure now (with no disease named); the "Try again" boxes, the label note under the results, the ranking chart on a phone; corn with tar spot chosen (the headline, the § mark, the order), a corn program's note (harvest restriction).
 
 ## A. Do first
 
@@ -137,7 +137,7 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 | 1 | White mold's two trials above DIX 40 in the default class | **Decided:** hold at 40 |
 | 4 | Heads Up | **Decided:** both programs removed |
 | 5 | Products not labeled for the named disease | **Decided:** flag, and list last |
-| 8, 10 | How the two pass/fail tests are judged; amend D36 before the 2026 corn export is opened | **Built (D47), to confirm:** a simulated limit for C4, a t limit shared over the classes for calibration |
+| 8, 10 | How the two pass/fail tests are judged; amend D36 before the 2026 corn export is opened | **Decided (D47):** a simulated limit for C4, a t limit shared over the classes for calibration |
 | 24 | The default class, and an "unsure" option | "Unsure" beside the classes, with the loss if disease stays low |
 | 25 | How the headline and ranking are worded | Three groups: pays, about break even, doesn't |
 | 26 | Label or tested rates (Q8d) | Tested rates |
