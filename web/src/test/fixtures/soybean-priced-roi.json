@@ -127,9 +127,16 @@
     "probability_basis": "field",
     "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the non-treated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
     "interval_note": "The intervals are for the average over many fields and years like the one described: how well the trials pin down the program's expected return. One field in one year varies much more; the chance to break even is the number for that. Neither includes uncertainty in your own inputs.",
-    "label_note": "The ranking does not check product labels: a program can rank well for a disease its products are not labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval.",
+    "label_note": "The calculator does not check product labels here: a program can be expected to pay against a disease its products are not labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval.",
     "field_sd": 0.09949404927562307,
     "response_scale": "log",
+    "breakeven_band": 3.0,
+    "pay_group_counts": {
+      "expected_to_pay": 5,
+      "about_breakeven": 0,
+      "not_expected_to_pay": 3
+    },
+    "pay_groups": null,
     "results": [
       {
         "program_id": 5,
@@ -157,6 +164,7 @@
         "yield_benefit_low": 3.59,
         "yield_benefit_high": 13.349,
         "net_benefit": 54.18,
+        "pay_group": "expected_to_pay",
         "net_benefit_low": -2.7,
         "net_benefit_high": 114.4,
         "net_benefit_inner_low": 16.29,
@@ -194,6 +202,7 @@
         "yield_benefit_low": 2.663,
         "yield_benefit_high": 13.665,
         "net_benefit": 50.06,
+        "pay_group": "expected_to_pay",
         "net_benefit_low": -13.83,
         "net_benefit_high": 118.2,
         "net_benefit_inner_low": 7.41,
@@ -231,6 +240,7 @@
         "yield_benefit_low": 1.025,
         "yield_benefit_high": 8.947,
         "net_benefit": 46.18,
+        "pay_group": "expected_to_pay",
         "net_benefit_low": -0.19,
         "net_benefit_high": 94.87,
         "net_benefit_inner_low": 15.38,
@@ -268,6 +278,7 @@
         "yield_benefit_low": 4.66,
         "yield_benefit_high": 17.152,
         "net_benefit": 36.68,
+        "pay_group": "expected_to_pay",
         "net_benefit_low": -35.64,
         "net_benefit_high": 114.27,
         "net_benefit_inner_low": -11.69,
@@ -305,6 +316,7 @@
         "yield_benefit_low": 0.541,
         "yield_benefit_high": 9.619,
         "net_benefit": 27.63,
+        "pay_group": "expected_to_pay",
         "net_benefit_low": -25.31,
         "net_benefit_high": 83.63,
         "net_benefit_inner_low": -7.62,
@@ -354,6 +366,7 @@
         "yield_benefit_low": -1.235,
         "yield_benefit_high": 8.012,
         "net_benefit": -5.98,
+        "pay_group": "not_expected_to_pay",
         "net_benefit_low": -59.84,
         "net_benefit_high": 51.12,
         "net_benefit_inner_low": -41.87,
@@ -403,6 +416,7 @@
         "yield_benefit_low": -1.042,
         "yield_benefit_high": 10.062,
         "net_benefit": -12.83,
+        "pay_group": "not_expected_to_pay",
         "net_benefit_low": -77.15,
         "net_benefit_high": 56.1,
         "net_benefit_inner_low": -55.84,
@@ -473,6 +487,7 @@
         "yield_benefit_low": 0.558,
         "yield_benefit_high": 10.226,
         "net_benefit": -27.99,
+        "pay_group": "not_expected_to_pay",
         "net_benefit_low": -84.28,
         "net_benefit_high": 31.74,
         "net_benefit_inner_low": -65.51,
@@ -506,44 +521,77 @@
         "name": "None or trace",
         "severity": 0.0,
         "programs": 8,
-        "n_expected_to_pay": 0,
-        "expected_to_pay": [],
-        "best_program_id": 2,
-        "best_program": "Cobra @ V4/V5",
-        "best_net_benefit": -4.93,
-        "best_breakeven_probability": 0.3109
+        "pay_group_counts": {
+          "expected_to_pay": 0,
+          "about_breakeven": 0,
+          "not_expected_to_pay": 8
+        },
+        "pay_groups": {
+          "expected_to_pay": [],
+          "about_breakeven": [],
+          "not_expected_to_pay": [
+            2,
+            3,
+            6,
+            5,
+            12,
+            8,
+            4,
+            7
+          ]
+        }
       },
       {
         "pressure_class": "low",
         "name": "Low",
         "severity": 11.0,
         "programs": 8,
-        "n_expected_to_pay": 1,
-        "expected_to_pay": [
-          2
-        ],
-        "best_program_id": 2,
-        "best_program": "Cobra @ V4/V5",
-        "best_net_benefit": 12.85,
-        "best_breakeven_probability": 0.6387
+        "pay_group_counts": {
+          "expected_to_pay": 1,
+          "about_breakeven": 0,
+          "not_expected_to_pay": 7
+        },
+        "pay_groups": {
+          "expected_to_pay": [
+            2
+          ],
+          "about_breakeven": [],
+          "not_expected_to_pay": [
+            3,
+            5,
+            12,
+            6,
+            4,
+            8,
+            7
+          ]
+        }
       },
       {
         "pressure_class": "moderate-or-high",
         "name": "Moderate or high",
         "severity": 32.0,
         "programs": 8,
-        "n_expected_to_pay": 5,
-        "expected_to_pay": [
-          5,
-          12,
-          2,
-          4,
-          3
-        ],
-        "best_program_id": 5,
-        "best_program": "Endura @ R3",
-        "best_net_benefit": 54.18,
-        "best_breakeven_probability": 0.732
+        "pay_group_counts": {
+          "expected_to_pay": 5,
+          "about_breakeven": 0,
+          "not_expected_to_pay": 3
+        },
+        "pay_groups": {
+          "expected_to_pay": [
+            5,
+            12,
+            2,
+            4,
+            3
+          ],
+          "about_breakeven": [],
+          "not_expected_to_pay": [
+            6,
+            8,
+            7
+          ]
+        }
       }
     ],
     "source": {

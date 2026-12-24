@@ -8,6 +8,8 @@ export interface Palette {
   gain: string
   loss: string
   surface: string
+  /** Behind a section's heading, as in the table */
+  band: string
   /** Categorical colors for compared programs, in fixed order */
   series: [string, string, string, string]
 }
@@ -23,6 +25,7 @@ const TOKENS: Record<Single, string> = {
   gain: '--color-gain',
   loss: '--color-loss',
   surface: '--color-surface-raised',
+  band: '--color-brand-50',
 }
 const SERIES_TOKENS = ['--color-series-1', '--color-series-2', '--color-series-3', '--color-series-4']
 
@@ -36,6 +39,7 @@ export const DEFAULT_PALETTE: Palette = {
   gain: '#0b6623',
   loss: '#9c4239',
   surface: '#ffffff',
+  band: '#edf3df',
   series: ['#2a6fb8', '#c86a12', '#20a396', '#b8397a'],
 }
 

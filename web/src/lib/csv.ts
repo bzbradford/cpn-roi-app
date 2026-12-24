@@ -6,6 +6,9 @@
  * break even stays as the API gives it (4 decimals), not as a percent.
  */
 import type { PartCost, ProgramResult, RoiResponse } from './api/client'
+import { notLabeledHeading } from './compare'
+import { isNotLabeled } from './flags'
+import { PAY_LABELS } from './paying'
 import { APPLICATION } from './products'
 
 /**
@@ -34,7 +37,7 @@ export function csvField(value: string | number | null): string {
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
-/** `rows`: the results in display order (default as ranked); `muted`: ids of the programs not selected */
+/** `rows`: the results in display order (default the API's); `muted`: ids of the programs not selected */
 export function resultsCsv(
   result: RoiResponse,
   rows: ProgramResult[] = result.results,
@@ -47,6 +50,7 @@ export function resultsCsv(
   const header = [
     'program',
     'selected',
+    'group',
     'rate',
     'applications',
     'product_cost_usd_per_acre',
@@ -78,6 +82,8 @@ export function resultsCsv(
   const lines = rows.map((r) => [
     r.program,
     muted.has(r.program_id) ? 'no' : 'yes',
+    // the section it is under in the table; a program not selected keeps its group
+    isNotLabeled(r) ? notLabeledHeading(result.disease) : PAY_LABELS[r.pay_group],
     r.rate,
     r.applications,
     r.product_cost,

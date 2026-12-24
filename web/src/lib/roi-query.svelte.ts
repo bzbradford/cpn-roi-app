@@ -99,7 +99,7 @@ export class ApiQuery<Req, Res> {
   }
 }
 
-/** Ranked results for the current inputs (POST /v1/roi/{crop}) */
+/** Results for the current inputs (POST /v1/roi/{crop}) */
 export class RoiQuery extends ApiQuery<RoiRequest, RoiResponse> {
   constructor(
     readonly crop: CropId,

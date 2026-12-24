@@ -5,6 +5,7 @@
     MAX_COMPARED,
     WHAT_IF_HEIGHT,
     classMarks,
+    startLabel,
     whatIfNotes,
     whatIfOption,
     type WhatIfMetric,
@@ -158,9 +159,9 @@
             <button
               type="button"
               class="text-sm font-semibold text-brand-700 hover:underline"
-              onclick={() => state.followTop()}
+              onclick={() => state.followStart()}
             >
-              Show the best {MAX_COMPARED}
+              {startLabel(state.start)}
             </button>
           </li>
         {/if}

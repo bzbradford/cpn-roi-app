@@ -47,6 +47,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - **Every number is traceable.** Parameters carry their source, data years, model version and citation; API responses echo the inputs used, the defaults applied and the parameter version.
 - **Statistical terms mean what they say.** An interval labelled 95% is a 95% interval; a probability states what uncertainty it includes. Prefer exact calculations to unseeded simulation.
 - **Missing is null, never 0.**
+- **Options, not a winner** (D50). Programs are grouped by whether they are expected to pay (`service.pay_group`, the only place with the rule); no text, field or tile names a single best program, and no wording presents the order as a recommendation.
 - **"Non-treated", not "untreated"** (D42), in anything users read; `tests/test_terminology.py` checks.
 - **Business logic stays out of `.svelte` files**: pure TypeScript in `web/src/lib/` with Vitest tests; components render state.
 - **Tests never use the network.**

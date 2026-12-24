@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest'
 
 import roi from '../test/fixtures/corn-roi.json'
+import tarSpotRoi from '../test/fixtures/corn-tar-spot-roi.json'
 import type { RoiResponse } from './api/client'
 import { csvField, csvFileName, partsText, resultsCsv } from './csv'
+import { PAY_LABELS } from './paying'
 
 const result = roi as RoiResponse
 
@@ -16,12 +18,19 @@ it('writes a header and one row per program, with the inputs on each row', () =>
   const r = result.results[0]!
   expect(first[0]).toBe(r.program)
   expect(first[header.indexOf('expected_net_benefit_usd_per_acre')]).toBe(String(r.net_benefit))
+  expect(first[header.indexOf('group')]).toBe(PAY_LABELS[r.pay_group])
   expect(first[header.indexOf('input_yield')]).toBe('180')
   expect(first[header.indexOf('breakeven_probability')]).toBe(String(r.breakeven_probability))
   expect(first[header.indexOf('pressure_class')]).toBe('moderate')
   expect(first[header.indexOf('disease')]).toBe('')
   expect(first[header.indexOf('trials')]).toBe(String(r.trials))
   expect(first.at(-1)).toBe(result.parameters_version)
+})
+
+it('puts a program not labeled for the disease named in that group, whatever its return', () => {
+  const tarSpot = tarSpotRoi as RoiResponse
+  const last = resultsCsv(tarSpot).trimEnd().split('\r\n').at(-1)!
+  expect(last.split(',').slice(1, 3)).toEqual(['yes', 'Not labeled for tar spot'])
 })
 
 it('quotes fields that need it', () => {

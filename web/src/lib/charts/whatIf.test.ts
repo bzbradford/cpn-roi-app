@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import sweepFixture from '../../test/fixtures/corn-sweep.json'
-import type { SweepResponse } from '../api/client'
+import roi from '../../test/fixtures/corn-roi.json'
+import tarSpotRoi from '../../test/fixtures/corn-tar-spot-roi.json'
+import type { RoiResponse, SweepResponse } from '../api/client'
+import { isNotLabeled } from '../flags'
 import { DEFAULT_PALETTE } from './palette'
 import {
   assignSlots,
@@ -9,15 +12,17 @@ import {
   classMarks,
   compareSlots,
   describeWhatIf,
-  nearestIndex,
   observed,
   placeLabels,
-  topPrograms,
+  startLabel,
+  startPrograms,
   whatIfNotes,
   whatIfOption,
 } from './whatIf'
 
 const sweep = sweepFixture as SweepResponse
+const { results } = roi as RoiResponse
+const start = startPrograms(results).ids
 
 describe('assignSlots', () => {
   it('keeps a program’s color while it stays compared, and gives newcomers the free ones', () => {
@@ -38,47 +43,47 @@ describe('assignSlots', () => {
   })
 })
 
-describe('topPrograms', () => {
-  it('picks the best by expected net benefit at the nearest value', () => {
-    const i = nearestIndex(sweep.values, 11)
-    expect(sweep.values[i]).toBe(10)
-    const best = Math.max(...sweep.series.map((s) => s.net_benefit[i]!))
-    const top = topPrograms(sweep, 11)
-    expect(top).toHaveLength(4)
-    expect(sweep.series.find((s) => s.program_id === top[0])!.net_benefit[i]).toBe(best)
+describe('the programs compared by default', () => {
+  it('are those expected to pay, up to the colors there are', () => {
+    const paying = results.filter((r) => r.pay_group === 'expected_to_pay').map((r) => r.program_id)
+    expect(startPrograms(results).ids).toEqual(paying.slice(0, 4))
+    expect(startPrograms(results, new Set([paying[0]!])).ids).not.toContain(paying[0])
+    expect(startLabel(startPrograms(results))).toBe('Show programs expected to pay')
+  })
+
+  it('are those about break even when none is expected to pay, never one not labeled for the disease', () => {
+    const rest = results.filter((r) => r.pay_group !== 'expected_to_pay')
+    expect(startPrograms(rest).group).toBe('about_breakeven')
+    expect(startLabel(startPrograms(rest))).toBe('Show programs about break even')
+    const tarSpot = (tarSpotRoi as RoiResponse).results
+    const unlabeled = tarSpot.filter(isNotLabeled)
+    const { ids } = startPrograms(tarSpot)
+    expect(unlabeled.some((r) => ids.includes(r.program_id))).toBe(false)
+    expect(startPrograms(unlabeled).ids).toHaveLength(unlabeled.length) // unless there is nothing else
   })
 })
 
-it('compares a program not labeled for the disease named only when picked, and says so', () => {
-  const [best] = topPrograms(sweep, 1)
+it('says which compared programs are not labeled for the disease named', () => {
+  const s = sweep.series[0]!
   const named = {
     ...sweep,
     disease: { id: 'tar-spot', name: 'Tar spot' },
-    series: sweep.series.map((s) => ({ ...s, not_labeled: s.program_id === best })),
+    series: [{ ...s, not_labeled: true }],
   }
-  expect(topPrograms(named, 1)).not.toContain(best)
-  const name = sweep.series.find((s) => s.program_id === best)!.program
-  expect(whatIfNotes(named, new Map([[best!, 0]]))[0]).toBe(`Not labeled for tar spot: ${name}.`)
+  expect(whatIfNotes(named, new Map([[s.program_id, 0]]))[0]).toBe(`Not labeled for tar spot: ${s.program}.`)
 })
 
-it('picks the best among checked programs only', () => {
-  const top = topPrograms(sweep, 1)
-  const muted = new Set([top[0]!])
-  expect(topPrograms(sweep, 1, 4, muted)).not.toContain(top[0])
-  expect(compareSlots(null, sweep, null, 1, muted).has(top[0]!)).toBe(false)
-})
-
-it('follows the user’s picks over the best few, keeping colors', () => {
+it('follows the user’s picks over the default ones, keeping colors', () => {
   const ids = sweep.series.map((s) => s.program_id)
-  const auto = compareSlots(null, sweep, null, 1)
-  expect(auto.size).toBe(4)
-  const picked = compareSlots(auto, sweep, [ids[0]!, ids[1]!], 1)
-  expect([...picked.keys()]).toEqual([ids[0], ids[1]])
-  expect(compareSlots(picked, null, null, null)).toBe(picked)
+  const auto = compareSlots(null, sweep, null, start)
+  expect([...auto.keys()]).toEqual(start)
+  const picked = compareSlots(auto, sweep, [ids[0]!, ids[1]!], start)
+  expect([...picked.keys()].sort()).toEqual([ids[0], ids[1]].sort())
+  expect(compareSlots(picked, null, null, [])).toBe(picked)
 })
 
 describe('whatIfOption', () => {
-  const slots = compareSlots(null, sweep, null, 1)
+  const slots = compareSlots(null, sweep, null, start)
   const build = (metric: 'net_benefit' | 'breakeven_probability', width = 800) =>
     whatIfOption(
       { sweep, label: 'Disease severity', unit: '%', current: 1, metric, slots },
@@ -229,7 +234,7 @@ describe('pressure-class marks', () => {
         unit: '%',
         current: 2.6,
         metric: 'net_benefit',
-        slots: compareSlots(null, sweep, null, 2.6),
+        slots: compareSlots(null, sweep, null, start),
         marks,
       },
       DEFAULT_PALETTE,

@@ -44,3 +44,16 @@ export function formatWithUnit(value: number, unit: string): string {
   if (money) return `${dollars.format(value)}/${money[1]}`
   return `${decimal.format(value)} ${unit}`
 }
+
+/** The lowest to the highest of some gains or losses, to the cent as the table lists them: "+$3.41 to +$5.54" */
+export function formatDollarRange(values: readonly number[]): string {
+  const [low, high] = [Math.min(...values), Math.max(...values)].map(formatSignedDollars)
+  return low === high ? low! : `${low} to ${high}`
+}
+
+/** The lowest to the highest of some probabilities, rounded as the table lists them: "51–56%", "<1% to 4%" */
+export function formatProbabilityRange(values: readonly number[]): string {
+  const [low, high] = [Math.min(...values), Math.max(...values)].map(formatProbability) as [string, string]
+  if (low === high) return low
+  return /[<>]/.test(low + high) ? `${low} to ${high}` : `${low.replace('%', '')}–${high}`
+}

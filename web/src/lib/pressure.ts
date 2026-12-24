@@ -94,13 +94,13 @@ export function payingByClass(
   return result.by_pressure_class.flatMap((c) => {
     const klass = classes.find((k) => k.id === c.pressure_class)
     if (!klass) return []
-    const paying = c.expected_to_pay.filter((id) => !muted.has(id)).length
+    const paying = c.pay_groups.expected_to_pay.filter((id) => !muted.has(id)).length
     return [{ klass, paying, count }]
   })
 }
 
 /**
- * The sentence that follows "no program is expected to pay": where, among the other classes, some would.
+ * The sentence that follows when no program is expected to pay: where, among the other classes, some are.
  * `current` is the class the user chose (null for a custom value).
  */
 export function otherClassesNote(byClass: ClassPaying[], current: string | null): string | null {
@@ -114,7 +114,7 @@ export function otherClassesNote(byClass: ClassPaying[], current: string | null)
     (c) => `${c.paying} of ${c.count} at ${c.klass.name.toLowerCase()} pressure (${c.klass.range})`,
   )
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]
-  return `Expected to pay at other disease pressure: ${list}.`
+  return `Some are expected to pay at other disease pressure: ${list}.`
 }
 
 /** A caveat when the class the results are for holds few trials */

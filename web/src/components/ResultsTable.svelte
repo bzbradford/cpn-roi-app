@@ -3,6 +3,8 @@
   import type { CropSpec } from '@/lib/catalog'
   import { flagTags, isNotLabeled, resultNote } from '@/lib/flags'
   import { formatDollars, formatNumber, formatProbability, formatSignedDollars } from '@/lib/format'
+  import type { Heading } from '@/lib/compare'
+  import { PAY_BORDER, PAY_LABELS, PAY_TEXT } from '@/lib/paying'
 
   import FlagTags from './FlagTags.svelte'
   import Tip from './Tip.svelte'
@@ -20,9 +22,24 @@
     spec?: CropSpec
     rows: ProgramResult[]
     muted: ReadonlySet<number>
-    headings?: ReadonlyMap<number, string>
+    headings?: ReadonlyMap<number, Heading>
   } = $props()
 
+  // a table body per section, so each heading (scope="rowgroup") names only its own rows
+  const sections = $derived.by(() => {
+    const out: { heading?: Heading; rows: ProgramResult[] }[] = []
+    for (const r of rows) {
+      const heading = headings.get(r.program_id)
+      if (heading !== undefined || out.length === 0) out.push({ heading, rows: [] })
+      out.at(-1)!.rows.push(r)
+    }
+    return out
+  })
+  // a section's heading: a faint band, with a bar in its group's color (as in the chart, netBenefit.ts)
+  const headingClass = (h: Heading) => [
+    'border-l-4 bg-brand-50 text-left text-[0.8125rem] font-bold text-ink',
+    h.group ? PAY_BORDER[h.group] : 'border-ink-muted',
+  ]
   const pct = $derived(Math.round(result.level * 100))
   const innerPct = $derived(Math.round(result.inner_level * 100))
   const breakevenCostNote =
@@ -44,32 +61,28 @@
 <!-- Phone: one card per program -->
 <ol
   class="space-y-2 sm:hidden"
-  aria-label={`Programs ranked by expected net benefit, with ${innerPct}% and ${pct}% intervals`}
+  aria-label={`Programs grouped by whether they are expected to pay, with ${innerPct}% and ${pct}% intervals`}
 >
-  {#each rows as r, i (r.program_id)}
+  {#each rows as r (r.program_id)}
     {@const off = muted.has(r.program_id)}
     {@const heading = headings.get(r.program_id)}
     {#if heading}
-      <li class="pt-2 text-xs font-bold tracking-wide text-ink-muted uppercase" aria-hidden="true">
-        {heading}
+      <li class={['mt-4 px-3 py-1.5 first:mt-0', headingClass(heading)]} aria-hidden="true">
+        {heading.text}
       </li>
     {/if}
     <li class={['rounded-lg border border-line p-3', off && 'bg-surface text-ink-muted']}>
       <div class="flex items-baseline justify-between gap-3">
         <p class="font-semibold">
-          {#if !off && !isNotLabeled(r)}<span class="text-ink-muted">{i + 1}.</span>{/if}
           <Tip text={resultNote(r, spec)}>{r.program}</Tip>{#if off}<span class="sr-only">
               (not selected)
+            </span>{:else if !isNotLabeled(r)}<span class="sr-only">
+              ({PAY_LABELS[r.pay_group].toLowerCase()})
             </span>{/if}
           <span class="block text-xs font-normal text-ink-muted">{r.rate}</span>
           <FlagTags tags={flagTags(r, spec, result.disease)} />
         </p>
-        <p
-          class={[
-            'text-lg font-bold whitespace-nowrap',
-            off ? 'text-ink-muted' : r.net_benefit >= 0 ? 'text-gain' : 'text-loss',
-          ]}
-        >
+        <p class={['text-lg font-bold whitespace-nowrap', off ? 'text-ink-muted' : PAY_TEXT[r.pay_group]]}>
           {formatSignedDollars(r.net_benefit)}
         </p>
       </div>
@@ -103,7 +116,8 @@
 <div class="hidden overflow-x-auto sm:block">
   <table class="w-full text-sm">
     <caption class="sr-only">
-      Fungicide programs ranked by expected net benefit per acre, with {innerPct}% and {pct}% intervals
+      Fungicide programs grouped by whether they are expected to pay: expected net benefit per acre, with {innerPct}%
+      and {pct}% intervals
     </caption>
     <thead class="text-left text-xs text-ink-muted">
       <tr class="border-b border-line align-bottom">
@@ -125,56 +139,53 @@
         </th>
       </tr>
     </thead>
-    <tbody>
-      {#each rows as r (r.program_id)}
-        {@const off = muted.has(r.program_id)}
-        {@const heading = headings.get(r.program_id)}
-        {#if heading}
+    {#each sections as section, s (section.rows[0]!.program_id)}
+      <tbody>
+        {#if section.heading}
+          <!-- a gap above the section, but not under the column headings -->
+          {#if s > 0}<tr aria-hidden="true"><td colspan="6" class="h-4"></td></tr>{/if}
           <tr>
-            <th
-              scope="rowgroup"
-              colspan="6"
-              class="pt-4 pb-1 text-left text-xs font-bold tracking-wide text-ink-muted uppercase"
-            >
-              {heading}
+            <th scope="rowgroup" colspan="6" class={['px-2.5 py-1.5', headingClass(section.heading)]}>
+              {section.heading.text}
             </th>
           </tr>
         {/if}
-        <tr class={['border-b border-line/60 hover:bg-brand-50/40', off && 'text-ink-muted']}>
-          <th scope="row" class="py-2 pr-3 text-left font-normal">
-            <Tip text={resultNote(r, spec)}>{r.program}</Tip>{#if off}<span class="sr-only">
-                (not selected)
-              </span>{/if}
-            <span class="block text-xs text-ink-muted">{r.rate}</span>
-            <FlagTags tags={flagTags(r, spec, result.disease)} />
-          </th>
-          <td class="py-2 pr-3 text-right tabular-nums">
-            {formatDollars(r.total_cost)}
-            {#if r.cost_source === 'user'}<span class="block text-xs text-ink-muted">your prices</span>{/if}
-          </td>
-          <td class="py-2 pr-3 text-right tabular-nums">
-            {formatNumber(r.yield_benefit)}
-            <span class="block text-xs whitespace-nowrap text-ink-muted">
-              {formatNumber(r.yield_benefit_low)} to {formatNumber(r.yield_benefit_high)}
-            </span>
-          </td>
-          <td class="py-2 pr-3 text-right tabular-nums">
-            <span
-              class={['font-bold', off ? 'text-ink-muted' : r.net_benefit >= 0 ? 'text-gain' : 'text-loss']}
-            >
-              {formatSignedDollars(r.net_benefit)}
-            </span>
-            <span class="block text-xs whitespace-nowrap text-ink-muted">
-              {formatDollars(r.net_benefit_inner_low)} to {formatDollars(r.net_benefit_inner_high)}
-            </span>
-            <span class="block text-xs whitespace-nowrap text-ink-muted">
-              {formatDollars(r.net_benefit_low)} to {formatDollars(r.net_benefit_high)}
-            </span>
-          </td>
-          <td class="py-2 pr-3 text-right tabular-nums">{formatDollars(r.breakeven_cost)}</td>
-          <td class="py-2 text-right tabular-nums">{@render chance(r.breakeven_probability, off)}</td>
-        </tr>
-      {/each}
-    </tbody>
+        {#each section.rows as r (r.program_id)}
+          {@const off = muted.has(r.program_id)}
+          <tr class={['border-b border-line/60 hover:bg-brand-50/40', off && 'text-ink-muted']}>
+            <th scope="row" class="py-2 pr-3 text-left font-normal">
+              <Tip text={resultNote(r, spec)}>{r.program}</Tip>{#if off}<span class="sr-only">
+                  (not selected)
+                </span>{/if}
+              <span class="block text-xs text-ink-muted">{r.rate}</span>
+              <FlagTags tags={flagTags(r, spec, result.disease)} />
+            </th>
+            <td class="py-2 pr-3 text-right tabular-nums">
+              {formatDollars(r.total_cost)}
+              {#if r.cost_source === 'user'}<span class="block text-xs text-ink-muted">your prices</span>{/if}
+            </td>
+            <td class="py-2 pr-3 text-right tabular-nums">
+              {formatNumber(r.yield_benefit)}
+              <span class="block text-xs whitespace-nowrap text-ink-muted">
+                {formatNumber(r.yield_benefit_low)} to {formatNumber(r.yield_benefit_high)}
+              </span>
+            </td>
+            <td class="py-2 pr-3 text-right tabular-nums">
+              <span class={['font-bold', off ? 'text-ink-muted' : PAY_TEXT[r.pay_group]]}>
+                {formatSignedDollars(r.net_benefit)}
+              </span>
+              <span class="block text-xs whitespace-nowrap text-ink-muted">
+                {formatDollars(r.net_benefit_inner_low)} to {formatDollars(r.net_benefit_inner_high)}
+              </span>
+              <span class="block text-xs whitespace-nowrap text-ink-muted">
+                {formatDollars(r.net_benefit_low)} to {formatDollars(r.net_benefit_high)}
+              </span>
+            </td>
+            <td class="py-2 pr-3 text-right tabular-nums">{formatDollars(r.breakeven_cost)}</td>
+            <td class="py-2 text-right tabular-nums">{@render chance(r.breakeven_probability, off)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    {/each}
   </table>
 </div>

@@ -1,6 +1,15 @@
 import type { ProgramResult } from '../api/client'
+import type { Heading } from '../compare'
 import { flagMarks, isNotLabeled } from '../flags'
-import { formatDollars, formatProbability, formatSignedDollars, formatTickDollars } from '../format'
+import {
+  formatDollarRange,
+  formatDollars,
+  formatProbability,
+  formatProbabilityRange,
+  formatSignedDollars,
+  formatTickDollars,
+} from '../format'
+import { PAY_COLOR, PAY_GROUPS, byPayGroup, countGroups } from '../paying'
 import type { EChartsCoreOption } from './echarts'
 import { withAlpha, type Palette } from './palette'
 
@@ -38,7 +47,7 @@ export function wrappedLines(text: string, width: number, fontSize: number): num
 export function netBenefitHeight(
   results: readonly ProgramResult[],
   width = 800,
-  headings: ReadonlyMap<number, string> = new Map(),
+  headings: ReadonlyMap<number, Heading> = new Map(),
 ): number {
   const l = labels(width)
   const most = Math.max(1, ...results.map((r) => wrappedLines(labelOf(r), l.width, l.fontSize)))
@@ -110,14 +119,16 @@ export function programTooltip(r: ProgramResult, pct: number, muted = false, inn
 }
 
 /**
- * Programs ranked by expected net benefit, best at the top. Each row shows two intervals as bands, red
+ * Programs in sections by whether they are expected to pay, each by expected net benefit. Each row shows two intervals as bands, red
  * where they're a loss and green where they're a gain (so the share past zero reads at a glance): the
  * inner one (`innerLevel`, 0.8) darker and taller, inside the outer one (`level`, 0.95), lighter and
- * thinner. The expected value is a dot, and the chance to break even a number on the right. `width` (px)
+ * thinner. The expected value is a dot (green expected to
+ * pay, dark about break even, red not), and the chance to break even a number on the right. `width` (px)
  * scales the labels and ticks, down to a phone.
  *
  * Rows are drawn in the order given (`compare.arrange`). `headings` (by the program id of a section's first
- * row) each take a row of their own above it, under a rule, so no band runs through the words. Programs not
+ * row) each take a row of their own above it, on a band across the chart as in the table, with a bar in the group's
+ * color, so the groups read as groups and no interval runs through the words. Programs not
  * labeled for the disease named are drawn hollow: outlined bands and an open dot. `muted` programs (not in the
  * user's selection) are drawn in gray.
  */
@@ -128,51 +139,55 @@ export function netBenefitOption(
   width = 800,
   muted: ReadonlySet<number> = new Set(),
   innerLevel = 0.8,
-  headings: ReadonlyMap<number, string> = new Map(),
+  headings: ReadonlyMap<number, Heading> = new Map(),
 ): EChartsCoreOption {
   // a row per heading and program, bottom first: the category axis draws its first item at the bottom
   const rows = results
-    .flatMap((r): (ProgramResult | string)[] => {
+    .flatMap((r): (ProgramResult | Heading)[] => {
       const heading = headings.get(r.program_id)
       return heading === undefined ? [r] : [heading, r]
     })
     .reverse()
   const at = (i: number): ProgramResult | null => {
     const row = rows[i]
-    return row === undefined || typeof row === 'string' ? null : row
+    return row === undefined || isHeading(row) ? null : row
   }
   const isMuted = (i: number) => muted.has(at(i)?.program_id ?? -1)
-  const names = rows.map((r) => (typeof r === 'string' ? '' : labelOf(r))) // the marks' key is under the chart
+  const names = rows.map((r) => (isHeading(r) ? '' : labelOf(r))) // the marks' key is under the chart
   const narrow = width < 560
   const { width: labelWidth, fontSize, lineHeight } = labels(width)
   const ticks = Math.max(2, Math.min(8, Math.floor((width - labelWidth - 80) / 90)))
   const { min, max, step } = xAxisRange(results, ticks)
   const pct = Math.round(level * 100)
   const innerPct = Math.round(innerLevel * 100)
-  // a section's heading, on a row of its own under a rule
-  const headingRow = (text: string, row: number, area: { x: number; width: number }, api: CustomApi) => {
-    const top = api.coord([0, row])[1] - api.size([0, 1])[1] / 2
+  // a section's heading, on a band of its own across the chart: the table's, drawn (ResultsTable.svelte)
+  const headingRow = (heading: Heading, row: number, api: CustomApi) => {
+    const middle = api.coord([0, row])[1]
+    const height = Math.min(api.size([0, 1])[1] - 8, 26)
+    const y = middle - height / 2
     return {
       type: 'group',
       silent: true,
       children: [
         {
-          type: 'line',
-          shape: { x1: area.x, y1: top, x2: area.x + area.width, y2: top },
-          style: { stroke: palette.muted, lineWidth: 1 },
+          type: 'rect',
+          shape: { x: 0, y, width: api.getWidth(), height },
+          style: { fill: palette.band },
+        },
+        {
+          type: 'rect',
+          shape: { x: 0, y, width: 4, height },
+          style: { fill: heading.group ? palette[PAY_COLOR[heading.group]] : palette.muted },
         },
         {
           type: 'text',
-          x: area.x + 4,
-          y: top + 6,
+          x: 14,
+          y: middle,
           style: {
-            text,
-            fill: palette.muted,
-            font: `bold ${narrow ? 11 : 12}px Arial`,
-            verticalAlign: 'top',
-            // hides the zero line behind the words
-            backgroundColor: palette.surface,
-            padding: [1, 3, 1, 0],
+            text: heading.text,
+            fill: palette.ink,
+            font: `bold ${narrow ? 12 : 13}px Arial`,
+            verticalAlign: 'middle',
           },
         },
       ],
@@ -298,7 +313,7 @@ export function netBenefitOption(
           ]
           const [cx] = api.coord([net, row])
           const half = api.size([0, 1])[1] / 2
-          const dot = off ? withAlpha(palette.muted, 0.7) : net >= 0 ? palette.gain : palette.loss
+          const dot = off ? withAlpha(palette.muted, 0.7) : palette[PAY_COLOR[at(row)!.pay_group]]
           return {
             type: 'group',
             children: [
@@ -322,7 +337,7 @@ export function netBenefitOption(
         },
         encode: { x: [1, 2, 3, 4, 5], y: 0, tooltip: [1] },
         data: rows.map((r, i) =>
-          typeof r === 'string'
+          isHeading(r)
             ? [i, 0, 0, 0, 0, 0, 0, 0]
             : [
                 i,
@@ -369,16 +384,20 @@ export function netBenefitOption(
         type: 'custom',
         silent: true,
         z: 6,
-        renderItem: (params: { coordSys: { x: number; width: number } }, api: CustomApi) => {
+        renderItem: (_: unknown, api: CustomApi) => {
           const row = api.value(1)
-          const text = rows[row]
-          return typeof text === 'string' ? headingRow(text, row, params.coordSys, api) : null
+          const heading = rows[row]
+          return heading && isHeading(heading) ? headingRow(heading, row, api) : null
         },
         encode: { x: 0, y: 1 },
-        data: rows.flatMap((r, i) => (typeof r === 'string' ? [[0, i]] : [])),
+        data: rows.flatMap((r, i) => (isHeading(r) ? [[0, i]] : [])),
       },
     ],
   }
+}
+
+function isHeading(row: ProgramResult | Heading): row is Heading {
+  return 'text' in row
 }
 
 /** The chart's text alternative for screen readers */
@@ -391,15 +410,21 @@ export function describe(
   // the selected programs, as the headline counts them
   const results = all.filter((r) => !muted.has(r.program_id))
   if (results.length === 0) return 'No programs to show.'
-  const profitable = results.filter((r) => r.net_benefit > 0).length
+  const labeled = results.filter((r) => !isNotLabeled(r)) // the ones the headline counts
   const flagged = results.filter((r) => r.flags.length > 0).length
-  const best = results[0]!
+  const groups = byPayGroup(labeled)
+  const top = PAY_GROUPS.find((g) => groups[g].length > 0)
+  const shown = top ? groups[top] : results
   const unlabeled = results.filter(isNotLabeled).length
   return (
     `Expected net benefit per acre for ${results.length} fungicide programs, with ${innerPct}% and ${pct}% intervals. ` +
-    `${profitable} of ${results.length} have a positive expected net benefit. ` +
-    `Highest: ${best.program}, ${formatDollars(best.net_benefit)} per acre, ` +
-    `${formatProbability(best.breakeven_probability)} chance to break even.` +
+    (labeled.length > 1
+      ? `${countGroups(labeled, { of: unlabeled ? 'programs labeled for the disease named' : undefined })}. `
+      : '') +
+    `${top === 'expected_to_pay' ? 'Those expected to pay' : top === 'about_breakeven' ? 'Those about break even' : 'All'}: ` +
+    `${formatDollarRange(shown.map((r) => r.net_benefit))} per acre, ` +
+    `${formatProbabilityRange(shown.map((r) => r.breakeven_probability))} chance to break even. ` +
+    'The Table view lists every program’s numbers.' +
     (flagged
       ? ` ${flagged} of ${results.length} carry a caveat (labels, few trials, or inputs outside their trials).`
       : '') +
@@ -417,4 +442,5 @@ export interface CustomApi {
   value: (dim: number) => number
   coord: (point: [number, number]) => [number, number]
   size: (dataSize: [number, number]) => [number, number]
+  getWidth: () => number
 }

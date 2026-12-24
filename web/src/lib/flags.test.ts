@@ -16,7 +16,7 @@ import {
   flagLegend,
   flagMarks,
   flagTags,
-  leadersCaution,
+  groupCaution,
   leftOutLines,
   fewTrials,
 } from './flags'
@@ -76,18 +76,14 @@ describe('flags', () => {
     expect(flagLegend([thin, outside]).map((l) => l[0])).toEqual(['*', '†'])
   })
 
-  it('puts the leading programs’ caveats in a sentence', () => {
-    expect(cautionSentence(plain, spec)).toBeNull()
-    expect(cautionSentence(outside, spec)).toBe(
-      'Cobra @ V4/V5 extrapolates: your white mold severity is outside its trials (0 DIX to 33.3 DIX), and ' +
+  it('puts a program’s caveats in a sentence', () => {
+    expect(cautionSentence(plain, 'It', spec)).toBeNull()
+    expect(cautionSentence(outside, 'It', spec)).toBe(
+      'It extrapolates: your white mold severity is outside its trials (0 DIX to 33.3 DIX), and ' +
         'extrapolates: your yield is outside its trials (50.8 bu/acre to 76.6 bu/acre).',
     )
-    expect(cautionSentence(both, spec)).toMatch(
-      /^Miravis Neo @ R3 rests on only 9 trials, and extrapolates: /,
-    )
-    expect(cautionSentence(thin, spec)).toBe('Delaro Complete @ R3 rests on only 9 trials.')
-    expect(leadersCaution([plain, plain])).toBeNull()
-    expect(leadersCaution([thin, thin], spec)).toBe('Delaro Complete @ R3 rests on only 9 trials.')
+    expect(cautionSentence(both, 'It', spec)).toMatch(/^It rests on only 9 trials, and extrapolates: /)
+    expect(cautionSentence(thin, 'It', spec)).toBe('It rests on only 9 trials.')
   })
 })
 
@@ -99,7 +95,7 @@ describe('which count is low', () => {
     expect(fewTrials(f, spec)).toBe('1 trial at low pressure')
     const r = { ...plain, program: 'Cobra @ V4/V5', trials: 13, flags: [f] }
     expect(flagTags(r, spec)[0]!.short).toBe('1 trial at low pressure')
-    expect(cautionSentence(r, spec)).toBe('Cobra @ V4/V5 rests on only 1 trial at low pressure.')
+    expect(cautionSentence(r, 'It', spec)).toBe('It rests on only 1 trial at low pressure.')
   })
 
   it('gives the total, or both', () => {
@@ -274,10 +270,10 @@ describe('few trials of the disease named', () => {
   })
 
   it('says so in the caution', () => {
-    expect(cautionSentence(flagged, cornSpec, tarSpot)).toBe(
-      `${base.program} has only ${n} trial${n === 1 ? '' : 's'} with tar spot.`,
+    expect(cautionSentence(flagged, 'It', cornSpec, tarSpot)).toBe(
+      `It has only ${n} trial${n === 1 ? '' : 's'} with tar spot.`,
     )
-    expect(cautionSentence(flagged)).toBe(`${base.program} has few trials with the disease named.`)
+    expect(cautionSentence(flagged, 'It')).toBe('It has few trials with the disease named.')
   })
 })
 
@@ -292,8 +288,8 @@ describe('products not labeled for the disease named', () => {
     })
     expect(flagMarks(quadris)[0]).toBe('§')
     expect(flagLegend(result.results)[0]).toBe('§ Not labeled for the disease you named: listed last.')
-    expect(cautionSentence(quadris, corn as CropSpec, result.disease)).toMatch(
-      /^Quadris \(foliar\) is not labeled for tar spot/,
+    expect(cautionSentence(quadris, 'It', corn as CropSpec, result.disease)).toMatch(
+      /^It is not labeled for tar spot/,
     )
   })
 
@@ -304,5 +300,26 @@ describe('products not labeled for the disease named', () => {
       label: 'Harvest restriction',
       text: 'Xyway LFR 7 days, Lucento 30 days (CPN-2011-W, 02/2026; check the label).',
     })
+  })
+})
+
+describe('the caveats of the programs expected to pay', () => {
+  const scope = 'the 3 programs expected to pay'
+
+  it('are counted for the group, naming no program', () => {
+    const far = { ...plain, flags: [yieldFlag] }
+    expect(groupCaution([thin, plain, far], scope, spec)).toBe(
+      'Of the 3 programs expected to pay, 1 rests on few trials and 1 extrapolates (your yield is outside its trials).',
+    )
+    expect(groupCaution([thin, thin, thin], scope, spec)).toBe(
+      'Of the 3 programs expected to pay, all rest on few trials.',
+    )
+    expect(groupCaution([plain, plain], scope, spec)).toBeNull()
+  })
+
+  it('are spelled out for a group of one', () => {
+    expect(groupCaution([thin], 'the one program expected to pay', spec)).toBe(
+      'The one program expected to pay rests on only 9 trials.',
+    )
   })
 })

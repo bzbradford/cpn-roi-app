@@ -131,10 +131,31 @@ def test_roi_with_defaults(client: TestClient) -> None:
     here = by_class[body["pressure_class"]["id"]]  # the class the results are at agrees with them
     assert here["severity"] == body["inputs"]["severity"]
     assert here["programs"] == len(body["results"])
-    assert here["best_program_id"] == first["program_id"] and here["best_net_benefit"] == first["net_benefit"]
-    assert here["best_breakeven_probability"] == first["breakeven_probability"]
-    paying = [r["program_id"] for r in body["results"] if r["net_benefit"] > 0]
-    assert here["expected_to_pay"] == paying and here["n_expected_to_pay"] == len(paying)
+    paying = [r["program_id"] for r in body["results"] if r["pay_group"] == "expected_to_pay"]
+    assert here["pay_groups"]["expected_to_pay"] == paying
+    assert here["pay_group_counts"] == body["pay_group_counts"]
+    assert body["pay_group_counts"]["expected_to_pay"] == len(paying)
+    band = body["breakeven_band"]
+    for r in body["results"]:  # the groups agree with the numbers served
+        assert (r["pay_group"] == "expected_to_pay") == (r["net_benefit"] > band)
+        assert (r["pay_group"] == "not_expected_to_pay") == (r["net_benefit"] < -band)
+
+
+def test_the_programs_expected_to_pay_only(client: TestClient) -> None:
+    every = client.post("/v1/roi/corn", json={}).json()
+    paying = client.post("/v1/roi/corn", json={"pay_groups": ["expected_to_pay"]}).json()
+    assert paying["results"] == [r for r in every["results"] if r["pay_group"] == "expected_to_pay"]
+    assert paying["pay_groups"] == ["expected_to_pay"] and every["pay_groups"] is None
+    same = ("pay_group_counts", "by_pressure_class", "left_out", "field_sd", "breakeven_band")
+    assert all(paying[k] == every[k] for k in same)
+    none = client.post("/v1/roi/corn", json={"pressure_class": "low", "pay_groups": ["expected_to_pay"]})
+    assert none.status_code == 200 and none.json()["results"] == []
+    assert none.json()["pay_group_counts"]["not_expected_to_pay"] == len(every["results"])
+
+
+def test_no_field_singles_out_a_program(client: TestClient) -> None:
+    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    assert not [f"{n}.{k}" for n, s in schemas.items() for k in s.get("properties", {}) if "best" in k]
 
 
 def test_roi_with_a_pressure_class(client: TestClient) -> None:
@@ -196,6 +217,8 @@ def test_roi_with_choices(client: TestClient) -> None:
         ({"product_prices": {"no-such": 1}}, ["body", "product_prices", "no-such"]),
         ({"product_prices": {"adastrio": -1}}, ["body", "product_prices", "adastrio"]),
         ({"default_price_change": 26}, ["body", "default_price_change"]),
+        ({"pay_groups": ["best"]}, ["body", "pay_groups", 0]),
+        ({"pay_groups": []}, ["body", "pay_groups"]),
     ],
 )
 def test_roi_rejects_bad_requests(client: TestClient, body: dict, loc: list[str]) -> None:
@@ -222,6 +245,25 @@ def test_sweep_matches_single_calculations(client: TestClient) -> None:
             s = next(s for s in sw["series"] if s["program_id"] == x["program_id"])
             assert s["net_benefit"][i] == x["net_benefit"]
             assert s["breakeven_probability"][i] == x["breakeven_probability"]
+
+
+def test_sweep_groups(client: TestClient) -> None:
+    body = {"vary": "price", "values": [3, 5, 7]}
+    every = client.post("/v1/roi/corn/sweep", json=body).json()
+    paying = client.post("/v1/roi/corn/sweep", json=body | {"pay_groups": ["expected_to_pay"]}).json()
+    assert paying["series"] == [s for s in every["series"] if "expected_to_pay" in s["pay_group"]]
+    assert 0 < len(paying["series"]) < len(every["series"])
+    assert paying["pay_group_counts"] == every["pay_group_counts"]
+    for i, counts in enumerate(every["pay_group_counts"]):
+        assert counts["expected_to_pay"] == [s["pay_group"][i] for s in every["series"]].count(
+            "expected_to_pay"
+        )
+    # none ever: an empty answer
+    low = client.post(
+        "/v1/roi/corn/sweep",
+        json=body | {"pressure_class": "none-or-trace", "pay_groups": ["expected_to_pay"]},
+    )
+    assert low.status_code == 200 and low.json()["series"] == []
 
 
 def test_sweep_defaults_and_errors(client: TestClient) -> None:
@@ -323,6 +365,19 @@ def test_mcp_tools(client: TestClient) -> None:
     assert (
         by_class["structuredContent"] == client.post("/v1/roi/corn", json={"pressure_class": "high"}).json()
     )
+
+
+def test_mcp_pay_groups(client: TestClient) -> None:
+    """The filter over MCP: the REST answer, and the same refusals."""
+    asked = {"pay_groups": ["expected_to_pay"]}
+    varied = asked | {"vary": "price", "values": [3, 7]}
+    for tool, path, args in (("calculate_roi", "corn", asked), ("sweep_roi", "corn/sweep", varied)):
+        result = mcp(client, "tools/call", {"name": tool, "arguments": {"crop": "corn", **args}})
+        assert result["structuredContent"] == client.post(f"/v1/roi/{path}", json=args).json()
+        for bad in (["best"], []):
+            refused = {"crop": "corn", **args, "pay_groups": bad}
+            error = mcp(client, "tools/call", {"name": tool, "arguments": refused})
+            assert error["isError"] and "expected_to_pay" in error["content"][0]["text"]
 
 
 def test_efficacy(client: TestClient) -> None:

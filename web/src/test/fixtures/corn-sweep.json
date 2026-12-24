@@ -504,6 +504,115 @@
   "level": 0.95,
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the non-treated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
+  "breakeven_band": 3.0,
+  "pay_group_counts": [
+    {
+      "expected_to_pay": 0,
+      "about_breakeven": 0,
+      "not_expected_to_pay": 19
+    },
+    {
+      "expected_to_pay": 0,
+      "about_breakeven": 0,
+      "not_expected_to_pay": 19
+    },
+    {
+      "expected_to_pay": 0,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 17
+    },
+    {
+      "expected_to_pay": 1,
+      "about_breakeven": 5,
+      "not_expected_to_pay": 13
+    },
+    {
+      "expected_to_pay": 5,
+      "about_breakeven": 7,
+      "not_expected_to_pay": 7
+    },
+    {
+      "expected_to_pay": 10,
+      "about_breakeven": 3,
+      "not_expected_to_pay": 6
+    },
+    {
+      "expected_to_pay": 10,
+      "about_breakeven": 4,
+      "not_expected_to_pay": 5
+    },
+    {
+      "expected_to_pay": 12,
+      "about_breakeven": 3,
+      "not_expected_to_pay": 4
+    },
+    {
+      "expected_to_pay": 12,
+      "about_breakeven": 4,
+      "not_expected_to_pay": 3
+    },
+    {
+      "expected_to_pay": 14,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 3
+    },
+    {
+      "expected_to_pay": 15,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 2
+    },
+    {
+      "expected_to_pay": 16,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 1
+    },
+    {
+      "expected_to_pay": 16,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 1
+    },
+    {
+      "expected_to_pay": 16,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 1
+    },
+    {
+      "expected_to_pay": 17,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 0
+    },
+    {
+      "expected_to_pay": 17,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 0
+    },
+    {
+      "expected_to_pay": 17,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 0
+    },
+    {
+      "expected_to_pay": 17,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 0
+    },
+    {
+      "expected_to_pay": 17,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 0
+    },
+    {
+      "expected_to_pay": 17,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 0
+    },
+    {
+      "expected_to_pay": 17,
+      "about_breakeven": 2,
+      "not_expected_to_pay": 0
+    }
+  ],
+  "pay_groups": null,
   "series": [
     {
       "program_id": 1,
@@ -581,6 +690,29 @@
         28.69,
         29.5,
         30.25
+      ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
       ],
       "net_benefit_low": [
         -31.32,
@@ -729,6 +861,29 @@
         13.91,
         14.35
       ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
+      ],
       "net_benefit_low": [
         -28.07,
         -22.31,
@@ -875,6 +1030,29 @@
         9.9,
         10.34,
         10.75
+      ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
       ],
       "net_benefit_low": [
         -30.31,
@@ -1023,6 +1201,29 @@
         11.53,
         12.06
       ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
+      ],
       "net_benefit_low": [
         -35.48,
         -29.04,
@@ -1169,6 +1370,29 @@
         18.23,
         18.75,
         19.23
+      ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
       ],
       "net_benefit_low": [
         -25.33,
@@ -1317,6 +1541,29 @@
         17.71,
         18.3
       ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
+      ],
       "net_benefit_low": [
         -31.46,
         -24.91,
@@ -1463,6 +1710,29 @@
         22.22,
         22.93,
         23.59
+      ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
       ],
       "net_benefit_low": [
         -32.72,
@@ -1611,6 +1881,29 @@
         -0.38,
         -0.0
       ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven"
+      ],
       "net_benefit_low": [
         -38.74,
         -33.42,
@@ -1757,6 +2050,29 @@
         20.38,
         20.82,
         21.23
+      ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
       ],
       "net_benefit_low": [
         -19.8,
@@ -1905,6 +2221,29 @@
         19.6,
         20.14
       ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
+      ],
       "net_benefit_low": [
         -28.51,
         -21.93,
@@ -2051,6 +2390,29 @@
         33.1,
         34.06,
         34.95
+      ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
       ],
       "net_benefit_low": [
         -33.91,
@@ -2199,6 +2561,29 @@
         15.92,
         16.24
       ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
+      ],
       "net_benefit_low": [
         -18.07,
         -13.51,
@@ -2345,6 +2730,29 @@
         25.01,
         25.66,
         26.26
+      ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
       ],
       "net_benefit_low": [
         -26.13,
@@ -2493,6 +2901,29 @@
         24.87,
         25.59
       ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
+      ],
       "net_benefit_low": [
         -31.84,
         -24.39,
@@ -2639,6 +3070,29 @@
         31.1,
         32.06,
         32.96
+      ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
       ],
       "net_benefit_low": [
         -34.02,
@@ -2787,6 +3241,29 @@
         0.11,
         0.37
       ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven"
+      ],
       "net_benefit_low": [
         -30.09,
         -26.18,
@@ -2933,6 +3410,29 @@
         9.58,
         10.22,
         10.81
+      ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
       ],
       "net_benefit_low": [
         -40.93,
@@ -3081,6 +3581,29 @@
         17.76,
         18.66
       ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
+      ],
       "net_benefit_low": [
         -49.61,
         -42.05,
@@ -3227,6 +3750,29 @@
         8.49,
         9.44,
         10.33
+      ],
+      "pay_group": [
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "not_expected_to_pay",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "about_breakeven",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay",
+        "expected_to_pay"
       ],
       "net_benefit_low": [
         -57.57,

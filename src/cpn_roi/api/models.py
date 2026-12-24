@@ -29,6 +29,7 @@ from ..products import (
 )
 from ..roi import ProbabilityBasis, field_sd_at
 from ..service import (
+    BREAKEVEN_BAND,
     DEFAULT_LEVEL,
     MAX_LEVEL,
     MAX_LIST,
@@ -38,6 +39,7 @@ from ..service import (
     ClassSummary,
     FlagKind,
     LeftOutReason,
+    PayGroup,
     PriceSource,
     PriceUsed,
     ProductCostFrom,
@@ -66,31 +68,46 @@ INTERVAL_NOTE = (
 # The trials say what a program did, not where it may be used: for every client to pass on
 READ_LABEL = "Read and follow the label for the crop, disease, rate, timing and harvest interval."
 LABEL_NOTE = (
-    "The ranking does not check product labels: a program can rank well for a disease its products are not "
-    f"labeled for. {READ_LABEL}"
+    "The calculator does not check product labels here: a program can be expected to pay against a disease its "
+    f"products are not labeled for. {READ_LABEL}"
 )
 LABEL_HELP = (
     "Labels: with a disease named, programs whose products are not labeled for it (by the Crop Protection Network's "
-    "efficacy table) are flagged not_labeled and listed last, whatever their net benefit: never "
-    f"recommend one for that disease. Nothing else on the label is checked. {READ_LABEL}"
+    "efficacy table) are flagged not_labeled, listed last and not counted in the pay groups, whatever their net "
+    f"benefit: never recommend one for that disease. Nothing else on the label is checked. {READ_LABEL}"
+)
+# How to talk about the groups, for the API's docs and the MCP tools (D50)
+PAY_GROUP_HELP = (
+    f"Each program is in one of three groups (pay_group) by its expected net benefit: expected_to_pay (more than "
+    f"${BREAKEVEN_BAND:g}/acre), about_breakeven (within ${BREAKEVEN_BAND:g}/acre of $0 either way) or "
+    f"not_expected_to_pay (a loss of more than ${BREAKEVEN_BAND:g}/acre). When any program is "
+    "expected to pay, usually several are, and most of the differences among them are smaller than the uncertainty in each estimate: "
+    "they are a set of options, not a ranking. The order (highest expected net benefit first) is not a "
+    "recommendation. Choose among them on the diseases expected, the product label, local price and "
+    "availability, and rotating modes of action."
 )
 
 
 def label_note(crop: str, disease: DiseaseOption | None) -> str:
-    """What the ranking did about labels, for this request (D45)."""
+    """What the calculator did about labels, for this request (D45)."""
     table = load_labels(crop)
     if disease is None or table is None:
         return LABEL_NOTE
     name = disease.name.lower()
     if disease.id in table.not_covered:
         return (
-            f"The ranking does not check whether products are labeled for {name}: {table.cited} does not cover it. "
+            f"The calculator does not check whether products are labeled for {name}: {table.cited} does not cover it. "
             f"{READ_LABEL}"
         )
     return (
         f"Programs whose products are not labeled for {name} are listed last ({table.cited}). Labels can differ "
-        f"by state, and the ranking checks nothing else on them. {READ_LABEL}"
+        f"by state, and the calculator checks nothing else on them. {READ_LABEL}"
     )
+
+
+BAND_DESCRIPTION = (
+    "$/acre either side of $0 that counts as about break even (`pay_group`), the ends included."
+)
 
 
 class Out(BaseModel):
@@ -329,6 +346,7 @@ class CropSpecOut(Out):
     default_price_change_limit: float = Field(
         description="A request's `default_price_change` (percent) is within ± this."
     )
+    breakeven_band: float = Field(description=BAND_DESCRIPTION)
     yield_units: str
     probability_basis: ProbabilityBasis
     probability_note: str
@@ -522,6 +540,7 @@ def crop_spec(crop: str) -> CropSpecOut:
         products_version=catalog.version,
         products=crop_products(p, catalog),
         default_price_change_limit=PRICE_CHANGE_LIMIT,
+        breakeven_band=BREAKEVEN_BAND,
         yield_units=p.inputs["yield"].unit,
         probability_basis=basis,
         probability_note=PROBABILITY_NOTES[basis],
@@ -706,6 +725,20 @@ def _request_model(crop: str) -> type[BaseModel]:
             list[int] | None,
             Field(None, max_length=MAX_LIST, description="Only these program ids (default: every program)."),
         ),
+        pay_groups=(
+            list[PayGroup] | None,
+            Field(
+                None,
+                min_length=1,
+                max_length=MAX_LIST,
+                description='Return only the programs in these groups, e.g. `["expected_to_pay"]` for every '
+                "program expected to pay for itself at these inputs (default: every program). It narrows "
+                "`programs`, when both are given. Programs not labeled for the disease named are never "
+                "returned by it. `pay_group_counts` and `by_pressure_class` still cover every program "
+                "considered; `results` is empty when none is in the groups. In a sweep: the programs in one "
+                "of the groups at one or more of the values.",
+            ),
+        ),
         level=(
             float,
             Field(
@@ -752,6 +785,31 @@ SWEEP_REQUEST_MODELS: dict[str, type[BaseModel]] = {crop: _sweep_request_model(c
 
 
 # Responses ------------------------------------------------------------------------------------------
+
+
+GROUP_DESCRIPTION = (
+    f"Whether the program is expected to pay for itself, by `net_benefit` as served: expected_to_pay (over "
+    f"${BREAKEVEN_BAND:g}/acre), about_breakeven (−${BREAKEVEN_BAND:g} to ${BREAKEVEN_BAND:g}, the ends "
+    f"included) or not_expected_to_pay (under −${BREAKEVEN_BAND:g}). By the dollars alone: a program flagged "
+    "not_labeled has a group too, but is not counted or returned as one of it."
+)
+
+
+class PayGroupCounts(Out):
+    """How many programs are in each group: every program compared (the request's, less those left out and, with
+    a disease named, those not labeled for it), whether or not `pay_groups` asked for its group."""
+
+    expected_to_pay: int
+    about_breakeven: int
+    not_expected_to_pay: int
+
+
+class PayGroupPrograms(Out):
+    """The ids of the programs in each group, highest expected net benefit first."""
+
+    expected_to_pay: list[int]
+    about_breakeven: list[int]
+    not_expected_to_pay: list[int]
 
 
 class FlagOut(Out):
@@ -817,6 +875,7 @@ class ProgramResultOut(Out):
         description="Expected yield benefit × price − total cost, $/acre: the average over fields and years. It can "
         "be positive with a chance to break even under 50%, when a few large gains outweigh many small losses."
     )
+    pay_group: PayGroup = Field(description=GROUP_DESCRIPTION)
     net_benefit_low: float = Field(
         description="The interval at `level` on the average net benefit (see interval_note), not the range for "
         "one field."
@@ -910,29 +969,18 @@ class ClassSummaryOut(Out):
         description="Programs compared: the request's, less those left out and, with a disease named, those not "
         "labeled for it."
     )
-    n_expected_to_pay: int = Field(description="Programs with a positive expected net benefit.")
-    expected_to_pay: list[int] = Field(description="Their program ids, highest expected net benefit first.")
-    best_program_id: int | None = Field(
-        description="The program with the highest expected net benefit (null: no program compared)."
-    )
-    best_program: str | None
-    best_net_benefit: float | None = Field(description="Its expected net benefit, $/acre.")
-    best_breakeven_probability: float | None = Field(description="Its chance to break even.")
+    pay_group_counts: PayGroupCounts
+    pay_groups: PayGroupPrograms
 
 
 def class_summary_out(c: ClassSummary) -> ClassSummaryOut:
-    best = c.best
     return ClassSummaryOut(
         pressure_class=c.pressure_class.id,
         name=c.pressure_class.name,
         severity=c.severity,
         programs=c.programs,
-        n_expected_to_pay=len(c.expected_to_pay),
-        expected_to_pay=c.expected_to_pay,
-        best_program_id=best.program_id if best else None,
-        best_program=best.program if best else None,
-        best_net_benefit=round(best.economics.net_benefit, 2) if best else None,
-        best_breakeven_probability=round(best.economics.breakeven_probability, 4) if best else None,
+        pay_group_counts=PayGroupCounts(**{g: len(ids) for g, ids in c.pay_groups.items()}),
+        pay_groups=PayGroupPrograms(**c.pay_groups),
     )
 
 
@@ -976,27 +1024,35 @@ class RoiResponse(Out):
     probability_basis: ProbabilityBasis
     probability_note: str
     interval_note: str = Field(description="What the _low/_high intervals cover, in words.")
-    label_note: str = Field(description="What the ranking checks of product labels: pass this on.")
+    label_note: str = Field(description="What the calculator checks of product labels: pass this on.")
     field_sd: float | None = Field(
         description="SD of a new field's true benefit around a program's mean at the severity used, on "
         "`response_scale` (proportional benefit, or log response ratio; a pressure class: the root mean "
         "square over its trials' severities), as in the chance to break even: the root mean square over the "
-        "programs in `results`, whose own values differ where the model has random slopes (each result's "
+        "programs compared, whose own values differ where the model has random slopes (each result's "
         "`field_sd`)."
     )
     response_scale: Literal["proportion", "log"] = Field(
         description="The scale `field_sd` and the crop's coefficients are on (the crop spec's "
         "`response_scale`, D37)."
     )
+    breakeven_band: float = Field(description=BAND_DESCRIPTION)
+    pay_group_counts: PayGroupCounts
+    pay_groups: list[PayGroup] | None = Field(
+        description="The groups the request asked for: `results` holds only their programs. Null: no filter, every "
+        "program."
+    )
     results: list[ProgramResultOut] = Field(
-        description="Highest expected net benefit first; with a disease named, the programs not labeled for it "
-        "(flag not_labeled) after all the others."
+        description="Each program with its group (`pay_group`), highest expected net benefit first; with a "
+        "disease named, the programs not labeled for it (flag not_labeled) after all the others. The order is "
+        "not a recommendation: the programs expected to pay are a set of options. Only the groups in `pay_groups`, when the request gave them: empty when no "
+        "program is in them."
     )
     left_out: list[LeftOutOut] = Field(description="Programs left out, with the reason.")
     by_pressure_class: list[ClassSummaryOut] = Field(
         description="Per pressure class, the same calculation averaged over the severities of the class's trials, with "
-        "every other input, cost and program as requested: how many programs would pay, which, and the best "
-        "one. Answers 'at what disease pressure would a program pay?' without a sweep."
+        "every other input, cost and program as requested: how many programs are in each group, and which "
+        "(`pay_groups` in the request doesn't narrow it). Answers 'at what disease pressure would a program pay?' without a sweep."
     )
     source: SourceOut
 
@@ -1025,6 +1081,9 @@ def roi_response(calc: Calculation) -> RoiResponse:
         label_note=label_note(calc.crop, calc.disease),
         field_sd=calc.field_sd,
         response_scale=p.form.scale,
+        breakeven_band=BREAKEVEN_BAND,
+        pay_group_counts=PayGroupCounts(**calc.pay_group_counts),
+        pay_groups=calc.pay_groups,
         results=[
             ProgramResultOut(
                 program_id=r.program_id,
@@ -1041,6 +1100,7 @@ def roi_response(calc: Calculation) -> RoiResponse:
                 yield_benefit_low=round(r.economics.yield_benefit_low, 3),
                 yield_benefit_high=round(r.economics.yield_benefit_high, 3),
                 net_benefit=round(r.economics.net_benefit, 2),
+                pay_group=r.pay_group,
                 net_benefit_low=round(r.economics.net_benefit_low, 2),
                 net_benefit_high=round(r.economics.net_benefit_high, 2),
                 net_benefit_inner_low=round(r.economics.net_benefit_inner_low, 2),
@@ -1083,6 +1143,9 @@ class SweepSeriesOut(Out):
     observed_max: float | None
     yield_benefit: list[float] = Field(description="One per value of the varied input.")
     net_benefit: list[float]
+    pay_group: list[PayGroup] = Field(
+        description="The program's group at each value, by its net benefit there (the ROI result's `pay_group`)."
+    )
     net_benefit_low: list[float]
     net_benefit_high: list[float]
     breakeven_probability: list[float]
@@ -1110,6 +1173,14 @@ class SweepResponse(Out):
     level: float
     probability_basis: ProbabilityBasis
     probability_note: str
+    breakeven_band: float = Field(description=BAND_DESCRIPTION)
+    pay_group_counts: list[PayGroupCounts] = Field(
+        description="One per value of the varied input: how many of the programs compared are in each group there."
+    )
+    pay_groups: list[PayGroup] | None = Field(
+        description="The groups the request asked for: `series` holds only the programs in one of them at one or "
+        "more of the values. Null: no filter, every program."
+    )
     series: list[SweepSeriesOut] = Field(description="One per program, in the parameter file's order.")
     left_out: list[LeftOutOut]
     source: SourceOut
@@ -1137,6 +1208,7 @@ def sweep_response(sw: Sweep) -> SweepResponse:
                 observed_max=rng.max if rng else None,
                 yield_benefit=[x.yield_benefit for x in rows],
                 net_benefit=[x.net_benefit for x in rows],
+                pay_group=[x.pay_group for x in rows],
                 net_benefit_low=[x.net_benefit_low for x in rows],
                 net_benefit_high=[x.net_benefit_high for x in rows],
                 breakeven_probability=[x.breakeven_probability for x in rows],
@@ -1161,6 +1233,9 @@ def sweep_response(sw: Sweep) -> SweepResponse:
         level=first.level,
         probability_basis=first.probability_basis,
         probability_note=first.probability_note,
+        breakeven_band=BREAKEVEN_BAND,
+        pay_group_counts=[PayGroupCounts(**c.pay_group_counts) for c in sw.calculations],
+        pay_groups=sw.pay_groups,
         series=series,
         left_out=first.left_out,
         source=first.source,

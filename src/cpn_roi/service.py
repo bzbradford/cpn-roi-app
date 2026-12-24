@@ -1,4 +1,4 @@
-"""The calculator as a service: crop specs in, ranked program results out.
+"""The calculator as a service: crop specs in, program results out, grouped by whether they are expected to pay.
 
 The REST API and the MCP tools both call `calculate`, so every client gets the same numbers, the same
 validation and the same provenance. Inputs use the parameter files' names and units (severity and
@@ -13,9 +13,13 @@ program's result is flagged when an input lies outside that program's trials (L1
 (D14), few of its trials fall in the pressure class used (D21), or few rated the disease named (D27). With a
 disease named, a program none of whose products is labeled for it is flagged and listed after the others,
 whatever its net benefit (D45, `labels.py`); its numbers don't change. A
-program with a product that has no price is left out, with the reason. Each calculation also says, per
-pressure class, which of its programs would pay in that class with the other inputs as given
-(`by_pressure_class`): where programs pay, without a second call.
+program with a product that has no price is left out, with the reason.
+
+Whether a program pays is said in three groups (`pay_group`, D50): expected to pay, about break even (within
+`BREAKEVEN_BAND` of $0) and not expected to pay. There is usually a menu of programs that pay, not one to
+always choose, so nothing here names a best one. Every result carries its group and the calculation counts
+them; `pay_groups` asks for the programs of some groups only. The same groups are given per pressure class with
+the other inputs as given (`by_pressure_class`): where programs pay, without a second call.
 
 Product costs (D40, D41): a program's product cost is priced from its parts (`params.Part`: product, rate,
 uses) at the product catalog's prices per unit (`products.program_cost`), so a price given once reaches every
@@ -31,9 +35,9 @@ from __future__ import annotations
 import math
 from collections import OrderedDict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from threading import Lock
-from typing import Literal
+from typing import Literal, get_args
 
 from .labels import load_labels
 from .params import CROPS, CropParams, DiseaseOption, NumberInput, PressureClass, Program, load_params
@@ -53,6 +57,10 @@ MAX_LEVEL = 0.999  # a wider interval says nothing the normal tails can support
 MAX_PRICE = 10_000.0  # $ per unit of product or per acre: far above any fungicide, so a typo is refused
 MAX_LIST = 100  # entries in a request's programs, costs or prices: more than any crop has
 INNER_LEVEL = 0.80  # the inner interval every result also carries (net_benefit_inner_*)
+# $/acre either side of $0 that counts as about break even (D50). Near what the model can't settle: corn's
+# materiality threshold is $3.20 (D35, D49), and its middle program moves $3.40 with the yield curve's k between
+# 5 and 20 (docs/methods.md)
+BREAKEVEN_BAND = 3.00
 
 FlagKind = Literal[
     "not_labeled", "part_not_labeled", "outside_observed_range", "thin_data", "thin_disease_data"
@@ -62,6 +70,8 @@ LeftOutReason = Literal["cost_null", "price_null", "no_default_cost"]
 SeverityGivenAs = Literal["pressure_class", "value", "default"]
 PriceSource = Literal["default", "user"]
 ProductCostFrom = Literal["parts", "override"]
+PayGroup = Literal["expected_to_pay", "about_breakeven", "not_expected_to_pay"]
+PAY_GROUPS: tuple[PayGroup, ...] = get_args(PayGroup)
 
 
 class InputError(ValueError):
@@ -207,6 +217,15 @@ def prices_used(params: CropParams, pr: Pricing) -> list[PriceUsed]:
     return out
 
 
+def pay_group(net_benefit: float) -> PayGroup:
+    """Whether an expected net benefit pays, decided on the number served (to the cent), so every client agrees
+    with what it shows; exactly `BREAKEVEN_BAND` either way is about break even."""
+    net = round(net_benefit, 2)
+    if net > BREAKEVEN_BAND:
+        return "expected_to_pay"
+    return "not_expected_to_pay" if net < -BREAKEVEN_BAND else "about_breakeven"
+
+
 @dataclass(frozen=True)
 class ProgramResult:
     program_id: int
@@ -227,6 +246,22 @@ class ProgramResult:
     parts: list[PartCost] = field(default_factory=list)
     product_cost_from: ProductCostFrom = "parts"
 
+    @property
+    def pay_group(self) -> PayGroup:
+        """By its expected net benefit alone: a program not labeled for the disease named has one too, but isn't
+        counted (`grouped`)."""
+        return pay_group(self.economics.net_benefit)
+
+
+def grouped(results: Sequence[ProgramResult]) -> dict[PayGroup, list[int]]:
+    """The program ids in each group, in the results' order, leaving out those not labeled for the disease named
+    (D45: the answer to "would any pay?" isn't one of them)."""
+    out: dict[PayGroup, list[int]] = {g: [] for g in PAY_GROUPS}
+    for r in results:
+        if not is_not_labeled(r):
+            out[r.pay_group].append(r.program_id)
+    return out
+
 
 @dataclass(frozen=True)
 class LeftOut:
@@ -243,13 +278,12 @@ class LeftOut:
 class ClassSummary:
     """Where programs would pay: the same calculation averaged over one pressure class's trials (D21),
     every other input and cost as requested, over the request's programs: those with a cost and, with a disease
-    named, labeled for it (D45: the answer to "would any pay?" isn't a product not labeled for the disease)."""
+    named, labeled for it (D45), whatever `pay_groups` asks for."""
 
     pressure_class: PressureClass
     severity: float
     programs: int  # programs compared (the request's, less those left out or not labeled)
-    expected_to_pay: list[int]  # program ids with a positive expected net benefit, best first
-    best: ProgramResult | None  # highest expected net benefit; None when no program is compared
+    pay_groups: dict[PayGroup, list[int]]  # program ids, highest expected net benefit first
 
 
 @dataclass(frozen=True)
@@ -260,8 +294,8 @@ class Calculation:
     defaults_applied: list[str]
     level: float
     probability_basis: ProbabilityBasis
-    results: list[ProgramResult]
-    inner_level: float = INNER_LEVEL  # highest expected net benefit first
+    results: list[ProgramResult]  # highest expected net benefit first; only the groups asked for, if any were
+    inner_level: float = INNER_LEVEL
     left_out: list[LeftOut] = field(default_factory=list)
     # a new field's SD at the severity used, the root mean square over the programs compared (and a class's
     # severities): each program's is in its result (they differ with random slopes, D30)
@@ -275,6 +309,9 @@ class Calculation:
     default_price_change: float = 0.0
     prices: list[PriceUsed] = field(default_factory=list)  # the crop's products, catalog order
     notes: list[str] = field(default_factory=list)
+    # programs per group, over every program compared (`grouped`), also those `pay_groups` keeps out of `results`
+    pay_group_counts: dict[PayGroup, int] = field(default_factory=dict)
+    pay_groups: list[PayGroup] | None = None  # the groups asked for; None: no filter
 
 
 def check_input(name: str, value: float, spec: NumberInput) -> str | None:
@@ -330,6 +367,17 @@ def resolve_disease(params: CropParams, disease: str | None) -> DiseaseOption | 
     return hit
 
 
+def asked_groups(pay_groups: Sequence[str] | None) -> list[PayGroup] | None:
+    """The groups a request asks for, each once and in `PAY_GROUPS`' order; None: every program."""
+    if pay_groups is None:
+        return None
+    unknown = [g for g in pay_groups if g not in PAY_GROUPS]
+    if unknown or not pay_groups:
+        said = "unknown group" if unknown else "give at least one group, or leave it out for every program"
+        raise InputError({"pay_groups": f"{said}; expected {', '.join(PAY_GROUPS)}"})
+    return [g for g in PAY_GROUPS if g in pay_groups]
+
+
 def calculate(
     crop: str,
     inputs: Mapping[str, float | None] | None = None,
@@ -341,8 +389,9 @@ def calculate(
     disease: str | None = None,
     product_prices: Mapping[str, float | None] | None = None,
     default_price_change: float = 0.0,
+    pay_groups: Sequence[str] | None = None,
 ) -> Calculation:
-    """Rank a crop's programs by expected net benefit.
+    """A crop's programs: their expected net benefit, chance to break even and whether they are expected to pay.
 
     inputs: by parameter-file name; missing or None takes the default (listed in `defaults_applied`).
     pressure_class: a class id instead of a value of the severity input (not both); the results
@@ -357,7 +406,12 @@ def calculate(
       with the other inputs as given (`by_pressure_class`; the sweep leaves it out).
     disease: a disease id or name the crop offers (`params.diseases`, D27), or None / "unknown": the trials'
       mix. The severity input is then that disease's severity.
+    pay_groups: return only the programs in these groups (`PAY_GROUPS`), of those `programs` selects. Programs
+      not labeled for the disease named are in no group asked for. The counts, the per-class groups, the field SD
+      and the programs left out still cover every program considered; no program in the groups is an empty
+      `results`, not an error.
     """
+    wanted = asked_groups(pay_groups)
     if crop not in CROPS:
         raise InputError({"crop": f"unknown crop; expected one of {', '.join(CROPS)}"})
     params = load_params(crop)
@@ -442,6 +496,7 @@ def calculate(
                 f"{p.name} (program {p.id}): its cost in `costs` is used in place of its products' prices, "
                 f"so the price given for {', '.join(both)} does not change it."
             )
+    counts = {g: len(ids) for g, ids in grouped(results).items()}
     return Calculation(
         crop=crop,
         parameters_version=params.version,
@@ -449,7 +504,7 @@ def calculate(
         defaults_applied=defaults,
         level=level,
         probability_basis="mean_response" if params.field_sd is None else "field",
-        results=results,
+        results=results if wanted is None else [r for r in results if _in_groups(r, wanted)],
         left_out=left_out,
         field_sd=field_sd_used(params, values, klass, results),
         severity_input=sev,
@@ -461,7 +516,13 @@ def calculate(
         default_price_change=default_price_change,
         prices=prices_used(params, pr),
         notes=notes,
+        pay_group_counts=counts,
+        pay_groups=wanted,
     )
+
+
+def _in_groups(r: ProgramResult, wanted: Sequence[PayGroup]) -> bool:
+    return r.pay_group in wanted and not is_not_labeled(r)
 
 
 def field_sd_used(
@@ -615,13 +676,12 @@ def _class_summary(
 ) -> ClassSummary:
     at = {**values, params.severity_input: klass.representative_severity}
     results, _ = _results(params, programs, costs, pr, at, level, klass, disease)
-    results = [r for r in results if not is_not_labeled(r)]
+    groups = grouped(results)
     return ClassSummary(
         pressure_class=klass,
         severity=klass.representative_severity,
-        programs=len(results),
-        expected_to_pay=[r.program_id for r in results if r.economics.net_benefit > 0],
-        best=results[0] if results else None,
+        programs=sum(len(ids) for ids in groups.values()),
+        pay_groups=groups,
     )
 
 
@@ -773,6 +833,7 @@ class Sweep:
     vary: str
     values: list[float]
     calculations: list[Calculation]  # one per value, in the order of `values`
+    pay_groups: list[PayGroup] | None = None  # the groups asked for; None: no filter
 
 
 def sweep_values(spec: NumberInput, count: int = 21) -> list[float]:
@@ -807,13 +868,17 @@ def sweep(
     disease: str | None = None,
     product_prices: Mapping[str, float | None] | None = None,
     default_price_change: float = 0.0,
+    pay_groups: Sequence[str] | None = None,
 ) -> Sweep:
     """Calculate across values of one input, every other input held as given (or its default).
 
     values: sorted ascending, duplicates dropped; default `sweep_values` over the input's range. inputs[vary],
     if given, is replaced by each value; so is a pressure class when the severity input is varied (the
     classes are named points on its continuous range).
+    pay_groups: only the programs in one of these groups at one or more of the values, each with all its values
+      (a program's group changes along the sweep); the counts at each value still cover every program considered.
     """
+    wanted = asked_groups(pay_groups)
     if crop not in CROPS:
         raise InputError({"crop": f"unknown crop; expected one of {', '.join(CROPS)}"})
     params = load_params(crop)
@@ -846,4 +911,7 @@ def sweep(
         )
         for v in chosen
     ]
-    return Sweep(vary=vary, values=chosen, calculations=calcs)
+    if wanted is not None:
+        kept = {r.program_id for c in calcs for r in c.results if _in_groups(r, wanted)}
+        calcs = [replace(c, results=[r for r in c.results if r.program_id in kept]) for c in calcs]
+    return Sweep(vary=vary, values=chosen, calculations=calcs, pay_groups=wanted)

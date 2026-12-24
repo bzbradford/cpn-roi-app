@@ -54,6 +54,7 @@ const spec: CropSpec = {
   name: 'Corn',
   parameters_version: 'test',
   class_unit: 'trial',
+  breakeven_band: 3,
   yield_units: 'bu/acre',
   probability_basis: 'field',
   probability_note: '',

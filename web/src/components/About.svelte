@@ -8,6 +8,7 @@
 <script lang="ts">
   import { cropFacts } from '@/lib/about'
   import { accuracy } from '@/lib/accuracy'
+  import { withinBand } from '@/lib/paying'
   import { PRICE_CHANGE } from '@/lib/products'
   import type { CropSpec } from '@/lib/catalog'
 
@@ -16,6 +17,13 @@
   let { specs }: { specs: Promise<CropSpec[]> } = $props()
 
   const link = 'font-semibold text-brand-700 underline hover:text-brand-800'
+  // null while a spec can't be had: the crop facts below say so
+  const band = $derived(
+    specs.then(
+      (all) => (all[0] ? withinBand(all[0].breakeven_band) : null),
+      () => null,
+    ),
+  )
   const facts = $derived(specs.then((all) => all.map(cropFacts)))
 
   let text: HTMLElement | undefined = $state()
@@ -62,9 +70,10 @@
           rest.
         </li>
         <li>
-          Read the answer at the top of the results, then the views below it: <em>Ranking</em> (every program,
-          best first, with its uncertainty), <em>Cost vs. benefit</em>, <em>What if…</em> (how results change
-          with disease pressure, price, yield or cost) and <em>Table</em> (every number, and a CSV download).
+          Read the answer at the top of the results, then the views below it: <em>Compare programs</em> (every
+          program with its uncertainty, in three groups: expected to pay, about break even and not expected to
+          pay), <em>Cost vs. benefit</em>, <em>What if…</em> (how results change with disease pressure, price,
+          yield or cost) and <em>Table</em> (every number, and a CSV download).
         </li>
       </ol>
     </section>
@@ -76,18 +85,33 @@
           <dt class="font-semibold">Expected net benefit ($/acre)</dt>
           <dd>
             The value of the yield a program is expected to preserve, less what it costs: yield × price ×
-            proportional yield benefit − (product cost + application cost × applications). Positive means the
-            program is expected to pay for itself.
+            proportional yield benefit − (product cost + application cost × applications). It is the average
+            over fields and years like the one you describe.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-semibold">Expected to pay, about break even, not expected to pay</dt>
+          <dd>
+            Programs are grouped by their expected net benefit. {#await band then within}{#if within}An
+                expected return {within} of $0, either way, is about break even: the estimates can’t settle a difference
+                that small. More than that is expected to pay; a larger loss is not.{/if}{/await}
+            Within a group, the highest expected return is listed first.
+          </dd>
+          <dd class="mt-1">
+            When any program is expected to pay, usually several are, and most of the differences among them
+            are smaller than the uncertainty in each estimate. Treat them as a set of options, not a ranking,
+            and choose based on the diseases you expect, the product label, local price and availability, and
+            rotating modes of action.
           </dd>
         </div>
         <div>
           <dt class="font-semibold">80% and 95% intervals</dt>
           <dd>
-            The ranking shows two bands: the darker one is the range in which the program’s <em>average</em> net
-            benefit lies with 80% probability, the lighter one with 95%. Both reflect the uncertainty in the estimate
-            given the trials, including the uncertainty in how well the program controls the disease. They are about
-            the average field with your inputs; any one field varies more than this, which the chance to break even
-            accounts for.
+            <em>Compare programs</em> shows two bands: the darker one is the range in which the program’s
+            <em>average</em> net benefit lies with 80% probability, the lighter one with 95%. Both reflect the uncertainty
+            in the estimate given the trials, including the uncertainty in how well the program controls the disease.
+            They are about the average field with your inputs; any one field varies more than this, which the chance
+            to break even accounts for.
           </dd>
           <dd class="mt-1">
             Their width depends mostly on how many trials tested the program and how consistently it did in
@@ -267,7 +291,7 @@
         </li>
         <li>
           <strong>Fungicide resistance:</strong> relying on one mode of action season after season raises the risk.
-          The ranking does not favor programs that mix or rotate them.
+          The expected return gives no credit to programs that mix or rotate them.
         </li>
         <li>
           <strong>Later seasons:</strong> less white mold this year leaves fewer sclerotia in the soil for the next

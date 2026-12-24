@@ -14,6 +14,8 @@ export type InputSpec = Schemas['InputSpecOut']
 export type ProgramSpec = Schemas['ProgramOut']
 export type RoiResponse = Schemas['RoiResponse']
 export type ProgramResult = Schemas['ProgramResultOut']
+/** Whether a program is expected to pay (the API's rule, D50) */
+export type PayGroup = ProgramResult['pay_group']
 export type ProbabilityBasis = RoiResponse['probability_basis']
 export type SweepResponse = Schemas['SweepResponse']
 export type SweepSeries = Schemas['SweepSeriesOut']

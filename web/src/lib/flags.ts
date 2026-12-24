@@ -13,7 +13,7 @@ import type { TipLine } from './tip'
 
 export type FlagKind = ResultFlag['kind']
 
-/** The footnote marks the ranking chart puts after a program's name */
+/** The footnote marks the chart puts after a program's name */
 export const FLAG_MARKS: Record<FlagKind, string> = {
   not_labeled: '§',
   part_not_labeled: '¶',
@@ -140,11 +140,16 @@ export function flagLegend(results: ProgramResult[]): string[] {
 }
 
 /**
- * One program's caveats in a sentence: "Endura @ R1 rests on only 6 trials, and extrapolates: your yield is
- * outside its trials (50.8 bu/acre to 76.6 bu/acre)."; with a disease named, "… has only 4 trials with tar
- * spot …"
+ * One program's caveats in a sentence, by `subject`, so that it needn't be named: "The one program expected to pay rests on only 6 trials, and extrapolates: your
+ * yield is outside its trials (50.8 bu/acre to 76.6 bu/acre)."; with a disease named, "… has only 4 trials with
+ * tar spot …"
  */
-export function cautionSentence(r: ProgramResult, spec?: CropSpec, disease?: Disease | null): string | null {
+export function cautionSentence(
+  r: ProgramResult,
+  subject: string,
+  spec?: CropSpec,
+  disease?: Disease | null,
+): string | null {
   const parts: string[] = []
   const named = disease ? disease.name.toLowerCase() : 'the disease named'
   if (isNotLabeled(r)) parts.push(`is not labeled for ${named}`)
@@ -169,24 +174,47 @@ export function cautionSentence(r: ProgramResult, spec?: CropSpec, disease?: Dis
         : ''
     parts.push(`extrapolates: your ${inputLabel(f.input, spec)} is outside its trials${range}`)
   }
-  if (parts.length === 0) return null
-  return `${r.program} ${parts.join(', and ')}.`
+  return parts.length ? `${subject} ${parts.join(', and ')}.` : null
 }
 
-/** Caveats on the leading programs (the best and the likeliest), for the answer; null when none */
-export function leadersCaution(
-  leaders: ProgramResult[],
+/**
+ * The caveats of a group of programs (those the answer is about) in a sentence: how many have each, the group as
+ * a whole, naming none (the marks and tags below say which): "Of the 7 programs expected to pay, 2 rest on few
+ * trials and 3 have few trials with tar spot." `scope` names the group; a group of one has its own sentence.
+ */
+export function groupCaution(
+  programs: readonly ProgramResult[],
+  scope: string,
   spec?: CropSpec,
   disease?: Disease | null,
 ): string | null {
-  const seen = new Set<number>()
-  const sentences = leaders.flatMap((r) => {
-    if (seen.has(r.program_id)) return []
-    seen.add(r.program_id)
-    const s = cautionSentence(r, spec, disease)
-    return s ? [s] : []
-  })
-  return sentences.length ? sentences.join(' ') : null
+  if (programs.length === 1)
+    return cautionSentence(programs[0]!, scope.charAt(0).toUpperCase() + scope.slice(1), spec, disease)
+  const named = disease ? disease.name.toLowerCase() : 'the disease named'
+  const clauses: string[] = []
+  const say = (has: (f: ResultFlag) => boolean, one: string, more: string) => {
+    const n = programs.filter((r) => r.flags.some(has)).length
+    if (n > 0) clauses.push(`${n === programs.length ? 'all' : n} ${n === 1 ? one : more}`)
+  }
+  say(
+    (f) => f.kind === 'part_not_labeled',
+    `includes a product not labeled for ${named}`,
+    `include a product not labeled for ${named}`,
+  )
+  say((f) => f.kind === 'thin_data', 'rests on few trials', 'rest on few trials')
+  say((f) => f.kind === 'thin_disease_data', `has few trials with ${named}`, `have few trials with ${named}`)
+  const inputs = programs.flatMap((r) =>
+    r.flags.flatMap((f) => (f.kind === 'outside_observed_range' && f.input ? [f.input] : [])),
+  )
+  for (const input of new Set(inputs)) {
+    const label = inputLabel(input, spec)
+    say(
+      (f) => f.kind === 'outside_observed_range' && f.input === input,
+      `extrapolates (your ${label} is outside its trials)`,
+      `extrapolate (your ${label} is outside their trials)`,
+    )
+  }
+  return clauses.length ? `Of ${scope}, ${listNames(clauses)}.` : null
 }
 
 /** "Domark", "Domark and Heads Up", "A, B and C" */

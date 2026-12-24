@@ -11,7 +11,7 @@ from cpn_roi import service
 from cpn_roi.params import CROPS, PARAMS_DIR, load_params, parse_params
 from cpn_roi.products import application_cost, default_prices, load_products, program_cost
 from cpn_roi.roi import benefit, economics, expected_benefit
-from cpn_roi.service import InputError, calculate, sweep, sweep_values
+from cpn_roi.service import InputError, calculate, pay_group, sweep, sweep_values
 
 
 @pytest.fixture
@@ -208,8 +208,9 @@ def test_by_pressure_class_is_the_calculation_at_each_class() -> None:
         )
         assert c.severity == c.pressure_class.representative_severity == at.inputs["severity"]
         assert c.programs == len(at.results) == len(ids) - 1  # the one with a null cost left out
-        assert c.expected_to_pay == [r.program_id for r in at.results if r.economics.net_benefit > 0]
-        assert c.best == at.results[0]
+        assert {g: len(ids) for g, ids in c.pay_groups.items()} == at.pay_group_counts
+        # each result is in its own group, in the results' order
+        assert [i for ids in c.pay_groups.values() for i in ids] == [r.program_id for r in at.results]
         assert at.by_pressure_class == calc.by_pressure_class  # the same wherever the severity is set
 
 
@@ -217,9 +218,71 @@ def test_by_pressure_class_without_programs_and_in_sweeps() -> None:
     unpriced = [p.id for p in load_params("soybean").programs if dc(p) is None]
     calc = calculate("soybean", programs=unpriced)
     assert calc.by_pressure_class and all(
-        c.programs == 0 and c.best is None and c.expected_to_pay == [] for c in calc.by_pressure_class
+        c.programs == 0 and not any(c.pay_groups.values()) for c in calc.by_pressure_class
     )
     assert all(c.by_pressure_class == [] for c in sweep("corn", "price", [4, 5]).calculations)
+
+
+@pytest.mark.parametrize(
+    ("net", "group"),
+    [
+        (3.01, "expected_to_pay"),
+        (3.0051, "expected_to_pay"),  # served as 3.01
+        (3.0049, "about_breakeven"),  # served as 3.00
+        (3.0, "about_breakeven"),
+        (0.0, "about_breakeven"),
+        (-3.0, "about_breakeven"),
+        (-3.0049, "about_breakeven"),
+        (-3.0051, "not_expected_to_pay"),
+        (-3.01, "not_expected_to_pay"),
+    ],
+)
+def test_the_group_is_decided_on_the_net_benefit_served(net: float, group: str) -> None:
+    assert service.BREAKEVEN_BAND == 3.0
+    assert pay_group(net) == group == pay_group(round(net, 2))
+
+
+def test_pay_groups_return_only_their_programs_and_count_every_one() -> None:
+    every = calculate("corn")
+    assert every.pay_groups is None and sum(every.pay_group_counts.values()) == len(every.results)
+    assert all(every.pay_group_counts.values())  # the defaults have all three
+    paying = calculate("corn", pay_groups=["expected_to_pay"])
+    assert paying.results == [r for r in every.results if r.pay_group == "expected_to_pay"]
+    same = replace(paying, results=every.results, pay_groups=None)
+    assert same == every  # the counts, the classes, the field SD and the programs left out are the same
+    asked = ["not_expected_to_pay", "expected_to_pay", "expected_to_pay"]
+    two = calculate("corn", pay_groups=asked)
+    assert two.pay_groups == ["expected_to_pay", "not_expected_to_pay"]
+    assert [r for r in every.results if r.pay_group != "about_breakeven"] == two.results
+
+
+def test_pay_groups_narrow_a_selection_and_may_leave_nothing() -> None:
+    losing = [r.program_id for r in calculate("corn").results if r.pay_group == "not_expected_to_pay"][:3]
+    calc = calculate("corn", programs=losing, pay_groups=["expected_to_pay"])
+    assert calc.results == [] and calc.pay_groups == ["expected_to_pay"]
+    assert calc.pay_group_counts == {"expected_to_pay": 0, "about_breakeven": 0, "not_expected_to_pay": 3}
+
+
+@pytest.mark.parametrize("asked", [["best"], ["expected_to_pay", "best"], []])
+def test_unknown_or_no_pay_groups_are_refused(asked: list[str]) -> None:
+    for run in (
+        lambda: calculate("corn", pay_groups=asked),
+        lambda: sweep("corn", "price", pay_groups=asked),
+    ):
+        with pytest.raises(InputError) as e:
+            run()
+        assert "expected_to_pay, about_breakeven" in e.value.problems["pay_groups"]
+
+
+def test_a_sweep_keeps_the_programs_in_the_groups_at_any_value() -> None:
+    values = [3.0, 5.0, 7.0]
+    every = sweep("corn", "price", values)
+    paying = sweep("corn", "price", values, pay_groups=["expected_to_pay"])
+    ever = {r.program_id for c in every.calculations for r in c.results if r.pay_group == "expected_to_pay"}
+    assert 0 < len(ever) < len(every.calculations[0].results)
+    for a, b in zip(every.calculations, paying.calculations, strict=True):
+        assert b.results == [r for r in a.results if r.program_id in ever]
+        assert b.pay_group_counts == a.pay_group_counts
 
 
 def test_program_subset_keeps_each_once() -> None:

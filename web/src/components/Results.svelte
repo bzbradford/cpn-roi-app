@@ -5,13 +5,16 @@
   import { netBenefitHeight, netBenefitOption } from '@/lib/charts/netBenefit'
   import type { CropState } from '@/lib/crop-state.svelte'
   import { arrange, notLabeledHeading, unselectedIds } from '@/lib/compare'
+  import { coverageNote } from '@/lib/coverage'
   import { csvFileName, resultsCsv } from '@/lib/csv'
   import { flagLegend, isNotLabeled, leftOutLines, selectedLeftOut } from '@/lib/flags'
+  import { withinBand } from '@/lib/paying'
   import { otherClassesNote, payingByClass } from '@/lib/pressure'
   import { panelTabs, type ResultsView } from '@/lib/panel-tabs.svelte'
   import type { RoiQuery } from '@/lib/roi-query.svelte'
   import { WhatIfState } from '@/lib/what-if.svelte'
 
+  import AnswerNotes from './AnswerNotes.svelte'
   import Chart from './Chart.svelte'
   import Tip from './Tip.svelte'
   import RequestError from './RequestError.svelte'
@@ -27,7 +30,7 @@
   // old results stay on screen, dimmed, while new ones load, while an input is unusable and after a failed request
   const stale = $derived(query.loading || !crop.valid || query.error !== null)
   // svelte-ignore state_referenced_locally
-  const whatIf = new WhatIfState(crop)
+  const whatIf = new WhatIfState(crop, () => query.result?.results ?? [])
   // the selected programs first, those not labeled for the disease named under them, then the rest, muted
   const arranged = $derived(result ? arrange(result.results, crop.selected, result.disease) : null)
   // what the open dots mean, when some selected program is not labeled for the disease named
@@ -36,6 +39,7 @@
       ? `Open dots: ${notLabeledHeading(result.disease).toLowerCase()}.`
       : null,
   )
+  const notShown = $derived(coverageNote(spec.crop))
   const legend = $derived(result ? flagLegend(result.results) : [])
   const productNames = $derived(new Map(result?.prices.map((p) => [p.product, p.name]) ?? []))
   // programs left out for want of a price, but not those the user unselected (set aside on purpose)
@@ -100,13 +104,20 @@
           </div>
         {/if}
 
+        {#if notShown}
+          <p class="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink-muted">
+            <strong class="text-ink">{notShown.title}</strong>
+            {notShown.text}
+          </p>
+        {/if}
+
         <Tabs.Root bind:value={() => panelTabs.results, (v) => (panelTabs.results = v as ResultsView)}>
           <div class="flex items-end justify-between gap-4 border-b border-line">
             <Tabs.List
               class="flex gap-4 overflow-x-auto overflow-y-hidden sm:gap-6"
               aria-label="Results view"
             >
-              <Tabs.Trigger value="ranking" class={tab}>Ranking</Tabs.Trigger>
+              <Tabs.Trigger value="compare" class={tab}>Compare programs</Tabs.Trigger>
               <Tabs.Trigger value="cost" class={tab}>Cost vs. benefit</Tabs.Trigger>
               <Tabs.Trigger value="whatif" class={tab}>What if…</Tabs.Trigger>
               <Tabs.Trigger value="table" class={tab}>Table</Tabs.Trigger>
@@ -128,12 +139,13 @@
             </button>
           </div>
 
-          <Tabs.Content value="ranking" class="pt-4">
+          <Tabs.Content value="compare" class="pt-4">
             <p class="mb-2 text-sm text-ink-muted">
               The bands are the {Math.round(result.inner_level * 100)}% (darker) and {Math.round(
                 result.level * 100,
-              )}% intervals for a program’s expected net benefit; the dot is the estimate. The number on the
-              right is the
+              )}% intervals for a program’s expected net benefit; the dot is the estimate (green: expected to
+              pay; dark: about break even, {withinBand(result.breakeven_band)} of $0; red: not expected to pay).
+              The number on the right is the
               <Tip text={result.probability_note}>chance to break even</Tip>.{#if arranged.muted.size}{' '}
                 Programs you haven’t selected are grayed out at the bottom.{/if}{#if openMarks}{' '}{openMarks}{/if}
             </p>
@@ -161,8 +173,9 @@
           <Tabs.Content value="cost" class="pt-4">
             <p class="mb-2 text-sm text-ink-muted">
               What each program costs against what the yield it preserves is worth at your price. Programs
-              above the diagonal are expected to pay for themselves on average; the higher above it, the more
-              they return. Whiskers show the
+              above the diagonal return more than they cost on average, the higher the more; those {withinBand(
+                result.breakeven_band,
+              )} of it (dark dots) are about break even. Whiskers show the
               {Math.round(result.level * 100)}% interval.{#if openMarks}{' '}{openMarks}{/if}
             </p>
             <Chart
@@ -196,6 +209,8 @@
             </button>
           </Tabs.Content>
         </Tabs.Root>
+
+        <AnswerNotes {result} selected={arranged.selected} />
       </div>
     {/if}
 

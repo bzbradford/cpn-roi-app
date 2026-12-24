@@ -16,7 +16,7 @@ from pydantic import ConfigDict
 from ..efficacy import EfficacyParams, QueryError, efficacy_crops, load_efficacy, query
 from ..params import CROPS, load_params
 from ..products import PRICE_CHANGE_LIMIT, ProductCatalog, load_products
-from ..service import DEFAULT_LEVEL, InputError, calculate, sweep
+from ..service import DEFAULT_LEVEL, InputError, PayGroup, calculate, sweep
 from . import models
 
 Crop = Literal["corn", "soybean", "soybean-foliar", "alfalfa"]
@@ -43,8 +43,11 @@ the source, say which inputs were defaults, and pass on each program's flags (in
 programs left out (a product without a price). The intervals are for the average over fields and years, not
 one field's range (interval_note).
 
-{models.LABEL_HELP} Say so when you recommend
-or compare products."""
+{models.PAY_GROUP_HELP} Present the programs expected to pay together, as options: don't name a winner, a best
+or a top program, and don't read a recommendation into the order. When none is expected to pay, say so, then
+which are about break even.
+
+{models.LABEL_HELP} Say so when you compare products."""
 
 mcp_server = MCPServer("cpn-fungicide-roi", instructions=INSTRUCTIONS)
 
@@ -67,18 +70,25 @@ def get_crop(crop: Crop) -> models.CropSpecOut:
 
 
 @mcp_server.tool(
-    description=f"""Rank a crop's fungicide programs by expected net benefit ($/acre).
+    description=f"""A crop's fungicide programs at the user's inputs: which are expected to pay for themselves, and
+how sure that is.
 
-Returns, per program: expected yield preserved and net benefit with a confidence interval on that average (not
+Returns, per program: its group (pay_group), expected yield preserved and net benefit with a confidence interval on that average (not
 a range for one field), the breakeven cost, the chance to break even (breakeven_probability) and flags. The chance to break even is the chance
 the program pays for itself in a field like the user's: it includes the uncertainty in the program's
 estimated response and field-to-field variation in the true benefit, from the posterior of a hierarchical
 model of the trials; not the trials' plot noise, nor uncertainty in the user's inputs.
 
+{models.PAY_GROUP_HELP} pay_group_counts gives the number of programs in each group.
+
+pay_groups: return only the programs in these groups. For "which programs are expected to pay for themselves at
+these inputs?" send ["expected_to_pay"]. An empty results is an answer: none is. The counts still cover every
+program considered (the ones in `programs`, when given), and programs not labeled for the disease named are never
+returned by it.
+
 Also returns by_pressure_class: for each disease-pressure class, the same calculation averaged over the
-severities of that class's trials, with the other inputs, costs and programs as given: how many programs would pay
-(n_expected_to_pay of programs), their ids, and the best program with its expected net benefit and chance
-to break even. Use it when no program pays at the user's pressure ("would any pay at higher pressure?")
+severities of that class's trials, with the other inputs, costs and programs as given: how many programs are in
+each group (pay_group_counts, of programs) and their ids (pay_groups). Use it when no program pays at the user's pressure ("would any pay at higher pressure?")
 instead of calling sweep_roi.
 
 inputs: by name, any left out take their defaults (listed in defaults_applied). Severity and defoliation
@@ -116,6 +126,7 @@ def calculate_roi(
     disease: str | None = None,
     product_prices: dict[str, float | None] | None = None,
     default_price_change: float = 0.0,
+    pay_groups: list[PayGroup] | None = None,
 ) -> models.RoiResponse:
     try:
         calc = calculate(
@@ -128,6 +139,7 @@ def calculate_roi(
             disease=disease,
             product_prices=product_prices,
             default_price_change=default_price_change,
+            pay_groups=pay_groups,
         )
     except InputError as e:
         raise ToolError(f"Invalid request: {e}") from e
@@ -147,14 +159,16 @@ def sweep_roi(
     disease: str | None = None,
     product_prices: dict[str, float | None] | None = None,
     default_price_change: float = 0.0,
+    pay_groups: list[PayGroup] | None = None,
 ) -> models.SweepResponse:
     """How each program's results change across values of one input, every other input held fixed: for
     what-if questions ("what if severity is higher?", "at what price does this program pay?").
 
     vary: an input name (as in calculate_roi). values: in that input's units, sorted ascending (default: about 20 round
     values across its range). Other arguments (disease, product_prices and default_price_change included) as
-    in calculate_roi. Returns one series per program, with
-    an entry per value: expected yield preserved, net benefit with its interval, the chance to break even,
+    in calculate_roi; pay_groups keeps the programs in one of the groups at one or more of the values, and
+    pay_group_counts says how many are in each group at each value. Returns one series per program, with
+    an entry per value: expected yield preserved, net benefit with its interval, its group (pay_group), the chance to break even,
     and the program's observed range of the varied input (values outside it extrapolate)."""
     try:
         sw = sweep(
@@ -169,6 +183,7 @@ def sweep_roi(
             disease=disease,
             product_prices=product_prices,
             default_price_change=default_price_change,
+            pay_groups=pay_groups,
         )
     except InputError as e:
         raise ToolError(f"Invalid request: {e}") from e

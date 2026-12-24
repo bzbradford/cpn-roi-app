@@ -9,7 +9,6 @@ import corn from '../test/fixtures/corn-spec.json'
 import { renderInApp } from '../test/render'
 import type { RoiResponse } from '@/lib/api/client'
 import type { CropSpec } from '@/lib/catalog'
-import { formatSignedDollars } from '@/lib/format'
 import { summarize } from '@/lib/summary'
 
 import Summary from './Summary.svelte'
@@ -22,7 +21,7 @@ it('answers for the selected programs, with the inputs behind the answer', () =>
   const s = summarize(result)!
   expect(screen.getByText(s.headline)).toBeInTheDocument()
   expect(screen.getByText('180 bu/acre · $5.00/bu · moderate disease pressure (5–20%)')).toBeInTheDocument()
-  expect(screen.getByText(formatSignedDollars(s.best.net_benefit))).toBeInTheDocument()
+  expect(screen.getByText(s.returns)).toBeInTheDocument()
 })
 
 it('shows the crop’s caution with the answer, when the API gives one', () => {

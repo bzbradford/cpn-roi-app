@@ -45,6 +45,8 @@ Fungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's perc
 disease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%
 intervals on that and for one new trial.
 
+{models.PAY_GROUP_HELP} A request's `pay_groups` returns only the programs in the groups it names.
+
 {models.LABEL_HELP}
 
 Estimates, not predictions. Every response carries the parameter version, citation and caveats.
@@ -228,6 +230,7 @@ def run_roi(crop: str, body: BaseModel) -> models.RoiResponse:
         disease=data.get("disease"),
         product_prices=models.given_prices(body),
         default_price_change=data["default_price_change"],
+        pay_groups=data["pay_groups"],
     )
     return models.roi_response(calc)
 
@@ -236,7 +239,7 @@ for _crop in CROPS:
     app.post(
         f"/v1/roi/{_crop}",
         tags=["roi"],
-        summary=f"Rank {_crop} fungicide programs by expected net benefit",
+        summary=f"Which {_crop} fungicide programs are expected to pay, and how sure that is",
         operation_id=f"roi_{_ident(_crop)}",
     )(_roi_endpoint(_crop))
 
@@ -258,6 +261,7 @@ def _sweep_endpoint(crop: str) -> Callable[..., models.SweepResponse]:
             disease=data.get("disease"),
             product_prices=models.given_prices(body),
             default_price_change=data["default_price_change"],
+            pay_groups=data["pay_groups"],
         )
         return models.sweep_response(sw)
 

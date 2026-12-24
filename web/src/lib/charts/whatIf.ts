@@ -1,5 +1,7 @@
-import type { SweepResponse, SweepSeries } from '../api/client'
+import type { PayGroup, ProgramResult, SweepResponse, SweepSeries } from '../api/client'
+import { isNotLabeled } from '../flags'
 import { formatDollars, formatPercent, formatProbability, formatTickDollars, formatWithUnit } from '../format'
+import { PAY_GROUPS, PAY_LABELS, byPayGroup } from '../paying'
 import type { EChartsCoreOption } from './echarts'
 import { escapeHtml, niceRange } from './netBenefit'
 import { withAlpha, type Palette } from './palette'
@@ -11,7 +13,7 @@ export const MAX_COMPARED = 4
 export type WhatIfMetric = 'net_benefit' | 'breakeven_probability'
 
 /**
- * Color slots that follow the program, not its rank: a program keeps its slot while it stays compared,
+ * Color slots that follow the program, not its place: a program keeps its slot while it stays compared,
  * and a newly compared one takes the lowest free slot.
  */
 export function assignSlots(previous: ReadonlyMap<number, number>, ids: number[], slots = MAX_COMPARED) {
@@ -32,53 +34,52 @@ export function assignSlots(previous: ReadonlyMap<number, number>, ids: number[]
 }
 
 /**
- * The compared programs' color slots: the user's picks (or, with none, the best few selected programs at
- * `current`), keeping each program's slot from `previous`
+ * The compared programs' color slots: the user's picks (or, with none, `start`: `startPrograms`), those in the
+ * sweep, keeping each program's slot from `previous`
  */
 export function compareSlots(
   previous: ReadonlyMap<number, number> | null,
   sweep: SweepResponse | null,
-  picked: number[] | null,
-  current: number | null,
-  muted: ReadonlySet<number> = new Set(),
+  picked: readonly number[] | null,
+  start: readonly number[],
 ): ReadonlyMap<number, number> {
   if (!sweep) return previous ?? assignSlots(new Map(), [])
   const present = new Set(sweep.series.map((s) => s.program_id))
-  const ids = picked ?? topPrograms(sweep, current ?? sweep.values[0] ?? 0, MAX_COMPARED, muted)
   return assignSlots(
     previous ?? new Map(),
-    ids.filter((id) => present.has(id)),
+    (picked ?? start).filter((id) => present.has(id)).slice(0, MAX_COMPARED),
   )
 }
 
-/**
- * The programs to compare by default: the best `n` by expected net benefit at the value nearest `at`,
- * leaving out `muted` (not selected) ones; those not labeled for the disease named come after the rest (D45)
- */
-export function topPrograms(
-  sweep: SweepResponse,
-  at: number,
-  n = MAX_COMPARED,
-  muted: ReadonlySet<number> = new Set(),
-): number[] {
-  const i = nearestIndex(sweep.values, at)
-  return sweep.series
-    .filter((s) => !muted.has(s.program_id))
-    .sort(
-      (a, b) =>
-        Number(a.not_labeled ?? false) - Number(b.not_labeled ?? false) ||
-        (b.net_benefit[i] ?? 0) - (a.net_benefit[i] ?? 0),
-    )
-    .slice(0, n)
-    .map((s) => s.program_id)
+/** The programs compared until the user picks some, and the group they are (null: none to go by) */
+export interface Start {
+  ids: number[]
+  group: PayGroup | null
 }
 
-export function nearestIndex(values: number[], at: number): number {
-  let best = 0
-  values.forEach((v, i) => {
-    if (Math.abs(v - at) < Math.abs((values[best] ?? 0) - at)) best = i
-  })
-  return best
+/**
+ * The programs to compare by default: up to `n` of those expected to pay in the results (`results`: the current
+ * ones, highest expected net benefit first), of those about break even when none is, else of those not expected
+ * to. The groups are the answer's own, so the chart starts with the programs the headline counts. Leaves out
+ * `muted` (not selected) programs; those not labeled for the disease named only when nothing else is (D45).
+ */
+export function startPrograms(
+  results: readonly ProgramResult[],
+  muted: ReadonlySet<number> = new Set(),
+  n = MAX_COMPARED,
+): Start {
+  const selected = results.filter((r) => !muted.has(r.program_id))
+  const groups = byPayGroup(selected.filter((r) => !isNotLabeled(r)))
+  const group = PAY_GROUPS.find((g) => groups[g].length > 0) ?? null
+  const programs = group ? groups[group] : selected
+  return { ids: programs.slice(0, n).map((r) => r.program_id), group }
+}
+
+/** The button back to them: "Show programs expected to pay" */
+export function startLabel({ group }: Start): string {
+  return group === 'expected_to_pay' || group === 'about_breakeven'
+    ? `Show programs ${PAY_LABELS[group].toLowerCase()}`
+    : 'Show the programs it started with'
 }
 
 /** A named point on the swept axis: a pressure class at its trials’ median severity */

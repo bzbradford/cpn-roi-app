@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest'
 
 import {
+  formatDollarRange,
   formatDollars,
   formatNumber,
   formatProbability,
+  formatProbabilityRange,
   formatSignedDollars,
   formatTickDollars,
   formatWithUnit,
@@ -48,4 +50,13 @@ it('writes every negative with a true minus sign', () => {
   expect(formatNumber(-0.028)).toBe('−0.028')
   expect(formatNumber(-12.5)).toBe('−12.5')
   expect(formatDollars(-3)).toBe('−$3.00')
+})
+
+it('gives a range as the list shows its ends, or one value when they read the same', () => {
+  expect(formatDollarRange([5.54, 3.41, 4])).toBe('+$3.41 to +$5.54')
+  expect(formatDollarRange([-2.9, 1])).toBe('−$2.90 to +$1.00')
+  expect(formatDollarRange([4.121, 4.119])).toBe('+$4.12')
+  expect(formatProbabilityRange([0.56, 0.514])).toBe('51–56%')
+  expect(formatProbabilityRange([0.512, 0.514])).toBe('51%')
+  expect(formatProbabilityRange([0.001, 0.04])).toBe('<1% to 4%')
 })

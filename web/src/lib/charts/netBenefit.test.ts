@@ -151,7 +151,7 @@ it.each([
 it('describes the chart for screen readers', () => {
   const text = describeChart(results, 95)
   expect(text).toContain(`${results.length} fungicide programs`)
-  expect(text).toContain(results[0]!.program)
+  for (const r of results) expect(text).not.toContain(r.program) // none singled out
   expect(describeChart([], 95)).toBe('No programs to show.')
 })
 
@@ -187,8 +187,8 @@ it('gives each section heading a row of its own, and marks the programs not labe
   }
   const { data } = option.series[0]!
   const sections = option.series[1]!
-  expect(data).toHaveLength(rows.length + 2)
-  expect(netBenefitHeight(rows, 800, headings)).toBe(netBenefitHeight(rows) + 2 * ROW_HEIGHT)
+  expect(data).toHaveLength(rows.length + headings.size)
+  expect(netBenefitHeight(rows, 800, headings)).toBe(netBenefitHeight(rows) + headings.size * ROW_HEIGHT)
   // bottom first: the program not selected, its heading, the three not labeled, theirs, the rest
   expect(option.yAxis[0]!.data[0]).toContain(first!.program)
   expect([1, 5].map((i) => option.yAxis[0]!.data[i])).toEqual(['', ''])
@@ -196,15 +196,17 @@ it('gives each section heading a row of its own, and marks the programs not labe
   // a heading has no chance to break even and no tooltip
   expect(option.yAxis[1]!.axisLabel.formatter!('', 1)).toBe('')
   expect(option.tooltip.formatter({ dataIndex: 1 })).toBe('')
-  expect(sections.data).toEqual([
+  expect(sections.data.slice(0, 2)).toEqual([
     [0, 1],
     [0, 5],
   ])
   const drawn = sections.data.map((row) =>
     sections.renderItem(
-      { coordSys: { x: 0, width: 500 } },
-      { value: (d: number) => row[d]!, coord: () => [0, 100], size: () => [0, 34] },
+      {},
+      { value: (d: number) => row[d]!, coord: () => [0, 100], size: () => [0, 34], getWidth: () => 800 },
     ),
   )
-  expect(drawn.map((g) => g.children[1]!.style.text)).toEqual(['Not selected', 'Not labeled for tar spot'])
+  expect(drawn.map((g) => g.children[2]!.style.text)).toEqual(
+    [...headings.values()].map((h) => h.text).reverse(),
+  )
 })

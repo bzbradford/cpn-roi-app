@@ -80,9 +80,21 @@ def test_a_class_summary_counts_labeled_programs_only() -> None:
     out = {r.program_id for r in c.results if is_not_labeled(r)}
     for s in by.values():
         assert s.programs == len(c.results) - len(out)
-        assert not out & set(s.expected_to_pay) and s.best.program_id not in out
+        assert not out & {i for ids in s.pay_groups.values() for i in ids}
+    assert sum(c.pay_group_counts.values()) == len(c.results) - len(out)
     only = calculate("corn", disease="tar-spot", programs=sorted(out))
-    assert len(only.results) == 3 and only.by_pressure_class[0].best is None
+    assert len(only.results) == 3 and only.by_pressure_class[0].programs == 0
+
+
+def test_pay_groups_never_return_a_program_not_labeled_for_the_disease() -> None:
+    every = calculate("corn", disease="tar-spot", pressure_class="high")
+    out = [r for r in every.results if is_not_labeled(r)]
+    assert any(r.pay_group == "expected_to_pay" for r in out)  # by its dollars alone it would be
+    asked = calculate("corn", disease="tar-spot", pressure_class="high", pay_groups=["expected_to_pay"])
+    assert asked.results and not any(is_not_labeled(r) for r in asked.results)
+    assert len(asked.results) == asked.pay_group_counts["expected_to_pay"]
+    sw = sweep("corn", "price", [4.0, 9.0], disease="tar-spot", pay_groups=["expected_to_pay"])
+    assert not {r.program_id for c in sw.calculations for r in c.results} & {r.program_id for r in out}
 
 
 def test_a_program_with_one_labeled_product_keeps_its_place() -> None:

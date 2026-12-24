@@ -281,9 +281,16 @@
     "probability_basis": "field",
     "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the non-treated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
     "interval_note": "The intervals are for the average over many fields and years like the one described: how well the trials pin down the program's expected return. One field in one year varies much more; the chance to break even is the number for that. Neither includes uncertainty in your own inputs.",
-    "label_note": "The ranking does not check product labels: a program can rank well for a disease its products are not labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval.",
+    "label_note": "The calculator does not check product labels here: a program can be expected to pay against a disease its products are not labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval.",
     "field_sd": 0.027926413472063972,
     "response_scale": "log",
+    "breakeven_band": 3.0,
+    "pay_group_counts": {
+      "expected_to_pay": 4,
+      "about_breakeven": 7,
+      "not_expected_to_pay": 7
+    },
+    "pay_groups": null,
     "results": [
       {
         "program_id": 15,
@@ -311,6 +318,7 @@
         "yield_benefit_low": 0.933,
         "yield_benefit_high": 3.506,
         "net_benefit": 11.1,
+        "pay_group": "expected_to_pay",
         "net_benefit_low": -4.21,
         "net_benefit_high": 26.66,
         "net_benefit_inner_low": 1.03,
@@ -360,6 +368,7 @@
         "yield_benefit_low": 1.544,
         "yield_benefit_high": 3.657,
         "net_benefit": 9.97,
+        "pay_group": "expected_to_pay",
         "net_benefit_low": -2.63,
         "net_benefit_high": 22.74,
         "net_benefit_inner_low": 1.7,
@@ -397,6 +406,7 @@
         "yield_benefit_low": 1.18,
         "yield_benefit_high": 3.269,
         "net_benefit": 5.88,
+        "pay_group": "expected_to_pay",
         "net_benefit_low": -6.57,
         "net_benefit_high": 18.5,
         "net_benefit_inner_low": -2.3,
@@ -434,6 +444,7 @@
         "yield_benefit_low": 1.016,
         "yield_benefit_high": 2.994,
         "net_benefit": 5.83,
+        "pay_group": "expected_to_pay",
         "net_benefit_low": -5.96,
         "net_benefit_high": 17.78,
         "net_benefit_inner_low": -1.91,
@@ -471,6 +482,7 @@
         "yield_benefit_low": 1.407,
         "yield_benefit_high": 3.412,
         "net_benefit": 1.59,
+        "pay_group": "about_breakeven",
         "net_benefit_low": -10.36,
         "net_benefit_high": 13.7,
         "net_benefit_inner_low": -6.26,
@@ -508,6 +520,7 @@
         "yield_benefit_low": 1.36,
         "yield_benefit_high": 3.628,
         "net_benefit": 1.22,
+        "pay_group": "about_breakeven",
         "net_benefit_low": -12.28,
         "net_benefit_high": 14.93,
         "net_benefit_inner_low": -7.65,
@@ -545,6 +558,7 @@
         "yield_benefit_low": 0.68,
         "yield_benefit_high": 2.408,
         "net_benefit": 0.32,
+        "pay_group": "about_breakeven",
         "net_benefit_low": -9.99,
         "net_benefit_high": 10.74,
         "net_benefit_inner_low": -6.45,
@@ -582,6 +596,7 @@
         "yield_benefit_low": 0.911,
         "yield_benefit_high": 3.181,
         "net_benefit": 0.13,
+        "pay_group": "about_breakeven",
         "net_benefit_low": -13.39,
         "net_benefit_high": 13.85,
         "net_benefit_inner_low": -8.75,
@@ -642,6 +657,7 @@
         "yield_benefit_low": 1.586,
         "yield_benefit_high": 3.7,
         "net_benefit": -0.13,
+        "pay_group": "about_breakeven",
         "net_benefit_low": -12.73,
         "net_benefit_high": 12.64,
         "net_benefit_inner_low": -8.41,
@@ -679,6 +695,7 @@
         "yield_benefit_low": 1.227,
         "yield_benefit_high": 3.445,
         "net_benefit": -0.67,
+        "pay_group": "about_breakeven",
         "net_benefit_low": -13.88,
         "net_benefit_high": 12.73,
         "net_benefit_inner_low": -9.35,
@@ -716,6 +733,7 @@
         "yield_benefit_low": 1.296,
         "yield_benefit_high": 3.323,
         "net_benefit": -1.17,
+        "pay_group": "about_breakeven",
         "net_benefit_low": -13.25,
         "net_benefit_high": 11.07,
         "net_benefit_inner_low": -9.1,
@@ -753,6 +771,7 @@
         "yield_benefit_low": 1.32,
         "yield_benefit_high": 3.362,
         "net_benefit": -3.1,
+        "pay_group": "not_expected_to_pay",
         "net_benefit_low": -15.27,
         "net_benefit_high": 9.23,
         "net_benefit_inner_low": -11.09,
@@ -790,6 +809,7 @@
         "yield_benefit_low": 1.351,
         "yield_benefit_high": 3.357,
         "net_benefit": -3.63,
+        "pay_group": "not_expected_to_pay",
         "net_benefit_low": -15.59,
         "net_benefit_high": 8.48,
         "net_benefit_inner_low": -11.48,
@@ -827,6 +847,7 @@
         "yield_benefit_low": 0.889,
         "yield_benefit_high": 3.089,
         "net_benefit": -4.83,
+        "pay_group": "not_expected_to_pay",
         "net_benefit_low": -17.93,
         "net_benefit_high": 8.47,
         "net_benefit_inner_low": -13.44,
@@ -876,6 +897,7 @@
         "yield_benefit_low": 1.018,
         "yield_benefit_high": 3.094,
         "net_benefit": -7.21,
+        "pay_group": "not_expected_to_pay",
         "net_benefit_low": -19.59,
         "net_benefit_high": 5.33,
         "net_benefit_inner_low": -15.34,
@@ -913,6 +935,7 @@
         "yield_benefit_low": 1.432,
         "yield_benefit_high": 3.617,
         "net_benefit": -9.79,
+        "pay_group": "not_expected_to_pay",
         "net_benefit_low": -22.81,
         "net_benefit_high": 3.41,
         "net_benefit_inner_low": -18.34,
@@ -950,6 +973,7 @@
         "yield_benefit_low": 1.135,
         "yield_benefit_high": 3.639,
         "net_benefit": -28.68,
+        "pay_group": "not_expected_to_pay",
         "net_benefit_low": -43.58,
         "net_benefit_high": -13.53,
         "net_benefit_inner_low": -38.48,
@@ -999,6 +1023,7 @@
         "yield_benefit_low": 1.087,
         "yield_benefit_high": 3.215,
         "net_benefit": -37.87,
+        "pay_group": "not_expected_to_pay",
         "net_benefit_low": -50.55,
         "net_benefit_high": -25.02,
         "net_benefit_inner_low": -46.2,
@@ -1088,74 +1113,144 @@
         "name": "None or trace",
         "severity": 0.0,
         "programs": 18,
-        "n_expected_to_pay": 0,
-        "expected_to_pay": [],
-        "best_program_id": 15,
-        "best_program": "OxiDate 2.0 @ R3",
-        "best_net_benefit": -8.44,
-        "best_breakeven_probability": 0.2137
+        "pay_group_counts": {
+          "expected_to_pay": 0,
+          "about_breakeven": 0,
+          "not_expected_to_pay": 18
+        },
+        "pay_groups": {
+          "expected_to_pay": [],
+          "about_breakeven": [],
+          "not_expected_to_pay": [
+            15,
+            8,
+            9,
+            2,
+            18,
+            3,
+            12,
+            10,
+            1,
+            14,
+            20,
+            21,
+            17,
+            7,
+            5,
+            11,
+            13,
+            6
+          ]
+        }
       },
       {
         "pressure_class": "low",
         "name": "Low",
         "severity": 2.5,
         "programs": 18,
-        "n_expected_to_pay": 0,
-        "expected_to_pay": [],
-        "best_program_id": 15,
-        "best_program": "OxiDate 2.0 @ R3",
-        "best_net_benefit": -1.44,
-        "best_breakeven_probability": 0.4517
+        "pay_group_counts": {
+          "expected_to_pay": 0,
+          "about_breakeven": 1,
+          "not_expected_to_pay": 17
+        },
+        "pay_groups": {
+          "expected_to_pay": [],
+          "about_breakeven": [
+            15
+          ],
+          "not_expected_to_pay": [
+            8,
+            18,
+            2,
+            9,
+            3,
+            12,
+            10,
+            1,
+            20,
+            17,
+            14,
+            21,
+            5,
+            7,
+            11,
+            13,
+            6
+          ]
+        }
       },
       {
         "pressure_class": "moderate",
         "name": "Moderate",
         "severity": 11.9,
         "programs": 18,
-        "n_expected_to_pay": 8,
-        "expected_to_pay": [
-          15,
-          18,
-          2,
-          8,
-          10,
-          12,
-          9,
-          3
-        ],
-        "best_program_id": 15,
-        "best_program": "OxiDate 2.0 @ R3",
-        "best_net_benefit": 11.1,
-        "best_breakeven_probability": 0.6928
+        "pay_group_counts": {
+          "expected_to_pay": 4,
+          "about_breakeven": 7,
+          "not_expected_to_pay": 7
+        },
+        "pay_groups": {
+          "expected_to_pay": [
+            15,
+            18,
+            2,
+            8
+          ],
+          "about_breakeven": [
+            10,
+            12,
+            9,
+            3,
+            17,
+            1,
+            20
+          ],
+          "not_expected_to_pay": [
+            21,
+            5,
+            14,
+            7,
+            11,
+            13,
+            6
+          ]
+        }
       },
       {
         "pressure_class": "high",
         "name": "High",
         "severity": 33.8,
         "programs": 18,
-        "n_expected_to_pay": 16,
-        "expected_to_pay": [
-          18,
-          15,
-          2,
-          8,
-          10,
-          17,
-          12,
-          1,
-          20,
-          3,
-          5,
-          21,
-          9,
-          14,
-          11,
-          7
-        ],
-        "best_program_id": 18,
-        "best_program": "Topguard EQ @ R3",
-        "best_net_benefit": 25.23,
-        "best_breakeven_probability": 0.797
+        "pay_group_counts": {
+          "expected_to_pay": 16,
+          "about_breakeven": 0,
+          "not_expected_to_pay": 2
+        },
+        "pay_groups": {
+          "expected_to_pay": [
+            18,
+            15,
+            2,
+            8,
+            10,
+            17,
+            12,
+            1,
+            20,
+            3,
+            5,
+            21,
+            9,
+            14,
+            11,
+            7
+          ],
+          "about_breakeven": [],
+          "not_expected_to_pay": [
+            13,
+            6
+          ]
+        }
       }
     ],
     "source": {

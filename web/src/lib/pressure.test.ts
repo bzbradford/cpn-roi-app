@@ -64,13 +64,17 @@ describe('results by class', () => {
   it('counts the checked programs expected to pay in each class', () => {
     const counts = payingByClass(roi, cornSpec.pressure_classes)
     expect(counts.map((c) => [c.klass.id, c.paying, c.count])).toEqual(
-      roi.by_pressure_class.map((c) => [c.pressure_class, c.n_expected_to_pay, roi.results.length]),
+      roi.by_pressure_class.map((c) => [
+        c.pressure_class,
+        c.pay_group_counts.expected_to_pay,
+        roi.results.length,
+      ]),
     )
-    const [first, second] = roi.by_pressure_class.at(-1)!.expected_to_pay
+    const [first, second] = roi.by_pressure_class.at(-1)!.pay_groups.expected_to_pay
     const muted = new Set([first!, second!])
     const high = payingByClass(roi, cornSpec.pressure_classes, muted).at(-1)!
     expect([high.paying, high.count]).toEqual([
-      roi.by_pressure_class.at(-1)!.n_expected_to_pay - 2,
+      roi.by_pressure_class.at(-1)!.pay_group_counts.expected_to_pay - 2,
       roi.results.length - 2,
     ])
   })
@@ -79,10 +83,10 @@ describe('results by class', () => {
     const at = (paying: number[]): ClassPaying[] =>
       cornSpec.pressure_classes.map((klass, i) => ({ klass, paying: paying[i]!, count: 19 }))
     expect(otherClassesNote(at([0, 0, 0, 11]), 'low')).toBe(
-      'Expected to pay at other disease pressure: 11 of 19 at high pressure (20% or more).',
+      'Some are expected to pay at other disease pressure: 11 of 19 at high pressure (20% or more).',
     )
     expect(otherClassesNote(at([0, 0, 2, 11]), null)).toBe(
-      'Expected to pay at other disease pressure: 2 of 19 at moderate pressure (5–20%) and 11 of 19 at high pressure (20% or more).',
+      'Some are expected to pay at other disease pressure: 2 of 19 at moderate pressure (5–20%) and 11 of 19 at high pressure (20% or more).',
     )
     expect(otherClassesNote(at([0, 0, 0, 0]), 'low')).toBe(
       'None is expected to pay in any disease-pressure class at these yields, prices and costs.',
@@ -111,6 +115,6 @@ it('counts only the programs labeled for the disease named, as the API’s summa
   const result = tarSpotRoi as RoiResponse
   for (const [i, c] of payingByClass(result, cornSpec.pressure_classes).entries()) {
     expect(c.count).toBe(result.by_pressure_class[i]!.programs)
-    expect(c.paying).toBe(result.by_pressure_class[i]!.n_expected_to_pay)
+    expect(c.paying).toBe(result.by_pressure_class[i]!.pay_group_counts.expected_to_pay)
   }
 })

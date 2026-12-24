@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CPN Fungicide ROI API",
-    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b125%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. The intervals are for the average over fields and years, not one field's\nrange. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nLabels: with a disease named, programs whose products are not labeled for it (by the Crop Protection Network's efficacy table) are flagged not_labeled and listed last, whatever their net benefit: never recommend one for that disease. Nothing else on the label is checked. Read and follow the label for the crop, disease, rate, timing and harvest interval.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `mcp/` beside this API's `v1/` (deployed: `/api/mcp/`, with\nthe trailing slash).\n",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b125%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. The intervals are for the average over fields and years, not one field's\nrange. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nEach program is in one of three groups (pay_group) by its expected net benefit: expected_to_pay (more than $3/acre), about_breakeven (within $3/acre of $0 either way) or not_expected_to_pay (a loss of more than $3/acre). When any program is expected to pay, usually several are, and most of the differences among them are smaller than the uncertainty in each estimate: they are a set of options, not a ranking. The order (highest expected net benefit first) is not a recommendation. Choose among them on the diseases expected, the product label, local price and availability, and rotating modes of action. A request's `pay_groups` returns only the programs in the groups it names.\n\nLabels: with a disease named, programs whose products are not labeled for it (by the Crop Protection Network's efficacy table) are flagged not_labeled, listed last and not counted in the pay groups, whatever their net benefit: never recommend one for that disease. Nothing else on the label is checked. Read and follow the label for the crop, disease, rate, timing and harvest interval.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `mcp/` beside this API's `v1/` (deployed: `/api/mcp/`, with\nthe trailing slash).\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -245,7 +245,7 @@
         "tags": [
           "roi"
         ],
-        "summary": "Rank corn fungicide programs by expected net benefit",
+        "summary": "Which corn fungicide programs are expected to pay, and how sure that is",
         "operationId": "roi_corn",
         "requestBody": {
           "content": {
@@ -286,7 +286,7 @@
         "tags": [
           "roi"
         ],
-        "summary": "Rank soybean fungicide programs by expected net benefit",
+        "summary": "Which soybean fungicide programs are expected to pay, and how sure that is",
         "operationId": "roi_soybean",
         "requestBody": {
           "content": {
@@ -327,7 +327,7 @@
         "tags": [
           "roi"
         ],
-        "summary": "Rank soybean-foliar fungicide programs by expected net benefit",
+        "summary": "Which soybean-foliar fungicide programs are expected to pay, and how sure that is",
         "operationId": "roi_soybean_foliar",
         "requestBody": {
           "content": {
@@ -368,7 +368,7 @@
         "tags": [
           "roi"
         ],
-        "summary": "Rank alfalfa fungicide programs by expected net benefit",
+        "summary": "Which alfalfa fungicide programs are expected to pay, and how sure that is",
         "operationId": "roi_alfalfa",
         "requestBody": {
           "content": {
@@ -721,6 +721,28 @@
             "title": "Programs",
             "description": "Only these program ids (default: every program)."
           },
+          "pay_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "expected_to_pay",
+                    "about_breakeven",
+                    "not_expected_to_pay"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 100,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Groups",
+            "description": "Return only the programs in these groups, e.g. `[\"expected_to_pay\"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values."
+          },
           "level": {
             "type": "number",
             "maximum": 0.999,
@@ -799,6 +821,28 @@
             ],
             "title": "Programs",
             "description": "Only these program ids (default: every program)."
+          },
+          "pay_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "expected_to_pay",
+                    "about_breakeven",
+                    "not_expected_to_pay"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 100,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Groups",
+            "description": "Return only the programs in these groups, e.g. `[\"expected_to_pay\"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values."
           },
           "level": {
             "type": "number",
@@ -933,65 +977,11 @@
             "title": "Programs",
             "description": "Programs compared: the request's, less those left out and, with a disease named, those not labeled for it."
           },
-          "n_expected_to_pay": {
-            "type": "integer",
-            "title": "N Expected To Pay",
-            "description": "Programs with a positive expected net benefit."
+          "pay_group_counts": {
+            "$ref": "#/components/schemas/PayGroupCounts"
           },
-          "expected_to_pay": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array",
-            "title": "Expected To Pay",
-            "description": "Their program ids, highest expected net benefit first."
-          },
-          "best_program_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Best Program Id",
-            "description": "The program with the highest expected net benefit (null: no program compared)."
-          },
-          "best_program": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Best Program"
-          },
-          "best_net_benefit": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Best Net Benefit",
-            "description": "Its expected net benefit, $/acre."
-          },
-          "best_breakeven_probability": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Best Breakeven Probability",
-            "description": "Its chance to break even."
+          "pay_groups": {
+            "$ref": "#/components/schemas/PayGroupPrograms"
           }
         },
         "additionalProperties": false,
@@ -1001,12 +991,8 @@
           "name",
           "severity",
           "programs",
-          "n_expected_to_pay",
-          "expected_to_pay",
-          "best_program_id",
-          "best_program",
-          "best_net_benefit",
-          "best_breakeven_probability"
+          "pay_group_counts",
+          "pay_groups"
         ],
         "title": "ClassSummaryOut",
         "description": "Where programs would pay: the calculation averaged over one pressure class's trials, everything else\nas requested."
@@ -1162,6 +1148,28 @@
             "title": "Programs",
             "description": "Only these program ids (default: every program)."
           },
+          "pay_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "expected_to_pay",
+                    "about_breakeven",
+                    "not_expected_to_pay"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 100,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Groups",
+            "description": "Return only the programs in these groups, e.g. `[\"expected_to_pay\"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values."
+          },
           "level": {
             "type": "number",
             "maximum": 0.999,
@@ -1261,6 +1269,28 @@
             ],
             "title": "Programs",
             "description": "Only these program ids (default: every program)."
+          },
+          "pay_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "expected_to_pay",
+                    "about_breakeven",
+                    "not_expected_to_pay"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 100,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Groups",
+            "description": "Return only the programs in these groups, e.g. `[\"expected_to_pay\"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values."
           },
           "level": {
             "type": "number",
@@ -1531,6 +1561,11 @@
             "title": "Default Price Change Limit",
             "description": "A request's `default_price_change` (percent) is within \u00b1 this."
           },
+          "breakeven_band": {
+            "type": "number",
+            "title": "Breakeven Band",
+            "description": "$/acre either side of $0 that counts as about break even (`pay_group`), the ends included."
+          },
           "yield_units": {
             "type": "string",
             "title": "Yield Units"
@@ -1705,6 +1740,7 @@
           "products_version",
           "products",
           "default_price_change_limit",
+          "breakeven_band",
           "yield_units",
           "probability_basis",
           "probability_note",
@@ -2790,6 +2826,65 @@
         ],
         "title": "PartOut"
       },
+      "PayGroupCounts": {
+        "properties": {
+          "expected_to_pay": {
+            "type": "integer",
+            "title": "Expected To Pay"
+          },
+          "about_breakeven": {
+            "type": "integer",
+            "title": "About Breakeven"
+          },
+          "not_expected_to_pay": {
+            "type": "integer",
+            "title": "Not Expected To Pay"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_to_pay",
+          "about_breakeven",
+          "not_expected_to_pay"
+        ],
+        "title": "PayGroupCounts",
+        "description": "How many programs are in each group: every program compared (the request's, less those left out and, with\na disease named, those not labeled for it), whether or not `pay_groups` asked for its group."
+      },
+      "PayGroupPrograms": {
+        "properties": {
+          "expected_to_pay": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Expected To Pay"
+          },
+          "about_breakeven": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "About Breakeven"
+          },
+          "not_expected_to_pay": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Not Expected To Pay"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_to_pay",
+          "about_breakeven",
+          "not_expected_to_pay"
+        ],
+        "title": "PayGroupPrograms",
+        "description": "The ids of the programs in each group, highest expected net benefit first."
+      },
       "PressureClassOut": {
         "properties": {
           "id": {
@@ -3763,6 +3858,16 @@
             "title": "Net Benefit",
             "description": "Expected yield benefit \u00d7 price \u2212 total cost, $/acre: the average over fields and years. It can be positive with a chance to break even under 50%, when a few large gains outweigh many small losses."
           },
+          "pay_group": {
+            "type": "string",
+            "enum": [
+              "expected_to_pay",
+              "about_breakeven",
+              "not_expected_to_pay"
+            ],
+            "title": "Pay Group",
+            "description": "Whether the program is expected to pay for itself, by `net_benefit` as served: expected_to_pay (over $3/acre), about_breakeven (\u2212$3 to $3, the ends included) or not_expected_to_pay (under \u2212$3). By the dollars alone: a program flagged not_labeled has a group too, but is not counted or returned as one of it."
+          },
           "net_benefit_low": {
             "type": "number",
             "title": "Net Benefit Low",
@@ -3839,6 +3944,7 @@
           "yield_benefit_low",
           "yield_benefit_high",
           "net_benefit",
+          "pay_group",
           "net_benefit_low",
           "net_benefit_high",
           "net_benefit_inner_low",
@@ -4149,7 +4255,7 @@
           "label_note": {
             "type": "string",
             "title": "Label Note",
-            "description": "What the ranking checks of product labels: pass this on."
+            "description": "What the calculator checks of product labels: pass this on."
           },
           "field_sd": {
             "anyOf": [
@@ -4161,7 +4267,7 @@
               }
             ],
             "title": "Field Sd",
-            "description": "SD of a new field's true benefit around a program's mean at the severity used, on `response_scale` (proportional benefit, or log response ratio; a pressure class: the root mean square over its trials' severities), as in the chance to break even: the root mean square over the programs in `results`, whose own values differ where the model has random slopes (each result's `field_sd`)."
+            "description": "SD of a new field's true benefit around a program's mean at the severity used, on `response_scale` (proportional benefit, or log response ratio; a pressure class: the root mean square over its trials' severities), as in the chance to break even: the root mean square over the programs compared, whose own values differ where the model has random slopes (each result's `field_sd`)."
           },
           "response_scale": {
             "type": "string",
@@ -4172,13 +4278,41 @@
             "title": "Response Scale",
             "description": "The scale `field_sd` and the crop's coefficients are on (the crop spec's `response_scale`, D37)."
           },
+          "breakeven_band": {
+            "type": "number",
+            "title": "Breakeven Band",
+            "description": "$/acre either side of $0 that counts as about break even (`pay_group`), the ends included."
+          },
+          "pay_group_counts": {
+            "$ref": "#/components/schemas/PayGroupCounts"
+          },
+          "pay_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "expected_to_pay",
+                    "about_breakeven",
+                    "not_expected_to_pay"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Groups",
+            "description": "The groups the request asked for: `results` holds only their programs. Null: no filter, every program."
+          },
           "results": {
             "items": {
               "$ref": "#/components/schemas/ProgramResultOut"
             },
             "type": "array",
             "title": "Results",
-            "description": "Highest expected net benefit first; with a disease named, the programs not labeled for it (flag not_labeled) after all the others."
+            "description": "Each program with its group (`pay_group`), highest expected net benefit first; with a disease named, the programs not labeled for it (flag not_labeled) after all the others. The order is not a recommendation: the programs expected to pay are a set of options. Only the groups in `pay_groups`, when the request gave them: empty when no program is in them."
           },
           "left_out": {
             "items": {
@@ -4194,7 +4328,7 @@
             },
             "type": "array",
             "title": "By Pressure Class",
-            "description": "Per pressure class, the same calculation averaged over the severities of the class's trials, with every other input, cost and program as requested: how many programs would pay, which, and the best one. Answers 'at what disease pressure would a program pay?' without a sweep."
+            "description": "Per pressure class, the same calculation averaged over the severities of the class's trials, with every other input, cost and program as requested: how many programs are in each group, and which (`pay_groups` in the request doesn't narrow it). Answers 'at what disease pressure would a program pay?' without a sweep."
           },
           "source": {
             "$ref": "#/components/schemas/SourceOut"
@@ -4222,6 +4356,9 @@
           "label_note",
           "field_sd",
           "response_scale",
+          "breakeven_band",
+          "pay_group_counts",
+          "pay_groups",
           "results",
           "left_out",
           "by_pressure_class",
@@ -4419,6 +4556,28 @@
             "title": "Programs",
             "description": "Only these program ids (default: every program)."
           },
+          "pay_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "expected_to_pay",
+                    "about_breakeven",
+                    "not_expected_to_pay"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 100,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Groups",
+            "description": "Return only the programs in these groups, e.g. `[\"expected_to_pay\"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values."
+          },
           "level": {
             "type": "number",
             "maximum": 0.999,
@@ -4498,6 +4657,28 @@
             ],
             "title": "Programs",
             "description": "Only these program ids (default: every program)."
+          },
+          "pay_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "expected_to_pay",
+                    "about_breakeven",
+                    "not_expected_to_pay"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 100,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Groups",
+            "description": "Return only the programs in these groups, e.g. `[\"expected_to_pay\"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values."
           },
           "level": {
             "type": "number",
@@ -4673,6 +4854,28 @@
             "title": "Programs",
             "description": "Only these program ids (default: every program)."
           },
+          "pay_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "expected_to_pay",
+                    "about_breakeven",
+                    "not_expected_to_pay"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 100,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Groups",
+            "description": "Return only the programs in these groups, e.g. `[\"expected_to_pay\"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values."
+          },
           "level": {
             "type": "number",
             "maximum": 0.999,
@@ -4751,6 +4954,28 @@
             ],
             "title": "Programs",
             "description": "Only these program ids (default: every program)."
+          },
+          "pay_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "expected_to_pay",
+                    "about_breakeven",
+                    "not_expected_to_pay"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 100,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Groups",
+            "description": "Return only the programs in these groups, e.g. `[\"expected_to_pay\"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values."
           },
           "level": {
             "type": "number",
@@ -4907,6 +5132,39 @@
             "type": "string",
             "title": "Probability Note"
           },
+          "breakeven_band": {
+            "type": "number",
+            "title": "Breakeven Band",
+            "description": "$/acre either side of $0 that counts as about break even (`pay_group`), the ends included."
+          },
+          "pay_group_counts": {
+            "items": {
+              "$ref": "#/components/schemas/PayGroupCounts"
+            },
+            "type": "array",
+            "title": "Pay Group Counts",
+            "description": "One per value of the varied input: how many of the programs compared are in each group there."
+          },
+          "pay_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "expected_to_pay",
+                    "about_breakeven",
+                    "not_expected_to_pay"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Groups",
+            "description": "The groups the request asked for: `series` holds only the programs in one of them at one or more of the values. Null: no filter, every program."
+          },
           "series": {
             "items": {
               "$ref": "#/components/schemas/SweepSeriesOut"
@@ -4944,6 +5202,9 @@
           "level",
           "probability_basis",
           "probability_note",
+          "breakeven_band",
+          "pay_group_counts",
+          "pay_groups",
           "series",
           "left_out",
           "source"
@@ -5022,6 +5283,19 @@
             "type": "array",
             "title": "Net Benefit"
           },
+          "pay_group": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "expected_to_pay",
+                "about_breakeven",
+                "not_expected_to_pay"
+              ]
+            },
+            "type": "array",
+            "title": "Pay Group",
+            "description": "The program's group at each value, by its net benefit there (the ROI result's `pay_group`)."
+          },
           "net_benefit_low": {
             "items": {
               "type": "number"
@@ -5056,6 +5330,7 @@
           "observed_max",
           "yield_benefit",
           "net_benefit",
+          "pay_group",
           "net_benefit_low",
           "net_benefit_high",
           "breakeven_probability"

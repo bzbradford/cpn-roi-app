@@ -34,7 +34,7 @@ it('asks the calculator and shows the answer above the result views', async () =
   const headline = summarize(roi as RoiResponse)!.headline
   await waitFor(() => expect(screen.getByText(headline)).toBeInTheDocument())
   expect(fetch.calls[0]?.url).toMatch(/\/v1\/roi\/corn$/)
-  for (const name of ['Ranking', 'Cost vs. benefit', 'What if…', 'Table'])
+  for (const name of ['Compare programs', 'Cost vs. benefit', 'What if…', 'Table'])
     expect(screen.getByRole('tab', { name })).toBeInTheDocument()
 })
 

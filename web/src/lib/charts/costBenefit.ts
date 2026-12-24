@@ -1,6 +1,7 @@
 import type { ProgramResult } from '../api/client'
 import { isNotLabeled } from '../flags'
 import { formatDollars, formatTickDollars } from '../format'
+import { PAY_COLOR, countGroups } from '../paying'
 import type { EChartsCoreOption } from './echarts'
 import { niceRange, programTooltip, type CustomApi } from './netBenefit'
 import { withAlpha, type Palette } from './palette'
@@ -21,7 +22,7 @@ export function costBenefitOption(
   muted: ReadonlySet<number> = new Set(),
 ): EChartsCoreOption {
   const narrow = width < 560
-  const tone = (r: ProgramResult) => (r.net_benefit >= 0 ? palette.gain : palette.loss)
+  const tone = (r: ProgramResult) => palette[PAY_COLOR[r.pay_group]]
   const fontSize = narrow ? 11 : 12
   const pct = Math.round(level * 100)
   // value of the yield preserved = breakeven cost; its interval = net benefit interval + total cost
@@ -209,11 +210,12 @@ export function costBenefitOption(
 export function describeCostBenefit(all: ProgramResult[], muted: ReadonlySet<number> = new Set()): string {
   const results = all.filter((r) => !muted.has(r.program_id)) // the selected ones, as the headline counts
   if (results.length === 0) return 'No programs to show.'
-  const paying = results.filter((r) => r.net_benefit > 0)
-  const cheapest = [...results].sort((a, b) => a.total_cost - b.total_cost)[0]!
+  const labeled = results.filter((r) => !isNotLabeled(r)) // the ones the headline counts
+  const of = labeled.length < results.length ? 'programs labeled for the disease named' : undefined
+  const costs = results.map((r) => r.total_cost)
   return (
-    `Total cost against the value of the yield preserved for ${results.length} programs; ` +
-    `${paying.length} sit above the breakeven line. Cheapest: ${cheapest.program}, ` +
-    `${formatDollars(cheapest.total_cost)} per acre.`
+    `Total cost against the value of the yield preserved for ${results.length} programs. ` +
+    (labeled.length > 1 ? `${countGroups(labeled, { of })}. ` : '') +
+    `Total costs run from ${formatDollars(Math.min(...costs))} to ${formatDollars(Math.max(...costs))} per acre.`
   )
 }

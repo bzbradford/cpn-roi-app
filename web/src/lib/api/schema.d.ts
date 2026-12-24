@@ -124,7 +124,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rank alfalfa fungicide programs by expected net benefit */
+        /** Which alfalfa fungicide programs are expected to pay, and how sure that is */
         post: operations["roi_alfalfa"];
         delete?: never;
         options?: never;
@@ -161,7 +161,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rank corn fungicide programs by expected net benefit */
+        /** Which corn fungicide programs are expected to pay, and how sure that is */
         post: operations["roi_corn"];
         delete?: never;
         options?: never;
@@ -198,7 +198,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rank soybean fungicide programs by expected net benefit */
+        /** Which soybean fungicide programs are expected to pay, and how sure that is */
         post: operations["roi_soybean"];
         delete?: never;
         options?: never;
@@ -215,7 +215,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rank soybean-foliar fungicide programs by expected net benefit */
+        /** Which soybean-foliar fungicide programs are expected to pay, and how sure that is */
         post: operations["roi_soybean_foliar"];
         delete?: never;
         options?: never;
@@ -321,6 +321,11 @@ export interface components {
              */
             level: number;
             /**
+             * Pay Groups
+             * @description Return only the programs in these groups, e.g. `["expected_to_pay"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values.
+             */
+            pay_groups?: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[] | null;
+            /**
              * Pressure Class
              * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the non-treated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5–15%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`.
              */
@@ -355,6 +360,11 @@ export interface components {
              * @default 0.95
              */
             level: number;
+            /**
+             * Pay Groups
+             * @description Return only the programs in these groups, e.g. `["expected_to_pay"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values.
+             */
+            pay_groups?: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[] | null;
             /**
              * Pressure Class
              * @description A disease-pressure class instead of `inputs.defoliation` (not both): its results average over the non-treated defoliation (%) of the class's trials. `low`: Low (under 5%), 31 trials, median 1; `moderate`: Moderate (5–15%), 15 trials, median 7; `high`: High (15% or more), 4 trials, median 25. Default: neither, which uses `moderate`.
@@ -417,35 +427,10 @@ export interface components {
          *     as requested.
          */
         ClassSummaryOut: {
-            /**
-             * Best Breakeven Probability
-             * @description Its chance to break even.
-             */
-            best_breakeven_probability: number | null;
-            /**
-             * Best Net Benefit
-             * @description Its expected net benefit, $/acre.
-             */
-            best_net_benefit: number | null;
-            /** Best Program */
-            best_program: string | null;
-            /**
-             * Best Program Id
-             * @description The program with the highest expected net benefit (null: no program compared).
-             */
-            best_program_id: number | null;
-            /**
-             * Expected To Pay
-             * @description Their program ids, highest expected net benefit first.
-             */
-            expected_to_pay: number[];
-            /**
-             * N Expected To Pay
-             * @description Programs with a positive expected net benefit.
-             */
-            n_expected_to_pay: number;
             /** Name */
             name: string;
+            pay_group_counts: components["schemas"]["PayGroupCounts"];
+            pay_groups: components["schemas"]["PayGroupPrograms"];
             /**
              * Pressure Class
              * @description The class id.
@@ -516,6 +501,11 @@ export interface components {
              */
             level: number;
             /**
+             * Pay Groups
+             * @description Return only the programs in these groups, e.g. `["expected_to_pay"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values.
+             */
+            pay_groups?: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[] | null;
+            /**
              * Pressure Class
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1–5%), 58 trials, median 2.6; `moderate`: Moderate (5–20%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
              */
@@ -555,6 +545,11 @@ export interface components {
              * @default 0.95
              */
             level: number;
+            /**
+             * Pay Groups
+             * @description Return only the programs in these groups, e.g. `["expected_to_pay"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values.
+             */
+            pay_groups?: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[] | null;
             /**
              * Pressure Class
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 37 trials, median 0.1; `low`: Low (1–5%), 58 trials, median 2.6; `moderate`: Moderate (5–20%), 67 trials, median 9.6; `high`: High (20% or more), 58 trials, median 36.6. Default: neither, which uses `moderate`.
@@ -660,6 +655,11 @@ export interface components {
         };
         /** CropSpecOut */
         CropSpecOut: {
+            /**
+             * Breakeven Band
+             * @description $/acre either side of $0 that counts as about break even (`pay_group`), the ends included.
+             */
+            breakeven_band: number;
             /**
              * Class Thin Below
              * @description A pressure class with fewer trials than this is flagged thin.
@@ -1245,6 +1245,31 @@ export interface components {
              */
             uses: number;
         };
+        /**
+         * PayGroupCounts
+         * @description How many programs are in each group: every program compared (the request's, less those left out and, with
+         *     a disease named, those not labeled for it), whether or not `pay_groups` asked for its group.
+         */
+        PayGroupCounts: {
+            /** About Breakeven */
+            about_breakeven: number;
+            /** Expected To Pay */
+            expected_to_pay: number;
+            /** Not Expected To Pay */
+            not_expected_to_pay: number;
+        };
+        /**
+         * PayGroupPrograms
+         * @description The ids of the programs in each group, highest expected net benefit first.
+         */
+        PayGroupPrograms: {
+            /** About Breakeven */
+            about_breakeven: number[];
+            /** Expected To Pay */
+            expected_to_pay: number[];
+            /** Not Expected To Pay */
+            not_expected_to_pay: number[];
+        };
         /** PressureClassOut */
         PressureClassOut: {
             /** Description */
@@ -1685,6 +1710,12 @@ export interface components {
              */
             parts: components["schemas"]["PartCostOut"][];
             /**
+             * Pay Group
+             * @description Whether the program is expected to pay for itself, by `net_benefit` as served: expected_to_pay (over $3/acre), about_breakeven (−$3 to $3, the ends included) or not_expected_to_pay (under −$3). By the dollars alone: a program flagged not_labeled has a group too, but is not counted or returned as one of it.
+             * @enum {string}
+             */
+            pay_group: "expected_to_pay" | "about_breakeven" | "not_expected_to_pay";
+            /**
              * Product Cost
              * @description $/acre for the whole program.
              */
@@ -1798,8 +1829,13 @@ export interface components {
         /** RoiResponse */
         RoiResponse: {
             /**
+             * Breakeven Band
+             * @description $/acre either side of $0 that counts as about break even (`pay_group`), the ends included.
+             */
+            breakeven_band: number;
+            /**
              * By Pressure Class
-             * @description Per pressure class, the same calculation averaged over the severities of the class's trials, with every other input, cost and program as requested: how many programs would pay, which, and the best one. Answers 'at what disease pressure would a program pay?' without a sweep.
+             * @description Per pressure class, the same calculation averaged over the severities of the class's trials, with every other input, cost and program as requested: how many programs are in each group, and which (`pay_groups` in the request doesn't narrow it). Answers 'at what disease pressure would a program pay?' without a sweep.
              */
             by_pressure_class: components["schemas"]["ClassSummaryOut"][];
             /** Crop */
@@ -1815,7 +1851,7 @@ export interface components {
             disease?: components["schemas"]["DiseaseOut"] | null;
             /**
              * Field Sd
-             * @description SD of a new field's true benefit around a program's mean at the severity used, on `response_scale` (proportional benefit, or log response ratio; a pressure class: the root mean square over its trials' severities), as in the chance to break even: the root mean square over the programs in `results`, whose own values differ where the model has random slopes (each result's `field_sd`).
+             * @description SD of a new field's true benefit around a program's mean at the severity used, on `response_scale` (proportional benefit, or log response ratio; a pressure class: the root mean square over its trials' severities), as in the chance to break even: the root mean square over the programs compared, whose own values differ where the model has random slopes (each result's `field_sd`).
              */
             field_sd: number | null;
             /**
@@ -1837,7 +1873,7 @@ export interface components {
             interval_note: string;
             /**
              * Label Note
-             * @description What the ranking checks of product labels: pass this on.
+             * @description What the calculator checks of product labels: pass this on.
              */
             label_note: string;
             /**
@@ -1857,6 +1893,12 @@ export interface components {
             notes?: string[];
             /** Parameters Version */
             parameters_version: string;
+            pay_group_counts: components["schemas"]["PayGroupCounts"];
+            /**
+             * Pay Groups
+             * @description The groups the request asked for: `results` holds only their programs. Null: no filter, every program.
+             */
+            pay_groups: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[] | null;
             /** @description The class given (or the default one); null when a severity value was given. */
             pressure_class: components["schemas"]["PressureClassOut"] | null;
             /**
@@ -1884,7 +1926,7 @@ export interface components {
             response_scale: "proportion" | "log";
             /**
              * Results
-             * @description Highest expected net benefit first; with a disease named, the programs not labeled for it (flag not_labeled) after all the others.
+             * @description Each program with its group (`pay_group`), highest expected net benefit first; with a disease named, the programs not labeled for it (flag not_labeled) after all the others. The order is not a recommendation: the programs expected to pay are a set of options. Only the groups in `pay_groups`, when the request gave them: empty when no program is in them.
              */
             results: components["schemas"]["ProgramResultOut"][];
             /**
@@ -1967,6 +2009,11 @@ export interface components {
              */
             level: number;
             /**
+             * Pay Groups
+             * @description Return only the programs in these groups, e.g. `["expected_to_pay"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values.
+             */
+            pay_groups?: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[] | null;
+            /**
              * Pressure Class
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1–5%), 23 trials, median 2.5; `moderate`: Moderate (5–20%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`.
              */
@@ -2001,6 +2048,11 @@ export interface components {
              * @default 0.95
              */
             level: number;
+            /**
+             * Pay Groups
+             * @description Return only the programs in these groups, e.g. `["expected_to_pay"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values.
+             */
+            pay_groups?: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[] | null;
             /**
              * Pressure Class
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (%) of the class's trials. `none-or-trace`: None or trace (under 1%), 35 trials, median 0; `low`: Low (1–5%), 23 trials, median 2.5; `moderate`: Moderate (5–20%), 21 trials, median 11.9; `high`: High (20% or more), 18 trials, median 33.8. Default: neither, which uses `moderate`.
@@ -2074,6 +2126,11 @@ export interface components {
              */
             level: number;
             /**
+             * Pay Groups
+             * @description Return only the programs in these groups, e.g. `["expected_to_pay"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values.
+             */
+            pay_groups?: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[] | null;
+            /**
              * Pressure Class
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5–20 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`.
              */
@@ -2109,6 +2166,11 @@ export interface components {
              */
             level: number;
             /**
+             * Pay Groups
+             * @description Return only the programs in these groups, e.g. `["expected_to_pay"]` for every program expected to pay for itself at these inputs (default: every program). It narrows `programs`, when both are given. Programs not labeled for the disease named are never returned by it. `pay_group_counts` and `by_pressure_class` still cover every program considered; `results` is empty when none is in the groups. In a sweep: the programs in one of the groups at one or more of the values.
+             */
+            pay_groups?: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[] | null;
+            /**
              * Pressure Class
              * @description A disease-pressure class instead of `inputs.severity` (not both): its results average over the non-treated severity (DIX) of the class's trials. `none-or-trace`: None or trace (under 5 DIX), 12 trials, median 0; `low`: Low (5–20 DIX), 3 trials, median 11; `moderate-or-high`: Moderate or high (20 DIX or more), 10 trials, median 32. Default: neither, which uses `moderate-or-high`.
              */
@@ -2134,6 +2196,11 @@ export interface components {
         };
         /** SweepResponse */
         SweepResponse: {
+            /**
+             * Breakeven Band
+             * @description $/acre either side of $0 that counts as about break even (`pay_group`), the ends included.
+             */
+            breakeven_band: number;
             /** Crop */
             crop: string;
             /** Default Price Change */
@@ -2157,6 +2224,16 @@ export interface components {
             notes?: string[];
             /** Parameters Version */
             parameters_version: string;
+            /**
+             * Pay Group Counts
+             * @description One per value of the varied input: how many of the programs compared are in each group there.
+             */
+            pay_group_counts: components["schemas"]["PayGroupCounts"][];
+            /**
+             * Pay Groups
+             * @description The groups the request asked for: `series` holds only the programs in one of them at one or more of the values. Null: no filter, every program.
+             */
+            pay_groups: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[] | null;
             /** @description The class that set the severity input, when it is not the one varied. */
             pressure_class: components["schemas"]["PressureClassOut"] | null;
             /**
@@ -2220,6 +2297,11 @@ export interface components {
              * @description The varied input's lowest value in this program's trials (null: no range kept).
              */
             observed_min: number | null;
+            /**
+             * Pay Group
+             * @description The program's group at each value, by its net benefit there (the ROI result's `pay_group`).
+             */
+            pay_group: ("expected_to_pay" | "about_breakeven" | "not_expected_to_pay")[];
             /** Program */
             program: string;
             /** Program Id */

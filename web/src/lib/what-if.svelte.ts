@@ -1,6 +1,7 @@
+import type { ProgramResult } from './api/client'
 import type { CropId } from './catalog'
 import { unselectedIds } from './compare'
-import { compareSlots, MAX_COMPARED, type WhatIfMetric } from './charts/whatIf'
+import { compareSlots, MAX_COMPARED, startPrograms, type Start, type WhatIfMetric } from './charts/whatIf'
 import type { CropState } from './crop-state.svelte'
 import { SweepQuery } from './roi-query.svelte'
 import { defaultVary, sweepRequest } from './what-if'
@@ -9,13 +10,17 @@ import { defaultVary, sweepRequest } from './what-if'
 export class WhatIfState {
   vary: string = $state('')
   metric: WhatIfMetric = $state('net_benefit')
-  /** Programs the user chose to compare; null follows the best few at their current inputs */
+  /** Programs the user chose to compare; null follows `start` */
   picked: number[] | null = $state(null)
   readonly query: SweepQuery
 
-  #slots: ReadonlyMap<number, number> = compareSlots(null, null, null, null)
+  #slots: ReadonlyMap<number, number> = compareSlots(null, null, null, [])
 
-  constructor(readonly crop: CropState) {
+  /** `results`: the current results of the crop's own request, which say what pays */
+  constructor(
+    readonly crop: CropState,
+    readonly results: () => readonly ProgramResult[],
+  ) {
     this.vary = defaultVary(crop.spec)
     this.query = new SweepQuery(crop.spec.crop as CropId)
   }
@@ -34,11 +39,16 @@ export class WhatIfState {
     return unselectedIds(this.crop.spec.programs, this.crop.selected)
   }
 
+  /** The programs compared until the user picks some: those expected to pay at the current inputs */
+  get start(): Start {
+    return startPrograms(this.results(), this.muted)
+  }
+
   /** The compared programs, in their color slots (stable while each stays compared) */
   get slots(): ReadonlyMap<number, number> {
     const sweep = this.query.result
     if (!sweep || sweep.vary !== this.vary) return this.#slots
-    this.#slots = compareSlots(this.#slots, sweep, this.picked, this.current, this.muted)
+    this.#slots = compareSlots(this.#slots, sweep, this.picked, this.start.ids)
     return this.#slots
   }
 
@@ -52,8 +62,8 @@ export class WhatIfState {
     this.picked = [...this.slots.keys()].filter((x) => x !== id)
   }
 
-  /** Back to the best few */
-  followTop() {
+  /** Back to `start` */
+  followStart() {
     this.picked = null
   }
 }

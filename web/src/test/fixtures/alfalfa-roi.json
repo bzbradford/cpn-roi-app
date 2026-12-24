@@ -103,9 +103,16 @@
   "probability_basis": "field",
   "probability_note": "The chance the program's yield benefit pays for its total cost in a field like yours. It includes the uncertainty in the program's estimated response (with the uncertainty in its disease control) and the field-to-field (trial-to-trial) variation in the true benefit, which grows with disease pressure, from the posterior of a hierarchical model of the trials. For a disease-pressure class it averages over the non-treated severities of the class's trials. It leaves out the plot-level measurement noise of the trials and any uncertainty in your own inputs (yield, price).",
   "interval_note": "The intervals are for the average over many fields and years like the one described: how well the trials pin down the program's expected return. One field in one year varies much more; the chance to break even is the number for that. Neither includes uncertainty in your own inputs.",
-  "label_note": "The ranking does not check product labels: a program can rank well for a disease its products are not labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval.",
+  "label_note": "The calculator does not check product labels here: a program can be expected to pay against a disease its products are not labeled for. Read and follow the label for the crop, disease, rate, timing and harvest interval.",
   "field_sd": 0.063155952081543,
   "response_scale": "proportion",
+  "breakeven_band": 3.0,
+  "pay_group_counts": {
+    "expected_to_pay": 0,
+    "about_breakeven": 0,
+    "not_expected_to_pay": 4
+  },
+  "pay_groups": null,
   "results": [
     {
       "program_id": 6,
@@ -133,6 +140,7 @@
       "yield_benefit_low": -0.028,
       "yield_benefit_high": 0.079,
       "net_benefit": -13.39,
+      "pay_group": "not_expected_to_pay",
       "net_benefit_low": -21.42,
       "net_benefit_high": -5.37,
       "net_benefit_inner_low": -18.64,
@@ -182,6 +190,7 @@
       "yield_benefit_low": -0.027,
       "yield_benefit_high": 0.077,
       "net_benefit": -15.84,
+      "pay_group": "not_expected_to_pay",
       "net_benefit_low": -23.68,
       "net_benefit_high": -8.01,
       "net_benefit_inner_low": -20.97,
@@ -219,6 +228,7 @@
       "yield_benefit_low": 0.007,
       "yield_benefit_high": 0.117,
       "net_benefit": -16.0,
+      "pay_group": "not_expected_to_pay",
       "net_benefit_low": -24.25,
       "net_benefit_high": -7.76,
       "net_benefit_inner_low": -21.4,
@@ -268,6 +278,7 @@
       "yield_benefit_low": -0.05,
       "yield_benefit_high": 0.058,
       "net_benefit": -19.64,
+      "pay_group": "not_expected_to_pay",
       "net_benefit_low": -27.77,
       "net_benefit_high": -11.51,
       "net_benefit_inner_low": -24.96,
@@ -299,36 +310,63 @@
       "name": "Low",
       "severity": 1.0,
       "programs": 4,
-      "n_expected_to_pay": 0,
-      "expected_to_pay": [],
-      "best_program_id": 6,
-      "best_program": "Quadris",
-      "best_net_benefit": -16.73,
-      "best_breakeven_probability": 0.0181
+      "pay_group_counts": {
+        "expected_to_pay": 0,
+        "about_breakeven": 0,
+        "not_expected_to_pay": 4
+      },
+      "pay_groups": {
+        "expected_to_pay": [],
+        "about_breakeven": [],
+        "not_expected_to_pay": [
+          6,
+          5,
+          4,
+          1
+        ]
+      }
     },
     {
       "pressure_class": "moderate",
       "name": "Moderate",
       "severity": 7.0,
       "programs": 4,
-      "n_expected_to_pay": 0,
-      "expected_to_pay": [],
-      "best_program_id": 6,
-      "best_program": "Quadris",
-      "best_net_benefit": -13.39,
-      "best_breakeven_probability": 0.0994
+      "pay_group_counts": {
+        "expected_to_pay": 0,
+        "about_breakeven": 0,
+        "not_expected_to_pay": 4
+      },
+      "pay_groups": {
+        "expected_to_pay": [],
+        "about_breakeven": [],
+        "not_expected_to_pay": [
+          6,
+          4,
+          5,
+          1
+        ]
+      }
     },
     {
       "pressure_class": "high",
       "name": "High",
       "severity": 25.0,
       "programs": 4,
-      "n_expected_to_pay": 0,
-      "expected_to_pay": [],
-      "best_program_id": 6,
-      "best_program": "Quadris",
-      "best_net_benefit": -3.24,
-      "best_breakeven_probability": 0.4093
+      "pay_group_counts": {
+        "expected_to_pay": 0,
+        "about_breakeven": 0,
+        "not_expected_to_pay": 4
+      },
+      "pay_groups": {
+        "expected_to_pay": [],
+        "about_breakeven": [],
+        "not_expected_to_pay": [
+          6,
+          4,
+          5,
+          1
+        ]
+      }
     }
   ],
   "source": {

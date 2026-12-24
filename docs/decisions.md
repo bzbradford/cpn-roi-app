@@ -18,7 +18,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D8 | What the chance to break even means |  |
 | D9 | Closed-form statistics in the API |  |
 | D10 | Styling: Tailwind v4 and Bits UI |  |
-| D11 | Results design | proposed, Q4 |
+| D11 | Results design | proposed, Q4; amended by D50 |
 | D12 | Refit everything from the raw data |  |
 | D13 | Trial data: a separate curation project |  |
 | D14 | The first fits (Python only, programs, minimum data, unweighted REML) | model replaced by D16; programs and minimum data stand |
@@ -57,7 +57,8 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D47 | The two pass/fail tests allow for their own error: C4 judged against a correct model's gaps, on chances as served; the calibration gate's limit shared over the classes (amends D19, D21, D36's use of C4) | built 2026-12-23; confirmed by the maintainer the same day |
 | D48 | A program is priced at the rate most of its own trials applied; Cobra's $153.70 quote is set aside (settles D41's rate basis, Q8(d)) | published 2026-12-23 (catalog `2026-12-23-1aa626d`, corn `2026-12-23-b99307d`, white mold `2026-12-23-05639eb`) |
 | D49 | Corn's default application cost is $12 per acre; the other crops stay at $10 | published 2026-12-24 (corn `2026-12-23-9e0076e`) |
-| D51 | The public book leaves screened trials out of its averages, and prints only wording reviewed for the public (D50 is the program groups, on their branch) | built 2026-12-24 |
+| D50 | Programs in three groups by whether they are expected to pay ($3/acre band); no single best program named, in the API or the app | built 2026-12-24, on the branch `program-groups`; not deployed |
+| D51 | The public book leaves screened trials out of its averages, and prints only wording reviewed for the public | built 2026-12-24 |
 
 ## Decisions
 
@@ -287,6 +288,12 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
   - *What it changes:* a program with one spray is $2.00 per acre lower everywhere; Xyway LFR alone, with none, is unchanged. At moderate pressure 7 of 19 programs are expected to pay instead of 10 (Quilt Xcel, Trivapro and Miravis Neo fall just below $0); at high pressure still 17. The model, its coefficients and the ranges' widths are the same.
   - *The materiality threshold follows, as its rule says* (10% of the median default program cost): $3.00 → $3.20 per acre, and the calibration floor 0.33 → 0.36 points of benefit. No recorded verdict in the current fit changes.
   - *The tests registered in D36 keep the $3.00 written there.* `response.published_econ` now gives $3.20, so the threshold has to be set by hand when they run.
+- **D50 (2026-12-24, the maintainer). Programs are shown in three groups by whether they are expected to pay, and no single one is called out (amends D11, and D21's and D45's per-class summary).** The maintainer was told that naming the best program reads as an endorsement of a product. There is usually a menu of effective programs, not one that should always be chosen.
+  - **The groups:** *expected to pay* (expected net benefit above $3.00/acre), *about break even* (−$3.00 to $3.00, the ends included), *not expected to pay*. The band is one constant for every crop (`service.BREAKEVEN_BAND`), near what the model can't settle: corn's materiality threshold is $3.20 (D35, D49) and its middle program moves $3.40 with the yield curve's k. The rule reads the number as served, rounded to the cent, so the API, the app and the CSV can't disagree. Until now "expected to pay" meant above $0: corn's default goes from 7 of 19 to 4, with 7 about break even. No estimate changes.
+  - **Order:** within a group, by expected net benefit, highest first, not alphabetical. The app and the API's docs say the order is not a recommendation.
+  - **The API** (reshaped with the app; the chat agent is only a prototype): each result has `pay_group` (`expected_to_pay`, `about_breakeven`, `not_expected_to_pay`), the response `breakeven_band` and `pay_group_counts`; `by_pressure_class` has the counts and the ids per group. Its `n_expected_to_pay`, `expected_to_pay` and `best_*` fields are gone. The MCP tools ask clients to present the programs expected to pay as options.
+  - **The filter:** a request's `pay_groups` returns only the programs in the groups named ("every program expected to pay at these inputs"). It narrows `programs`; the counts still cover every program compared; the response repeats the filter; no match is an empty list, not an error. A program not labeled for the disease named has a group by its dollars, but is not counted and never returned by the filter (D45). A sweep has a group per value and program and counts per value; its filter keeps the programs in a named group at one or more of the values.
+  - **The app** gives ranges over the programs expected to pay instead of the best return and chance. It says "treat them as a set of options, not a ranking" on a check made for each result: whether the programs' returns differ by less than the smallest margin (half the 95% interval) among them. All pairs do at every crop's default inputs; at high pressure (corn, soybean foliar) only most do, and the sentence then says "most of the differences". This compares the gaps with each estimate's own uncertainty; it is not a test of the differences, whose uncertainty can be smaller because the estimates share trials and coefficients. The headline, two tiles and the chart come first; how sure the answer is and the "set of options" sentence go below the chart.
 - **D51 (2026-12-24, the maintainer; the whole-app review, items 62 and 63). The public trial summaries.** (1) A trial the calculator's negative-control screen rejects (D21; today only 2025 AL Escambia) is left out of every average, class and results figure of the book, and stays, marked, in the coverage counts and the lists of single trials. (2) The trial data's own notes (exclusion and withholding reasons, the problem list) are never printed: each has a wording written for a public reader, tied to the note's text, and a new or edited note shows a neutral default until someone words it. (3) Withheld trials are listed by name with such a reason, but for a copy of another trial (DI35, DI56), which nobody misses.
 
 ## Questions
