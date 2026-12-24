@@ -8,6 +8,7 @@ note, or one edited since, gets the neutral default (`EXCLUSION_DEFAULT`, `WITHH
 until someone writes a wording for it. The build prints the notes that are waiting, with their keys (`book.build`).
 
 To add one: read the note, write the wording below with the key the build printed, and render again.
+`None` in place of a wording: reviewed, and not shown (a copied trial, which nobody misses).
 """
 
 from __future__ import annotations
@@ -41,8 +42,8 @@ _UNCONFIRMED = "its disease ratings and yields could not be confirmed"
 _SCALE_UNKNOWN = "the scale its disease ratings were recorded on is not known"
 
 # (trial, key of the reason in export.json) → why the whole trial is not included
-WITHHELD: dict[tuple[str, str], str] = {
-    ("2019_WI_Columbia_2", "9b774a8c4f"): "a second copy of 2019_WI_Columbia, which is included",
+WITHHELD: dict[tuple[str, str], str | None] = {
+    ("2019_WI_Columbia_2", "9b774a8c4f"): None,  # a copy of 2019_WI_Columbia: no trial is missing
     ("2024_NC_Rowan", "a4e6fa9ee3"): _UNCONFIRMED,
     ("2025_NC_Rowan", "a4e6fa9ee3"): _UNCONFIRMED,
     ("2025_NC_Rowan_2", "a4e6fa9ee3"): _UNCONFIRMED,
@@ -65,7 +66,7 @@ WITHHELD: dict[tuple[str, str], str] = {
 }
 
 # problem ID → (key of its text in trial-data/problems.md's index, what the book says)
-PROBLEMS: dict[str, tuple[str, str]] = {
+PROBLEMS: dict[str, tuple[str, str | None]] = {
     "DI2": (
         "978d9c4b03",
         "One 2024 trial is not included: two versions of its data differ, and which one is right is not "
@@ -307,7 +308,7 @@ PROBLEMS: dict[str, tuple[str, str]] = {
     ),
     "DI56": (
         "180f985d55",
-        "One 2019 trial was held twice under two names; it is counted once",
+        None,  # a copied trial, dropped in curation: nothing for a reader to know
     ),
 }
 
@@ -342,16 +343,15 @@ def exclusion(trial: str, reason: Any) -> tuple[str, str]:
     return (EXCLUSION_DEFAULT, at) if text is None else (text, "")
 
 
-def withheld(trial: str, reason: Any) -> tuple[str, str]:
-    """Why a whole trial is not included, in the book's words, and '' or, where no wording was reviewed for
-    this reason, its key."""
+def withheld(trial: str, reason: Any) -> tuple[str | None, str]:
+    """Why a whole trial is not included, in the book's words (None: reviewed, and not to be listed), and '' or,
+    where no wording was reviewed for this reason, its key."""
     at = key(reason)
-    text = WITHHELD.get((trial, at))
-    return (WITHHELD_DEFAULT, at) if text is None else (text, "")
+    return (WITHHELD[trial, at], "") if (trial, at) in WITHHELD else (WITHHELD_DEFAULT, at)
 
 
-def problem(pid: str, note: str) -> tuple[str, str]:
-    """A listed problem in the book's words, and '' or, where no wording was reviewed for the note as it is,
+def problem(pid: str, note: str) -> tuple[str | None, str]:
+    """A listed problem in the book's words (None: reviewed, and not to be listed), and '' or, where no wording was reviewed for the note as it is,
     its key."""
     at, text = PROBLEMS.get(pid, ("", ""))
     return (text, "") if at == key(note) else (PROBLEM_DEFAULT, key(note))

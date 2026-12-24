@@ -210,7 +210,17 @@ def test_every_listed_problem_reaches_a_chapter_or_is_about_costs():
     rows = [D._ROW.match(line) for line in lines]
     assert lines and all(rows)
     shown = {i for crop in D.SYSTEMS for i in D.problems(crop)["id"]}
-    assert {m.group(1) for m in rows if m.group(2).strip() != "costs"} == shown
+    unlisted = {pid for pid, (_, text) in wording.PROBLEMS.items() if text is None}
+    assert unlisted == {"DI56"}
+    assert {m.group(1) for m in rows if m.group(2).strip() != "costs"} == shown | unlisted
+
+
+def test_a_copied_trial_is_not_listed(corn, monkeypatch):
+    before = set(D.withheld_trials("corn")["trial_id"])
+    monkeypatch.setitem(wording.WITHHELD, ("2023_YY_Known_2", wording.key("as reviewed")), None)
+    assert before - set(D.withheld_trials("corn")["trial_id"]) == {"2023_YY_Known_2"}
+    # an edited reason is looked at again, not left out unseen
+    assert wording.withheld("2023_YY_Known_2", "something else")[0] == wording.WITHHELD_DEFAULT
 
 
 def test_a_wording_holds_only_for_the_note_it_was_written_for(monkeypatch):
@@ -255,7 +265,7 @@ def test_the_wordings_blame_and_quote_nobody():
         wording.PROBLEM_DEFAULT,
         wording.ROWS_DEFAULT,
     ]
-    for t in texts:
+    for t in filter(None, texts):  # None: not shown
         low = t.lower()
         assert not any(
             w in low for w in ("cooperator", "coordinator", "maintainer", "analyst", "mess", "error")

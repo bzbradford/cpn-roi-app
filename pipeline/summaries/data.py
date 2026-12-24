@@ -191,6 +191,8 @@ def withheld_trials(crop: str, data: Path = ingest.DATA) -> pd.DataFrame:
         m = re.match(r"(\d{4})_([A-Z]{2})_", tid)
         year, state = m.groups() if m else ("–", "–")
         why, waiting = wording.withheld(tid, w["reason"])
+        if why is None:  # a copy of another trial
+            continue
         out.append({"trial_id": tid, "year": year, "state": state, "why": why, "waiting": waiting})
     t = pd.DataFrame(out, columns=["trial_id", "year", "state", "why", "waiting"])
     return t.sort_values(["year", "state", "trial_id"], ignore_index=True)
@@ -503,6 +505,8 @@ def problems(crop: str, path: Path = PROBLEMS) -> pd.DataFrame:
         pid, system, problem, kind, status, questions = (s.strip() for s in m.groups())
         if in_system(system, crop):
             text, waiting = wording.problem(pid, problem)
+            if text is None:
+                continue
             out.append(
                 {
                     "id": pid,
