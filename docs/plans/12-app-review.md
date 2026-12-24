@@ -22,7 +22,7 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 4. ✅ **The pass/fail rules (8, 9, 10; D47) and the About page (6, 11)** on 2026-12-23.
 5. **Next, no choice needed:** loading a crop when it is opened (49), what the site slope stands for (13), the long modules and unused code (68, 69). Otherwise what the maintainer picks from *Choices*.
 
-**Waiting on the maintainer:** the About page's wording (6, 30); whether a program tried at two rates should be two programs (D48, with 21); then the rest of the table under *Choices*. To look at in the dev server: corn's wider ranges (D46), where no program's whole range is above $0 at any pressure now (with no disease named); the "Try again" boxes, the label note under the results, the ranking chart on a phone; corn with tar spot chosen (the headline, the § mark, the order), a corn program's note (harvest restriction).
+**Waiting on the maintainer:** the About page's wording (6, 30); what the collaborators say to a rate term in the model (Q22; programs are not split by rate until then, so 21 waits on it too); then the rest of the table under *Choices*. To look at in the dev server: corn's wider ranges (D46), where no program's whole range is above $0 at any pressure now (with no disease named); the "Try again" boxes, the label note under the results, the ranking chart on a phone; corn with tar spot chosen (the headline, the § mark, the order), a corn program's note (harvest restriction).
 
 ## A. Do first
 

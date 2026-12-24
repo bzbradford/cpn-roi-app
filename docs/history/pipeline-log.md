@@ -978,3 +978,5 @@ At the default inputs, net $/acre:
 As many programs are expected to pay in every class as before (corn 10 of 19 at moderate and 17 at high, white mold 7 of 9). The validation was rerun on the new files: corn, white mold and soybean foliar pass, alfalfa fails C3 and C5, as before.
 
 **Programs side by side** (`explore/head_to_head.py`, item 17): the 76 pairs of corn programs with 20 or more trials in common, their difference in the same trial units against the model's. 4 are beyond 2 SE and none beyond the limit shared over the pairs (the largest: Veltyma over Aproach Prima, 3.7 points against 1.2, z 2.7); mean z² 1.09. Veltyma over Quadris: 2.2 points (SE 0.7) against 1.1. The observed differences are 1.44 times the model's (95% 0.87 to 2.02): the pooling may draw the programs a little too close, which these trials can't settle.
+
+**Corn's full fit rerun in a scratch folder** with the report fixes of plan 12's item 23 (49 minutes, 10 workers; nothing kept): the model is the published one to the last digit (REML −5865.618), and no moderator is adopted. `build/corn/report.md` takes the fixes at corn's next fit.

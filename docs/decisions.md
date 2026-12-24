@@ -278,7 +278,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 
   - A product can now have several rates in a crop (Xyway LFR at 15.2 alone, 10.5 and 8.35 before a foliar spray). The price list's "per application" view uses the rate the product has alone (`rate`), and its note names the others (`other_rates`); each program is costed at its own.
   - **Cobra:** the quote of $153.70 per gal, beside $42.40 and $43.14, is probably $53.70 mistyped, and is set aside (`RetailerPrice.set_aside`). The median had kept it from mattering: $2.70 → $2.67 per acre. New supplier prices replace all of these.
-  - *Not settled here:* programs still pool the label rates their trials used (D14). By the same reasoning a program tried at two rates is two programs. Where a second rate has some weight: Cobra @ V4/V5 (8 fl oz in 7 trials, 6 in 6), alfalfa's Aproach (12 in 2 of 5 trials, 19 of 52 rows; item 21), Headline AMP (14.4 in 17 of 129), Xyway fb Topguard EQ (7.6 in 5 of 39), Xyway LFR alone (under 15.2 in 17 of 71). Splitting them is a refit.
+  - *Not settled here:* programs still pool the label rates their trials used (D14). By the same reasoning a program tried at two rates is two programs. Where a second rate has some weight: Cobra @ V4/V5 (8 fl oz in 7 trials, 6 in 6), alfalfa's Aproach (12 in 2 of 5 trials, 19 of 52 rows; item 21), Headline AMP (14.4 in 17 of 129), Xyway fb Topguard EQ (7.6 in 5 of 39), Xyway LFR alone (under 15.2 in 17 of 71). Splitting them is a refit. *Not split for now (the maintainer, the same day):* a rate term is to be raised with the collaborators instead (Q22).
 
 ## Questions
 

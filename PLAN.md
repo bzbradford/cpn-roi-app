@@ -16,6 +16,7 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 - **The 2026 corn trials, when they arrive:** the tests registered beforehand (D36), the frozen-model test of the skewed chance (D25), and another look at region (Q7) and at θ by pressure. Read D36 before opening that export.
 - **Two corn analyses left from the adoption rules** ([plan 6](docs/plans/6-adoption-rules.md)): calibration by region × class, and forward-chaining validation. Consider refitting the Bayesian model per fold.
 - **Crop price defaults from USDA** ([plan 1](docs/plans/1-commodity-prices.md)): waits on Q11, then about 1.5 days of work.
+- **A rate term** in place of pooling the label rates (Q22): waits on the collaborators; the trials hold few side-by-side rates.
 - **Alfalfa:** the rows without RFQ (Q16), once A8 is answered.
 - **A disease choice for soybean foliar** ([plan 8](docs/plans/8-soybean-foliar-crop.md), phase 6): waits on F6 and F19.
 - **White mold's site slope:** revisit with more trials (likely unidentified with 25).

@@ -2,7 +2,7 @@
 
 The questions about the calculator and its methods (Q#): open, waiting on others, and answered. Questions about the trial data for the people who ran the trials (A#, C#, F#, K#, S#) are in `trial-data/questions.md`.
 
-Ids are never renumbered or reused; the next is Q22. An answered question moves to *Answered* with its answer, who gave it (by role) and the date; if the answer is a decision, that goes in `docs/decisions.md` (D#). Q1–Q3 and some early uses of Q7–Q11 (in D14) predate this list and were settled with D12–D14.
+Ids are never renumbered or reused; the next is Q23. An answered question moves to *Answered* with its answer, who gave it (by role) and the date; if the answer is a decision, that goes in `docs/decisions.md` (D#). Q1–Q3 and some early uses of Q7–Q11 (in D14) predate this list and were settled with D12–D14.
 
 ## Open
 
@@ -27,6 +27,12 @@ Ids are never renumbered or reused; the next is Q22. An answered question moves 
   - Letting them in lowered the expected net at the defaults by $2 to $7 (Headline −$16.0 → −$19.3; the sensitivity fit of 2026-12-13, before one copied trial was dropped, DI49). No program pays either way.
   - First settle what the served level stands for (A8, the trial team), which these rows make matter more. After that there is no reason left to keep them out.
 - **Q21. The product id `Nontreated`.** D42 changed what users read to "non-treated"; the internal product id and the cooperators' own notes keep their spelling. Rename the id, or leave it?
+- **Q22. A rate term in the model? (the maintainer's idea, 2026-12-23; to ask the collaborators.)** Programs pool the label rates their trials used (D14) and are not split by rate for now. Instead, one coefficient could scale a program's effect by its rate, so trials at a lower rate still inform the usual one.
+  - *A form that would fit the model:* rate acts on disease control, θ(r) = θ^((r / R)^γ), with R the rate the program is priced at (D48). Control is none at r = 0 and θ at r = R, and one γ is shared by every product: 0 is no rate effect, 1 a log-linear dose response. For corn it could enter the efficacy fit, where θ is estimated, as an adjustment served at r = R (D35's tiered rule).
+  - *Why R and not the label's maximum:* the maximum differs in meaning between products (some labels raise it for a hard disease or a whole season), and few trials used it, so the full-rate answer would be an extrapolation resting on γ.
+  - *What the trials can say now:* little. 76 of corn's 1,703 rows with a rate in fl oz are more than 7% off their program's usual rate, and few trials tried two rates of one program side by side: corn's Xyway LFR in 13 (a doubling gained 0.9 yield points, SE 1.2, and left log severity 0.11 lower), 4 other corn programs in 1 or 2 each, white mold's Endura in 1, alfalfa's Aproach in 3 and Headline in 1, soybean foliar none. Cobra's 6 and 8 fl oz never met in a trial. Without that, a rate effect can't be told from the years, sites and protocols that chose the rate.
+  - *What it would give:* the served numbers would hardly move, each program being served at its usual rate. The gain would be a rate choice in the calculator, control and cost moving together, if γ can be estimated.
+  - *Asked:* is there a published dose response for these products to use as a prior on γ? Are there rate trials we don't hold? Is one γ for every product, or one per mode of action, believable? Could the 2027 protocols carry a half rate of two or three products?
 
 ### For the project lead
 
