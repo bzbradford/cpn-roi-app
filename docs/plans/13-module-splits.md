@@ -1,6 +1,6 @@
 # 13. Splitting the long modules
 
-**Status:** building since 2026-12-24 (item 68 of [plan 12](12-app-review.md)): steps 1, 2 and 6, as suggested (the maintainer).
+**Status:** done 2026-12-24 (item 68 of [plan 12](12-app-review.md)): steps 1, 2 and 6, as suggested (the maintainer). White mold's, soybean foliar's and alfalfa's fits came out byte-identical with the old and the new code. Steps 3–5 weren't taken: worth it only if the adoption rules or the calibration are worked on.
 
 A pure refactor: no number, message, output file or command changes. Length alone is not a reason to split.
 

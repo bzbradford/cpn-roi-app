@@ -14,13 +14,13 @@ Eight independent reviewers covered the methods, the statistical core, the Bayes
 
 ## Next session
 
-Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3, 7, 31, 32, 33, 42, 43, 45 (fixes with no parameter change), then 36, 51–54, 56, 65 (the safety net), then 1, 4, 55 (white mold), then 5 (labels), then 2, 12, 15 and 20 (corn, refitted and published), then 8, 9, 10 (the pass/fail rules, D47), 6 and 11 (the About page), then 22, 23, 30, 57–60, then 17, 19, 26, 27, 34, 35, 37, 38, 40, 41, 46–48, 50, 64, 66, 67, then 49 and 69's unused code. Start at 5:
+Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3, 7, 31, 32, 33, 42, 43, 45 (fixes with no parameter change), then 36, 51–54, 56, 65 (the safety net), then 1, 4, 55 (white mold), then 5 (labels), then 2, 12, 15 and 20 (corn, refitted and published), then 8, 9, 10 (the pass/fail rules, D47), 6 and 11 (the About page), then 22, 23, 30, 57–60, then 17, 19, 26, 27, 34, 35, 37, 38, 40, 41, 46–48, 50, 64, 66, 67, then 49, 68 and 69's unused code. Start at 5:
 
 1. ✅ **White mold republished (1, 4, 55)** on 2026-12-23: `2026-12-23-4be3467`, catalog `2026-12-23-62ce316` (D43, D44; numbers in the pipeline log).
 2. ✅ **Label status by disease (5)** on 2026-12-23 (D45). CPN revises its table each February: reread it then (`pipeline/labels.py`).
 3. ✅ **Corn published with the year slope (2, 12, 15, 20; D44, D46)** on 2026-12-23: `2026-12-23-a550a57`, efficacy `2026-12-23-754ad7f` (numbers in the pipeline log). The trial summaries book is due a redeploy (234 corn trials) with the rest of the branch.
 4. ✅ **The pass/fail rules (8, 9, 10; D47) and the About page (6, 11)** on 2026-12-23.
-5. **Next, no choice needed:** what the site slope stands for (13), the long modules (68). Otherwise what the maintainer picks from *Choices*.
+5. **Next, no choice needed:** what the site slope stands for (13). Otherwise what the maintainer picks from *Choices*.
 
 **Waiting on the maintainer:** the About page's wording (6, 30); what the collaborators say to a rate term in the model (Q22; programs are not split by rate until then, so 21 waits on it too); then the rest of the table under *Choices*. To look at in the dev server: corn's wider ranges (D46), where no program's whole range is above $0 at any pressure now (with no disease named); the "Try again" boxes, the label note under the results, the ranking chart on a phone; corn with tar spot chosen (the headline, the § mark, the order), a corn program's note (harvest restriction).
 
@@ -117,7 +117,7 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 65. ✅ **`bin/ci` fails on a fresh clone.** Medium, S, R. Missing packages and a test that needs a gitignored workbook; others skip silently. Do before CI on GitHub.
 66. ✅ **Four sampler tests take 144 of the suite's 201 seconds.** Low, S, R. *Fix:* a `slow` marker that `bin/ci` still runs. *Built:* plain `pytest` skips them, `bin/ci` runs them beside the rest.
 67. ✅ **`pipeline/README.md` gives earlier fits as current.** Low, S, R. Point to `docs/methods.md`. *Done.*
-68. **Very long modules.** Low, L, T. `response.py` (2,305 lines) does five jobs; `corn.py`, `book.py`, `publish.py` and `validate.py` are over 1,500. After 51.
+68. ✅ **Very long modules.** Low, L, T. `response.py` (2,305 lines) does five jobs; `corn.py`, `book.py`, `publish.py` and `validate.py` are over 1,500. *Built* ([plan 13](13-module-splits.md)): `publish.py`'s tables and `response.py`'s forms in files of their own; the other three reviewed and left whole.
 69. **Unused and duplicated code,** and 10,800 lines of finished exploratory scripts. Low, S, T. Listed in the quality and stat-core reports. *Built* for the code (every number the same); the scripts are records cited in the plans, methods and log. **Choice:** keep them, or tag the commit and delete the finished ones.
 70. **A type checker would report about 1,760 errors, nearly all pandas noise.** Low, M, R. Start with `src/` (15). **Choice:** how far.
 
