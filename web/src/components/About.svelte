@@ -250,6 +250,28 @@
         the same year resemble each other, counts the uncertainty in the estimates as well as the
         field-to-field spread in the chance to break even, and lets that spread grow with disease pressure.
       </p>
+      <h3 class="text-lg font-bold">What does the return leave out?</h3>
+      <p>
+        The return counts only the yield a program adds, at your price, less its product and application
+        costs. Weigh these yourself:
+      </p>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>
+          <strong>At harvest:</strong> grain drying costs, stalk strength and lodging, and harvest losses.
+        </li>
+        <li>
+          <strong>Crop quality and other uses:</strong> mycotoxins, grain and forage quality, and corn grown for
+          silage.
+        </li>
+        <li>
+          <strong>Fungicide resistance:</strong> relying on one mode of action season after season raises the risk.
+          The ranking does not favor programs that mix or rotate them.
+        </li>
+        <li>
+          <strong>Later seasons:</strong> less white mold this year leaves fewer sclerotia in the soil for the next
+          soybean crop.
+        </li>
+      </ul>
       <h3 class="text-lg font-bold">What are the disease-pressure classes?</h3>
       <p>
         Ranges of the disease in non-treated plots at the end of the season. Each class stands for the trials

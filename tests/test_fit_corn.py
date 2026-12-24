@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pipeline.fit import corn
+from pipeline.fit import corn, response
 from pipeline.fit.prepare import Skip, responses
 
 
@@ -312,3 +312,11 @@ def test_study_runs_on_the_published_structure(monkeypatch):
     assert seen["extra"]["inoculated"].tolist() == rows["inoculated"].tolist()
     # the API's frames have no inoculated column: natural infection
     assert corn.nuisance_columns(["inoculated"], rows.drop(columns="inoculated"))["inoculated"].sum() == 0
+
+
+def test_the_maintainers_form_goes_by_the_comparisons_name_for_it():
+    """Listed twice, under two names, the report said the rule had picked another form."""
+    smooth = {f"k = {k}": (response.averted_form(float(k)), 1) for k in (5, 10, 20)}
+    linear = {"linear": (response.linear_form(), 0)}
+    assert corn.chosen_name(linear | smooth) == "k = 10"
+    assert corn.chosen_name(linear) == corn.FORM_CHOICE[0]

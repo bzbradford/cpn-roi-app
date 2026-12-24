@@ -230,7 +230,7 @@ Problems in the legacy ROI app's models and parameters (rather than the trial da
 
 - **Kind:** data · **Status:** open · **Questions:** C15, C17 and C2 where they apply
 - **Found** (ROI fit, 2026-12-11, `pipeline/build/corn/report.md`):
-  - No foliar severity, so out of the fit: 2020, 2021 and 2023 ND Cass; 2021 NE Clay; 2021 SD Brookings; 2022 IA Hancock and O'Brien; 2022 VA Suffolk (C15); 2023 KS Labette; 2024 OK Payne; 2025 ND Cass 1 and 2.
+  - No foliar severity, so out of the fit at the time (*since DI50, 2026-12-16, a blank rating is 0: these trials enter at severity 0, but for the two of 2022 IA, left out for other reasons*): 2020, 2021 and 2023 ND Cass; 2021 NE Clay; 2021 SD Brookings; 2022 IA Hancock and O'Brien; 2022 VA Suffolk (C15); 2023 KS Labette; 2024 OK Payne; 2025 ND Cass 1 and 2.
   - Foliar timing '?': 2019 IL Champaign (Trivapro 14, Miravis Neo 14, Priaxor fb Veltyma), 2022 MS Washington Tilt (C17), 2025 IN Porter and Tippecanoe 3 (Revytek), 2025 MI Ingham 2 (Lucento + azoxystrobin).
   - Rates outside the corn label: Revytek 7, Tilt 7, Topguard EQ 10 fl oz/A, Caramba 0.05 L/ha (C2); Ontario's L/ha rates against the US label (Proline 0.315, Miravis Neo 1.75 L/ha).
   - Rates not recorded: Trivapro (3 rows), Veltyma, a Topguard EQ / Adastrio treatment. No corn label range for Aproach (2019 IL Aproach + Tilt).

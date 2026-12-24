@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
@@ -631,3 +632,14 @@ def test_the_program_override_wins_and_is_noted() -> None:
     alone = next(r for r in calc.results if r.program == "Lucento (foliar)")
     assert alone.product_cost == 25.0  # the price still reaches the programs without an override
     assert calculate("corn", costs={p.id: 30.0}).notes == []
+
+
+@pytest.mark.parametrize("crop", CROPS)
+def test_a_severity_on_a_cut_point_is_in_the_class_above(crop: str) -> None:
+    params = load_params(crop)
+    classes = params.pressure_classes
+    for lower, upper in pairwise(classes):
+        assert service.class_of(params, lower.upper) == upper
+        assert service.class_of(params, lower.upper - 1e-9) == lower
+        assert service.class_of(params, lower.lower) == lower
+    assert service.class_of(params, 1e6) == classes[-1]

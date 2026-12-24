@@ -362,3 +362,36 @@ def test_the_form_carries_its_scale() -> None:
     assert LINEAR.model_copy(update={"scale": "log"}).scale == "log"
     with pytest.raises(ValidationError):
         Form.model_validate({**LINEAR.model_dump(), "scale": "logit"})
+
+
+@pytest.mark.parametrize("crop", ["corn", "soybean", "soybean-foliar", "alfalfa"])
+def test_a_class_interval_includes_the_uncertainty_in_disease_control(crop: str) -> None:
+    """A class's SE is that of the mean prediction over its trials, θ's share by the delta method: here a
+    finite difference in θ, the coefficients moving with it by the published gradient. Without it white mold's
+    default intervals would be up to 65% narrower, and nothing else would fail."""
+    from cpn_roi.params import load_params
+
+    params = load_params(crop)
+    cls = params.pressure_class(params.default_pressure_class)
+    inputs = {k: v.default for k, v in params.inputs.items()}
+    sev = params.severity_input
+
+    def mean_design(theta: dict[str, float]) -> list[float]:
+        rows = [terms(params.form, theta, {**inputs, sev: s}) for s in cls.severities]
+        return [sum(r[i] for r in rows) / len(rows) for i in range(len(rows[0]))]
+
+    for p in params.programs:
+        beta = list(p.coefficients.values())
+        without = linear_benefit(beta, p.covariance, mean_design(p.theta)).se ** 2
+        var = without
+        for k, se in p.theta_se.items():
+            h = 1e-5
+
+            def at(d: float, p=p, k=k, beta=beta) -> float:
+                b = [v + d * g for v, g in zip(beta, p.theta_gradient[k], strict=True)]
+                return linear_benefit(b, p.covariance, mean_design({**p.theta, k: p.theta[k] + d})).mean
+
+            var += ((at(h) - at(-h)) / (2 * h)) ** 2 * se**2
+        got = class_benefit(params.form, p, inputs, sev, cls.severities, params.field_sd).se
+        assert got == pytest.approx(math.sqrt(var), rel=1e-5)
+        assert got > math.sqrt(without)

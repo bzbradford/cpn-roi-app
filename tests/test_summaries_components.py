@@ -99,3 +99,23 @@ def test_fit_recovers_the_parts() -> None:
     assert pats["sprays at R1 and R3"] == pytest.approx(2.0, abs=0.8)  # −1 + 3
     lo, hi = f.table.set_index("component").loc["at R3", ["lo", "hi"]]
     assert lo < est["at R3"] < hi
+
+
+def test_rows_compared_with_one_check_share_a_random_effect(monkeypatch) -> None:
+    """Their benefits share the check's error: without it every interval is too narrow or too wide."""
+    seen = []
+    real = C.fit_lmm
+    monkeypatch.setattr(C, "fit_lmm", lambda *a, **k: seen.append(k["groups"]) or real(*a, **k))
+    rng = np.random.default_rng(2)
+    d = pd.DataFrame(
+        [
+            {"trial_id": f"T{t // 2}", "unit": f"T{t // 2}|{t % 2}", "products": p, "timing": s, "methods": None,
+             "group": f"{p} @ {s}", "benefit_pct": rng.normal(5, 2)}
+            for t in range(40)
+            for p, s in (("Endura", "R1"), ("Domark", "R1"), ("Endura", "R3"))
+        ]
+    )  # fmt: skip
+    C.fit(d, "soybean", TABLES)
+    assert len(seen) == 2  # the components' fit and the one without them
+    for groups in seen:
+        assert groups["check"].tolist() == d["unit"].tolist()

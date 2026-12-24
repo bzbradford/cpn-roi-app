@@ -136,6 +136,8 @@ class Report:
     rows: int = 0
     trials: int = 0
     dropped: Counter[str] = field(default_factory=Counter)
+    # the units counted there as without a check, by name: trial (and unit), measure
+    without_check: list[str] = field(default_factory=list)
 
 
 # ── reading the export ──
@@ -514,11 +516,12 @@ def ingest(crop: Crop, data: Path = DATA) -> tuple[pd.DataFrame, dict[str, Any],
             )
         rows = pd.concat([rows, from_trial_means(means, is_check, trials)], ignore_index=True)
 
-    for _name, values in measures.items():
-        for _, g in values.groupby(UNIT, dropna=False):
+    for name, values in measures.items():
+        for key, g in values.groupby(UNIT, dropna=False):
             checks, check_program = unit_check(g)
             if checks.empty:
                 report.dropped["units without a check (unit × measure)"] += 1
+                report.without_check.append(f"{' · '.join(str(k) for k in key if pd.notna(k))}: {name}")
             elif check_program != "Nontreated":
                 report.dropped[
                     "units compared with a treatment without fungicide, not non-treated (kept)"
@@ -652,6 +655,7 @@ def write(
         "trials": report.trials,
         "programs": int(rows["program"].nunique()),
         "dropped": dict(report.dropped),
+        "without_check": report.without_check,
         "units": {"yield": crop.yield_unit, "severity": crop.severity_unit},
         "sha256": hashlib.sha256((out / "trials.csv").read_bytes()).hexdigest(),
     }

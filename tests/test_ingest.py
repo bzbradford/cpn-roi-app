@@ -116,6 +116,18 @@ def test_checks_pooled_programs_and_excluded_plots(tmp_path: Path) -> None:
     assert head["yield_treated_n"] == 2
 
 
+def test_a_unit_without_a_check_is_named(tmp_path: Path) -> None:
+    plots = [(f"A-{r}{t}", r, t, "A", None) for r in (1, 2) for t in (1, 2)]
+    plots += [(f"B-{r}{t}", r, t, "B", None) for r in (1, 2) for t in (2, 3)]  # B: no non-treated plots
+    rows, meta, report = ingest(CROPS["corn"], corn_export(tmp_path, plots, [100, 110, 101, 112, 1, 2, 3, 4]))
+    assert set(rows["experiment"]) == {"A"}
+    assert report.dropped["units without a check (unit × measure)"] == len(report.without_check) == 1
+    name = report.without_check[0]
+    assert name.startswith("2025_IA_Boone · B") and name.endswith(": yield")
+    out = write(CROPS["corn"], rows, meta, report, build=tmp_path / "build")
+    assert json.loads((out / "ingest.json").read_text())["without_check"] == [name]
+
+
 def test_experiments_have_their_own_checks(tmp_path: Path) -> None:
     plots = [
         (f"{e}-{r}{t}", r, t, e, None)

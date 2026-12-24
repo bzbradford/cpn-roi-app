@@ -158,6 +158,9 @@ def on_scale(df: pd.DataFrame, scale: str) -> pd.DataFrame:
         raise ValueError(f"scale {scale!r}: one of {SCALES}")
     p = df["benefit_proportion"] if "benefit_proportion" in df.columns else df["yield_benefit"]
     p = p.to_numpy(float)
+    if scale == "log" and (bad := p <= -1).any():
+        where = df.loc[bad, [c for c in ("trial_id", "published", "trt") if c in df]].to_dict("records")
+        raise ValueError(f"a treated yield of 0 has no log response ratio: {where[:5]}")
     return df.assign(benefit_proportion=p, yield_benefit=np.log1p(p) if scale == "log" else p)
 
 

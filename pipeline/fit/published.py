@@ -86,6 +86,7 @@ class Published:
     theta_cov: dict[str, np.ndarray]  # program → Σ_{q≠p} J Jᵀ Var(θ_q) (fit.fixed × fit.fixed)
     classes: response.PressureClasses
     class_trials: dict[str, list[int]]  # program → environments of its rows per class
+    without_theta: dict[str, int] = field(default_factory=dict)  # program → its rows left out: no θ
 
     @property
     def programs(self) -> list[str]:
@@ -186,6 +187,10 @@ def fit(
     keep = np.ones(len(rows), bool)
     for v in theta.values():
         keep &= rows["published"].isin(v.index).to_numpy()
+    # θ is null with under 2 trials with disease, or with no disease left on any treated plot
+    dropped = {str(k): int(n) for k, n in rows.loc[~keep, "published"].value_counts().items()}
+    if not keep.any():
+        raise ValueError(f"no program has an estimate of its disease control θ: {sorted(dropped)}")
     rows = rows[keep].reset_index(drop=True)
     api_rows = spec.covariates(rows, theta)
     f = _fit(spec, api_rows)
@@ -223,6 +228,7 @@ def fit(
         tcov,
         classes,
         class_trials(api_rows, classes, spec.by),
+        dropped,
     )
 
 
@@ -357,6 +363,7 @@ def fit_json_block(pub: Published) -> dict:
             "slope_variance": slope_variance(f),
         },
         "programs": progs,
+        "without_theta": pub.without_theta,  # rows left out because their program has no θ
         "classes": [
             {
                 "id": response._slug(lab),
@@ -479,6 +486,7 @@ def diagnostics(pub: Published, costs: dict[str, float], revenue: float) -> dict
     API's covariate, the field SD a function of severity). For each: β, the field SD at each class's median
     severity, leave-trial-out z² by class (review A's diagnostic, ≈ 1 when the predictive's spread is right)
     and the calibration of the chance to break even against the trials (`response.breakeven_calibration`).
+    Every fit has the published random slopes (D30, D46), so the steps differ only in what they name.
     And the benefit without disease: each program's prediction at the none-or-trace class (mixture) against
     the class's observed mean."""
     spec = pub.spec
@@ -488,8 +496,10 @@ def diagnostics(pub: Published, costs: dict[str, float], revenue: float) -> dict
     So = prepare.benefit_sampling_cov(obs, variance="moderated")
 
     def fit_on(r, s):
+        lab = prepare.random_groups(r, drop=False)
+        slopes = {slope_name(g, c): (lab[g], c) for g, c in spec.slopes}
         return fit_meta(spec.design(r), r["yield_benefit"], r["published"], list(spec.random), s,
-                        prepare.random_groups(r), cov="diagonal")  # fmt: skip
+                        prepare.random_groups(r), cov="diagonal", slopes=slopes)  # fmt: skip
 
     fits = {
         "before D21: observed covariate, one field SD": (fit_on(obs, So.constant()), obs),

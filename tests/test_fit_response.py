@@ -810,3 +810,39 @@ def test_interval_check_compares_with_the_crops_programs():
     assert [v for v in narrow.violations if "collapses" in v] == [
         "seen from 10, severity (defaults): interval collapses (SE 0.001)"
     ]
+
+
+def test_the_detectable_gain_uses_the_bar_the_variants_face():
+    """Two variants of a term face 2.28 SE, not 2: the gain found 80% of the time is larger too."""
+    d = _with_nuisance(5, 0.03)
+    test = response.Test({"inoc": d["inoc"].to_numpy()})
+    args = (d, response.linear_form(), diag_v0(d), test)
+    one = response.term_test(*args, random=["intercept"])
+    two = response.term_test(*args, variants=2, random=["intercept"])
+    assert one["detectable_gain"] == pytest.approx((2.0 + 0.8416) * one["loto_gain_se"], rel=1e-3)
+    assert two["detectable_gain"] == pytest.approx((2.278 + 0.8416) * one["loto_gain_se"], rel=1e-3)
+    # and the table of a crop's moderators counts each family's variants itself
+    pair = {
+        "a": response.Test(dict(test.terms), family="f"),
+        "b": response.Test(dict(test.terms), family="f"),
+    }
+    t, _ = response.moderators(*args[:3], pair, random=["intercept"])
+    assert t["detectable_gain"].tolist() == pytest.approx([two["detectable_gain"]] * 2)
+
+
+def test_a_random_slope_is_in_the_reported_field_sd():
+    """The per-severity tables leave nothing out of a new field's SD that the API counts."""
+    from pipeline.fit import yield_model
+
+    d = synthetic(seed=3, trials=40)
+    site = d["trial_id"].str[-1].to_numpy()
+    f = response.fit_form(d, response.linear_form(), diag_v0(d), slopes={"site × disease_diff": (site, "disease_diff")},
+                          random=["intercept"])  # fmt: skip
+    f.slope_var["site × disease_diff"] = 0.25
+    X = np.array([[1.0, 0.2]])
+    p = str(f.programs[0])
+    out = yield_model.economics(f, lambda p, i: X, {p: 20.0}, 900.0, {"at 30%": {"severity": 30.0}})
+    m, se = f.predict(p, X)
+    want = yield_model.priced(float(m[0]), float(se[0]), float(np.hypot(f.field_sd_at(30.0), 0.5 * 0.2)), 20.0, 900.0,
+                              "proportion")  # fmt: skip
+    assert out["p_breakeven_field"].iloc[0] == pytest.approx(want["p_breakeven"])

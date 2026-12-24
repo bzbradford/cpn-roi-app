@@ -13,7 +13,7 @@ pipeline/data/<system>/
    │  pipeline/ingest.py        plots → one row per trial × unit × treatment
    │  pipeline/outliers.py      beside it: plots for the curation team to check (outliers.csv, .md)
    ▼
-pipeline/build/<crop>/trials.csv, ingest.json
+pipeline/build/<crop>/trials.csv, ingest.json (counts, what was dropped, the units without a check by name)
    │  pipeline/fit/efficacy.py  corn: θ by program × disease (efficacy.json, read by fit/corn.py; D26, D27)
    │  pipeline/fit/<crop>.py    published programs, yield model, θ, checks, sensitivity, parity
    ▼

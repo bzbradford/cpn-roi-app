@@ -342,3 +342,18 @@ def test_the_book_does_not_call_a_published_crop_missing() -> None:
     ).read_text()
     for stale in ("still to be decided", "doesn't offer that system", "Not yet a crop"):
         assert stale not in text
+
+
+def test_rows_have_the_checks_error_in_the_interval_and_disease_prevented_as_a_reduction(monkeypatch):
+    d = pd.DataFrame(
+        {"trial_id": ["2024_WI_A"], "yield_treated": [210.0], "yield_check": [200.0], "yield_mse": [100.0],
+         "yield_treated_n": [4], "yield_check_n": [2], "yield_df": [10.0], "severity_check": [30.0],
+         "severity_treated": [12.0]}
+    )  # fmt: skip
+    monkeypatch.setattr(D.ingest, "load", lambda crop, build: d.copy())
+    monkeypatch.setattr(D, "unit_key", lambda d: d["trial_id"])
+    monkeypatch.setattr(D, "program_group", lambda r, crop: "P")
+    r = D.rows("corn").iloc[0]
+    assert r["half_width"] == pytest.approx(2.228139 * math.sqrt(100 * (1 / 4 + 1 / 2)), rel=1e-6)
+    assert r["half_width_pct"] == pytest.approx(r["half_width"] / 2)
+    assert r["prevented"] == 18.0 and r["benefit_pct"] == pytest.approx(5.0)

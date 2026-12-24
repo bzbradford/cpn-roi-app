@@ -88,7 +88,7 @@ import numpy as np
 import pandas as pd
 
 from pipeline import ingest
-from pipeline.fit import checks, prepare, report, response, yield_model
+from pipeline.fit import checks, pool, prepare, report, response, yield_model
 from pipeline.fit import published as pm
 from pipeline.fit.lmm import LmmFit
 from pipeline.fit.prepare import Skip
@@ -841,6 +841,13 @@ FORM_CHOICE = (
 CHOSEN_FORM = response.averted_form(10.0)  # `FORM_CHOICE`'s
 
 
+def chosen_name(forms: dict[str, tuple[response.Form, int]]) -> str:
+    """The maintainer's form (`FORM_CHOICE`) under the name the comparison has for the same form, if it has it:
+    one form, fitted and listed once, so the report says when the rule picks it too."""
+    spec_ = response.form_spec(CHOSEN_FORM)
+    return next((k for k, (f, _) in forms.items() if response.form_spec(f) == spec_), FORM_CHOICE[0])
+
+
 def study_context(
     rows: pd.DataFrame, theta: pd.Series, nuisance: list[str] | tuple[str, ...] = ()
 ) -> response.Context:
@@ -895,10 +902,11 @@ def study(rows: pd.DataFrame, theta: pd.Series, nuisance: list[str] | tuple[str,
         "severity level capped at 2.5% + disease_diff saturating at 0.5 (published until 2026-12-12)": (
             response.level_form(2.5, saturation=0.5), 2),
     }  # fmt: skip
-    forms.setdefault(FORM_CHOICE[0], (CHOSEN_FORM, 1))
+    name = chosen_name(forms)
+    forms.setdefault(name, (CHOSEN_FORM, 1))
     st = response.study(
         rows, forms, "linear in disease_diff", moderator_tests(rows), CLASS_CUTS, CLASS_LABELS, api,
-        fine_cuts=FINE_CUTS, spec=spec, choice=FORM_CHOICE, econ=response.published_econ(CROP), scale=SCALE, **kw,
+        fine_cuts=FINE_CUTS, spec=spec, choice=(name, FORM_CHOICE[1]), econ=response.published_econ(CROP), scale=SCALE, **kw,
     )  # fmt: skip
     trial_sev = rows.groupby("trial_id")["severity_check"].transform("mean")
     st.leverage = response.leverage(
@@ -989,9 +997,10 @@ def economics(
         lp = legacy[lname]
         cost = lp["default_cost"] + lp["applications"] * app_cost
         for s in severities:
-            m, se = f.predict(mine, design(mine, {"severity": s}))
+            X = design(mine, {"severity": s})
+            m, se = f.predict(mine, X)
             mean, se = float(m[0]), float(se[0])
-            fsd = float(f.field_sd_at(s)) if hasattr(f, "field_sd_at") else f.field_sd
+            fsd = float(f.field_sd_x(s, X)[0]) if hasattr(f, "field_sd_x") else f.field_sd  # slopes included
             e = yield_model.priced(mean, se, fsd, cost, revenue, scale)
             out.append(
                 {
@@ -1020,6 +1029,13 @@ def legacy_economics(params: dict, severities=(0, 1, 5, 10, 20, 50)) -> pd.DataF
             b = lp["b0"] + lp["b1"] * (1 - lp["theta"]) * s / 100
             out.append({"program": LEGACY_APP[lp["name"]], "severity": s, "legacy_net": revenue * b - cost})
     return pd.DataFrame(out)
+
+
+def subset_benefits(rows: pd.DataFrame, form: response.Form, nuisance: list[str]) -> pd.Series:
+    """The published model refitted on some of the rows: each class's expected benefit, median over programs."""
+    pub = pm.fit(spec(form, nuisance, SCALE), rows.reset_index(drop=True), gradients=False)
+    preds = pm.class_predictions(pub)
+    return pm.class_expected(preds, SCALE).groupby(preds["class"], sort=False).median()
 
 
 # ── the fit ──
@@ -1208,11 +1224,19 @@ def run() -> Path:
     diag = pm.diagnostics(pub, costs, revenue)
     # INOCULATION_RULE: the published model (its adjustment served at natural infection, if adopted) beside
     # the fit without the inoculated trials, as a sensitivity (no inoculation columns there: they would be 0)
-    natural = rows[rows["inoculated"] == 0].reset_index(drop=True)
-    pub_nat = pm.fit(spec(form, [], SCALE), natural, gradients=False)
-    preds_nat = pm.class_predictions(pub_nat)
-    pn = pm.class_expected(preds_nat, SCALE).groupby(preds_nat["class"], sort=False).median()
+    # and without the trials no disease was found in, among them those never rated, whose severity is 0 by
+    # trial-data's DI50 (a blank rating means not found)
+    natural = rows["inoculated"] == 0
+    found = rows["severity_source"] != ingest.NO_DISEASE
+    pn, pf = pool.each(lambda a: subset_benefits(rows[a[0]], form, a[1]), [(natural, []), (found, nuisance)])
     pa = pm.class_expected(preds_full, SCALE).groupby(preds_full["class"], sort=False).median()
+    found_sens = pd.DataFrame(
+        {
+            "class": pa.index,
+            "median expected benefit, published": pa.to_numpy(),
+            "median expected benefit, trials with a disease found": pf.reindex(pa.index).to_numpy(),
+        }
+    )
     inoc_sens = pd.DataFrame(
         {
             "class": pa.index,
@@ -1532,6 +1556,11 @@ def run() -> Path:
             "without_inoculated_trials": inoc_sens,
         },
     )
+    fj["model"]["none_found"] = {
+        "trials": int(rows.loc[~found, "trial_id"].nunique()),
+        "rule": "a trial no disease was recorded in enters at severity 0 (trial-data DI50: a blank means not found)",
+        "without_them": found_sens,
+    }
     sections = _sections(locals())
     sections = report.insert_after(
         sections,
@@ -1543,7 +1572,11 @@ def run() -> Path:
     sections = {
         "What D21 changed": pm.d21_section(pub, diag, nc, inoc, nuisance, INOCULATION_RULE)
         + f"\nThe published model without the {rows.loc[rows['inoculated'] == 1, 'trial_id'].nunique()} "
-        "inoculated trials (median over programs, each class's mixture):\n\n" + md_table(inoc_sens, 4),
+        "inoculated trials (median over programs, each class's mixture):\n\n"
+        + md_table(inoc_sens, 4)
+        + f"\nAnd without the {rows.loc[~found, 'trial_id'].nunique()} trials no disease was found in, which "
+        "enter at severity 0 (never rated, or every rating 0; trial-data DI50):\n\n"
+        + md_table(found_sens, 4),
         "The intercept and the random structure": pm.structures_section(structures, low_by_year, low_summary),
         **sections,
     }

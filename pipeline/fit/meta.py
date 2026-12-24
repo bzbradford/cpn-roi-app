@@ -459,7 +459,10 @@ def fit_meta(
     X = design.to_numpy(dtype=float)
     yv = np.asarray(y, dtype=float)
     if not (np.isfinite(X).all() and np.isfinite(yv).all()):
-        raise ValueError("design and response must be finite")
+        bad = [c for c in fixed if not np.isfinite(design[c].to_numpy(dtype=float)).all()]
+        bad += [] if np.isfinite(yv).all() else ["the response"]
+        n = int((~(np.isfinite(X).all(1) & np.isfinite(yv))).sum())
+        raise ValueError(f"design and response must be finite: {', '.join(bad)} on {n} rows")
     if not all(np.isfinite(c).all() for c in sampling.covs):
         raise ValueError("the sampling covariance must be finite")
     progs = np.asarray(programs).astype(str)

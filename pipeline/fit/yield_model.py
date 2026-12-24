@@ -406,11 +406,12 @@ def economics(
         if p not in f.programs:
             continue
         for label, inputs in points.items():
-            m, se = f.predict(p, design(p, inputs))
+            X = design(p, inputs)
+            m, se = f.predict(p, X)
             mean, se = float(m[0]), float(se[0])
-            fsd = (
-                float(f.field_sd_at(inputs["severity"]))
-                if hasattr(f, "field_sd_at") and "severity" in inputs
+            fsd = (  # a new field's, random slopes included, as the API's
+                float(f.field_sd_x(inputs["severity"], X)[0])
+                if hasattr(f, "field_sd_x") and "severity" in inputs
                 else f.field_sd
             )
             e = priced(mean, se, fsd, cost, revenue, scale)

@@ -271,3 +271,80 @@ def test_form_block_names_the_log_scale():
     assert fb["scale"] == "log"
     assert fb["expression"].startswith("ln(1 + benefit) = b0 + b1")
     assert yield_model.form_block(response.linear_form(), "%", "")["scale"] == "proportion"
+
+
+def test_theta_leaves_out_zero_checks_and_widens_for_few_trials(monkeypatch):
+    from scipy.stats import norm, t
+
+    from pipeline.fit import theta as theta_module
+
+    rng = np.random.default_rng(4)
+    rows = [
+        {"program": p, "trial_id": f"{p}{k}", "severity_check": 20.0, "severity_treated": 20 * th + rng.normal(0, 2)}
+        for p, th, n in (("A", 0.3, 4), ("B", 0.5, 12), ("C", 0.7, 12))
+        for k in range(n)
+    ]  # fmt: skip
+    clean = pd.DataFrame(rows)
+    zero = pd.DataFrame([{"program": "A", "trial_id": "z", "severity_check": 0.0, "severity_treated": 5.0}])
+    f = fit_theta(clean).table
+    g = fit_theta(pd.concat([clean, zero], ignore_index=True)).table
+    a = clean[clean["program"] == "A"]
+    assert f.loc["A", "theta_raw"] == pytest.approx(a["severity_treated"].sum() / a["severity_check"].sum())
+    assert g.loc["A", ["theta", "se"]].tolist() == f.loc["A", ["theta", "se"]].tolist()
+    assert g.loc["A", "dropped_check_zero"] == 1 and g.loc["A", "trials"] == 4
+    # t over z on trials − 1 df: 1.62 at 4 trials, 1.12 at 12
+    assert f.loc["A", "se_inflation"] == pytest.approx(t.ppf(0.975, 3) / norm.ppf(0.975))
+    assert f.loc["B", "se_inflation"] == pytest.approx(t.ppf(0.975, 11) / norm.ppf(0.975))
+    monkeypatch.setattr(theta_module, "SMALL_SAMPLE", False)
+    plain = fit_theta(clean).table
+    assert f.loc["A", "se"] > 1.2 * plain.loc["A", "se"]
+
+
+def test_ten_trials_are_not_thin():
+    def trials(n):
+        return pd.DataFrame(
+            {"published": "A", "trial_id": [f"t{i}" for i in range(n)], "year": [2020 + i % 2 for i in range(n)],
+             "state": "IA", "data_level": "plots", "severity_check": 1.0}
+        )  # fmt: skip
+
+    assert bool(prepare.describe(trials(9), inputs=("severity_check",)).loc["A", "thin"])
+    assert not bool(prepare.describe(trials(10), inputs=("severity_check",)).loc["A", "thin"])
+
+
+def test_negative_controls_are_screened_on_both_sides():
+    """An additive that yields far below the check says as much about the trial's plots as one far above."""
+
+    def row(trial, treated):
+        return {"trial_id": trial, "products": "Additive", "yield_treated": treated, "yield_check": 200.0,
+                "yield_mse": 100.0, "yield_df": 12, "yield_treated_n": 4, "yield_check_n": 4}  # fmt: skip
+
+    d = pd.DataFrame([row("high", 260.0), row("low", 140.0), row("fine", 204.0)])
+    out = prepare.negative_controls(d, {"Additive": "other"}).set_index("trial_id")
+    assert out["flagged"].to_dict() == {"high": True, "low": True, "fine": False}
+    assert out.loc["low", "z"] < -3
+
+
+def test_moderation_solves_the_published_equations():
+    """Smyth (2004), section 6.2, as limma's `fitFDist`: trigamma(d₀/2) is the variance of the bias-corrected
+    log variances less their sampling part, s₀² their mean; solved here by a bracketing root-finder."""
+    from scipy.optimize import brentq
+    from scipy.special import digamma, polygamma
+
+    rng = np.random.default_rng(8)
+    d = rng.integers(3, 25, 80).astype(float)
+    sigma2 = 0.004 * 5.0 / rng.chisquare(5.0, 80)  # a scaled inverse χ² prior: d₀ = 5
+    s2 = sigma2 * rng.chisquare(d) / d
+    z = np.log(s2) - digamma(d / 2) + np.log(d / 2)
+    want = z.var(ddof=1) - polygamma(1, d / 2).mean()
+    d0 = brentq(lambda v: polygamma(1, v / 2) - want, 1e-3, 1e4, xtol=1e-12)
+    s02 = np.exp(z.mean() + digamma(d0 / 2) - np.log(d0 / 2))
+    assert prepare.moderate(s2, d) == pytest.approx((s02, d0), rel=1e-6)
+
+
+def test_a_zero_yield_names_its_trial_on_the_log_scale():
+    d = pd.DataFrame(
+        {"trial_id": ["2024_WI_A", "2024_WI_B"], "published": ["P", "Q"], "yield_benefit": [0.1, -1.0]}
+    )
+    with pytest.raises(ValueError, match="2024_WI_B"):
+        prepare.on_scale(d, "log")
+    assert prepare.on_scale(d, "proportion")["yield_benefit"].tolist() == [0.1, -1.0]

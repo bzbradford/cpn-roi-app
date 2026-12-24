@@ -245,3 +245,66 @@ def test_random_slope_on_a_grouping_matches_metafor():
         f.beta.to_numpy(), np.linalg.solve(Xn.T @ Vi @ Xn, Xn.T @ Vi @ DATA["y"]), rtol=1e-8
     )
     np.testing.assert_allclose(f.coefficients_at(Xn).to_numpy(), f.coefficients.to_numpy(), atol=1e-9)
+
+
+def _dense(f, X, y, programs):
+    """V, β and each program's coefficients with every part written out, at `f`'s variances on design `X`:
+    severity-scaled groupings and residual, unscaled random slopes, program deviations, V₀."""
+    n, q = len(y), len(f.random)
+    ri = [f.fixed.index(c) for c in f.random]
+    Z = np.zeros((n, q * len(f.programs)))
+    for i, p in enumerate(programs):
+        k = f.programs.index(p)
+        Z[i, q * k : q * k + q] = X[i, ri]
+    G = np.kron(np.eye(len(f.programs)), f.program_cov.to_numpy())
+    s = np.exp(f.het_b * (np.log1p(f.severity / f.het_k) - f.het_zc))
+    V = f.V0.dense() + np.diag(f.sigma2 * s**2) + Z @ G @ Z.T
+    for g, lab in f.group_labels.items():
+        V += f.group_var[g] * np.outer(s, s) * (lab[:, None] == lab[None, :])
+    for g, (lab, col) in f.slope_labels.items():
+        x = X[:, f.fixed.index(col)]
+        V += f.slope_var[g] * np.outer(x, x) * (lab[:, None] == lab[None, :])
+    Vi = np.linalg.inv(V)
+    XtViX = X.T @ Vi @ X
+    beta = np.linalg.solve(XtViX, X.T @ Vi @ y)
+    r = y - X @ beta
+    u = (G @ Z.T @ Vi @ r).reshape(len(f.programs), q)
+    coef = np.tile(beta, (len(f.programs), 1))
+    coef[:, ri] += u
+    crit = np.linalg.slogdet(V)[1] + np.linalg.slogdet(XtViX)[1] + r @ Vi @ r
+    return V, beta, XtViX, coef, crit + (n - X.shape[1]) * np.log(2 * np.pi)
+
+
+def test_the_published_structure_against_the_dense_formulas():
+    """What corn publishes, all at once: severity scaling, two groupings, program deviations and random
+    slopes by two groupings; and the coefficients refitted on a changed design (θ's gradients rest on it)."""
+    year = DATA["trial_id"].str[1:].astype(int) % 7
+    severity = 200 * DATA.groupby(["trial_id", "experiment"])["x"].transform("max")
+    d = DATA.assign(severity_check=severity)
+    S = prepare.benefit_sampling_cov(d, variance="moderated")
+    X = pd.DataFrame({"intercept": 1.0, "x": d["x"]})
+    f = fit_meta(
+        X, d["y"], d["program"], ["intercept", "x"], S, {"trial": d["trial_id"], "year": year}, cov="diagonal",
+        slopes={"trial × x": (d["trial_id"], "x"), "year × x": (year, "x")},
+    )  # fmt: skip
+    assert f.het_b is not None and set(f.slope_var) == {"trial × x", "year × x"}
+    f.severity = severity.to_numpy(float)
+    y, progs = d["y"].to_numpy(), d["program"].tolist()
+    V, beta, XtViX, coef, crit = _dense(f, X.to_numpy(), y, progs)
+    np.testing.assert_allclose(f.marginal_cov(), V, rtol=1e-9, atol=1e-13)
+    assert f.reml == pytest.approx(crit, abs=1e-6)
+    np.testing.assert_allclose(f.beta.to_numpy(), beta, rtol=1e-7)
+    np.testing.assert_allclose(f.cov_beta.to_numpy(), np.linalg.inv(XtViX), rtol=1e-6)
+    np.testing.assert_allclose(f.coefficients.to_numpy(), coef, atol=1e-8)
+    # one program's covariate moved, as a step in its θ does
+    X2 = X.to_numpy().copy()
+    X2[np.array(progs) == f.programs[0], 1] *= 1.1
+    changed = _dense(f, X2, y, progs)[3]
+    np.testing.assert_allclose(f.coefficients_at(X2).to_numpy(), changed, atol=1e-9)
+    assert not np.allclose(changed, coef, atol=1e-5)
+
+
+def test_non_finite_input_is_named():
+    X = pd.DataFrame({"intercept": 1.0, "x": DATA["x"].where(DATA.index != 3)})
+    with pytest.raises(ValueError, match="x on 1 rows"):
+        fit_meta(X, DATA["y"], DATA["program"], ["intercept"], V0, {"trial": DATA["trial_id"]})

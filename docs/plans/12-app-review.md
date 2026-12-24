@@ -14,15 +14,15 @@ Eight independent reviewers covered the methods, the statistical core, the Bayes
 
 ## Next session
 
-Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3, 7, 31, 32, 33, 42, 43, 45 (fixes with no parameter change), then 36, 51–54, 56, 65 (the safety net), then 1, 4, 55 (white mold), then 5 (labels), then 2, 12, 15 and 20 (corn, refitted and published), then 8, 9, 10 (the pass/fail rules, D47), 6 and 11 (the About page). Start at 5:
+Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3, 7, 31, 32, 33, 42, 43, 45 (fixes with no parameter change), then 36, 51–54, 56, 65 (the safety net), then 1, 4, 55 (white mold), then 5 (labels), then 2, 12, 15 and 20 (corn, refitted and published), then 8, 9, 10 (the pass/fail rules, D47), 6 and 11 (the About page), then 22, 23, 30, 57–60. Start at 5:
 
 1. ✅ **White mold republished (1, 4, 55)** on 2026-12-23: `2026-12-23-4be3467`, catalog `2026-12-23-62ce316` (D43, D44; numbers in the pipeline log). Items 26 and 27 follow once chosen: a crop republish and a catalog publish.
 2. ✅ **Label status by disease (5)** on 2026-12-23 (D45). CPN revises its table each February: reread it then (`pipeline/labels.py`).
 3. ✅ **Corn published with the year slope (2, 12, 15, 20; D44, D46)** on 2026-12-23: `2026-12-23-a550a57`, efficacy `2026-12-23-754ad7f` (numbers in the pipeline log). The trial summaries book is due a redeploy (234 corn trials) with the rest of the branch.
 4. ✅ **The pass/fail rules (8, 9, 10; D47) and the About page (6, 11)** on 2026-12-23.
-5. **Next:** what the maintainer picks from *Choices*; without one, the items that need none: 57–60 (tests), 23 (fit reports), 22 (DI50 in the methods), 30.
+5. **Next, no choice needed:** the API and deployment (34, 35, 37, 38, 40), the web app's small fixes (41, 46, 47, 48, 50), the docs and tests (64, 66, 67), and two comparisons to take to the working group (17, 19). Otherwise what the maintainer picks from *Choices*.
 
-**Waiting on the maintainer:** the About page's wording (6); which rates to price (26), Cobra's default price (27), then the rest of the table under *Choices*. To look at in the dev server: corn's wider ranges (D46), where no program's whole range is above $0 at any pressure now (with no disease named); the "Try again" boxes, the label note under the results, the ranking chart on a phone; corn with tar spot chosen (the headline, the § mark, the order), a corn program's note (harvest restriction).
+**Waiting on the maintainer:** the About page's wording (6, 30); which rates to price (26), Cobra's default price (27), then the rest of the table under *Choices*. To look at in the dev server: corn's wider ranges (D46), where no program's whole range is above $0 at any pressure now (with no disease named); the "Try again" boxes, the label note under the results, the ranking chart on a phone; corn with tar spot chosen (the headline, the § mark, the order), a corn program's note (harvest restriction).
 
 ## A. Do first
 
@@ -53,8 +53,8 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 19. **Corn's efficacy against CPN's table (was open in `PLAN.md`).** Medium, S, R. The order agrees for southern rust (rank correlation 0.73) and tar spot (0.68), partly for northern corn leaf blight (0.57), and not for gray leaf spot (−0.08). *Do:* take the last two to the corn working group before anyone quotes them.
 20. ✅ **θ over corn's disease mix has an SE 12–48% too small.** Low, S, R. Ranges widen by at most 6%. *Fix:* use the diseases' covariance from the efficacy fit. *Built* (`corn.efficacy_thetas`): the 19 programs' SEs rise 12–48%.
 21. **Alfalfa's Aproach pools 6 and 12 fl oz, which differ.** Low, S–M, R. 12 beat 6 by 3.1 points in 19 units (2 trials), and it is priced at 6. **Choice.**
-22. **Trials never rated for disease enter as 0% (DI50), and the methods don't say so.** Low, S, R. Leaving corn's out moves benefits by −0.13 to +0.30 points. *Fix:* state the rule, correct DI34, add corn's sensitivity fit.
-23. **Errors in the internal fit reports.** Low, S, R. Corn's credits the year grouping with changes from the site slope; it says the maintainer overrode the rule when the rule picked the same form; its per-severity table leaves out the site slope's variance (Quadris 0.618 against 0.608); detectable gains are understated for terms with several variants.
+22. ✅ **Trials never rated for disease enter as 0% (DI50), and the methods don't say so.** Low, S, R. Leaving corn's out moves benefits by −0.13 to +0.30 points. *Fix:* state the rule, correct DI34, add corn's sensitivity fit. *Built:* without its 15 `none found` trials corn's median benefit moves by −0.17 to +0.11 points.
+23. ✅ **Errors in the internal fit reports.** Low, S, R. Corn's credits the year grouping with changes from the site slope; it says the maintainer overrode the rule when the rule picked the same form; its per-severity table leaves out the site slope's variance (Quadris 0.618 against 0.608); detectable gains are understated for terms with several variants. *Fixed;* the reports show it at each crop's next fit, and no published number is touched.
 
 ## D. Defaults, prices and what the answer shows
 
@@ -64,7 +64,7 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 27. **Cobra's default price is the median of three quotes: about $42, $43 and $154 per gallon.** Medium, S, catalog publish, R by two reviewers. The low two may be a generic or per quart. At the high one Cobra's cost goes from $2.70 to $9.61. Topsin was refused a price for the same spread. *Fix:* ask the supplier; until then label it or give none. **Choice.**
 28. **Corn's defaults look better than late 2026 does.** Medium, S, republish, R (market figures partly unconfirmed). At $4.60 corn, 6 of 19 pay; at $4.60 with a $12 application, 3. The defaults are $5.00 and $10. With Q11. **Choice.**
 29. **White mold's tab doesn't say which timings and products are missing.** Medium, S, T. Only R3, Sporecaster-timed, early Cobra and Heads Up programs are shown (D21's rule); CPN's soybean table is based on R1–R2. *Fix:* a note naming what isn't shown and why. **Choice** (wording).
-30. **List what the economics leave out:** Low, S, T. Drying, standability, silage, mycotoxins, resistance, next year's white mold.
+30. ✅ **List what the economics leave out:** Low, S, T. Drying, standability, silage, mycotoxins, resistance, next year's white mold. *Built* as a section of the About page (a draft).
 
 ## E. The API and deployment
 
@@ -100,10 +100,10 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 54. ✅ **Nothing checks that the corn and efficacy fits match.** Medium, S, T. They do today. *Fix:* record and compare the hashes at both publishes.
 55. ✅ **White mold's file misstates its trials.** Medium, S, republish, ✔. "2019–2024" beside 25 trials that run 2017–2024; a note says 8 programs (15 fitted, 11 published); two checks flag an unpublished program.
 56. ✅ **The rules that set a trial's disease pressure are barely tested.** Medium, S, ✔ (no test of the white mold index). Picking the least severe disease passes the tests. The code is right today. *Fix:* three ingest tests.
-57. **Other breaks the tests miss.** Medium for the first, S each, R. Class intervals without θ's uncertainty (white mold's up to 65% narrower); class edges; θ's small-sample factor; the one-sided screen; and more in the quality report.
-58. **Gaps in the core's tests.** Low, S, T. Severity scaling together with a random slope (what corn publishes), θ gradients, moderation against limma.
-59. **Trials without a check are dropped by count, not by name.** Low, S, R. *Fix:* list them in `ingest.json`.
-60. **Unhelpful errors on odd rows** (a zero yield, complete control). Low, S, R.
+57. ✅ **Other breaks the tests miss.** Medium for the first, S each, R. Class intervals without θ's uncertainty (white mold's up to 65% narrower); class edges; θ's small-sample factor; the one-sided screen; and more in the quality report. *Built:* a test for each of the quality report's survivors (its finding 6), each seen to fail on the break it is for.
+58. ✅ **Gaps in the core's tests.** Low, S, T. Severity scaling together with a random slope (what corn publishes), θ gradients, moderation against limma. *Built:* corn's whole structure and the refit on a changed design (θ's gradients rest on it) against dense formulas; moderation against its published equations, solved independently (limma isn't installed here).
+59. ✅ **Trials without a check are dropped by count, not by name.** Low, S, R. *Fix:* list them in `ingest.json`. *Built:* `without_check`; today 2020 MO Knox, 2015 IA Manilla (white mold, yield) and 2025 IL Ewing.
+60. ✅ **Unhelpful errors on odd rows** (a zero yield, complete control). Low, S, R. *Built:* the errors name the trial, column or program, and a fit lists the rows it leaves out for want of a θ (`without_theta`). How complete control should be treated is still open; no crop has a case.
 
 ## H. The trial summaries
 
@@ -153,6 +153,6 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 1. ✅ **Fixes with no parameter change:** 3, 31, 32, 33, 7, 42, 43, 45, and a "read the label" line from 5.
 2. ✅ **The safety net:** 51, 52, 53, 54, 56, 65, 36. These come before any republish.
 3. **White mold:** ✅ 1, 4, 55; then 26, 27 once chosen.
-4. **Corn, refitted once:** ✅ 2, 12, 15, 20 (built); to publish. ✅ The label status by disease (5) is done.
-5. **The tests' rules, then the texts that quote them:** 8, 9, 10, 6.
+4. ✅ **Corn, refitted once:** 2, 12, 15, 20; and the label status by disease (5).
+5. ✅ **The tests' rules, then the texts that quote them:** 8, 9, 10, 6.
 6. The rest by section.

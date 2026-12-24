@@ -81,6 +81,10 @@ def loto(fit: MetaFit, trial: Sequence[str] | np.ndarray | None = None) -> Loto:
     """Leave-trial-out predictive log density of `fit`'s rows (variance components fixed; module
     docstring). `trial` labels the rows (default: the fit's `trial` grouping)."""
     if trial is None:
+        if "trial" not in fit.group_labels:  # `prepare.random_groups` drops it when each trial is one row
+            raise ValueError(
+                "the fit has no trial grouping (one row per trial?): give the rows' trial labels"
+            )
         trial = fit.group_labels["trial"]
     trial = np.asarray(trial).astype(str)
     X, y = fit.X, fit.y
@@ -1249,11 +1253,13 @@ def term_test(
     test: Test,
     base: Baseline | None = None,
     context: Context | None = None,
+    variants: int = 1,
     **kw,
 ) -> dict:
     """One term against the incumbent (`form` on `rows`, with `kw`'s `extra` columns): ML likelihood
     ratio (for pooled terms the boundary makes its p conservative), ΔAIC and ΔAICc (n = trials), the
-    arbiter's gain at the term's level with its paired SE and the effect it could detect (R7), the Wald
+    arbiter's gain at the term's level with its paired SE and the effect it could detect (R7; at the bar one
+    of `variants` tries of the term faces, `moderator_bar`), the Wald
     test of its fixed terms with each estimate, the pooled SDs, and materiality (R4) with `context`: an
     adjustment served at its reference level (its columns 0), a moderator at each environment's own level."""
     from scipy.stats import chi2 as chi2_dist
@@ -1298,7 +1304,7 @@ def term_test(
         "loto_gain": gain,
         "loto_gain_se": gain_se,
         "loto_trials_unscored": unscored,
-        "detectable_gain": detectable(gain_se),
+        "detectable_gain": detectable(gain_se, moderator_bar(variants)),
         "wald_chi2": x2,
         "wald_df": wdf,
         "wald_p": wp,
@@ -1420,7 +1426,9 @@ def moderators(
     tests = {k: t for k, t in tests.items() if t.terms or t.groups or t.slopes}
     for t in tests.values():  # the incumbent's scores once, before the tests run side by side
         base.loto_at(rows, t.level)
-    results = pool.each(lambda t: term_test(rows, form, sampling, t, base, context, **kw), tests.values())
+    results = pool.each(
+        lambda k: term_test(rows, form, sampling, tests[k], base, context, int(sizes[fam[k]]), **kw), tests
+    )
     for (name, t), r in zip(tests.items(), results, strict=True):
         ok, why = verdict(name, t, r, int(sizes[fam[name]]))
         m = r["materiality"]
@@ -1572,11 +1580,12 @@ def class_predictions(
 ) -> pd.DataFrame:
     """Per program × class: the predicted benefit at the class's representative severity (other inputs at
     `inputs`), its SE (the program's coefficient covariance, θ as known) and the field SD for the chance
-    to break even."""
+    to break even (random slopes' part included, `MetaFit.field_sd_x`)."""
     out = []
     for p in programs or fit.programs:
         for lab, rep in zip(classes.labels, classes.representative, strict=True):
-            m, se = fit.predict(p, design(p, {**(inputs or {}), severity_input: rep}))
+            X = design(p, {**(inputs or {}), severity_input: rep})
+            m, se = fit.predict(p, X)
             out.append(
                 {
                     "program": p,
@@ -1584,7 +1593,9 @@ def class_predictions(
                     "severity": rep,
                     "benefit": float(m[0]),
                     "se": float(se[0]),
-                    "field_sd": float(fit.field_sd_at(rep)) if hasattr(fit, "field_sd_at") else fit.field_sd,
+                    "field_sd": float(fit.field_sd_x(rep, X)[0])
+                    if hasattr(fit, "field_sd_x")
+                    else fit.field_sd,
                 }
             )
     return pd.DataFrame(out)
@@ -2316,7 +2327,7 @@ def power_table(st: Study) -> pd.DataFrame:
         for arb, g in live.groupby("arbiter" if "arbiter" in live else lambda _: "leave-trial-out"):
             se = float(g["loto_gain_se"].median())
             out.append({"test": f"a term's log-score gain, {arb} (median SE over {len(g)} tests)", "se": se,
-                        "detectable": detectable(se), "unit": "log score"})  # fmt: skip
+                        "detectable": float(g["detectable_gain"].median()), "unit": "log score"})  # fmt: skip
     f = st.forms
     if "loto_vs_best_se" in f:
         se = float(f.loc[f["loto_vs_best_se"] > 0, "loto_vs_best_se"].median())
@@ -2326,9 +2337,10 @@ def power_table(st: Study) -> pd.DataFrame:
     rev = st.context.econ.revenue if st.context is not None else None
     for _, r in st.calibration.classes.iterrows():
         if np.isfinite(r["se"]):
+            d = detectable(r["se"], r["limit"] if np.isfinite(r["limit"]) else TIE_SE)  # its own limit (D47)
             out.append({"test": f"calibration gap, {r['class']} ({int(r['environments'])} environments)",
-                        "se": float(r["se"]), "detectable": detectable(r["se"]), "unit": "benefit",
-                        "detectable_dollars": detectable(r["se"]) * rev if rev else np.nan})  # fmt: skip
+                        "se": float(r["se"]), "detectable": d, "unit": "benefit",
+                        "detectable_dollars": d * rev if rev else np.nan})  # fmt: skip
     fit = st.form_fits[st.chosen]
     for t in fit.fixed:
         se = float(np.sqrt(fit.cov_beta.loc[t, t]))
