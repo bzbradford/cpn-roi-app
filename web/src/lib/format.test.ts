@@ -43,3 +43,9 @@ it('writes a value with its unit', () => {
   expect(formatWithUnit(5, '$/bu')).toBe('$5.00/bu')
   expect(formatWithUnit(150, 'RFQ')).toBe('150 RFQ')
 })
+
+it('writes every negative with a true minus sign', () => {
+  expect(formatNumber(-0.028)).toBe('−0.028')
+  expect(formatNumber(-12.5)).toBe('−12.5')
+  expect(formatDollars(-3)).toBe('−$3.00')
+})

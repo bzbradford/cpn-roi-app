@@ -84,7 +84,7 @@ export class RoiApi extends DurableObject<Env> {
     this.lastActive = Date.now()
     try {
       const body = await readBody(request)
-      if (body === 'too large') return Response.json({ detail: 'The request is too large.' }, { status: 413 })
+      if (body === 'too large') return tooLarge()
       await this.idleAlarm()
       // Every call is stateless, so one that met a container going away (idle stop, crash) is safe to send again.
       for (let attempt = 1; ; attempt++) {
@@ -255,9 +255,12 @@ function sleep(ms: number): Promise<void> {
 /** The request's body, held so it can be sent twice; null without one, 'too large' past `MAX_BODY`. */
 async function readBody(request: Request): Promise<ArrayBuffer | null | 'too large'> {
   if (request.method === 'GET' || request.method === 'HEAD' || !request.body) return null
-  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return 'too large'
   const body = await request.arrayBuffer()
   return body.byteLength > MAX_BODY ? 'too large' : body
+}
+
+function tooLarge(): Response {
+  return Response.json({ detail: 'The request is too large.' }, { status: 413 })
 }
 
 function unavailable(detail: string): Response {
@@ -268,6 +271,8 @@ export default {
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url)
     if (pathname === '/api' || pathname.startsWith('/api/')) {
+      // A body that says it is too large is refused here, unread; one that doesn't say, by `readBody`.
+      if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return tooLarge()
       // One named instance: the API is stateless and light.
       return env.ROI_API.getByName('main').fetch(request)
     }

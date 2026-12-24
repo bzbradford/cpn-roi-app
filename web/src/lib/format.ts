@@ -15,7 +15,7 @@ export function formatPercent(value: number): string {
 
 /** 9.06 → "9.06", 3.937 → "3.94"; below 1, three decimals (alfalfa's tons): 0.068 → "0.068" */
 export function formatNumber(value: number): string {
-  return Math.abs(value) < 1 ? smallDecimal.format(value) : decimal.format(value)
+  return (Math.abs(value) < 1 ? smallDecimal : decimal).format(value).replace('-', '−')
 }
 
 /** A probability as a whole percent, never claiming certainty it doesn't have: 0.996 → ">99%", 0.003 → "<1%" */
