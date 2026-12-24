@@ -6,8 +6,7 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 
 ## Next
 
-1. **The programs in three groups** (expected to pay, about break even, not expected to pay), in the API and the web app, with no single best program named, and a note on what white mold's tab doesn't show (plan 12, items 14, 25, 29): a draft on the branch `program-groups`, for the maintainer to look at.
-2. **Send out what waits on others:** the price list ([plan 9](docs/plans/9-product-prices.md)), the trial-team questions, the statistics review with its shared definitions (plans [5](docs/plans/5-statistics-plan-review.md) and [7](docs/plans/7-shared-definitions.md)), and the live link to the project lead (`docs/questions.md`, *Waiting on others*).
+1. **Send out what waits on others:** the price list ([plan 9](docs/plans/9-product-prices.md)), the trial-team questions, the statistics review with its shared definitions (plans [5](docs/plans/5-statistics-plan-review.md) and [7](docs/plans/7-shared-definitions.md)), and the live link to the project lead (`docs/questions.md`, *Waiting on others*).
 
 ## Roadmap
 
@@ -50,6 +49,8 @@ The numbers are [plan 12](docs/plans/12-app-review.md)'s, which has the evidence
 
 - **Finish the component tests** once the design settles (Q4): loading, errors, empty and phone states, the what-if view, CSV, embed mode.
 - **Playwright and axe in CI,** against fixture-backed API routes.
+- **White mold's note on what isn't shown** (`web/src/lib/coverage.ts`): move it to the parameter file at white mold's next publish, so the API and the chat agent carry it.
+- **Paired differences between programs,** with their own uncertainty, from the API: the "set of options" sentence compares each estimate's own interval now (D50).
 - **What-if ranges from the data or the presets:** corn's realistic severities take a tenth of the chart, and alfalfa's defoliation runs past what was observed (38.75%).
 
 ### API and hosting

@@ -57,7 +57,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D47 | The two pass/fail tests allow for their own error: C4 judged against a correct model's gaps, on chances as served; the calibration gate's limit shared over the classes (amends D19, D21, D36's use of C4) | built 2026-12-23; confirmed by the maintainer the same day |
 | D48 | A program is priced at the rate most of its own trials applied; Cobra's $153.70 quote is set aside (settles D41's rate basis, Q8(d)) | published 2026-12-23 (catalog `2026-12-23-1aa626d`, corn `2026-12-23-b99307d`, white mold `2026-12-23-05639eb`) |
 | D49 | Corn's default application cost is $12 per acre; the other crops stay at $10 | published 2026-12-24 (corn `2026-12-23-9e0076e`) |
-| D50 | Programs in three groups by whether they are expected to pay ($3/acre band); no single best program named, in the API or the app | built 2026-12-24, on the branch `program-groups`; not deployed |
+| D50 | Programs in three groups by whether they are expected to pay ($3/acre band); no single best program named, in the API or the app | built and deployed 2026-12-24 |
 | D51 | The public book leaves screened trials out of its averages, and prints only wording reviewed for the public | built 2026-12-24 |
 
 ## Decisions

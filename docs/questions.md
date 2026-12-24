@@ -9,11 +9,11 @@ Ids are never renumbered or reused; the next is Q23. An answered question moves 
 ### For the maintainer
 
 - **Q4. The UI direction (D11).** Does the redesign answer the right questions? The project lead and a few trial-team members should see it too (share the live link). To look at:
-  - the wording of the answer ("6 of 17 programs are expected to pay…", "Not certain: every 95% interval includes a loss"), and "Chance to break even" in place of "breakeven probability" (the API keeps its names);
-  - the two-tone interval bands; cost against benefit as value of yield preserved with a breakeven diagonal (the legacy chart plotted net benefit against cost); the what-if view (best 4 by default, colors that stay with a program);
+  - the wording of the answer (D50: "4 of 19 programs are expected to pay, 7 are about break even (within $3/acre) and 8 are not expected to pay", and the "set of options, not a ranking" sentence under the chart), and "Chance to break even" in place of "breakeven probability" (the API keeps its names);
+  - the two-tone interval bands; cost against benefit as value of yield preserved with a breakeven diagonal (the legacy chart plotted net benefit against cost); the what-if view (up to four programs expected to pay by default, colors that stay with a program);
   - the soybean foliar tab's results side;
   - small: the disease select's placement and wording, the ‡ mark, whether the CSV carries the disease's name or id, the green tab badge's contrast, the 90rem width;
-  - the rest of the About page's wording (plan 12 lists what is out of date).
+  - the rest of the About page's wording (a draft, revised under plan 12).
 
   Settled: unchecked programs stay in the results, grayed out below the checked ones, and the answer covers the checked ones; the cost tab's layout (2026-12-20).
 - **Q8. Publishing choices to review (D18).** One part is left; (b) to (f) are under *Answered*.
