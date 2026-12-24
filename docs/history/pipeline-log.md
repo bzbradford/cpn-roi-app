@@ -980,3 +980,37 @@ As many programs are expected to pay in every class as before (corn 10 of 19 at 
 **Programs side by side** (`explore/head_to_head.py`, item 17): the 76 pairs of corn programs with 20 or more trials in common, their difference in the same trial units against the model's. 4 are beyond 2 SE and none beyond the limit shared over the pairs (the largest: Veltyma over Aproach Prima, 3.7 points against 1.2, z 2.7); mean z² 1.09. Veltyma over Quadris: 2.2 points (SE 0.7) against 1.1. The observed differences are 1.44 times the model's (95% 0.87 to 2.02): the pooling may draw the programs a little too close, which these trials can't settle.
 
 **Corn's full fit rerun in a scratch folder** with the report fixes of plan 12's item 23 (49 minutes, 10 workers; nothing kept): the model is the published one to the last digit (REML −5865.618), and no moderator is adopted. `build/corn/report.md` takes the fixes at corn's next fit.
+
+## Corn: the constant k's sensitivity, and what the disease slopes stand for (plan 12, items 13 and 14; 2026-12-24, nothing published)
+
+REML refits of the published structure (`2026-12-23-b99307d`; REML −5865.618, as `fit.json`) on the same 1710 rows.
+
+**k** (`explore/corn_damage_k.py`), served through `cpn_roi.service` at the defaults, $/acre. At k = 10 the REML fit gives the file's counts (10 and 17), its nets −$0.99 to +$1.67 from the published ones at moderate pressure (mean −$0.21) and −$1.66 to +$3.35 at high (mean +$0.05).
+
+| | ML −2 log L above the best | Leave-trial-out against k = 10 | Largest kink (limit 2) | Moderate: pay, best, median net | High: pay, best, median net |
+| --- | --- | --- | --- | --- | --- |
+| k = 5 | 1.8 | −1.2 ± 2.1 | 4.39 | 11, Topguard EQ +$7.98, +$2.42 | 17, Revytek +$24.93, +$13.67 |
+| k = 10 | 0 | | 1.55 | 10, Quadris +$7.09, +$1.00 | 17, Revytek +$29.02, +$17.42 |
+| k = 20 | 2.6 | −1.5 ± 1.6 | 0.54 | 6, Quadris +$6.16, −$1.00 | 19, Revytek +$32.09, +$19.66 |
+| k = 50 | 8.8 | −5.0 ± 3.2 | 0.14 | 6, Quadris +$5.42, −$2.43 | 19, Revytek +$33.73, +$22.47 |
+| Linear | 20.3 | −9.9 ± 5.7 | 0.00 | 2, Quadris +$3.77, −$5.08 | 19, Revytek +$31.58, +$20.72 |
+
+The published nets moved by these differences give 11, 10, 8, 6 and 2 paying at moderate pressure. k's 95% range by ML is about 4 to 24. The REML criterion itself (−5864.5, −5865.6, −5862.3, −5855.2, −5843.4) isn't comparable between forms: it moves with the disease column's scale. All five pass calibration (p 0.34 to 0.88).
+
+**The slopes** (`explore/corn_slope_split.py`). The disease term split into the severity an average program would face in the trial (the mean over the 19 programs at its disease mix) and the program's departure from it; site and year slopes on each, the fixed effects as published:
+
+| Site and year slopes on | REML against published | SDs, site / year | Leave-trial-out | Field SD, moderate / high (median) | Chance against published, moderate / high |
+| --- | --- | --- | --- | --- | --- |
+| The whole term (published) | 0 | 0.44 / 0.39 | | 0.032 / 0.053 | |
+| Severity | +37.0 | 0.37 / 0.38 | −19.9 ± 6.7 | 0.029 / 0.053 | 0.00 to +0.06 / +0.01 to +0.08 |
+| Departure | +9.6 | 0.66 / 0.39 | −3.7 ± 4.5 | 0.028 / 0.050 | −0.06 to 0.00 / −0.04 to 0.00 |
+| Both, independent | +7.5 | severity 0.35 / 0.34, departure 0.65 / 0.38 | −2.4 ± 3.9 | 0.029 / 0.050 | −0.05 to 0.00 / −0.04 to 0.00 |
+| Whole and departure | −2.0 | whole 0.40 / 0.39, departure 0.40 / 0 | +1.5 ± 1.9 | 0.031 / 0.052 | −0.02 to 0.00 / −0.02 to −0.01 |
+| None | +40.0 | | −21.6 ± 7.0 | 0.028 / 0.053 | −0.01 to +0.06 / +0.01 to +0.07 |
+
+- **The review's finding reproduces, but doesn't mean what it was taken to.** Split at one average θ for every trial, the site's SD on severity is 0 and on the departure 0.68. Of 100 data sets simulated from the published whole-term model, 15 show the like (severity under 0.05, departure over 0.4). Severity hardly varies inside a trial, so the trials' intercepts take up that part.
+- **The two parts together do tell.** The whole term's lead over the departure alone is 9.6; simulated from the whole term its median is 10.4, and from departure-only slopes 0 of 100 sets reach it.
+- **The raw trials agree.** In the 132 trials with enough programs, a trial whose better programs pay more than usual also has a larger average benefit: 0.75 ± 0.19 of what a cost per point would give (simulated: median 0.68 from the whole term, 0.03 from the departure, where 2 of 100 reach 0.75). The spread of trial means by class (7.4 points at high pressure) is matched by every variant (6.9 to 7.1), so it can't choose.
+- **Less sure:** the site alone (on the departure with the year on the whole term, REML 3.1 worse). Trials also differ in how far apart their programs' control was (quartiles 0.33 to 1.40 of what the pooled θ gives), which may be part of either slope.
+
+No change to the model.
