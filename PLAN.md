@@ -2,7 +2,7 @@
 
 The roadmap: what's next and what's left, a line or two each. An item we decide to tackle gets a numbered plan in [docs/plans/](docs/plans/README.md) with the details, and is linked here. A finished item leaves this file. Open questions are in [docs/questions.md](docs/questions.md), with what waits on other people; decisions in [docs/decisions.md](docs/decisions.md).
 
-**Now (2026-12-23):** everything built is on `main` and live, but plan 12's work so far, which is on its branch: the calculator with four crops (corn, white mold, soybean foliar, alfalfa) at `roi.cpn-tools.workers.dev`, on the parameters in `params/`, and the trial summaries at `trials.cpn-tools.workers.dev`.
+**Now (2026-12-24):** everything on `main` is live: the calculator with four crops (corn, white mold, soybean foliar, alfalfa) at `roi.cpn-tools.workers.dev`, on the parameters in `params/`, and the trial summaries at `trials.cpn-tools.workers.dev`.
 
 ## Next
 
@@ -56,6 +56,7 @@ The numbers are [plan 12](docs/plans/12-app-review.md)'s, which has the evidence
 
 - **CI on GitHub Actions** running `bin/ci` on every push (the deploy workflow runs it since plan 12), and **pyright** for the Python side.
 - **Rate limiting** at the edge (Cloudflare).
+- **A deploy can leave the old API container serving** (seen 2026-12-24, `docs/deploy.md`): find out why the image check misses it.
 - **Check the Worker's logs** after a deploy that changes the image: the `container restarting` line, the idle stop and the cold start time; then try the cheaper `lite` instance (`docs/deploy.md`).
 - **Point the CPN agent at this API** in place of its own ROI port.
 
@@ -65,6 +66,7 @@ The numbers are [plan 12](docs/plans/12-app-review.md)'s, which has the evidence
 
 ### Docs
 
+- **The soybean foliar chapter's text on rating scales** ("as recorded: the trials did not state their scale") is older than the conversion DI51 describes: bring it up to date.
 - **The maintainer's read of the trial summaries book** (not yet done as of 2026-12-20).
 
 ## Ideas, not decided
