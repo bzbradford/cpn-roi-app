@@ -62,7 +62,7 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 25. **Rankings read as product differences when they are mostly price.** Medium, M, R. Corn's net return follows cost (rank correlation −0.70), not yield (0.03); the top ten span $7 to $1 with ranges about $25 wide. *Fix:* set "about break even" apart from "expected to pay", say when the leaders can't be told apart, and consider serving paired differences. **Choice** (wording).
 26. ✅ **More programs are priced at rates the trials didn't use than Q8(d) says.** Medium, S, republish, R. At the tested rates: Xyway fb Topguard EQ −$16.58 → about −$9.47 (32 of 39 trials at 10.5 fl oz, priced at 15.2), Xyway fb Lucento −$21.13 → −$10.77, fluazinam fb Miravis Neo −$18.61 → −$3.92; Miravis Neo @ R3 the other way, +$16.3 → +$12.3 (7 of 9 trials at 16, priced at 13.7). **Choice.** **Decided (the maintainer, 2026-12-23):** the rate the trials used (D48). *Published.*
 27. ✅ **Cobra's default price is the median of three quotes: about $42, $43 and $154 per gallon.** Medium, S, catalog publish, R by two reviewers. The low two may be a generic or per quart. At the high one Cobra's cost goes from $2.70 to $9.61. Topsin was refused a price for the same spread. *Fix:* ask the supplier; until then label it or give none. **Choice.** **Decided (the maintainer, 2026-12-23):** the high quote set aside, probably $53.70 mistyped (D48). The default was already the middle quote: $2.70 → $2.67.
-28. **Corn's defaults look better than late 2026 does.** Medium, S, republish, R (market figures partly unconfirmed). At $4.60 corn, 6 of 19 pay; at $4.60 with a $12 application, 3. The defaults are $5.00 and $10. With Q11. **Choice.**
+28. **Corn's defaults look better than late 2026 does.** Medium, S, republish, R (market figures partly unconfirmed). At $4.60 corn, 6 of 19 pay; at $4.60 with a $12 application, 3. The defaults are $5.00 and $10. With Q11. **Choice.** *Application cost decided (the maintainer, 2026-12-24):* $12, corn only (D49), published as `2026-12-23-9e0076e`: 7 of 19 pay at moderate pressure (10 at $10). The corn price waits on Q11.
 29. **White mold's tab doesn't say which timings and products are missing.** Medium, S, T. Only R3, Sporecaster-timed, early Cobra and Heads Up programs are shown (D21's rule); CPN's soybean table is based on R1–R2. *Fix:* a note naming what isn't shown and why. **Choice** (wording).
 30. ✅ **List what the economics leave out:** Low, S, T. Drying, standability, silage, mycotoxins, resistance, next year's white mold. *Built* as a section of the About page (a draft).
 
@@ -141,7 +141,7 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 | 24 | The default class, and an "unsure" option | "Unsure" beside the classes, with the loss if disease stays low |
 | 25 | How the headline and ranking are worded | Three groups: pays, about break even, doesn't |
 | 26 | Label or tested rates (Q8d) | **Decided:** tested rates (D48) |
-| 27, 28 | Cobra's price; the corn price and application cost defaults (Q11) | Cobra **decided** (D48); $12 application |
+| 27, 28 | Cobra's price; the corn price and application cost defaults (Q11) | Cobra **decided** (D48); application cost **decided** (D49); the corn price with Q11 |
 | 12 | A year slope for corn | **Decided:** adopted, a random effect (D46) |
 | 16, 21 | Alfalfa's θ and Aproach's rates | Fix θ; a note for Aproach |
 | 6, 29, 44 | Wording, and notes on phones | Draft, then the maintainer edits |
