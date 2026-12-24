@@ -6,10 +6,23 @@ The roadmap: what's next and what's left, a line or two each. An item we decide 
 
 ## Next
 
-1. **Work through the whole-app review** ([plan 12](docs/plans/12-app-review.md), on the branch `review-plan-12`): 70 numbered findings, 55 done; its *Next session* section says where to start.
+1. **The programs in three groups** (expected to pay, about break even, not expected to pay), in the API and the web app, with no single best program named, and a note on what white mold's tab doesn't show (plan 12, items 14, 25, 29): a draft on the branch `program-groups`, for the maintainer to look at.
 2. **Send out what waits on others:** the price list ([plan 9](docs/plans/9-product-prices.md)), the trial-team questions, the statistics review with its shared definitions (plans [5](docs/plans/5-statistics-plan-review.md) and [7](docs/plans/7-shared-definitions.md)), and the live link to the project lead (`docs/questions.md`, *Waiting on others*).
 
 ## Roadmap
+
+### Left from the whole-app review
+
+The numbers are [plan 12](docs/plans/12-app-review.md)'s, which has the evidence and the options for each.
+
+- **For the maintainer to choose:**
+  - an "unsure" choice of disease pressure, and the loss if disease stays low (24);
+  - notes that open on touch screens (44);
+  - marking the trials the calculator uses in the public book (61);
+  - alfalfa's disease control resting on a 3-trial program, a refit (16), and a note on Aproach's two rates (21, with Q22);
+  - keeping or deleting the finished exploratory scripts (69).
+- **Waiting:** the corn price default (28) on Q11; southern rust at moderate pressure (18) on the 2026 trials.
+- **Later:** compact MCP answers (39); how far to type-check (70).
 
 ### Models
 

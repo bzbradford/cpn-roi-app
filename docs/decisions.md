@@ -57,6 +57,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D47 | The two pass/fail tests allow for their own error: C4 judged against a correct model's gaps, on chances as served; the calibration gate's limit shared over the classes (amends D19, D21, D36's use of C4) | built 2026-12-23; confirmed by the maintainer the same day |
 | D48 | A program is priced at the rate most of its own trials applied; Cobra's $153.70 quote is set aside (settles D41's rate basis, Q8(d)) | published 2026-12-23 (catalog `2026-12-23-1aa626d`, corn `2026-12-23-b99307d`, white mold `2026-12-23-05639eb`) |
 | D49 | Corn's default application cost is $12 per acre; the other crops stay at $10 | published 2026-12-24 (corn `2026-12-23-9e0076e`) |
+| D51 | The public book leaves screened trials out of its averages, and prints only wording reviewed for the public (D50 is the program groups, on their branch) | built 2026-12-24 |
 
 ## Decisions
 
@@ -286,6 +287,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
   - *What it changes:* a program with one spray is $2.00 per acre lower everywhere; Xyway LFR alone, with none, is unchanged. At moderate pressure 7 of 19 programs are expected to pay instead of 10 (Quilt Xcel, Trivapro and Miravis Neo fall just below $0); at high pressure still 17. The model, its coefficients and the ranges' widths are the same.
   - *The materiality threshold follows, as its rule says* (10% of the median default program cost): $3.00 → $3.20 per acre, and the calibration floor 0.33 → 0.36 points of benefit. No recorded verdict in the current fit changes.
   - *The tests registered in D36 keep the $3.00 written there.* `response.published_econ` now gives $3.20, so the threshold has to be set by hand when they run.
+- **D51 (2026-12-24, the maintainer; the whole-app review, items 62 and 63). The public trial summaries.** (1) A trial the calculator's negative-control screen rejects (D21; today only 2025 AL Escambia) is left out of every average, class and results figure of the book, and stays, marked, in the coverage counts and the lists of single trials. (2) The trial data's own notes (exclusion and withholding reasons, the problem list) are never printed: each has a wording written for a public reader, tied to the note's text, and a new or edited note shows a neutral default until someone words it. (3) Withheld trials are listed by name with such a reason.
 
 ## Questions
 

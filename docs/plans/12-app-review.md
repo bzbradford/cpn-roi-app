@@ -1,6 +1,6 @@
 # 12. Whole-app review: what to change
 
-**Status:** findings collected 2026-12-23 (branch `review-plan-12`, code at `d610330`), being worked through. ✅ marks what's done (built on the branch; not deployed).
+**Status:** closed 2026-12-24 with 57 of the 70 findings done (✅) and merged into `main`. What's left is in [PLAN.md](../../PLAN.md): items 25 and 29 are being built on the branch `program-groups`; 14 (telling users), 16, 18, 21, 24, 28 (the corn price), 39, 44, 61, 69 (the exploratory scripts) and 70 wait there with their numbers. This file is the record.
 
 Eight independent reviewers covered the methods, the statistical core, the Bayesian model with publishing and validation, the trial data and costs, the API and deployment, the web app, the tests with tooling, docs and trial summaries, and the answers as an agronomist would judge them. Their full reports, with the evidence and file references, are in `docs/reviews/2026-12-23-app-review/`; this is the merged list.
 
@@ -20,7 +20,7 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 2. ✅ **Label status by disease (5)** on 2026-12-23 (D45). CPN revises its table each February: reread it then (`pipeline/labels.py`).
 3. ✅ **Corn published with the year slope (2, 12, 15, 20; D44, D46)** on 2026-12-23: `2026-12-23-a550a57`, efficacy `2026-12-23-754ad7f` (numbers in the pipeline log). The trial summaries book is due a redeploy (234 corn trials) with the rest of the branch.
 4. ✅ **The pass/fail rules (8, 9, 10; D47) and the About page (6, 11)** on 2026-12-23.
-5. **Next:** what the maintainer picks from *Choices*; nothing else open can start without a choice, the collaborators (Q22) or the 2026 trials (18).
+5. ✅ **Closed 2026-12-24:** what's left is in `PLAN.md`.
 
 **Waiting on the maintainer:** the About page's wording (6, 30); what the collaborators say to a rate term in the model (Q22; programs are not split by rate until then, so 21 waits on it too); then the rest of the table under *Choices*. To look at in the dev server: corn's wider ranges (D46), where no program's whole range is above $0 at any pressure now (with no disease named); the "Try again" boxes, the label note under the results, the ranking chart on a phone; corn with tar spot chosen (the headline, the § mark, the order), a corn program's note (harvest restriction).
 
@@ -108,8 +108,8 @@ Done so far, on the branch `review-plan-12` (not merged, pushed or deployed): 3,
 ## H. The trial summaries
 
 61. **The book doesn't say which trials the calculator uses.** Medium, M, R. White mold: 57 trials in the book, 25 in the fit. **Choice:** mark them, or also summarise the fitted trials alone.
-62. **A trial the calculator rejects lifts the book's corn averages.** Medium, S, R. 2025 AL Escambia: the 2025 mean is 6.0% with it, 4.3% without. **Choice:** leave it out of the means, or mark it.
-63. **The public book prints internal notes about named trials,** a cooperator's words among them. Low, S, R. No person is named. **Choice.**
+62. ✅ **A trial the calculator rejects lifts the book's corn averages.** Medium, S, R. 2025 AL Escambia: the 2025 mean is 6.0% with it, 4.3% without. **Choice:** leave it out of the means, or mark it. *Built 2026-12-24* (D51): whatever trial the calculator's negative-control screen rejects is out of every average and results figure, and listed with a mark; corn's 2025 mean is 4.3%.
+63. ✅ **The public book prints internal notes about named trials,** a cooperator's words among them. Low, S, R. No person is named. **Choice.** *Built 2026-12-24* (D51): only wordings reviewed for the public are printed (`pipeline/summaries/wording.py`).
 64. ✅ **Class descriptions disagree with their tables,** and one sentence misstates what the models use. Low, S, R. *Done;* needs the book's redeploy.
 
 ## I. Tooling, docs and code
