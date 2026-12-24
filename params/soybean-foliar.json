@@ -1,7 +1,7 @@
 {
   "crop": "soybean-foliar",
   "name": "Soybean: foliar diseases",
-  "version": "2026-12-21-682bc7a",
+  "version": "2026-12-21-6ef23ba",
   "provenance": {
     "source": "pipeline/publish.py: pipeline/build/soybean-foliar/fit.json (the REML fit, D16) and the Bayesian hierarchical model's posterior (pipeline/fit/bayes.py), from the trial-data export below",
     "data_years": "2022–2026",
@@ -58,7 +58,7 @@
       "weights": "moderated sampling variances at the unit's mean yield: each trial unit's MSE / (the unit's mean yield)² moderated toward the crop's by its error df (empirical Bayes, Smyth 2004: s̃² = (d₀ s₀² + d s²) / (d₀ + d)); means-only units' df imputed as (n_check − 1) × rows in the unit (prepare.moderation); the delta method evaluated at the unit's mean yield, so a row's weight does not depend on its own treated and check means (prepare.benefit_sampling_cov, `scale='unit'`); one prior CV for every disease pressure (no trend in the units' CV with severity)",
       "fitted": "2026-12-21",
       "published": "2026-12-23",
-      "pipeline_commit": "d80250106ff71ab72e6025af8d2282e2ac47c888-dirty",
+      "pipeline_commit": "2e58d5cbe4ef2dff292f06d234cfaa013daaea59",
       "seed": 20261212,
       "sampler": {
         "chains": 4,
@@ -100,7 +100,7 @@
         {
           "name": "the Bayesian model is the published REML model",
           "result": "passed",
-          "detail": "its REML fit reproduces fit.json's coefficients to 0 SE"
+          "detail": "its REML fit reproduces fit.json's coefficients to 4e-07 SE"
         },
         {
           "name": "posterior means beside REML (a diagnostic, D28)",

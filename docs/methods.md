@@ -9,7 +9,7 @@ Decisions (D#) are in `docs/decisions.md`, questions (Q#) in `docs/questions.md`
 
 ## Currently adopted
 
-What is in force on 2026-12-23: the rules in the code and the numbers in the published files: corn `2026-12-23-b99307d`, soybean (white mold) `2026-12-23-05639eb`, soybean foliar `2026-12-21-682bc7a`, alfalfa `2026-12-23-d1a1b42`, corn efficacy `2026-12-23-754ad7f`, and the product catalog `2026-12-23-1aa626d`. Each choice cites the decision that set it (D# in `docs/decisions.md`, questions Q# in `docs/questions.md`), the legacy-audit finding (L#), the data problem (DI#) or the review (review C R#). Where a rule was chosen on an earlier fit, the numbers that decided it are given as they were then. Ideas that were tried and set aside are in *Approaches tried*.
+What is in force on 2026-12-23: the rules in the code and the numbers in the published files: corn `2026-12-23-b99307d`, soybean (white mold) `2026-12-23-05639eb`, soybean foliar `2026-12-21-6ef23ba`, alfalfa `2026-12-23-d1a1b42`, corn efficacy `2026-12-23-754ad7f`, and the product catalog `2026-12-23-1aa626d`. Each choice cites the decision that set it (D# in `docs/decisions.md`, questions Q# in `docs/questions.md`), the legacy-audit finding (L#), the data problem (DI#) or the review (review C R#). Where a rule was chosen on an earlier fit, the numbers that decided it are given as they were then. Ideas that were tried and set aside are in *Approaches tried*.
 
 ### 1. The question and the shape of the pipeline
 

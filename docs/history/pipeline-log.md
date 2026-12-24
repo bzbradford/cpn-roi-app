@@ -962,7 +962,7 @@ A 2-point miss in one class is caught in corn 45–86% of the time by the new ru
 **The crops** (the posteriors are the files' before, every coefficient identical):
 
 - **Corn** `2026-12-23-b99307d` (was `2026-12-23-a550a57`) and **white mold** `2026-12-23-05639eb` (was `2026-12-23-4be3467`): the rates of four programs.
-- **Soybean foliar** `2026-12-21-682bc7a` (was `2026-12-21-d730e4c`): its 2 trials above 50% held at 50 (D44). High pressure moves by at most $0.39/acre, nothing else. Every crop now follows D44, and `params._problems` refuses a file that doesn't.
+- **Soybean foliar** `2026-12-21-6ef23ba` (was `2026-12-21-d730e4c`): its 2 trials above 50% held at 50 (D44). High pressure moves by at most $0.39/acre, nothing else. Every crop now follows D44, and `params._problems` refuses a file that doesn't.
 - **Alfalfa** `2026-12-23-d1a1b42` (was `2026-12-21-3f5a2af`; `--allow-miscalibration`, refitted for the counts, the same numbers): its classes say how many trials their harvests come from (31 from 12, 15 from 8, 4 from 2).
 
 At the default inputs, net $/acre:
