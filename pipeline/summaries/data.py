@@ -14,7 +14,9 @@ import pandas as pd
 from scipy import stats
 
 from pipeline import ingest
+from pipeline.fit import prepare
 from pipeline.ingest import UNIT
+from pipeline.summaries import wording
 
 REPO = Path(__file__).resolve().parents[2]
 PROBLEMS = REPO / "trial-data" / "problems.md"
@@ -151,8 +153,61 @@ def units(d: pd.DataFrame) -> pd.DataFrame:
 # ── the export ──
 
 
-def export_tables(crop: str, data: Path = ingest.DATA) -> tuple[dict[str, pd.DataFrame], dict[str, Any]]:
-    return ingest.read_export(ingest.CROPS[crop].system, data)
+# The export's free text and contact details: written for the project, not for the book's readers.
+INTERNAL_COLUMNS = ("notes", "exclusion_reason", "contact", "contact_email", "source_files")
+
+
+def public_tables(tables: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+    """The export's tables without their internal text (`INTERNAL_COLUMNS`), so none of it can reach a page.
+    What the summaries need from it is kept in another form: `plots` gets `why`, the reviewed wording of each
+    exclusion (`wording.exclusion`), and `waiting`, the key of a reason without one; `treatments` the cut each application preceded."""
+    out = dict(tables)
+    if "treatments" in out:
+        out["treatments"] = ingest.cut_timing(out["treatments"])
+    if "excluded" in out.get("plots", ()):
+        p = out["plots"]
+        reasons = p["exclusion_reason"] if "exclusion_reason" in p else pd.Series(None, index=p.index)
+        said = [
+            wording.exclusion(t, r) if x == "Yes" else (None, "")
+            for t, x, r in zip(p["trial_id"], p["excluded"], reasons, strict=True)
+        ]
+        out["plots"] = p.assign(why=[w for w, _ in said], waiting=[k for _, k in said])
+    return {k: t.drop(columns=[c for c in INTERNAL_COLUMNS if c in t]) for k, t in out.items()}
+
+
+def export_tables(crop: str, data: Path = ingest.DATA) -> dict[str, pd.DataFrame]:
+    """The crop's export tables as the book may show them (`public_tables`). The export's own description
+    (export.json, with the reasons trials were withheld) is not passed on: see `withheld_trials`."""
+    return public_tables(ingest.read_export(ingest.CROPS[crop].system, data)[0])
+
+
+def withheld_trials(crop: str, data: Path = ingest.DATA) -> pd.DataFrame:
+    """The trials curation keeps out of the export (export.json's `withheld`), by year and state: `why` is the
+    reviewed wording (`wording.withheld`), `waiting` the reason's key where there is none yet. They are in none
+    of the export's tables, so their year and state come from the ID (2025_NC_Rowan_2)."""
+    out = []
+    for w in ingest.read_export(ingest.CROPS[crop].system, data)[1].get("withheld", []):
+        tid = w["trial_id"]
+        m = re.match(r"(\d{4})_([A-Z]{2})_", tid)
+        year, state = m.groups() if m else ("–", "–")
+        why, waiting = wording.withheld(tid, w["reason"])
+        out.append({"trial_id": tid, "year": year, "state": state, "why": why, "waiting": waiting})
+    t = pd.DataFrame(out, columns=["trial_id", "year", "state", "why", "waiting"])
+    return t.sort_values(["year", "state", "trial_id"], ignore_index=True)
+
+
+def screened_trials(crop: str, tables: dict[str, pd.DataFrame], build: Path = ingest.BUILD) -> dict[str, str]:
+    """The trials the calculator's negative-control screen flags (`prepare.crop_negative_controls`, D21), each
+    with why in plain words. The book lists them but leaves them out of everything it averages or draws."""
+    nc = prepare.crop_negative_controls(crop, ingest.load(crop, build), tables)
+    if nc.empty:
+        return {}
+    return {
+        r.trial_id: "products in it that should not change yield much, such as additives and nutrients, yielded "
+        f"{abs(100 * r.mean_benefit):.0f}% {'more' if r.mean_benefit > 0 else 'less'} than the non-treated "
+        "check, so its comparisons with that check can't be relied on"
+        for r in nc[nc["flagged"].astype(bool)].itertuples()
+    }
 
 
 def plot_counts(d: pd.DataFrame, tables: dict[str, pd.DataFrame]) -> pd.Series:
@@ -269,17 +324,18 @@ def absent_reasons(
         elif y.notna().sum() == 0:
             out[tid] = "no yields"
         else:
-            out[tid] = "no comparison with a yield on both sides (see the ingest report)"
+            out[tid] = "no comparison with a yield on both sides"
     return out
 
 
 def excluded_plots(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """The excluded plots per trial and reason, in the book's own words (`public_tables`)."""
     p = tables["plots"]
     if "excluded" not in p:
         return p.iloc[0:0]
     x = p[p["excluded"].eq("Yes")]
     return (
-        x.groupby(["trial_id", "exclusion_reason"], dropna=False)["plot"]
+        x.groupby(["trial_id", "why", "waiting"], dropna=False)["plot"]
         .agg(lambda s: ", ".join(map(str, s)))
         .reset_index()
     )
@@ -427,21 +483,37 @@ def provenance(crop: str, build: Path = ingest.BUILD) -> dict[str, Any]:
 _ROW = re.compile(r"^\|\s*(DI\d+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|\s*$")
 
 
+def in_system(cell: str, crop: str) -> bool:
+    """Whether a problem's System cell covers the crop: one system or a list of them ("soybean foliar, corn
+    foliar"), each spelled as the crop key or the export's name with spaces, or "all"."""
+    names = {"all", *(k.replace("-", " ") for k in (crop, ingest.CROPS[crop].system))}
+    return not names.isdisjoint(s.strip().lower() for s in re.split(r"[,;/&]|\band\b", cell))
+
+
 def problems(crop: str, path: Path = PROBLEMS) -> pd.DataFrame:
-    """The index of trial-data/problems.md, for one crop (and those for all systems). Its System column
-    spells the crop key with spaces ('soybean foliar')."""
-    label = crop.replace("-", " ")
+    """The index of trial-data/problems.md, for one crop (and those for all systems), in the book's own words:
+    `problem` is the reviewed wording (`wording.problem`; `waiting` holds the note's key where there is none yet), and the
+    other columns keep only their fixed terms and question IDs. Which crops an entry
+    covers: `in_system`."""
     out = []
     for line in path.read_text().splitlines():
         m = _ROW.match(line)
         if not m:
             continue
         pid, system, problem, kind, status, questions = (s.strip() for s in m.groups())
-        if system in (label, "all"):
+        if in_system(system, crop):
+            text, waiting = wording.problem(pid, problem)
             out.append(
-                {"id": pid, "problem": problem, "kind": kind, "status": status, "questions": questions}
+                {
+                    "id": pid,
+                    "problem": text,
+                    "kind": wording.terms(kind, wording.KINDS),
+                    "status": wording.status(status),
+                    "questions": wording.question_ids(questions),
+                    "waiting": waiting,
+                }
             )
-    return pd.DataFrame(out, columns=["id", "problem", "kind", "status", "questions"])
+    return pd.DataFrame(out, columns=["id", "problem", "kind", "status", "questions", "waiting"])
 
 
 # ── fungicide efficacy by disease (corn, from pipeline/fit/efficacy.py) ──

@@ -19,12 +19,13 @@ A few words used throughout:
 - A **trial** is one site in one year (for soybean, one environment). Some trials ran several hybrids or varieties, or several experiments side by side, each with its own non-treated plots: each of those is a separate **non-treated check**.
 - A **comparison** is one treatment against the non-treated check it was planted with. Its **yield benefit** is the difference in mean yield, as a percentage of the check's yield.
 - The **sampling interval** of a comparison is the range its benefit could have moved by chance alone, given how much the trial's plots varied within a treatment (a 95% interval, from the trial's own error mean square and plot counts). It shows how much of the spread between trials is plot noise.
+- A trial marked **‡** is listed but left out of every average and chart of results. It is one where products that should not change yield much (additives, foliar nutrients) did far better or worse than the non-treated check, so the comparisons with that check can't be relied on. The calculator's pipeline runs this check on every trial that tested such products.
 - **Pressure classes** group the checks by their non-treated disease rating. They are picked for this report to describe the data; the calculator's own classes are cut at other severities, and its results average over each class's trials.
 - **Programs** are grouped more coarsely here than the data record them (each chapter says how): rates, for instance, are pooled.
 
 ## Where the data come from
 
-The trial data are curated in the trial-data project, one workbook per trial in a common template, and exported per system. The calculator's pipeline reads the export, takes plot means per treatment and check, and writes one row per comparison (the per-trial table this report starts from). Problems found on the way are listed in the trial-data project's `problems.md` (by DI number), and the questions for the trial teams in its `questions.md`.
+The trial data are curated in the trial-data project, one workbook per trial in a common template, and exported per system. The calculator's pipeline reads the export, takes plot means per treatment and check, and writes one row per comparison (the per-trial table this report starts from). Problems found on the way are listed in each chapter, in short, with what was done about them; the numbers (DI for a problem, a letter and a number for a question to the trial teams) are those of the trial-data project's own records.
 
 This edition was built from:
 

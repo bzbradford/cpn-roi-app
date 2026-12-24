@@ -25,7 +25,7 @@ from pipeline.fit.corn import SOUTH
 from pipeline.summaries import components as C
 from pipeline.summaries import data as D
 from pipeline.summaries import figures as F
-from pipeline.summaries import geo
+from pipeline.summaries import geo, wording
 from pipeline.summaries.text import left_out_note, listing
 
 SOURCES = D.REPO / "reports" / "trial-summaries"
@@ -53,6 +53,7 @@ def pct(x: Any) -> str:
     return "–" if pd.isna(x) else f"{100 * float(x):.0f}%"
 
 
+SCREENED = "‡"  # marks a trial left out of the averages (`data.screened_trials`) wherever trials are listed
 INOCULATED_MIN = 3  # inoculated trials needed to show them apart (`Chapter.by_inoculation`)
 
 
@@ -104,8 +105,7 @@ COMPONENT_TEXT: dict[str, dict[str, str]] = {
         "almost only in the mix with tebuconazole and thiophanate-methyl: its effect is that mix against "
         "thiophanate-methyl alone. The trials with disease are those whose main disease reached 5 on the "
         "non-treated plots as recorded, across different diseases and, in some trials, rating scales: a rough "
-        "cut. Percentages of the non-treated yield magnify trials with low non-treated yields (2025 Tallassee, "
-        "Alabama, about 20 bu/A, carries the peroxide and unidentified-fungicide effects on its own).",
+        "cut. Percentages of the non-treated yield magnify trials with low non-treated yields.",
     },
     "alfalfa": {
         "intro": "Alfalfa's programs are a few fungicides sprayed before one or more cuts, and each comparison "
@@ -125,24 +125,34 @@ COMPONENT_TEXT: dict[str, dict[str, str]] = {
 
 
 class Chapter:
+    """One crop's chapter. `every` holds all its comparisons and `trials` all its trials: what was run (the
+    coverage, the lists of single trials). `d` and `u` leave out the trials the negative-control screen flags
+    (`screened`): everything averaged, counted by result or drawn is made from those."""
+
     def __init__(self, crop: str, src: Path):
         self.crop = crop
         self.sys = D.SYSTEMS[crop]
         self.c = ingest.CROPS[crop]
         self.slug = CHAPTERS[crop]
         self.figdir = src / "figures"
-        self.d = D.rows(crop)
-        self.u = D.units(self.d)
-        self.tables, self.meta = D.export_tables(crop)
+        self.tables = D.export_tables(crop)
+        self.withheld = D.withheld_trials(crop)
         self.info = D.provenance(crop)
-        self.plots = D.plot_counts(self.d, self.tables)
-        self.trials = self.d.groupby("trial_id").agg(
+        self.every = D.rows(crop)
+        self.screened = D.screened_trials(crop, self.tables)
+        self.d = self.every[~self.every["trial_id"].isin(self.screened)]
+        self.u = D.units(self.d)
+        self.plots = D.plot_counts(self.every, self.tables)
+        self.trials = self.every.groupby("trial_id").agg(
             year=("year", "first"),
             state=("state", "first"),
             trial_type=("trial_type", "first"),
             data_level=("data_level", "first"),
         )
         self.lines: list[str] = []
+        self.unreviewed: list[
+            str
+        ] = []  # notes shown with a neutral default (`wording`), for the build to name
         self.figure_min_trials = (
             D.MIN_TRIALS
         )  # the program figures' cut (response(): raised where they'd be too tall)
@@ -150,13 +160,14 @@ class Chapter:
     def fig(self, stem: str) -> Path:
         return self.figdir / f"{self.slug}-{stem}.png"
 
-    def head(self, title: str, key: str = "", *, scope: bool = True) -> F.Head:
-        """A figure's title, and its subtitle: the crop system, with `scope` the chapter's trials and years,
-        then `key` (what a mark is)."""
-        years = self.trials["year"]
+    def head(self, title: str, key: str = "", *, of: pd.DataFrame | None) -> F.Head:
+        """A figure's title, and its subtitle: the crop system, the trials and years of `of` (the rows drawn),
+        then `key` (what a mark is). `of` None: `key` says what the figure rests on."""
         parts = [self.sys.title]
-        if scope:
-            parts.append(f"{len(self.trials)} trials, {years.min()}–{years.max()}")
+        if of is not None:
+            n, years = of["trial_id"].nunique(), of["year"]
+            span = f"{years.min()}–{years.max()}" if years.min() < years.max() else f"{years.min()}"
+            parts.append(f"{F.plural(n, 'trial')}, {span}")
         if key:
             parts.append(key)
         return F.Head(title, " · ".join(parts))
@@ -164,12 +175,31 @@ class Chapter:
     def add(self, *text: str) -> None:
         self.lines.extend(text)
 
+    def mark(self, trial: str) -> str:
+        """A trial's ID as the lists of single trials show it: marked when it is left out of the averages."""
+        return f"{trial} {SCREENED}" if trial in self.screened else trial
+
+    def mark_note(self, listed: Iterable[str]) -> None:
+        """What the mark means, after a list that has it."""
+        found = [t for t in self.screened if t in set(listed)]
+        if found:
+            self.add(
+                f"{SCREENED} Left out of every average and chart of results in this chapter: "
+                + "; ".join(f"{t} ({self.screened[t]})" for t in found)
+                + ".\n"
+            )
+
+    def warn_screened(self, where: str) -> None:
+        """Name the screened trials at the head of a section that leaves them out, with why."""
+        if self.screened:
+            self.add(left_out_note(where, sorted(self.screened), len(self.trials), self.screened))
+
     def warn_left_out(
         self, where: str, used: Iterable[str], why: str | dict[str, str], among: Iterable[str] | None = None
     ) -> None:
-        """Warn, by name, of the trials (of `among`, default every trial with a comparison) that have nothing
-        in `used`, the trial ids behind a figure or table."""
-        universe = list(self.trials.index if among is None else among)
+        """Warn, by name, of the trials (of `among`, default every trial averaged) that have nothing in `used`,
+        the trial ids behind a figure or table."""
+        universe = list(self.d["trial_id"] if among is None else among)
         note = left_out_note(where, D.left_out(universe, used), len(set(universe)), why)
         if note:
             self.add(note)
@@ -186,7 +216,7 @@ class Chapter:
         }
 
     def severity_reasons(self) -> dict[str, str]:
-        no = self.d.loc[self.d["severity_check"].isna(), "trial_id"].unique()
+        no = self.every.loc[self.every["severity_check"].isna(), "trial_id"].unique()
         return D.severity_gaps(self.crop, sorted(no), self.tables)
 
     def write(self) -> str:
@@ -212,7 +242,7 @@ class Chapter:
         self.add(*self.notes("intro"))
 
     def coverage(self) -> None:
-        d, t = self.d, self.trials
+        d, t = self.every, self.trials
         years = sorted(t["year"].unique())
         means = t[t["data_level"] == "means"]
         self.add(
@@ -226,7 +256,7 @@ class Chapter:
                         else f"one state ({t['state'].iloc[0]})"
                     )
                     + (f"; {len(means)} of them known only from their treatment means" if len(means) else ""),
-                    f"**{len(self.u)} non-treated checks** (a trial has one per hybrid or variety, side-by-side "
+                    f"**{len(D.units(d))} non-treated checks** (a trial has one per hybrid or variety, side-by-side "
                     "experiment" + (", cutting interval and cut" if self.crop == "alfalfa" else "") + ")",
                     f"**{len(d)} comparisons** of a treatment with its non-treated check",
                     f"**{d['program'].nunique()} distinct programs** (products, rates, growth stages and "
@@ -236,10 +266,19 @@ class Chapter:
                 ]
             ),
         )
+        if self.screened:
+            n = len(self.screened)
+            self.add(
+                f"This section counts every trial. {F.plural(n, 'trial')} ({', '.join(sorted(self.screened))}, "
+                f"marked {SCREENED} where single trials are listed) {'is' if n == 1 else 'are'} left out of "
+                "every average and chart from the next section on, which says why.\n"
+            )
         self.add(
             figure(
                 F.trials_by_year(
-                    t.reset_index(), self.fig("trials-by-year"), head=self.head("Trials per year")
+                    t.reset_index(),
+                    self.fig("trials-by-year"),
+                    head=self.head("Trials per year", of=t.reset_index()),
                 ),
                 "Trials per year.",
                 f"Bar chart of {self.crop} trials per year",
@@ -289,6 +328,7 @@ class Chapter:
                     head=self.head(
                         "Where the trials were",
                         "one dot per town or county; states and provinces with trials shaded",
+                        of=self.trials.loc[found["trial_id"]].reset_index(),
                     ),
                     states=set(self.trials["state"]),
                 ),
@@ -310,6 +350,7 @@ class Chapter:
             f"Disease pressure is {s.severity}. Each dot below is one non-treated check: its mean over the "
             f"check plots. {len(rated)} of the {len(u)} checks have a rating.\n",
         )
+        self.warn_screened("every disease pressure figure and table")
         self.warn_left_out(
             "the disease pressure figures and tables (no non-treated severity)",
             rated["trial_id"],
@@ -317,7 +358,7 @@ class Chapter:
         )
         q = rated["severity_check"].quantile([0.25, 0.5, 0.75])
         self.add(
-            f"Half the checks had under {num(q[0.5])} and a quarter over {num(q[0.75])}; "
+            f"Over these {rated['trial_id'].nunique()} trials, half the checks had under {num(q[0.5])} and a quarter over {num(q[0.75])}; "
             + (f"a quarter under {num(q[0.25])}.\n" if q[0.25] >= 0.05 else "a quarter had next to none.\n")
         )
         cls = rated.groupby("pressure", observed=False).agg(
@@ -344,6 +385,7 @@ class Chapter:
                     head=self.head(
                         "Non-treated disease pressure by year",
                         "one dot per non-treated check; dashed lines: pressure classes",
+                        of=rated,
                     ),
                     order=[str(y) for y in years],
                     **kw,
@@ -364,6 +406,7 @@ class Chapter:
                         head=self.head(
                             "Non-treated disease pressure by state",
                             "one dot per non-treated check; most trials first",
+                            of=rated,
                         ),
                         order=order,
                         **kw,
@@ -409,7 +452,9 @@ class Chapter:
                         "severity_check",
                         self.fig("pressure-by-disease"),
                         head=self.head(
-                            "Non-treated disease pressure by main disease", "one dot per non-treated check"
+                            "Non-treated disease pressure by main disease",
+                            "one dot per non-treated check",
+                            of=r,
                         ),
                         order=order,
                         **kw,
@@ -449,7 +494,7 @@ class Chapter:
                     "severity_check",
                     self.fig("pressure-by-disease"),
                     head=self.head(
-                        "Non-treated disease pressure by main disease", "one dot per non-treated check"
+                        "Non-treated disease pressure by main disease", "one dot per non-treated check", of=r
                     ),
                     order=order,
                     **kw,
@@ -467,7 +512,9 @@ class Chapter:
                         "cut",
                         "severity_check",
                         self.fig("pressure-by-cut"),
-                        head=self.head("Non-treated defoliation by cut", "one dot per non-treated check"),
+                        head=self.head(
+                            "Non-treated defoliation by cut", "one dot per non-treated check", of=r
+                        ),
                         order=sorted(r["cut"].unique()),
                         **kw,
                     ),
@@ -488,9 +535,11 @@ class Chapter:
             "large that chance part is: from the trial's own error (the spread of plots around their "
             "treatment means), it is the 95% range of differences the trial could have shown by chance "
             "around the same true effect. A typical comparison's interval is "
-            f"±{num(d['half_width_pct'].median())} percentage points; differences between trials smaller "
-            "than that can be noise.\n",
+            f"±{num(d['half_width_pct'].median())} percentage points (the median over "
+            f"{d.dropna(subset=['half_width_pct'])['trial_id'].nunique()} trials); differences between trials "
+            "smaller than that can be noise.\n",
         )
+        self.warn_screened("every yield response figure and table")
         self.add(*self.notes("response"))
         self.warn_left_out(
             "every yield response figure (no yield benefit: yields missing on the treated or non-treated plots)",
@@ -506,15 +555,17 @@ class Chapter:
         k = D.MIN_TRIALS
         while True:
             plotted = big[big["trials"] >= k]
+            drawn = d[d["group"].isin(plotted["group"])].dropna(subset=["benefit_pct"])
             try:
                 fig = F.strip(
-                    d[d["group"].isin(plotted["group"])],
+                    drawn,
                     "group",
                     "benefit_pct",
                     self.fig("benefit-by-program"),
                     head=self.head(
                         "Yield benefit by program",
                         f"one dot per comparison; programs with {k}+ trials, lowest median first",
+                        of=drawn,
                     ),
                     order=list(plotted["group"]),
                     xlabel="Yield benefit (% of non-treated)",
@@ -554,7 +605,7 @@ class Chapter:
         if k > D.MIN_TRIALS:
             self.warn_left_out(
                 "the by-program figure and the program charts below",
-                d[d["group"].isin(plotted["group"])].dropna(subset=["benefit_pct"])["trial_id"],
+                drawn["trial_id"],
                 f"only programs tested in fewer than {k} trials",
                 d.dropna(subset=["benefit_pct"])["trial_id"],
             )
@@ -611,6 +662,7 @@ class Chapter:
             d.dropna(subset=["benefit_pct"])["trial_id"],
         )
         order = D.class_labels(s.cuts)
+        seen = rated.dropna(subset=["benefit_pct"])
         self.add(
             figure(
                 F.strip(
@@ -621,6 +673,7 @@ class Chapter:
                     head=self.head(
                         "Yield benefit by non-treated disease pressure",
                         "one dot per comparison, all programs",
+                        of=seen,
                     ),
                     order=order,
                     xlabel="Yield benefit (% of non-treated)",
@@ -666,6 +719,7 @@ class Chapter:
                     head=self.head(
                         "Yield benefit against non-treated disease pressure",
                         "one dot per comparison, with its 95% sampling interval",
+                        of=seen,
                     ),
                     xlabel=s.severity_short,
                     cuts=s.cuts,
@@ -689,6 +743,7 @@ class Chapter:
                     head=self.head(
                         "Mean yield benefit per non-treated check against disease pressure",
                         "dark steps: the median check in each pressure class",
+                        of=u,
                     ),
                     xlabel=s.severity_short,
                     clip=clip_range(u["benefit_pct"]),
@@ -720,6 +775,7 @@ class Chapter:
                     head=self.head(
                         "Median yield benefit by program and year",
                         "% of non-treated; small number: trials; most-tested programs first",
+                        of=d[d["group"].isin(order)].dropna(subset=["benefit_pct"]),
                     ),
                 ),
                 "Median yield benefit by program and year, most-tested programs first.",
@@ -755,6 +811,7 @@ class Chapter:
                     head=self.head(
                         "Yield benefit by region and irrigation" if two else "Yield benefit by irrigation",
                         "one dot per comparison, all programs",
+                        of=d,
                     ),
                     order=order,
                     xlabel="Yield benefit (% of non-treated)",
@@ -814,6 +871,7 @@ class Chapter:
                     head=self.head(
                         "Yield benefit, inoculated and naturally infected trials",
                         f"by pressure class ({s.unit}); one dot per comparison, all programs",
+                        of=d,
                     ),
                     order=order,
                     xlabel="Yield benefit (% of non-treated)",
@@ -883,6 +941,7 @@ class Chapter:
                     head=self.head(
                         "Yield benefit against the disease prevented",
                         "one dot per comparison; dark steps: the median in each band",
+                        of=d,
                     ),
                     xlabel=f"Disease prevented: non-treated − treated ({s.unit}, points)",
                     clip=clip,
@@ -1008,7 +1067,11 @@ class Chapter:
                     parts,
                     self.fig("component-parts"),
                     xlabel="Added benefit (% points of the non-treated yield)",
-                    head=self.head("Yield benefit by program part", "added benefit, other parts held equal"),
+                    head=self.head(
+                        "Yield benefit by program part",
+                        f"{a.trials} trials, {b.trials} of them with disease; added benefit, other parts equal",
+                        of=None,
+                    ),
                 ),
                 "The added yield benefit of a program having each part, the other parts (and timing) held "
                 "equal: all trials and the trials with disease.",
@@ -1042,7 +1105,8 @@ class Chapter:
                         xlabel=f"Benefit compared with {ref_phrase} (% points of the non-treated yield)",
                         head=self.head(
                             "Yield benefit by spray timing",
-                            f"compared with {ref_phrase}, the products held equal",
+                            f"{a.trials} trials, {b.trials} of them with disease; compared with {ref_phrase}",
+                            of=None,
                         ),
                     ),
                     f"Yield benefit of each timing pattern compared with {ref_phrase}, the products held "
@@ -1143,6 +1207,7 @@ class Chapter:
                     head=self.head(
                         "Yield benefit within trials, by program",
                         "benefit minus the mean of its check's treatments; lowest median first",
+                        of=r,
                     ),
                     order=order,
                     xlabel="Benefit minus the mean of its check's treatments (% points)",
@@ -1177,7 +1242,7 @@ class Chapter:
                     "year_label",
                     "benefit_pct",
                     self.fig("benefit-by-year"),
-                    head=self.head("Yield benefit by year", "one dot per comparison, all programs"),
+                    head=self.head("Yield benefit by year", "one dot per comparison, all programs", of=d),
                     order=[str(y) for y in years],
                     xlabel="Yield benefit (% of non-treated)",
                     clip=clip,
@@ -1214,7 +1279,9 @@ class Chapter:
                     "disease",
                     "benefit_pct",
                     self.fig("benefit-by-disease"),
-                    head=self.head("Yield benefit by main disease", "one dot per comparison, all programs"),
+                    head=self.head(
+                        "Yield benefit by main disease", "one dot per comparison, all programs", of=d
+                    ),
                     order=order,
                     xlabel="Yield benefit (% of non-treated)",
                     clip=clip,
@@ -1247,6 +1314,7 @@ class Chapter:
                     head=self.head(
                         "Mean yield benefit per non-treated check against non-treated yield",
                         "one dot per non-treated check",
+                        of=u,
                     ),
                     xlabel=f"Non-treated yield ({unit})",
                     clip=clip_range(u["benefit_pct"]),
@@ -1335,6 +1403,7 @@ class Chapter:
 
         self.add("### By program\n")
         means = dict(zip(dis["disease"], dis["control"], strict=True))
+        trials = dict(zip(dis["disease"], dis["trials"], strict=True))
         for d in dis["disease"]:
             sub = cells[cells["disease"] == d]
             if sub.empty:
@@ -1347,8 +1416,8 @@ class Chapter:
                         self.fig(f"control-{slug}"),
                         head=self.head(
                             f"Percent control of {d} by program",
-                            f"efficacy fit, {len(sub)} programs; dot: estimate, bars: 95% intervals",
-                            scope=False,
+                            f"efficacy fit, {trials[d]} trials, {len(sub)} programs; dot: estimate, bars: 95% intervals",
+                            of=None,
                         ),
                         disease=d,
                         mean=means.get(d),
@@ -1429,7 +1498,7 @@ class Chapter:
         )
 
     def quality(self) -> None:
-        d, t = self.d, self.trials
+        d, t = self.every, self.trials
         self.add("## Data quality\n")
         self.precision()
         x = D.excluded_plots(self.tables)
@@ -1439,17 +1508,21 @@ class Chapter:
                 "left out of every mean:\n",
                 table(
                     ["Trial", "Plots", "Why"],
-                    [[r.trial_id, r.plot, r.exclusion_reason] for r in x.itertuples()],
+                    [[self.mark(r.trial_id), r.plot, r.why] for r in x.itertuples()],
                     "lll",
                 ),
             )
+            self.unreviewed += [
+                f"{self.crop}: why plots {r.plot} of {r.trial_id} are excluded (key {r.waiting})"
+                for r in x[x["waiting"] != ""].itertuples()
+            ]
         else:
             self.add("**Plots excluded** in the curated data: none.\n")
         dropped = {k: v for k, v in self.info["dropped"].items() if v and k != "excluded plots"}
         if dropped:
             self.add(
                 "**What the pipeline set aside or changed** when it turned plots into comparisons:\n",
-                listing(f"{k}: {v}" for k, v in dropped.items()),
+                listing(f"{wording.rows(k)}: {v}" for k, v in dropped.items()),
             )
         export_trials = set(self.tables["trials"]["trial_id"])
         absent = sorted(export_trials - set(t.index))
@@ -1463,15 +1536,15 @@ class Chapter:
             yrs = ", ".join(f"{y} ({n})" for y, n in means["year"].value_counts().sort_index().items())
             self.add(
                 f"**Trials known only from their means** ({len(means)}; {yrs}): the plot data have not been "
-                "found (DI1). Their means, plot counts and error come from the coordinator's analysis "
-                "workbook; their severity is foliar severity over all diseases.\n"
+                "found (DI1). Their means, plot counts and error come from an earlier analysis's "
+                "table of means; their severity is foliar severity over all diseases.\n"
             )
         no_sev = d[d["severity_check"].isna()]
         if len(no_sev):
             self.add(
                 f"**Comparisons without a non-treated severity** ({len(no_sev)}, in "
                 f"{no_sev['trial_id'].nunique()} trials): "
-                + "; ".join(f"{k} ({v})" for k, v in self.severity_reasons().items())
+                + "; ".join(f"{self.mark(k)} ({v})" for k, v in self.severity_reasons().items())
                 + ".\n"
             )
         no_err = d[d["half_width"].isna() & d["benefit"].notna()]
@@ -1484,21 +1557,23 @@ class Chapter:
         if len(unknown):
             self.add(
                 f"**Comparisons with an application of unknown growth stage** ({len(unknown)}, in "
-                f"{unknown['trial_id'].nunique()} trials): {', '.join(sorted(unknown['trial_id'].unique()))}.\n"
+                f"{unknown['trial_id'].nunique()} trials): "
+                f"{', '.join(self.mark(i) for i in sorted(unknown['trial_id'].unique()))}.\n"
             )
         suspect = [t for t in ingest.SCALE_SUSPECT.get(self.crop, ()) if t in self.trials.index]
         if suspect:
             self.add(
-                f"**Severities whose scale is in doubt** ({len(suspect)} trials, DI44): {', '.join(suspect)}. "
+                f"**Severities whose scale is in doubt** ({len(suspect)} trials, DI44): "
+                f"{', '.join(map(self.mark, suspect))}. "
                 "Their values read as scores or heights rather than % leaf area; they are shown as recorded.\n"
             )
         self.extremes()
         p = D.problems(self.crop)
         open_ = p[p["status"] != "resolved"]
         self.add(
-            "**Known problems** in the data and the original analyses, from the trial-data project's list "
-            "(`trial-data/problems.md`, where each is described with what was done; the questions for the "
-            f"trial teams are in `trial-data/questions.md`). {len(open_)} not resolved"
+            "**Known problems** in the data and in earlier analyses of them, each in short with what was done. "
+            "The IDs are those of the trial-data project's own records, and the questions those it has for the "
+            f"trial teams. {len(open_)} not resolved"
             + (f", {len(p) - len(open_)} resolved and not shown" if len(p) > len(open_) else "")
             + ":\n",
             table(
@@ -1507,6 +1582,7 @@ class Chapter:
                 "lllll",
             ),
         )
+        self.unreviewed += [f"{r.id} (key {r.waiting})" for r in open_[open_["waiting"] != ""].itertuples()]
 
     def precision(self) -> None:
         p = D.precision(self.d)
@@ -1514,25 +1590,31 @@ class Chapter:
             return
         years = sorted(p["year"].unique())
         p = p.assign(year_label=p["year"].astype(str))
+        every = D.precision(self.every)
+        high = every[every["cv"] > 20].sort_values("cv", ascending=False)
         n = float(self.d["yield_check_n"].median())
         k = 1.96 * math.sqrt(2 / n)
         self.add(
             "**Trial precision.** Each non-treated check's trial coefficient of variation (CV) for yield: the "
             "plot-to-plot spread within a treatment (√MSE) as a percentage of the check's yield. With the "
             f"typical {num(n, 0)} plots a treatment, a CV of c% gives one comparison a sampling interval of "
-            f"about ±{k:.1f} × c percentage points. Half the checks had a CV under {num(p['cv'].median())}%"
+            f"about ±{k:.1f} × c percentage points. Over {p['trial_id'].nunique()} trials, half the checks had a "
+            f"CV under {num(p['cv'].median())}%"
             + (
-                f"; over 20%: {', '.join(f'{r.trial_id} ({r.cv:.0f}%)' for r in high.itertuples())}.\n"
-                if len(high := p[p["cv"] > 20].sort_values("cv", ascending=False))
+                f"; over 20%: {', '.join(f'{self.mark(r.trial_id)} ({r.cv:.0f}%)' for r in high.itertuples())}.\n"
+                if len(high)
                 else ".\n"
             ),
+        )
+        self.mark_note(high["trial_id"])
+        self.add(
             figure(
                 F.strip(
                     p,
                     "year_label",
                     "cv",
                     self.fig("precision-by-year"),
-                    head=self.head("Trial CV for yield by year", "one dot per non-treated check"),
+                    head=self.head("Trial CV for yield by year", "one dot per non-treated check", of=p),
                     order=[str(y) for y in years],
                     xlabel="Trial CV for yield (%)",
                     dot="non-treated check",
@@ -1548,13 +1630,13 @@ class Chapter:
         )
 
     def extremes(self, n: int = 6) -> None:
-        d = self.d.dropna(subset=["benefit_pct"])
+        d = self.every.dropna(subset=["benefit_pct"])
         ex = pd.concat([d.nsmallest(n, "benefit_pct"), d.nlargest(n, "benefit_pct")])
         digits = 2 if self.crop == "alfalfa" else 1
         cut = self.crop == "alfalfa"
         rows = [
             [
-                r.trial_id,
+                self.mark(r.trial_id),
                 *([r.harvest] if cut else []),
                 r.program,
                 num(r.yield_check, digits),
@@ -1582,9 +1664,10 @@ class Chapter:
                 "l" + ("r" if cut else "") + "lrrrr",
             ),
         )
+        self.mark_note(ex["trial_id"])
 
     def trial_list(self) -> None:
-        d, t = self.d, self.trials
+        d, t = self.every, self.trials
         per = d.groupby("trial_id").agg(
             checks=("unit", "nunique"),
             comparisons=("trt", "size"),
@@ -1597,7 +1680,7 @@ class Chapter:
         digits = 2 if self.crop == "alfalfa" else 0
         rows = [
             [
-                tid,
+                self.mark(tid),
                 r.year,
                 r.state,
                 "means" if r.data_level == "means" else "plots",
@@ -1614,6 +1697,15 @@ class Chapter:
             "## Trial list\n",
             "Non-treated yield and severity are means over the trial's checks; the benefit is the median over "
             "its comparisons.\n",
+        )
+        n = len(self.withheld)
+        if n:
+            self.add(
+                f"Not in this list: {F.plural(n, 'trial')} left out when {'its' if n == 1 else 'their'} data were "
+                f"checked, named under [Trials not included](#not-included-{self.crop}) after it.\n"
+            )
+        self.mark_note(t.index)
+        self.add(
             "::: {.trial-list}\n",
             table(
                 [
@@ -1633,6 +1725,33 @@ class Chapter:
             ),
             ":::\n",
         )
+        self.not_included()
+
+    def not_included(self) -> None:
+        """The trials curation withholds from the export, by name, with why."""
+        w = self.withheld
+        if w.empty:
+            return
+        counted = sorted(
+            set(w["trial_id"]) & (set(self.trials.index) | set(self.tables["trials"]["trial_id"]))
+        )
+        if counted:
+            raise ValueError(f"{self.crop}: withheld trials among those summarised: {', '.join(counted)}")
+        self.add(
+            f"### Trials not included {{#not-included-{self.crop}}}\n",
+            f"{F.plural(len(w), 'trial')} {'was' if len(w) == 1 else 'were'} left out when "
+            f"{'its' if len(w) == 1 else 'their'} data were checked, and {'is' if len(w) == 1 else 'are'} in no "
+            "count, figure or average in this report.\n",
+            table(
+                ["Trial", "Year", "State", "Why"],
+                [[r.trial_id, r.year, r.state, r.why] for r in w.itertuples()],
+                "lrll",
+            ),
+        )
+        self.unreviewed += [
+            f"{self.crop}: why {r.trial_id} is withheld (key {r.waiting})"
+            for r in w[w["waiting"] != ""].itertuples()
+        ]
 
     # ── crop-specific words ──
 
@@ -1666,8 +1785,8 @@ class Chapter:
                 "not give.\n"
             ),
             ("soybean-foliar", "intro"): (
-                "The 2022–26 uniform soybean foliar fungicide trials: 2022–25 from the original analyst's "
-                "compiled sheet (DI41), 2026 from the cooperators' own sheets (DI48). Most programs are one "
+                "The 2022–26 uniform soybean foliar fungicide trials: 2022–25 mainly from one "
+                "compiled sheet (DI41), 2026 from each trial's own data file (DI48). Most programs are one "
                 "spray at R3; 2025 added sprays at R5 and R3 followed by R5, and 2026 two new products "
                 "(Zorina, Maxentis). One 2026 trial (NY Geneva) "
                 "rated white mold, not summarised here.\n"
@@ -1736,6 +1855,13 @@ def build(crops: list[str], out: Path = OUT, render: bool = True) -> Path:
     for crop, slug in CHAPTERS.items():  # chapters not built this time: a placeholder, so the book renders
         if crop not in crops:
             (src / f"{slug}.qmd").write_text(f"# {D.SYSTEMS[crop].title}\n\nNot built this time.\n")
+    waiting = sorted({n for ch in chapters for n in ch.unreviewed})
+    if waiting:
+        print(
+            "notes without a reviewed wording, shown with a neutral default (pipeline/summaries/wording.py):\n"
+            + "".join(f"  {n}\n" for n in waiting),
+            end="",
+        )
     if render:
         subprocess.run(["quarto", "render", str(src), "--quiet"], check=True)
     return out / "book"

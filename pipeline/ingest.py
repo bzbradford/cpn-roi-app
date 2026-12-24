@@ -219,6 +219,15 @@ def programs(treatments: pd.DataFrame, products: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+def cut_timing(treatments: pd.DataFrame) -> pd.DataFrame:
+    """The treatments with a blank growth stage filled with the cut the application preceded ("before cut 2"),
+    where its notes say so (alfalfa)."""
+    if "notes" not in treatments:
+        return treatments
+    cut = treatments["notes"].astype("string").str.extract(r"(before cut \d+)")[0]
+    return treatments.assign(growth_stage=treatments["growth_stage"].fillna(cut))
+
+
 def fungicide_only(
     treatments: pd.DataFrame, products: pd.DataFrame
 ) -> tuple[pd.DataFrame, dict[tuple[str, str], str], Counter[str]]:
@@ -227,9 +236,7 @@ def fungicide_only(
     with the others now equal to them and the first that never had one (an insecticide-only treatment with
     the non-treated check). Timing: the cut each application preceded, from its notes."""
     kind = dict(zip(products["product"], products["type"], strict=True))
-    t = treatments.assign(trt=treatments["trt"].astype(str))
-    if "notes" in t:
-        t["growth_stage"] = t["growth_stage"].fillna(t["notes"].str.extract(r"(before cut \d+)")[0])
+    t = cut_timing(treatments.assign(trt=treatments["trt"].astype(str)))
     ins = t["product"].map(kind).eq("insecticide")
     lost = set(zip(t.loc[ins, "trial_id"], t.loc[ins, "trt"], strict=True))
     order = list(dict.fromkeys(zip(t["trial_id"], t["trt"], strict=True)))  # in order of appearance
