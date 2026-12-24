@@ -211,7 +211,7 @@ PROBLEMS: dict[str, tuple[str, str | None]] = {
     ),
     "DI35": (
         "79afbd27d2",
-        "One 2021 trial was held twice under two names; it is counted once",
+        None,  # a copied trial, dropped in curation: nothing for a reader to know
     ),
     "DI37": (
         "7a241130c3",

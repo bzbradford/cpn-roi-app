@@ -211,7 +211,7 @@ def test_every_listed_problem_reaches_a_chapter_or_is_about_costs():
     assert lines and all(rows)
     shown = {i for crop in D.SYSTEMS for i in D.problems(crop)["id"]}
     unlisted = {pid for pid, (_, text) in wording.PROBLEMS.items() if text is None}
-    assert unlisted == {"DI56"}
+    assert unlisted == {"DI35", "DI56"}
     assert {m.group(1) for m in rows if m.group(2).strip() != "costs"} == shown | unlisted
 
 
