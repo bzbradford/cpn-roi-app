@@ -12,6 +12,7 @@
   import { PRICE_CHANGE } from '@/lib/products'
   import type { CropSpec } from '@/lib/catalog'
 
+  import Loading from './Loading.svelte'
   import Outline from './Outline.svelte'
 
   let { specs }: { specs: Promise<CropSpec[]> } = $props()
@@ -379,7 +380,7 @@
       </ul>
       <h3 class="text-lg font-bold">The data behind each crop</h3>
       {#await facts}
-        <p class="text-ink-muted">Loading…</p>
+        <Loading height={300} />
       {:then crops}
         <div class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
           {#each crops as c (c.name)}

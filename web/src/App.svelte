@@ -5,6 +5,7 @@
   import About from './components/About.svelte'
   import AppHeader from './components/AppHeader.svelte'
   import CropPanel from './components/CropPanel.svelte'
+  import Loading from './components/Loading.svelte'
   import { AppTabs, type View } from './lib/app-tabs.svelte'
   import { CROP_LABELS, CROPS } from './lib/catalog'
   import { failureMessage } from './lib/retry'
@@ -62,7 +63,7 @@
       {#each CROPS as id (id)}
         <Tabs.Content value={id}>
           {#await tabs.crops[id]}
-            <p class="text-ink-muted">Loading…</p>
+            <Loading height={600} />
           {:then spec}
             {#if spec}
               <CropPanel {spec} open={tabs.view === id} />

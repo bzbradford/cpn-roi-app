@@ -12,6 +12,8 @@ import {
   classMarks,
   compareSlots,
   describeWhatIf,
+  expectedSlots,
+  MAX_COMPARED,
   observed,
   placeLabels,
   startLabel,
@@ -244,4 +246,14 @@ describe('pressure-class marks', () => {
       ['High', 'Low · yours', 'Moderate', 'None or trace'].sort(),
     )
   })
+})
+
+it('expects the last sweep’s slots while the next is on its way, else those of the programs to start with', () => {
+  const last = new Map([[7, 2]])
+  expect(expectedSlots(last, [1, 2])).toBe(last)
+  expect([...expectedSlots(new Map(), [5, 3])]).toEqual([
+    [5, 0],
+    [3, 1],
+  ])
+  expect(expectedSlots(new Map(), [1, 2, 3, 4, 5, 6, 7, 8, 9]).size).toBe(MAX_COMPARED)
 })

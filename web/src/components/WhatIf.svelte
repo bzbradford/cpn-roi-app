@@ -15,6 +15,7 @@
   import { varyOptions } from '@/lib/what-if'
 
   import Chart from './Chart.svelte'
+  import Loading from './Loading.svelte'
   import RequestError from './RequestError.svelte'
 
   // The state outlives the tab (choices are kept when the user looks elsewhere and comes back); the sweep is
@@ -28,8 +29,13 @@
 
   const sweep = $derived(state.query.result?.vary === state.vary ? state.query.result : null)
   const input = $derived(crop.spec.inputs[state.vary])
-  const slots = $derived(sweep ? state.slots : new Map<number, number>())
-  const compared = $derived(sweep ? sweep.series.filter((s) => slots.has(s.program_id)) : [])
+  // before the sweep comes, the programs it will compare, so the list over the chart is already in place
+  const slots = $derived(sweep ? state.slots : state.expected)
+  const compared = $derived(
+    sweep
+      ? sweep.series.filter((s) => slots.has(s.program_id))
+      : crop.spec.programs.filter((p) => slots.has(p.id)).map((p) => ({ program_id: p.id, program: p.name })),
+  )
   // the selected programs first, then the others
   const addable = $derived(
     sweep
@@ -98,11 +104,11 @@
     <RequestError message={state.query.error} retry={() => state.query.retry()} />
   {/if}
 
-  {#if sweep && input}
+  {#if input && (sweep || state.query.loading)}
     <div
       class={[
         'space-y-3 transition-opacity',
-        (state.query.loading || state.query.error || !crop.valid) && 'opacity-60',
+        sweep && (state.query.loading || state.query.error || !crop.valid) && 'opacity-60',
       ]}
     >
       <ul class="flex flex-wrap items-center gap-2" aria-label="Programs compared">
@@ -120,6 +126,7 @@
               type="button"
               class="inline-flex size-5 items-center justify-center rounded-full text-ink-muted hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-600"
               aria-label={`Stop comparing ${s.program}`}
+              disabled={!sweep}
               onclick={() => state.remove(s.program_id)}
             >
               <svg viewBox="0 0 20 20" fill="currentColor" class="size-3.5" aria-hidden="true">
@@ -130,13 +137,14 @@
             </button>
           </li>
         {/each}
-        {#if compared.length < MAX_COMPARED && addable.length}
+        {#if compared.length < MAX_COMPARED && (addable.length || !sweep)}
           <li>
             <label class="sr-only" for={`${crop.spec.crop}-compare-add`}>Compare another program</label>
             <select
               id={`${crop.spec.crop}-compare-add`}
               class="rounded-full border-control py-0.5 pr-8 pl-3 text-sm focus:border-brand-600 focus:ring-brand-600"
               value=""
+              disabled={!sweep}
               onchange={(e) => {
                 const id = Number(e.currentTarget.value)
                 if (id) state.add(id)
@@ -167,31 +175,33 @@
         {/if}
       </ul>
 
-      <Chart
-        label={`Chart: ${state.metric === 'net_benefit' ? 'expected net benefit' : 'chance to break even'} across ${input.label.toLowerCase()}`}
-        height={WHAT_IF_HEIGHT}
-        build={(palette, width) =>
-          whatIfOption(
-            {
-              sweep,
-              label: input.label,
-              unit: input.unit,
-              current: state.current,
-              metric: state.metric,
-              slots,
-              marks,
-            },
-            palette,
-            width,
-          )}
-      />
+      {#if sweep}
+        <Chart
+          label={`Chart: ${state.metric === 'net_benefit' ? 'expected net benefit' : 'chance to break even'} across ${input.label.toLowerCase()}`}
+          height={WHAT_IF_HEIGHT}
+          build={(palette, width) =>
+            whatIfOption(
+              {
+                sweep,
+                label: input.label,
+                unit: input.unit,
+                current: state.current,
+                metric: state.metric,
+                slots,
+                marks,
+              },
+              palette,
+              width,
+            )}
+        />
+      {:else}
+        <Loading label="Calculating…" height={WHAT_IF_HEIGHT} />
+      {/if}
       {#if notes.length}
         <ul class="space-y-0.5 text-xs text-ink-muted">
           {#each notes as note (note)}<li>{note}</li>{/each}
         </ul>
       {/if}
     </div>
-  {:else if state.query.loading}
-    <p class="text-ink-muted" role="status">Calculating…</p>
   {/if}
 </div>

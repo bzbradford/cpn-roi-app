@@ -10,6 +10,7 @@ import {
   bandSegments,
   describe as describeChart,
   netBenefitHeight,
+  programsHeight,
   wrappedLines,
   netBenefitOption,
   niceStep,
@@ -209,4 +210,16 @@ it('gives each section heading a row of its own, and marks the programs not labe
   expect(drawn.map((g) => g.children[2]!.style.text)).toEqual(
     [...headings.values()].map((h) => h.text).reverse(),
   )
+})
+
+it('holds the chart’s place from the program names alone, at the height it will have', () => {
+  const rows = (roi as RoiResponse).results
+  for (const width of [340, 800])
+    expect(
+      programsHeight(
+        rows.map((r) => r.program),
+        width,
+        0,
+      ),
+    ).toBe(netBenefitHeight(rows, width))
 })

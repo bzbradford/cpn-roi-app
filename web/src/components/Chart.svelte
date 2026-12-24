@@ -6,6 +6,8 @@
   import type { EChartsCoreOption } from '@/lib/charts/echarts'
   import { readPalette, type Palette } from '@/lib/charts/palette'
 
+  import Loading from './Loading.svelte'
+
   // build turns the palette and the chart's width (px, to the nearest 20) into its option; it's rerun when
   // the data it reads or the width changes. height may follow the width too (labels that wrap on a phone)
   let {
@@ -58,4 +60,10 @@
   })
 </script>
 
-<div bind:this={element} role="img" aria-label={label} style:height={`${pixels}px`} class="w-full"></div>
+<!-- ECharts empties its element, so what shows while it loads lies over it -->
+<div class="relative">
+  <div bind:this={element} role="img" aria-label={label} style:height={`${pixels}px`} class="w-full"></div>
+  {#if !chart}
+    <div class="absolute inset-0"><Loading height={pixels} /></div>
+  {/if}
+</div>

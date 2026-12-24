@@ -51,6 +51,14 @@ export function compareSlots(
   )
 }
 
+/** The slots to expect while a sweep is on its way: those of the last one, else those `ids` will get */
+export function expectedSlots(
+  last: ReadonlyMap<number, number>,
+  ids: readonly number[],
+): ReadonlyMap<number, number> {
+  return last.size ? last : assignSlots(new Map(), ids.slice(0, MAX_COMPARED))
+}
+
 /** The programs compared until the user picks some, and the group they are (null: none to go by) */
 export interface Start {
   ids: number[]

@@ -1,7 +1,14 @@
 import type { ProgramResult } from './api/client'
 import type { CropId } from './catalog'
 import { unselectedIds } from './compare'
-import { compareSlots, MAX_COMPARED, startPrograms, type Start, type WhatIfMetric } from './charts/whatIf'
+import {
+  compareSlots,
+  expectedSlots,
+  MAX_COMPARED,
+  startPrograms,
+  type Start,
+  type WhatIfMetric,
+} from './charts/whatIf'
 import type { CropState } from './crop-state.svelte'
 import { SweepQuery } from './roi-query.svelte'
 import { defaultVary, sweepRequest } from './what-if'
@@ -50,6 +57,11 @@ export class WhatIfState {
     if (!sweep || sweep.vary !== this.vary) return this.#slots
     this.#slots = compareSlots(this.#slots, sweep, this.picked, this.start.ids)
     return this.#slots
+  }
+
+  /** The slots to expect before the sweep comes: those of the last one, else of the programs to start with */
+  get expected(): ReadonlyMap<number, number> {
+    return expectedSlots(this.#slots, this.picked ?? this.start.ids)
   }
 
   add(id: number) {

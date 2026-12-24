@@ -49,10 +49,15 @@ export function netBenefitHeight(
   width = 800,
   headings: ReadonlyMap<number, Heading> = new Map(),
 ): number {
+  return programsHeight(results.map(labelOf), width, headings.size)
+}
+
+/** The same from the programs' labels alone, to hold the chart's place before there are results */
+export function programsHeight(names: readonly string[], width: number, headings: number): number {
   const l = labels(width)
-  const most = Math.max(1, ...results.map((r) => wrappedLines(labelOf(r), l.width, l.fontSize)))
+  const most = Math.max(1, ...names.map((name) => wrappedLines(name, l.width, l.fontSize)))
   const row = Math.max(ROW_HEIGHT, most * l.lineHeight + 6)
-  return GRID.top + GRID.bottom + Math.max(results.length + headings.size, 1) * row
+  return GRID.top + GRID.bottom + Math.max(names.length + headings, 1) * row
 }
 
 /** A program's label: its name, and a footnote mark when it's flagged (few trials, inputs outside its trials) */

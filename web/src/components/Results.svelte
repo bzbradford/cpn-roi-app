@@ -5,7 +5,6 @@
   import { netBenefitHeight, netBenefitOption } from '@/lib/charts/netBenefit'
   import type { CropState } from '@/lib/crop-state.svelte'
   import { arrange, notLabeledHeading, unselectedIds } from '@/lib/compare'
-  import { coverageNote } from '@/lib/coverage'
   import { csvFileName, resultsCsv } from '@/lib/csv'
   import { flagLegend, isNotLabeled, leftOutLines, selectedLeftOut } from '@/lib/flags'
   import { withinBand } from '@/lib/paying'
@@ -16,8 +15,10 @@
 
   import AnswerNotes from './AnswerNotes.svelte'
   import Chart from './Chart.svelte'
+  import CoverageBox from './CoverageBox.svelte'
   import Tip from './Tip.svelte'
   import RequestError from './RequestError.svelte'
+  import ResultsLoading from './ResultsLoading.svelte'
   import ResultsTable from './ResultsTable.svelte'
   import Sources from './Sources.svelte'
   import Summary from './Summary.svelte'
@@ -39,7 +40,6 @@
       ? `Open dots: ${notLabeledHeading(result.disease).toLowerCase()}.`
       : null,
   )
-  const notShown = $derived(coverageNote(spec.crop))
   const legend = $derived(result ? flagLegend(result.results) : [])
   const productNames = $derived(new Map(result?.prices.map((p) => [p.product, p.name]) ?? []))
   // programs left out for want of a price, but not those the user unselected (set aside on purpose)
@@ -104,12 +104,7 @@
           </div>
         {/if}
 
-        {#if notShown}
-          <p class="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink-muted">
-            <strong class="text-ink">{notShown.title}</strong>
-            {notShown.text}
-          </p>
-        {/if}
+        <CoverageBox crop={spec.crop} />
 
         <Tabs.Root bind:value={() => panelTabs.results, (v) => (panelTabs.results = v as ResultsView)}>
           <div class="flex items-end justify-between gap-4 border-b border-line">
@@ -221,6 +216,6 @@
 
     <Sources {result} {spec} />
   {:else if query.loading}
-    <p class="text-ink-muted" role="status">Calculating…</p>
+    <ResultsLoading {spec} />
   {/if}
 </div>
