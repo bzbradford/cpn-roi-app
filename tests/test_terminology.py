@@ -44,6 +44,7 @@ def test_scans_what_users_read() -> None:
         "web/src/components/About.svelte",
         "src/cpn_roi/api/models.py",
         "pipeline/publish.py",
+        "pipeline/publish_tables.py",
         "pipeline/summaries/book.py",
     ):
         assert f in names
