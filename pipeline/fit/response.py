@@ -1493,6 +1493,7 @@ class PressureClasses:
     # each environment's mean non-treated severity, per class: the nodes a class's prediction averages over
     # (D21: a class stands for its trials, not one severity; `published.class_predictions`)
     severities: list[list[float]] = field(default_factory=list)
+    distinct_trials: list[int] = field(default_factory=list)  # the trials those environments come from
 
     def code(self, severity: float | np.ndarray) -> np.ndarray:
         return class_codes(np.atleast_1d(severity), self.cuts)
@@ -1554,19 +1555,21 @@ def pressure_classes(
     its environments' severities."""
     t = rows.groupby(list(by), dropna=False)[severity].mean()
     codes = class_codes(t.to_numpy(), cuts)
-    reps, ns, rng, meds, sevs = [], [], [], [], []
+    tid = t.index.get_level_values("trial_id").to_numpy() if "trial_id" in by else t.index.to_numpy()
+    reps, ns, rng, meds, sevs, trials = [], [], [], [], [], []
     for j in range(len(cuts) + 1):
         s = t.to_numpy()[codes == j]
         sevs.append(sorted(float(x) for x in s))
         reps.append(float(s.mean()) if len(s) else float("nan"))
         meds.append(float(np.median(s)) if len(s) else float("nan"))
         ns.append(len(s))
+        trials.append(int(pd.unique(tid[codes == j]).size))
         rng.append((float(s.min()), float(s.max())) if len(s) else (float("nan"), float("nan")))
     unit = "trial" if list(by) == ["trial_id"] else " × ".join(by)
     return PressureClasses(
         list(labels), [float(c) for c in cuts], reps, ns, rng,
         f"the mean non-treated severity of the class's environments (each {unit} once, the mean of its rows)",
-        meds, sevs,
+        meds, sevs, trials,
     )  # fmt: skip
 
 

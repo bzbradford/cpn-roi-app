@@ -48,11 +48,11 @@ What is published (the orchestrated decision of session 7, docs/decisions.md D16
   `soybean.PROGRAM_RULE` and `soybean.NOT_PUBLISHED`); their ids are the legacy app's where the
   program matches one (`LEGACY` maps), new ids after the legacy ones otherwise (`NEW`); their rate text and
   sprayer passes the legacy program's or `NEW`'s (`RATE_FIX` corrects a legacy text: Endura is a dry
-  product, oz; white mold's Miravis Neo and alfalfa's Quadris at the pricing sheet's rates); `at_planting` marks a program with a part applied at planting (no pass);
+  product, oz; others name the rate most of the program's trials applied, D48); `at_planting` marks a program with a part applied at planting (no pass);
 - each program's parts (D40, D41): its products, the rate per application and the uses
   (`pipeline/products.py`, `PARTS`). No default cost is stored: the API prices each program from the
   product catalog (`params/products.json`, written by `pipeline.products`, published first). Publishing
-  stops when a part names no catalog product, a product has two rates in the crop, a rate text doesn't
+  stops when a part names no catalog product, a rate text doesn't
   agree with the parts, the sprayed uses aren't the passes (`products.problems`), or a program's cost at
   the catalog's default prices differs from its pre-D41 default other than by the listed moves
   (`products.cost_moves`; recorded as an `info` check, never a stop);
@@ -176,9 +176,9 @@ NEW = {
     "corn": {
         "Xyway LFR (at planting) fb Lucento (foliar)": New(
             20,
-            "15.2 + 5 fl oz",
+            "8.35 + 5 fl oz",
             1,
-            "The trials applied Xyway LFR at 5.9–8.35 fl oz; the default cost prices it at the legacy 15.2 fl oz.",
+            "The trials applied Xyway LFR at 8.35 fl oz (12 of 13) or 5.9; it is priced at 8.35.",
         ),
         "Xyway LFR (at planting) fb Trivapro (foliar)": New(
             21, "15.2 + 13.7 fl oz", 1, "The trials applied Xyway LFR at 11.4–15.2 fl oz."
@@ -235,17 +235,22 @@ SURVEY_IDS = {
 }
 
 # Legacy rate texts corrected: Endura is a water-dispersible granule, dosed in oz of dry product (the legacy
-# app wrote fl oz; the republish of 2026-12-20). Miravis Neo in white mold and Quadris in alfalfa are priced at
-# the pricing sheet's rate, for now (`pipeline/products.py`, PARTS; the maintainer, 2026-12-20).
+# app wrote fl oz; the republish of 2026-12-20). The others are the rates most of the program's trials applied,
+# which it is priced at (D48; `pipeline/products.py`, PARTS).
 RATE_FIX = {
+    "corn": {"Xyway LFR (at planting) fb Topguard EQ (foliar)": "10.5 + 5 fl oz"},
     "soybean": {
         "Endura @ R1 fb R3": "8 oz ea.",
         "Endura @ R3": "8 oz",
-        "Miravis Neo @ R3": "13.7 fl oz",
-        "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": "16 + 13.7 fl oz",
+        "Miravis Neo @ R3": "16 fl oz",
+        "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": "12 + 13.7 fl oz",
     },
     "alfalfa": {"Quadris": "6 fl oz/a"},
 }
+
+# What a pressure class counts, where it isn't the trial: alfalfa's are trial × cut × cutting interval, each cut
+# its own pressure (`alfalfa.ENVIRONMENT`), so 50 of them come from 15 trials
+CLASS_UNIT = {"alfalfa": "harvest"}
 
 # The crop's display name where it isn't the legacy app's (D39 (1): the two soybean crops by disease).
 # White mold's file keeps 'Soybean (white mold)' until its next publish.
@@ -689,6 +694,7 @@ def pressure_classes(fj: dict, step: float, unit: str, maximum: float) -> list[d
             rep = round(rep - step, digits)
         rng = class_range(c["lower"], c["upper"], unit)
         name = class_name(c["label"])
+        from_trials = nodes[c["id"]].get("from_trials")
         out.append(
             {
                 "id": c["id"],
@@ -699,10 +705,12 @@ def pressure_classes(fj: dict, step: float, unit: str, maximum: float) -> list[d
                 "upper": c["upper"],
                 "representative_severity": rep,
                 "trials": int(c["trials"]),
+                **({"from_trials": int(from_trials)} if from_trials is not None else {}),
                 "thin": bool(c["thin"]),
-                "description": f"Non-treated severity {rng}: {int(c['trials'])} trials"
+                "description": f"Non-treated severity {rng}: {int(c['trials'])} "
+                + ("trials" if from_trials is None else f"harvests from {from_trials} trials")
                 + (f" (thin: under {pc['thin_below']})" if c["thin"] else "")
-                + f". Results average over those trials' severities (median {with_unit(rep, unit)}, mean "
+                + f". Results average over those {'trials' if from_trials is None else 'harvests'}' severities (median {with_unit(rep, unit)}, mean "
                 f"{with_unit(round(float(np.mean(held)), 3), unit)}"
                 + (
                     f"; the {over} above {with_unit(maximum, unit)}, the highest severity the calculator takes, "
@@ -760,7 +768,7 @@ def cost_check(crop: str, programs: list[dict], catalog: ProductCatalog) -> dict
     prices = default_prices(catalog)
     priced = sum(program_cost(catalog_build.as_parts(p["parts"]), prices) is not None for p in programs)
     detail = (
-        f"every part a catalog product at one rate in the crop, rate texts and passes agree with the parts; "
+        f"every part a catalog product, rate texts and passes agree with the parts; "
         f"{priced} of {len(programs)} programs priced at the catalog's defaults ({catalog.version})"
     )
     if crop in catalog_build.PREVIOUS:
@@ -1250,6 +1258,7 @@ def build(
         "default_pressure_class": default,
         "thin_below": THIN_BELOW,
         "class_thin_below": int(fj["pressure_classes"]["thin_below"]),
+        **({"class_unit": CLASS_UNIT[crop]} if crop in CLASS_UNIT else {}),
         "inputs": ins,
         "programs": programs,
         **diseases(fj),

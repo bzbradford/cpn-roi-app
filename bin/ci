@@ -10,7 +10,11 @@ echo "== python"
 uv sync --inexact --all-groups --quiet
 uv run ruff format --check .
 uv run ruff check .
+# the slow tests (the sampler) beside the rest: `wait` on each, so either one's failure stops here
+uv run pytest -q -m slow &
+slow=$!
 uv run pytest -q
+wait $slow
 bin/types --check
 
 echo "== trial-data"

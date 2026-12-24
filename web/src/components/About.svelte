@@ -154,7 +154,7 @@
         The calculator keeps one price per product and unit (per fl oz or oz), taken from the 2024–25 U.S.
         fungicide cost summary’s U.S. median where it has the product, else from the earlier calculator’s
         defaults, else (Domark) from the median of retailer quotes in the soybean program cost workbook
-        (2025); a program’s product cost is its products’ prices at the rates used in its trials. A few
+        (2025); a program’s product cost is its products’ prices at the rate most of its trials used. A few
         products have no default price, because the summary has no reliable price for them or, as for OxiDate
         2.0, the rate is per 100 gallons of spray rather than per acre: enter your own price to include the
         programs that use them. Each product’s note on the <em>Program costs</em> tab says where its default comes

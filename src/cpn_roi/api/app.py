@@ -48,7 +48,8 @@ intervals on that and for one new trial.
 {models.LABEL_HELP}
 
 Estimates, not predictions. Every response carries the parameter version, citation and caveats.
-The same operations are available as MCP tools at `/mcp`.
+The same operations are available as MCP tools at `mcp/` beside this API's `v1/` (deployed: `/api/mcp/`, with
+the trailing slash).
 """
 
 mcp_app = mcp_server.streamable_http_app(
@@ -91,7 +92,23 @@ async def input_error(_: Request, exc: InputError) -> JSONResponse:
         {"loc": ["body", *key.split(".")], "msg": msg, "type": "value_error"}
         for key, msg in exc.problems.items()
     ]
-    return JSONResponse(status_code=422, content={"detail": detail})
+    return JSONResponse(status_code=422, content={"detail": _short(detail)})
+
+
+MAX_ERRORS = 20  # listed in one answer
+MAX_ECHO = 200  # characters of the refused value an error repeats
+
+
+def _short(errors: list[dict]) -> list[dict]:
+    """The errors to send: the first `MAX_ERRORS` and how many more, without echoing a long input back, so an
+    answer doesn't grow with a bad request."""
+    out = [
+        {k: v for k, v in e.items() if k != "input" or len(json.dumps(v, default=str)) <= MAX_ECHO}
+        for e in errors[:MAX_ERRORS]
+    ]
+    if more := len(errors) - len(out):
+        out.append({"loc": ["body"], "msg": f"and {more} more problems", "type": "value_error"})
+    return out
 
 
 def _finite(x: Any) -> Any:
@@ -107,7 +124,7 @@ def _finite(x: Any) -> Any:
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
-    return JSONResponse(status_code=422, content={"detail": _finite(jsonable_encoder(exc.errors()))})
+    return JSONResponse(status_code=422, content={"detail": _short(_finite(jsonable_encoder(exc.errors())))})
 
 
 def _crop_or_404(crop: str) -> str:

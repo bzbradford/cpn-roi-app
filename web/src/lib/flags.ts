@@ -62,6 +62,29 @@ function diseaseShort(r: ProgramResult, disease?: Disease | null, spec?: CropSpe
   return disease && n !== null ? `${n} ${disease.name.toLowerCase()} trials` : 'few disease trials'
 }
 
+/** The class a thin-data flag counts, by name: "low"; its id without the spec */
+function flagClass(f: ResultFlag, spec?: CropSpec): string {
+  const c = spec?.pressure_classes.find((k) => k.id === f.pressure_class)
+  return (c?.name ?? f.pressure_class ?? '').toLowerCase()
+}
+
+/**
+ * Which count is low, for a few-trials flag: "5 trials" in all, "1 trial at low pressure" in the class used
+ * (few there, though not in all: the total would say nothing is wrong), or both. `spec`: the class's name and
+ * unit (alfalfa counts harvests)
+ */
+export function fewTrials(f: ResultFlag, spec?: CropSpec): string {
+  const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
+  const unit = spec?.class_unit ?? 'trial'
+  const parts: string[] = []
+  if (f.program_trials != null) parts.push(plural(f.program_trials, 'trial'))
+  if (f.class_trials != null) {
+    const said = parts.length > 0 && unit === 'trial' ? `${f.class_trials}` : plural(f.class_trials, unit)
+    parts.push(`${said} at ${flagClass(f, spec)} pressure`)
+  }
+  return parts.length ? parts.join(', ') : 'few trials'
+}
+
 /**
  * A result's caveats as tags, in `ORDER`. `disease`: the disease named in the request (the response's
  * `disease`), for the count on its tag.
@@ -77,7 +100,7 @@ export function flagTags(r: ProgramResult, spec?: CropSpec, disease?: Disease | 
           : f.kind === 'part_not_labeled'
             ? 'part not labeled'
             : f.kind === 'thin_data'
-              ? `${r.trials} trials`
+              ? fewTrials(f, spec)
               : f.kind === 'thin_disease_data'
                 ? diseaseShort(r, disease, spec)
                 : `${inputLabel(f.input, spec)} outside trials`,
@@ -102,7 +125,9 @@ export function flagLegend(results: ProgramResult[]): string[] {
   if (kinds.has('part_not_labeled'))
     lines.push(`${FLAG_MARKS.part_not_labeled} One of its products is not labeled for the disease you named.`)
   if (kinds.has('thin_data'))
-    lines.push(`${FLAG_MARKS.thin_data} Few trials behind the estimate: less certain than the others.`)
+    lines.push(
+      `${FLAG_MARKS.thin_data} Few trials behind the estimate, in all or at this disease pressure: less certain than the others.`,
+    )
   if (kinds.has('thin_disease_data'))
     lines.push(
       `${FLAG_MARKS.thin_disease_data} Few of the program’s trials had the disease you named: its control of it is less certain.`,
@@ -125,7 +150,8 @@ export function cautionSentence(r: ProgramResult, spec?: CropSpec, disease?: Dis
   if (isNotLabeled(r)) parts.push(`is not labeled for ${named}`)
   if (r.flags.some((f) => f.kind === 'part_not_labeled'))
     parts.push(`includes a product not labeled for ${named}`)
-  if (r.flags.some((f) => f.kind === 'thin_data')) parts.push(`rests on only ${r.trials} trials`)
+  const thin = r.flags.find((f) => f.kind === 'thin_data')
+  if (thin) parts.push(`rests on only ${fewTrials(thin, spec)}`)
   if (r.flags.some((f) => f.kind === 'thin_disease_data')) {
     const n = diseaseTrials(r, disease, spec)
     parts.push(

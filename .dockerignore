@@ -5,5 +5,8 @@ web
 tests
 pipeline
 docs
+trial-data
+reports
+worker
 **/__pycache__
 **/node_modules

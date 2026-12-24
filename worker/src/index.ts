@@ -44,6 +44,12 @@ const BACKSTOP_MS = IDLE_MS + 5 * 60_000
 const SIGTERM = 15
 /** How long a request waits for a starting container to answer /health. */
 const START_TIMEOUT_MS = 60_000
+/** How long one /health check may hang before the next (a dying container can accept and never answer). */
+const HEALTH_TIMEOUT_MS = 2_000
+/** How long a request waits for a container that was told to stop to be gone, before it is killed. */
+const STOP_TIMEOUT_MS = 10_000
+/** The largest request body forwarded: a full request (every price, cost and program) is about 5 KB. */
+const MAX_BODY = 100_000
 /** The label naming the image a container was started from (`currentImage`): a hash, as labels hold 64 bytes. */
 const IMAGE_LABEL = 'image'
 
@@ -59,6 +65,8 @@ export class RoiApi extends DurableObject<Env> {
   private lastActive = 0
   private inFlight = 0
   private alarmSet = false
+  /** Settles when the container told to stop (`alarm`) has exited; null while none is stopping. */
+  private stopping: Promise<void> | null = null
   /** The image reference the running container was last checked against (a new one is checked again). */
   private imageCheck: { image: string; done: Promise<void> } | null = null
 
@@ -75,18 +83,34 @@ export class RoiApi extends DurableObject<Env> {
     this.inFlight++
     this.lastActive = Date.now()
     try {
+      const body = await readBody(request)
+      if (body === 'too large') return Response.json({ detail: 'The request is too large.' }, { status: 413 })
       await this.idleAlarm()
-      try {
-        await this.currentImage(container)
-        await this.started(container)
-      } catch (error) {
-        console.error('container did not start', error)
-        return unavailable('The calculator is starting; try again in a moment.')
+      // Every call is stateless, so one that met a container going away (idle stop, crash) is safe to send again.
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await this.stopped(container)
+          await this.currentImage(container)
+          await this.started(container)
+        } catch (error) {
+          console.error('container did not start', error)
+          return unavailable('The calculator is starting; try again in a moment.')
+        }
+        try {
+          // Keep the URL's host, so the API sees the public Host header (the MCP endpoint checks it).
+          const forwarded = new Request(request.url.replace(/^https:/, 'http:'), {
+            method: request.method,
+            headers: request.headers,
+            body,
+          })
+          forwarded.headers.set('X-Forwarded-Proto', 'https')
+          return await container.getTcpPort(PORT).fetch(forwarded)
+        } catch (error) {
+          console.error(`container did not answer (attempt ${attempt})`, error)
+          this.ready = null // check its health again before the next request
+          if (attempt === 2) return unavailable('The calculator is restarting; try again in a moment.')
+        }
       }
-      // Keep the URL's host, so the API sees the public Host header (the MCP endpoint checks it).
-      const forwarded = new Request(request.url.replace(/^https:/, 'http:'), request)
-      forwarded.headers.set('X-Forwarded-Proto', 'https')
-      return await container.getTcpPort(PORT).fetch(forwarded)
     } finally {
       this.inFlight--
       this.lastActive = Date.now()
@@ -104,10 +128,29 @@ export class RoiApi extends DurableObject<Env> {
       console.log(
         `container stopping: idle ${this.lastActive ? Math.round(idleFor / 60_000) + ' min' : 'since the Durable Object restarted'}`,
       )
+      // `running` stays true until it exits: a request arriving meanwhile must wait for that and start it again
+      this.ready = null
+      const stopping = container
+        .monitor()
+        .catch(() => undefined)
+        .then(() => {
+          if (this.stopping === stopping) this.stopping = null
+        })
+      this.stopping = stopping
       container.signal(SIGTERM)
       return
     }
     await this.idleAlarm(this.lastActive + IDLE_MS)
+  }
+
+  /** Wait for a container told to stop to be gone; one that doesn't go is killed. */
+  private async stopped(container: Container): Promise<void> {
+    if (!this.stopping) return
+    const gone = await Promise.race([this.stopping.then(() => true), sleep(STOP_TIMEOUT_MS).then(() => false)])
+    if (gone) return
+    console.log(`container still running ${STOP_TIMEOUT_MS} ms after SIGTERM: killed`)
+    this.stopping = null
+    await container.destroy()
   }
 
   /** Make sure an alarm is pending (one storage write per idle period, not per request). */
@@ -192,15 +235,29 @@ export class RoiApi extends DurableObject<Env> {
     const deadline = Date.now() + START_TIMEOUT_MS
     for (;;) {
       try {
-        const response = await port.fetch('http://container/health')
+        const response = await port.fetch('http://container/health', {
+          signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+        })
         if (response.ok) return
       } catch {
-        // not listening yet
+        // not listening yet, or not answering
       }
       if (Date.now() > deadline) throw new Error(`no answer on /health after ${START_TIMEOUT_MS} ms`)
-      await new Promise((resolve) => setTimeout(resolve, 250))
+      await sleep(250)
     }
   }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** The request's body, held so it can be sent twice; null without one, 'too large' past `MAX_BODY`. */
+async function readBody(request: Request): Promise<ArrayBuffer | null | 'too large'> {
+  if (request.method === 'GET' || request.method === 'HEAD' || !request.body) return null
+  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return 'too large'
+  const body = await request.arrayBuffer()
+  return body.byteLength > MAX_BODY ? 'too large' : body
 }
 
 function unavailable(detail: string): Response {

@@ -205,6 +205,7 @@
     "upper": 20.0,
     "representative_severity": 9.6,
     "trials": 67,
+    "from_trials": null,
     "thin": false,
     "description": "Non-treated severity 5\u201320%: 67 trials. Results average over those trials' severities (median 9.6%, mean 10.498%).",
     "severities": [
@@ -407,7 +408,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -527,7 +531,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -573,7 +580,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -656,7 +666,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -907,7 +920,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": 5,
+          "class_trials": 4,
+          "pressure_class": "moderate"
         },
         {
           "kind": "thin_disease_data",
@@ -915,7 +931,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -971,7 +990,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": 3,
+          "pressure_class": "moderate"
         },
         {
           "kind": "thin_disease_data",
@@ -979,7 +1001,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -1025,7 +1050,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         },
         {
           "kind": "thin_disease_data",
@@ -1033,7 +1061,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -1079,7 +1110,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         },
         {
           "kind": "thin_disease_data",
@@ -1087,7 +1121,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -1133,7 +1170,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     }

@@ -18,6 +18,7 @@ import {
   flagTags,
   leadersCaution,
   leftOutLines,
+  fewTrials,
 } from './flags'
 
 const roi = soyRoi as RoiResponse
@@ -87,6 +88,31 @@ describe('flags', () => {
     expect(cautionSentence(thin, spec)).toBe('Delaro Complete @ R3 rests on only 9 trials.')
     expect(leadersCaution([plain, plain])).toBeNull()
     expect(leadersCaution([thin, thin], spec)).toBe('Delaro Complete @ R3 rests on only 9 trials.')
+  })
+})
+
+describe('which count is low', () => {
+  const flag = (over: object) => ({ kind: 'thin_data' as const, message: 'm', ...over })
+
+  it('gives the class’s count when only the class has few', () => {
+    const f = flag({ class_trials: 1, pressure_class: 'low' })
+    expect(fewTrials(f, spec)).toBe('1 trial at low pressure')
+    const r = { ...plain, program: 'Cobra @ V4/V5', trials: 13, flags: [f] }
+    expect(flagTags(r, spec)[0]!.short).toBe('1 trial at low pressure')
+    expect(cautionSentence(r, spec)).toBe('Cobra @ V4/V5 rests on only 1 trial at low pressure.')
+  })
+
+  it('gives the total, or both', () => {
+    expect(fewTrials(flag({ program_trials: 9 }), spec)).toBe('9 trials')
+    const both = flag({ program_trials: 5, class_trials: 0, pressure_class: 'low' })
+    expect(fewTrials(both, spec)).toBe('5 trials, 0 at low pressure')
+    expect(fewTrials(flag({}))).toBe('few trials') // an older response
+  })
+
+  it('counts harvests where the crop does', () => {
+    const alfalfa = { ...spec, class_unit: 'harvest' }
+    const f = flag({ program_trials: 5, class_trials: 4, pressure_class: 'low' })
+    expect(fewTrials(f, alfalfa)).toBe('5 trials, 4 harvests at low pressure')
   })
 })
 

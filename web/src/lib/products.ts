@@ -8,7 +8,8 @@
  *
  * A price the user entered is used as entered; a default price is moved by the default-price adjustment
  * (−25% to +25%). Prices are kept per unit at full precision; the cost tab shows them per unit (to 4 places:
- * catalog prices per unit have fractions of a cent) or per application (price × this crop's rate, to the cent),
+ * catalog prices per unit have fractions of a cent) or per application (price × this crop's rate, that of the
+ * product alone; a program is priced at its own rate, D48), to the cent,
  * and a price typed per application is stored as price ÷ rate.
  * Products with the unit "application" (no per-acre rate: a seed treatment, a rate per 100 gal of spray)
  * are priced per application, rate 1, so the two views agree.
@@ -236,6 +237,11 @@ export function rateLabel(product: Pick<Product, 'unit' | 'rate'>): string {
   return perApplication(product) ? '' : `${formatNumber(product.rate)} ${product.unit}`
 }
 
+/** "8.35", "8.35 or 10.5" */
+function listRates(rates: readonly number[]): string {
+  return rates.map((r) => formatNumber(r)).join(' or ')
+}
+
 /** "+3%", "−5%" (a true minus sign), "0%" */
 export function formatChange(change: number): string {
   return change > 0 ? `+${change}%` : change < 0 ? `−${-change}%` : '0%'
@@ -266,7 +272,14 @@ export type PriceQuotes = NonNullable<Product['default_price_quotes']>
 /** What a product's note needs; `default_price_source` is the short, grower-facing name of the default's source */
 export type NoteProduct = Pick<
   Product,
-  'default_price' | 'default_price_source' | 'default_price_quotes' | 'notes' | 'programs' | 'unit' | 'rate'
+  | 'default_price'
+  | 'default_price_source'
+  | 'default_price_quotes'
+  | 'notes'
+  | 'programs'
+  | 'unit'
+  | 'rate'
+  | 'other_rates'
 >
 
 /** Notes longer than this stay out of the tooltip (the rest are about the data, not for growers) */
@@ -330,6 +343,11 @@ export function productNote(
   const byId = new Map(programs.map((p) => [p.id, p.name]))
   const names = product.programs.flatMap((id) => byId.get(id) ?? [])
   if (names.length) lines.push({ label: 'Programs', text: programList(names) })
+  if (product.other_rates.length)
+    lines.push({
+      label: 'Rates',
+      text: `${rateLabel(product)} alone; ${listRates(product.other_rates)} ${product.unit} in some programs, which are priced at that rate.`,
+    })
   for (const note of product.notes ?? []) if (growerNote(note)) lines.push({ text: note })
   return lines
 }

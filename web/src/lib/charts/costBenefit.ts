@@ -57,7 +57,7 @@ export function costBenefitOption(
 
   return {
     animation: false,
-    aria: { enabled: true, label: { description: describeCostBenefit(results) } },
+    aria: { enabled: true, label: { description: describeCostBenefit(results, muted) } },
     grid: { top: 24, bottom: 48, left: 16, right: narrow ? 12 : 24, containLabel: true },
     textStyle: { fontFamily: 'Arial, sans-serif', color: palette.ink, fontSize },
     tooltip: {
@@ -206,7 +206,8 @@ export function costBenefitOption(
   }
 }
 
-export function describeCostBenefit(results: ProgramResult[]): string {
+export function describeCostBenefit(all: ProgramResult[], muted: ReadonlySet<number> = new Set()): string {
+  const results = all.filter((r) => !muted.has(r.program_id)) // the selected ones, as the headline counts
   if (results.length === 0) return 'No programs to show.'
   const paying = results.filter((r) => r.net_benefit > 0)
   const cheapest = [...results].sort((a, b) => a.total_cost - b.total_cost)[0]!

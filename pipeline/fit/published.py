@@ -373,12 +373,15 @@ def fit_json_block(pub: Published) -> dict:
                 "field_sd_rms": float(np.sqrt(np.mean(f.field_sd_at(np.asarray(sev)) ** 2)))
                 if len(sev)
                 else None,
+                # the trials behind a class whose environments aren't trials (alfalfa's harvests)
+                **({} if tuple(spec.by) == ("trial_id",) else {"from_trials": n}),
             }
-            for lab, sev, med, rep in zip(
+            for lab, sev, med, rep, n in zip(
                 pub.classes.labels,
                 pub.classes.severities,
                 pub.classes.medians,
                 pub.classes.representative,
+                pub.classes.distinct_trials,
                 strict=True,
             )
         ],

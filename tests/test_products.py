@@ -20,7 +20,7 @@ from cpn_roi.products import (
     part_problems,
     program_cost,
 )
-from pipeline import costs
+from pipeline import costs, ingest
 from pipeline import products as cat
 from pipeline.costs import read_survey
 from tests.test_costs import workbook
@@ -78,9 +78,44 @@ def test_defaults_equal_the_old_ones_but_the_listed_moves() -> None:
     assert moved[("corn", "Quilt Xcel (foliar)")] == (10.5, 14.27)  # L34
     assert moved[("soybean", "Endura @ R1 fb R3")] == (82.64, 71.44)
     assert moved[("alfalfa", "Quadris")] == (14.77, 7.2)  # the pricing sheet's 6 fl oz, not 9
-    assert moved[("soybean", "Miravis Neo @ R3")] == (27.92, 23.71)  # 13.7 fl oz, not 16
-    assert moved[("soybean", "Cobra @ V4/V5 fb Domark @ R3")] == (None, 12.23)
-    assert len(moved) == 12
+    assert moved[("soybean", "Miravis Neo @ R3")] == (27.92, 27.69)  # its trials' 16 fl oz (D48)
+    assert moved[("soybean", "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3")][1] == 67.77  # 12 + 13.7
+    assert moved[("soybean", "Cobra @ V4/V5 fb Domark @ R3")] == (None, 12.20)
+    assert moved[("corn", "Xyway LFR (at planting) fb Topguard EQ (foliar)")][1] == 27.86  # 10.5, not 15.2
+    assert len(moved) == 15
+
+
+def fit_rows(crop: str):
+    from pipeline.fit import alfalfa, corn, soybean, soybean_foliar
+
+    module = {"corn": corn, "soybean": soybean, "soybean-foliar": soybean_foliar, "alfalfa": alfalfa}[crop]
+    rows = module.fit_rows()
+    return rows[0] if isinstance(rows, tuple) else rows
+
+
+@pytest.mark.parametrize("crop", CROPS)
+def test_programs_are_priced_at_the_rate_most_of_their_trials_applied(crop: str) -> None:
+    """D48: the benefit is what the trials' rate gave, so the cost is that rate's."""
+    if not (ingest.BUILD / crop / "trials.csv").is_file():
+        pytest.skip(f"no {crop} trials ingested")
+    rows = fit_rows(crop)
+    checked = 0
+    for p in programs(crop):
+        usual = cat.usual_rates(rows.loc[rows["published"] == p["name"], "rates"], len(p["parts"]))
+        if usual is None:  # a rate not per acre
+            assert p["name"] == "OxiDate 2.0 @ R3"
+            continue
+        assert [x["rate"] for x in p["parts"]] == usual, p["name"]
+        checked += 1
+    assert checked >= 4
+
+
+def test_usual_rates_count_the_rows_by_product() -> None:
+    fb = ["10.5 fl oz/A fb 5 fl oz/A"] * 3 + ["15.2 fl oz/A fb 5 fl oz/A"] * 2 + ["1 L/ha fb 5 fl oz/A"]
+    assert cat.usual_rates(fb, 2) == [10.5, 5.0]
+    assert cat.usual_rates(["6 fl oz/A fb 6 fl oz/A", "12 fl oz/A", "6 fl oz/A"], 1) == [6.0]
+    assert cat.usual_rates(["1.5 pt/A"], 1) == [24.0]
+    assert cat.usual_rates(["128 fl oz/100 gal"], 1) is None
 
 
 def test_a_listed_move_that_does_not_happen_is_a_problem(monkeypatch) -> None:
@@ -249,7 +284,9 @@ def test_the_files_sources_and_quotes() -> None:
     assert domark.default_price_basis == "retailer"
     assert domark.default_price_source == "Retailer quotes (soybean program costs, 2025)"
     assert application_cost(domark.default_price, 5) == 9.53 and domark.default_price_quotes.count == 2
-    assert by["cobra"].default_price_quotes.count == 3  # the legacy default is the retailer quotes' median
+    cobra = by["cobra"]  # the $153.70 per gal quote set aside (D48)
+    assert cobra.default_price_quotes.count == 2 and cobra.default_price_quotes.high < 0.34
+    assert application_cost(cobra.default_price, 8) == 2.67 and "$153.70" in cobra.default_price_detail
     assert by["headline"].default_price_quotes is None  # the alfalfa survey's quotes: not read
 
 
@@ -335,6 +372,20 @@ def test_a_retailer_price_is_the_quotes_median(retailer) -> None:
         )
     with pytest.raises(cat.CatalogError, match="not read"):
         cat.price(d, None)
+
+
+def test_a_quote_set_aside_is_out_of_the_median_and_the_range(retailer) -> None:
+    def price(*aside):
+        rp = cat.RetailerPrice("Cobra", 8, set_aside=tuple((q / 128, "a typo") for q in aside))
+        return cat.price(cat.Def("cobra", "Cobra", "fl oz", None, retailer=rp), None, retailer=retailer)
+
+    assert price().price == pytest.approx(43.14 / 128)
+    p = price(153.7)
+    assert p.price == pytest.approx((42.4 + 43.14) / 2 / 128)
+    assert p.quotes == {"count": 2, "low": 42.4 / 128, "high": 43.14 / 128}
+    assert "set aside: a typo" in p.detail
+    with pytest.raises(cat.CatalogError, match="to set aside"):  # the workbook's quote changed
+        price(99.0)
 
 
 def test_a_legacy_price_with_its_quotes(retailer) -> None:

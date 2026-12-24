@@ -3,16 +3,13 @@
   import type { CropSpec } from '@/lib/catalog'
   import { formatChange } from '@/lib/products'
 
-  let { result, spec, defaults }: { result: RoiResponse; spec: CropSpec; defaults: string[] } = $props()
+  let { result, spec }: { result: RoiResponse; spec: CropSpec } = $props()
 
   const p = $derived(spec.provenance)
 </script>
 
 <div class="mt-auto space-y-1.5 border-t border-line pt-3 text-xs/relaxed text-ink-muted">
   <p><strong class="text-ink">Chance to break even:</strong> {result.probability_note}</p>
-  {#if defaults.length}
-    <p>Using default values for: {defaults.join(', ')}.</p>
-  {/if}
   {#each result.notes ?? [] as note (note)}
     <p>{note}</p>
   {/each}

@@ -95,6 +95,7 @@
     "upper": null,
     "representative_severity": 32.0,
     "trials": 10,
+    "from_trials": null,
     "thin": false,
     "description": "Non-treated severity 20 DIX or more: 10 trials. Results average over those trials' severities (median 32 DIX, mean 32.073 DIX; the 2 above 40 DIX, the highest severity the calculator takes, count as 40).",
     "severities": [
@@ -311,7 +312,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": 9,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -367,7 +371,10 @@
           "input": "yield",
           "value": 55.0,
           "observed_min": 29.2679,
-          "observed_max": 54.0939
+          "observed_max": 54.0939,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         },
         {
           "kind": "thin_data",
@@ -375,7 +382,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": 7,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -421,7 +431,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": 9,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -467,7 +480,10 @@
           "input": "yield",
           "value": 55.0,
           "observed_min": 29.2679,
-          "observed_max": 54.0939
+          "observed_max": 54.0939,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         },
         {
           "kind": "thin_data",
@@ -475,7 +491,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": 8,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },

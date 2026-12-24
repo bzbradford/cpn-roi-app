@@ -38,9 +38,20 @@ export function formatSeverity(value: number, unit: string): string {
   return formatWithUnit(value, unit)
 }
 
+/**
+ * What a class counts: "58 trials", "1 trial"; where its unit is a harvest (alfalfa: a trial's cuts), the trials
+ * they come from too: "31 harvests from 12 trials"
+ */
+export function classCount(c: Pick<PressureClass, 'trials' | 'from_trials'>): string {
+  const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
+  return c.from_trials == null
+    ? plural(c.trials, 'trial')
+    : `${plural(c.trials, 'harvest')} from ${plural(c.from_trials, 'trial')}`
+}
+
 /** The class's second line: its results average over its trials (D21); how many, and their median severity */
 export function classDetail(c: PressureClass, unit: string): string {
-  return `Averages its ${c.trials} trials · median ${formatSeverity(c.representative_severity, unit)}`
+  return `Averages its ${classCount(c)} · median ${formatSeverity(c.representative_severity, unit)}`
 }
 
 /** The class in a sentence: "low disease pressure (1–5%)" */
@@ -109,5 +120,5 @@ export function otherClassesNote(byClass: ClassPaying[], current: string | null)
 /** A caveat when the class the results are for holds few trials */
 export function classCaution(c: PressureClass | null | undefined): string | null {
   if (!c?.thin) return null
-  return `Only ${c.trials} trials had ${describeClass(c)}, so the estimates there lean on the trials either side.`
+  return `Only ${classCount(c)} had ${describeClass(c)}, so the estimates there lean on the trials either side.`
 }

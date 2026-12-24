@@ -29,7 +29,7 @@ class System:
     severity_short: str  # axis label
     unit: str  # the pressure classes' scale, in words
     cuts: tuple[float, ...]  # pressure-class cut points on the non-treated severity
-    class_note: str  # how the classes were chosen
+    class_note: str  # how the classes were chosen (how many trials each holds is the table's to say)
 
 
 SYSTEMS = {
@@ -51,9 +51,9 @@ SYSTEMS = {
         "Non-treated white mold index (DIX)",
         "white mold index, 0–100",
         (1, 10, 30),
-        "The classes were picked from the spread of the non-treated index: about a third of the checks "
-        "had essentially no white mold (under 1), a few had a little (1–10), and the rest split around "
-        "30, where the index of most diseased checks sits (10–30 and 30 and over).",
+        "The classes were picked from the spread of the non-treated index: essentially no white mold (under 1), "
+        "a little (1–10), and either side of 30, where the index of most diseased checks sits (10–30 and 30 "
+        "and over).",
     ),
     "alfalfa": System(
         "alfalfa",
@@ -62,8 +62,8 @@ SYSTEMS = {
         "Non-treated defoliation (%)",
         "% defoliation",
         (1, 5, 10),
-        "The classes were picked from the spread of non-treated defoliation: about a third of the cuts "
-        "had under 1%, a third 1–5%, and the rest 5–10% or 10% and over (few above 20%).",
+        "The classes were picked from the spread of non-treated defoliation (under 1%, 1–5, 5–10, 10% and "
+        "over).",
     ),
     "soybean-foliar": System(
         "soybean-foliar",
@@ -74,8 +74,7 @@ SYSTEMS = {
         "Non-treated severity of the main foliar disease (as recorded)",
         "severity of the main foliar disease, as recorded",
         (1, 5, 20),
-        "The classes are corn's provisional ones (under 1%, 1–5, 5–20, 20% and over): most checks had "
-        "little disease, and a handful of trials reached 20%.",
+        "The classes are the calculator's provisional ones, the same as corn's (under 1%, 1–5, 5–20, 20% and over).",
     ),
 }
 

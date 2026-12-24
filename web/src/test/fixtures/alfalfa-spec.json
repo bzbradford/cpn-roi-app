@@ -11,6 +11,7 @@
       "active_ingredients": "picoxystrobin",
       "unit": "fl oz",
       "rate": 6.0,
+      "other_rates": [],
       "default_price": 1.705,
       "default_price_basis": "survey",
       "default_price_source": "2024\u201325 U.S. fungicide cost summary",
@@ -35,6 +36,7 @@
       "active_ingredients": "pyraclostrobin",
       "unit": "fl oz",
       "rate": 6.0,
+      "other_rates": [],
       "default_price": 1.6016666666666666,
       "default_price_basis": "legacy",
       "default_price_source": "The earlier calculator's default (its 2025 alfalfa cost survey)",
@@ -57,6 +59,7 @@
       "active_ingredients": "fluxapyroxad + pyraclostrobin",
       "unit": "fl oz",
       "rate": 4.0,
+      "other_rates": [],
       "default_price": 3.8200000000000003,
       "default_price_basis": "survey",
       "default_price_source": "2024\u201325 U.S. fungicide cost summary",
@@ -81,6 +84,7 @@
       "active_ingredients": "azoxystrobin",
       "unit": "fl oz",
       "rate": 6.0,
+      "other_rates": [],
       "default_price": 1.2,
       "default_price_basis": "survey",
       "default_price_source": "2024\u201325 U.S. fungicide cost summary",
@@ -234,6 +238,7 @@
       "upper": 5.0,
       "representative_severity": 1.0,
       "trials": 31,
+      "from_trials": null,
       "thin": false,
       "description": "Non-treated severity under 5%: 31 trials. Results average over those trials' severities (median 1%, mean 1.511%).",
       "severities": [
@@ -279,6 +284,7 @@
       "upper": 15.0,
       "representative_severity": 7.0,
       "trials": 15,
+      "from_trials": null,
       "thin": false,
       "description": "Non-treated severity 5\u201315%: 15 trials. Results average over those trials' severities (median 7%, mean 7.317%).",
       "severities": [
@@ -308,6 +314,7 @@
       "upper": null,
       "representative_severity": 25.0,
       "trials": 4,
+      "from_trials": null,
       "thin": true,
       "description": "Non-treated severity 15% or more: 4 trials (thin: under 5). Results average over those trials' severities (median 25%, mean 25%).",
       "severities": [
@@ -536,6 +543,7 @@
     }
   ],
   "diseases": [],
+  "class_unit": "trial",
   "disease_thin_below": null,
   "disease_note": null,
   "label_source": null

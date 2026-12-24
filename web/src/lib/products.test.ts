@@ -39,6 +39,7 @@ function product(over: Partial<Product> & Pick<Product, 'id' | 'name'>): Product
     active_ingredients: null,
     unit: 'fl oz',
     rate: 8,
+    other_rates: [],
     default_price: null,
     default_price_basis: null,
     default_price_source: null,
@@ -280,6 +281,14 @@ describe('notes', () => {
     expect(programList(['Adastrio (foliar)', 'Adastrio (foliar)'])).toBe(
       'Adastrio (foliar), Adastrio (foliar)',
     )
+  })
+
+  it('names the other rates a crop’s programs use the product at', () => {
+    const xyway = product({ id: 'xyway-lfr', name: 'Xyway LFR', rate: 15.2, other_rates: [8.35, 10.5] })
+    expect(productNote(xyway, [], 'unit')).toContainEqual({
+      label: 'Rates',
+      text: '15.2 fl oz alone; 8.35 or 10.5 fl oz in some programs, which are priced at that rate.',
+    })
   })
 
   it('tells where a default price comes from and the programs that use the product', () => {

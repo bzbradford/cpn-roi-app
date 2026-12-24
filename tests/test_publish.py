@@ -173,8 +173,8 @@ def test_the_cost_check_stops_on_a_problem() -> None:
     with pytest.raises(publish.PublishError, match="Endura's unit, oz"):
         publish.cost_check("soybean", bad, catalog)
     bad = json.loads(json.dumps(data["programs"]))
-    next(p for p in bad if p["name"] == "Miravis Neo @ R3")["parts"][0]["rate"] = 16  # two rates in a crop
-    with pytest.raises(publish.PublishError, match="2 rates"):
+    next(p for p in bad if p["name"] == "Miravis Neo @ R3")["parts"][0]["rate"] = 9  # not its rate text's
+    with pytest.raises(publish.PublishError, match="doesn't give Miravis Neo's 9 fl oz"):
         publish.cost_check("soybean", bad, catalog)
 
 

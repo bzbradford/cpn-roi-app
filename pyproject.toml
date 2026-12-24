@@ -52,4 +52,5 @@ known-first-party = ["cpn_roi", "pipeline"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-ra --import-mode=importlib"
+addopts = "-ra --import-mode=importlib -m 'not slow'"
+markers = ["slow: samples the Bayesian model (over a minute in all): bin/ci runs them, plain pytest leaves them out"]

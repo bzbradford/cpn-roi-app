@@ -101,6 +101,7 @@ def test_default_priors_scales():
     assert old.groups.tolist() == [0.1] * 4 and "group_sd_halfnormal" in old.to_dict(prob)
 
 
+@pytest.mark.slow
 def test_groupings_split_one_total_in_the_prior():
     """Review C, R1: the groupings divide one total SD, so however many there are, their prior variance
     together is the total's; with a prior per grouping (the earlier model) every grouping added its own."""
@@ -126,6 +127,7 @@ def test_groupings_split_one_total_in_the_prior():
     assert var.mean() == pytest.approx(4 * 0.1**2, rel=0.1)
 
 
+@pytest.mark.slow
 def test_groupings_the_data_cannot_estimate_add_little_variance():
     """Review C, R1, on few trials (18): adding three groupings that are not in the data's truth leaves the
     field SD near the trial-only model's under the prior on the total, and inflates it under a prior per
@@ -146,6 +148,7 @@ def test_groupings_the_data_cannot_estimate_add_little_variance():
     assert per_grouping > 1.3 * trial_only
 
 
+@pytest.mark.slow
 def test_sampler_agrees_with_reml_on_synthetic_data():
     pytest.importorskip("numpyro")
     d = make_meta()
@@ -170,6 +173,7 @@ def test_sampler_agrees_with_reml_on_synthetic_data():
     assert post.divergences <= 5
 
 
+@pytest.mark.slow
 def test_random_slope_priors_and_sampler():
     """D30: a random slope on x by trial. Its prior scales with the heterogeneity's (0.1 / r_x), is recorded,
     and the sampler's posterior covers REML's estimate; the slopes' variance per draw at a covariate is

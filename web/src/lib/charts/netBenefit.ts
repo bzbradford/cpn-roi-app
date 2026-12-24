@@ -182,7 +182,7 @@ export function netBenefitOption(
 
   return {
     animation: false,
-    aria: { enabled: true, label: { description: describe(results, pct, innerPct) } },
+    aria: { enabled: true, label: { description: describe(results, pct, innerPct, muted) } },
     grid: { ...GRID, containLabel: true },
     textStyle: { fontFamily: 'Arial, sans-serif', color: palette.ink, fontSize },
     tooltip: {
@@ -382,7 +382,14 @@ export function netBenefitOption(
 }
 
 /** The chart's text alternative for screen readers */
-export function describe(results: ProgramResult[], pct: number, innerPct = 80): string {
+export function describe(
+  all: ProgramResult[],
+  pct: number,
+  innerPct = 80,
+  muted: ReadonlySet<number> = new Set(),
+): string {
+  // the selected programs, as the headline counts them
+  const results = all.filter((r) => !muted.has(r.program_id))
   if (results.length === 0) return 'No programs to show.'
   const profitable = results.filter((r) => r.net_benefit > 0).length
   const flagged = results.filter((r) => r.flags.length > 0).length
@@ -396,7 +403,8 @@ export function describe(results: ProgramResult[], pct: number, innerPct = 80): 
     (flagged
       ? ` ${flagged} of ${results.length} carry a caveat (labels, few trials, or inputs outside their trials).`
       : '') +
-    (unlabeled ? ` ${unlabeled} not labeled for the disease named, in a section of their own.` : '')
+    (unlabeled ? ` ${unlabeled} not labeled for the disease named, in a section of their own.` : '') +
+    (muted.size ? ` ${all.length - results.length} not selected, grayed out below.` : '')
   )
 }
 

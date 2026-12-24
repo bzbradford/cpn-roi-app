@@ -872,7 +872,8 @@ class Chapter:
             "### Against the disease prevented\n",
             "Each comparison's benefit against how much less disease its treated plots had than the non-treated "
             f"check ({s.unit}: non-treated minus treated, in points; below 0, the treated plots had more). "
-            "This is the quantity the calculator's corn and soybean models scale the response by. Bands at "
+            "The calculator's models don't use this observed difference: they use the disease each program is "
+            "expected to prevent, from its control over all its trials. Bands at "
             f"{', '.join(f'{c:g}' for c in edges)} points; the axis is on a square-root scale either side "
             "of zero.\n",
             figure(

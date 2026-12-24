@@ -643,3 +643,76 @@ def test_a_severity_on_a_cut_point_is_in_the_class_above(crop: str) -> None:
         assert service.class_of(params, lower.upper - 1e-9) == lower
         assert service.class_of(params, lower.lower) == lower
     assert service.class_of(params, 1e6) == classes[-1]
+
+
+def test_a_benefit_is_calculated_once_and_never_shared_between_files(edited, monkeypatch) -> None:
+    """The cache: prices, yields and costs don't recalculate it, another severity, disease or file does."""
+    calls = []
+    real = service.program_benefit
+    monkeypatch.setattr(service, "BENEFITS", service._BenefitCache(1000))
+    monkeypatch.setattr(service, "program_benefit", lambda *a: calls.append(1) or real(*a))
+    first = calculate("corn")
+    n = len(calls)
+    assert n == 19 * 4  # each program over each class, the default one shared with the answer
+    again = calculate(
+        "corn", {"price": 4.0, "yield": 210, "application_cost": 12}, product_prices={"quadris": 2.0}
+    )
+    assert len(calls) == n
+    assert again.results != first.results
+    assert calculate("corn") == first
+    calculate("corn", by_class=False, disease="tar-spot")
+    assert len(calls) == n + 19
+    calculate("corn", {"severity": 12.0}, by_class=False)
+    assert len(calls) == n + 38
+
+    def double(data):
+        for p in data["programs"]:
+            p["coefficients"]["disease_diff"] *= 2
+
+    edited("corn", double)
+    assert calculate("corn").results[0].economics.net_benefit > first.results[0].economics.net_benefit + 5
+
+
+def test_the_benefit_cache_is_bounded() -> None:
+    cache = service._BenefitCache(5)
+    params = load_params("corn")
+    values = {k: v.default for k, v in params.inputs.items()}
+    for s in range(20):
+        cache.get(params, params.programs[0], {**values, "severity": float(s)}, None, None)
+    assert len(cache._entries) == 5
+
+
+def test_long_request_lists_are_refused_before_they_are_read() -> None:
+    for kwargs in ({"programs": [1] * 101}, {"costs": dict.fromkeys(range(101), 1.0)}):
+        with pytest.raises(InputError) as e:
+            calculate("corn", **kwargs)
+        assert e.value.problems == {next(iter(kwargs)): "at most 100 entries"}
+
+
+def test_the_few_trials_flag_says_which_count_is_low(edited) -> None:
+    """Few in the class only: the class's count, not the program's 13 (which isn't few)."""
+    at = {r.program: r for r in calculate("soybean", pressure_class="low").results}
+    f = next(f for f in at["Cobra @ V4/V5"].flags if f.kind == "thin_data")
+    counts = load_params("soybean").programs
+    p = next(p for p in counts if p.name == "Cobra @ V4/V5")
+    assert (f.program_trials, f.class_trials, f.pressure_class) == (None, p.data.class_trials["low"], "low")
+    corn = {r.program: r for r in calculate("corn", pressure_class="high").results}
+    f = next(f for f in corn["Xyway LFR (at planting) fb Trivapro (foliar)"].flags if f.kind == "thin_data")
+    assert f.program_trials == 5 and f.class_trials == 1 and f.pressure_class == "high"
+
+
+def test_a_product_can_have_several_rates_in_a_crop() -> None:
+    """D48: each program is priced at its own trials' rate; the reference rate is the product's alone."""
+    from cpn_roi.products import crop_rates, product_rates
+
+    corn = load_params("corn")
+    assert product_rates(corn.programs)["xyway-lfr"] == [15.2, 8.35, 10.5]
+    assert crop_rates(corn.programs)["xyway-lfr"] == 15.2
+    at = {r.program: r for r in calculate("corn", product_prices={"xyway-lfr": 2.0}).results}
+    cost = {k: at[k].parts[0].application_cost for k in at if k.startswith("Xyway")}
+    assert cost == {
+        "Xyway LFR (at planting)": 30.4,
+        "Xyway LFR (at planting) fb Topguard EQ (foliar)": 21.0,
+        "Xyway LFR (at planting) fb Lucento (foliar)": 16.7,
+        "Xyway LFR (at planting) fb Trivapro (foliar)": 30.4,
+    }

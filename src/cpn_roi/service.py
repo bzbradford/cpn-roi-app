@@ -29,8 +29,10 @@ version, and each program's parts with their cost per application.
 from __future__ import annotations
 
 import math
+from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from threading import Lock
 from typing import Literal
 
 from .labels import load_labels
@@ -44,11 +46,12 @@ from .products import (
     ordered,
     program_cost,
 )
-from .roi import Economics, ProbabilityBasis, benefit, class_benefit, economics
+from .roi import Benefit, Economics, ProbabilityBasis, benefit, class_benefit, economics
 
 DEFAULT_LEVEL = 0.95
 MAX_LEVEL = 0.999  # a wider interval says nothing the normal tails can support
 MAX_PRICE = 10_000.0  # $ per unit of product or per acre: far above any fungicide, so a typo is refused
+MAX_LIST = 100  # entries in a request's programs, costs or prices: more than any crop has
 INNER_LEVEL = 0.80  # the inner interval every result also carries (net_benefit_inner_*)
 
 FlagKind = Literal[
@@ -79,6 +82,9 @@ class Flag:
     value: float | None = None
     observed_min: float | None = None
     observed_max: float | None = None
+    program_trials: int | None = None  # thin_data: the program's trials, when they are few in all
+    class_trials: int | None = None  # thin_data: its trials in the pressure class used, when those are few
+    pressure_class: str | None = None  # and that class's id
 
 
 @dataclass(frozen=True)
@@ -99,13 +105,13 @@ class PartCost:
 @dataclass(frozen=True)
 class PriceUsed:
     """A product of the crop with the price the calculation used ($ per its unit) and its cost per
-    application at the crop's rate."""
+    application at the crop's reference rate (`products.product_rates`; a program's parts have their own)."""
 
     product: str
     name: str
     generic: str | None
     unit: str
-    rate: float  # in this crop
+    rate: float  # in this crop: the reference rate
     price: float | None
     source: PriceSource
     default_price: float | None  # the catalog's, before the adjustment
@@ -397,6 +403,13 @@ def calculate(
     if not 0.5 <= level <= MAX_LEVEL:
         problems["level"] = f"must be between 0.5 and {MAX_LEVEL:g}"
 
+    for key, given_list in (
+        ("programs", programs or ()),
+        ("costs", costs),
+        ("product_prices", product_prices or ()),
+    ):
+        if len(given_list) > MAX_LIST:
+            raise InputError({key: f"at most {MAX_LIST} entries"})
     by_id = {p.id: p for p in params.programs}
     for pid in sorted(set(costs) - set(by_id)):
         problems[f"costs.{pid}"] = "unknown program id"
@@ -472,11 +485,60 @@ def field_sd_used(
 
 def program_benefit(
     params: CropParams, p: Program, values: Mapping[str, float], klass: PressureClass | None = None
-):
+) -> Benefit:
     """A program's benefit at the values, or over a class's trial severities (D21)."""
     if klass is not None and klass.severities:
         return class_benefit(params.form, p, values, params.severity_input, klass.severities, params.field_sd)
     return benefit(params.form, p, values, params.field_sd)
+
+
+class _BenefitCache:
+    """Benefits already calculated, the oldest used dropped first. A benefit depends on the program, the disease
+    named, the class or severity and the form's other inputs, never on the yield, prices or costs, yet it is
+    nearly all of a request's time: a class's is an average over up to 67 trials for each program. Keyed by the
+    parameters' identity, and each entry keeps them, so an entry can't outlive or be mistaken for another file's."""
+
+    def __init__(self, size: int) -> None:
+        self.size = size
+        self._entries: OrderedDict[tuple, tuple[CropParams, Benefit]] = OrderedDict()
+        self._lock = Lock()  # requests run in threads
+
+    def get(
+        self,
+        params: CropParams,
+        p: Program,
+        values: Mapping[str, float],
+        klass: PressureClass | None,
+        disease: DiseaseOption | None,
+    ) -> Benefit:
+        used = {t.input for t in params.form.terms if t.input is not None}
+        if params.field_sd is not None:
+            used.add(params.field_sd.input)
+        by_class = klass is not None and bool(klass.severities)
+        if by_class:
+            used.discard(params.severity_input)  # the class's severities stand in for it
+        key = (
+            id(params),
+            p.id,
+            disease.id if disease else None,
+            klass.id if klass is not None and by_class else None,
+            tuple((k, values[k]) for k in sorted(used)),
+        )
+        with self._lock:
+            hit = self._entries.get(key)
+            if hit is not None:
+                self._entries.move_to_end(key)
+                return hit[1]
+        b = program_benefit(params, p, values, klass)
+        with self._lock:
+            self._entries[key] = (params, b)
+            while len(self._entries) > self.size:
+                self._entries.popitem(last=False)
+        return b
+
+
+# every crop's classes and diseases are about 700 entries; the rest is for custom severities and sweeps
+BENEFITS = _BenefitCache(4096)
 
 
 def _results(
@@ -509,7 +571,7 @@ def _results(
                 continue
         user = override or any(x.price_source == "user" for x in parts)
         total = product + appl * p.applications
-        b = program_benefit(params, p, values, klass)
+        b = BENEFITS.get(params, p, values, klass, disease)
         e = economics(
             b,
             crop_yield=values["yield"],
@@ -615,12 +677,16 @@ def flags(
         if p.data.thin:
             parts.append(f"{p.data.trials} trials in all (under {params.thin_below})")
         if thin_class and c is not None:
-            parts.append(f"{n} at {c.name.lower()} disease pressure (under {params.class_thin_below})")
+            unit = "" if params.class_unit == "trial" else f"{params.class_unit}{'' if n == 1 else 's'} "
+            parts.append(f"{n} {unit}at {c.name.lower()} disease pressure (under {params.class_thin_below})")
         out.append(
             Flag(
                 kind="thin_data",
                 message=f"Few trials: {' and '.join(parts)}, so this estimate is less certain and leans on "
                 "the other programs.",
+                program_trials=p.data.trials if p.data.thin else None,
+                class_trials=n if thin_class else None,
+                pressure_class=c.id if thin_class and c is not None else None,
             )
         )
     if disease is not None and params.disease_thin_below is not None:

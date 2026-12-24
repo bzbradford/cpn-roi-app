@@ -11,7 +11,7 @@ import {
 
 it('formats dollars to the cent', () => {
   expect(formatDollars(3.23)).toBe('$3.23')
-  expect(formatDollars(-13.72)).toBe('-$13.72')
+  expect(formatDollars(-13.72)).toBe('−$13.72')
 })
 
 it('never rounds a probability to certainty', () => {
@@ -34,7 +34,7 @@ it('signs gains and losses', () => {
 
 it('drops whole cents on axis ticks only', () => {
   expect(formatTickDollars(20)).toBe('$20')
-  expect(formatTickDollars(-2.5)).toBe('-$2.50')
+  expect(formatTickDollars(-2.5)).toBe('−$2.50')
 })
 
 it('writes a value with its unit', () => {

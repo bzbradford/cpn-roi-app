@@ -12,17 +12,28 @@ export function fieldInputs(spec: CropSpec): [string, InputSpec][] {
   return Object.entries(spec.inputs).filter(([name]) => name !== APPLICATION_COST)
 }
 
-/** What the user typed, as a number; null when blank or not a number. Accepts thousands separators. */
+/** Plain digits with an optional sign and decimal point, or thousands grouped in threes by commas */
+const NUMBER = /^[-+]?(?:\d+|\d{1,3}(?:,\d{3})+)?(?:\.\d*)?$/
+
+/**
+ * What the user typed, as a number; null when blank or not a number. A comma only separates thousands: "1,250"
+ * is 1250, but "0,5" and "4,50" (a decimal comma) are refused rather than read as 5 and 450
+ */
 export function parseNumber(text: string): number | null {
-  const cleaned = text.replaceAll(',', '').trim()
-  if (cleaned === '') return null
-  const value = Number(cleaned)
+  const typed = text.trim()
+  if (!NUMBER.test(typed) || !/\d/.test(typed)) return null
+  const value = Number(typed.replaceAll(',', ''))
   return Number.isFinite(value) ? value : null
+}
+
+/** "an application cost", "a yield" */
+function article(noun: string): 'a' | 'an' {
+  return /^[aeiou]/i.test(noun) ? 'an' : 'a'
 }
 
 /** Why a value can't be used, or null when it can */
 export function inputError(value: number | null, input: InputSpec): string | null {
-  if (value === null) return `Enter a ${input.label.toLowerCase()}`
+  if (value === null) return `Enter ${article(input.label)} ${input.label.toLowerCase()}`
   if (value < input.min || value > input.max) return `Between ${input.min} and ${input.max} ${input.unit}`
   return null
 }

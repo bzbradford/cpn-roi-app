@@ -53,6 +53,7 @@ const spec: CropSpec = {
   crop: 'corn',
   name: 'Corn',
   parameters_version: 'test',
+  class_unit: 'trial',
   yield_units: 'bu/acre',
   probability_basis: 'field',
   probability_note: '',
@@ -110,12 +111,28 @@ describe('parseNumber', () => {
     ['  ', null],
     ['abc', null],
     ['5.', 5],
+    ['.5', 0.5],
+    ['1,234,567.5', 1234567.5],
+    // a decimal comma is refused, never read as another number
+    ['0,5', null],
+    ['4,50', null],
+    ['12,50', null],
+    ['1,2345', null],
+    ['0x10', null],
+    ['1e3', null],
+    ['.', null],
+    ['-', null],
   ])('%j → %j', (text, expected) => {
     expect(parseNumber(text)).toBe(expected)
   })
 })
 
 describe('inputError', () => {
+  it('asks for a missing value with the right article', () => {
+    expect(inputError(null, input())).toBe('Enter a yield')
+    expect(inputError(null, input({ label: 'Application cost' }))).toBe('Enter an application cost')
+  })
+
   it('accepts values in range, ends included', () => {
     expect(inputError(1, input())).toBeNull()
     expect(inputError(400, input())).toBeNull()

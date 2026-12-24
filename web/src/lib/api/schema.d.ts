@@ -638,13 +638,18 @@ export interface components {
             /** Notes */
             notes?: string[];
             /**
+             * Other Rates
+             * @description The other rates the crop's programs apply it at (their trials' usual rates), ascending.
+             */
+            other_rates: number[];
+            /**
              * Programs
              * @description The crop's programs that use it (ids).
              */
             programs: number[];
             /**
              * Rate
-             * @description Its rate per application in this crop, in its unit (1 for 'application').
+             * @description Its rate per application in this crop, in its unit (1 for 'application'): that of the program of this product alone. A program is priced at its own parts' rates.
              */
             rate: number;
             /**
@@ -660,6 +665,11 @@ export interface components {
              * @description A pressure class with fewer trials than this is flagged thin.
              */
             class_thin_below: number | null;
+            /**
+             * Class Unit
+             * @description What a pressure class counts: 'trial', or 'harvest' (alfalfa).
+             */
+            class_unit: string;
             /** Crop */
             crop: string;
             /** Default Pressure Class */
@@ -1040,6 +1050,11 @@ export interface components {
         };
         /** FlagOut */
         FlagOut: {
+            /**
+             * Class Trials
+             * @description thin_data: its trials in the pressure class used, when those are few; else null.
+             */
+            class_trials?: number | null;
             /** Input */
             input?: string | null;
             /**
@@ -1054,6 +1069,16 @@ export interface components {
             observed_max?: number | null;
             /** Observed Min */
             observed_min?: number | null;
+            /**
+             * Pressure Class
+             * @description The class `class_trials` counts (its id).
+             */
+            pressure_class?: string | null;
+            /**
+             * Program Trials
+             * @description thin_data: the program's trials, when they are few in all; else null.
+             */
+            program_trials?: number | null;
             /** Value */
             value?: number | null;
         };
@@ -1224,6 +1249,11 @@ export interface components {
         PressureClassOut: {
             /** Description */
             description: string;
+            /**
+             * From Trials
+             * @description The trials those harvests come from; null where the class counts trials.
+             */
+            from_trials: number | null;
             /** Id */
             id: string;
             /**
@@ -1261,7 +1291,10 @@ export interface components {
              * @description Few trials in the class.
              */
             thin: boolean;
-            /** Trials */
+            /**
+             * Trials
+             * @description How many trials the class averages over (alfalfa: harvests; the crop spec's `class_unit`).
+             */
             trials: number;
             /**
              * Upper
@@ -1603,7 +1636,7 @@ export interface components {
             applications: number;
             /**
              * Breakeven Cost
-             * @description The total cost at which the expected net benefit is zero, $/acre.
+             * @description The total cost at which the expected net benefit is zero, $/acre. Every amount is rounded on its own, so this less `total_cost` can differ from `net_benefit` by a cent.
              */
             breakeven_cost: number;
             /**
@@ -1670,7 +1703,7 @@ export interface components {
             rate: string;
             /**
              * Thin
-             * @description Fewer trials than the crop's threshold.
+             * @description Fewer trials than the crop's threshold, in all or in the pressure class used (its thin_data flag says which).
              */
             thin: boolean;
             /**
@@ -2191,8 +2224,16 @@ export interface components {
             program: string;
             /** Program Id */
             program_id: number;
-            /** Thin */
+            /**
+             * Thin
+             * @description Fewer trials in all than the crop's threshold.
+             */
             thin: boolean;
+            /**
+             * Thin At
+             * @description One per value of the varied input: few trials in all, or in the pressure class used there.
+             */
+            thin_at: boolean[];
             /**
              * Total Cost
              * @description Product plus application cost, $/acre (the same at every value).

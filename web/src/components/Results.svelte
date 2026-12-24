@@ -1,7 +1,6 @@
 <script lang="ts">
   import { Tabs } from 'bits-ui'
 
-  import { APPLICATION_COST } from '@/lib/catalog'
   import { COST_BENEFIT_HEIGHT, costBenefitOption } from '@/lib/charts/costBenefit'
   import { netBenefitHeight, netBenefitOption } from '@/lib/charts/netBenefit'
   import type { CropState } from '@/lib/crop-state.svelte'
@@ -49,12 +48,6 @@
     const counts = payingByClass(result, spec.pressure_classes, unselectedIds(spec.programs, crop.selected))
     return otherClassesNote(counts, result.pressure_class?.id ?? null)
   })
-
-  const defaults = $derived(
-    result?.defaults_applied
-      .filter((name) => name !== APPLICATION_COST)
-      .map((name) => spec.inputs[name]?.label.toLowerCase() ?? name) ?? [],
-  )
 
   function download() {
     if (!result) return
@@ -137,8 +130,10 @@
 
           <Tabs.Content value="ranking" class="pt-4">
             <p class="mb-2 text-sm text-ink-muted">
-              Each band is the {Math.round(result.level * 100)}% interval for a program’s expected net
-              benefit; the dot is the estimate. The number on the right is the
+              The bands are the {Math.round(result.inner_level * 100)}% (darker) and {Math.round(
+                result.level * 100,
+              )}% intervals for a program’s expected net benefit; the dot is the estimate. The number on the
+              right is the
               <Tip text={result.probability_note}>chance to break even</Tip>.{#if arranged.muted.size}{' '}
                 Programs you haven’t selected are grayed out at the bottom.{/if}{#if openMarks}{' '}{openMarks}{/if}
             </p>
@@ -209,7 +204,7 @@
       {result.label_note}
     </p>
 
-    <Sources {result} {spec} {defaults} />
+    <Sources {result} {spec} />
   {:else if query.loading}
     <p class="text-ink-muted" role="status">Calculating…</p>
   {/if}

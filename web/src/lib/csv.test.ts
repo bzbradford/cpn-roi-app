@@ -7,7 +7,7 @@ import { csvField, csvFileName, partsText, resultsCsv } from './csv'
 const result = roi as RoiResponse
 
 it('writes a header and one row per program, with the inputs on each row', () => {
-  const lines = resultsCsv(result).trimEnd().split('\r\n')
+  const lines = resultsCsv(result).replace('\uFEFF', '').trimEnd().split('\r\n')
   expect(lines).toHaveLength(result.results.length + 1)
   const header = lines[0]!.split(',')
   expect(header).toContain('yield_preserved_bu/acre')
@@ -69,4 +69,10 @@ it('lists a program’s products with the prices used', () => {
     expect.arrayContaining(['products', 'default_price_change_percent', 'products_version']),
   )
   expect(first![header!.indexOf('products_version')]).toBe(result.products_version)
+})
+
+it('starts with the mark that tells Excel it is UTF-8', () => {
+  const csv = resultsCsv(result)
+  expect(csv.startsWith('\uFEFFprogram,')).toBe(true)
+  expect(csv.lastIndexOf('\uFEFF')).toBe(0)
 })

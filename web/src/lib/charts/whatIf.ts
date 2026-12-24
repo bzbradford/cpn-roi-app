@@ -1,5 +1,5 @@
 import type { SweepResponse, SweepSeries } from '../api/client'
-import { formatDollars, formatProbability, formatTickDollars, formatWithUnit } from '../format'
+import { formatDollars, formatPercent, formatProbability, formatTickDollars, formatWithUnit } from '../format'
 import type { EChartsCoreOption } from './echarts'
 import { escapeHtml, niceRange } from './netBenefit'
 import { withAlpha, type Palette } from './palette'
@@ -251,7 +251,7 @@ export function whatIfOption(input: WhatIfInput, palette: Palette, width = 800):
       axisLabel: {
         fontSize,
         color: palette.muted,
-        formatter: probability ? formatProbability : formatTickDollars,
+        formatter: probability ? formatPercent : formatTickDollars, // 0% and 100%: ends of a scale, not chances
       },
       splitLine: { lineStyle: { color: palette.line } },
     },

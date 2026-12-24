@@ -171,22 +171,34 @@ def default_prices(catalog: ProductCatalog, change: float = 0.0) -> dict[str, fl
     return {p.id: None if p.default_price is None else p.default_price * k for p in catalog.products}
 
 
-def crop_rates(programs: Iterable) -> dict[str, float]:
-    """Each product a crop's programs use → its rate there (one per crop, `part_problems`), in first use's
-    order."""
-    out: dict[str, float] = {}
+def product_rates(programs: Iterable) -> dict[str, list[float]]:
+    """Each product a crop's programs use → the rates they apply it at, in first use's order: first the
+    crop's reference rate, that of the program of the product alone (else the rate most programs use, the
+    higher of two as common), then the others, ascending. A program is priced at its own part's rate (D48);
+    the reference rate is what a price per application means where no program is named."""
+    alone: dict[str, float] = {}
+    used: dict[str, list[float]] = {}
     for prog in programs:
         for part in prog.parts:
-            out.setdefault(part.product, part.rate)
+            used.setdefault(part.product, []).append(part.rate)
+            if len(prog.parts) == 1:
+                alone.setdefault(part.product, part.rate)
+    out = {}
+    for pid, rates in used.items():
+        first = alone.get(pid, max(rates, key=lambda r, rates=rates: (rates.count(r), r)))
+        out[pid] = [first, *sorted(set(rates) - {first})]
     return out
 
 
+def crop_rates(programs: Iterable) -> dict[str, float]:
+    """Each product a crop's programs use → its reference rate there (`product_rates`)."""
+    return {pid: rates[0] for pid, rates in product_rates(programs).items()}
+
+
 def part_problems(programs: Iterable, catalog: ProductCatalog, where: str = "") -> list[str]:
-    """A crop's programs against the catalog: every part a known product; a product at one rate within the
-    crop (its cost per application on the cost tab is then one number); 'application' products at rate 1."""
+    """A crop's programs against the catalog: every part a known product; 'application' products at rate 1."""
     known = catalog.by_id
     out: list[str] = []
-    rates: dict[str, set[float]] = {}
     for prog in programs:
         for part in prog.parts:
             p = known.get(part.product)
@@ -195,10 +207,4 @@ def part_problems(programs: Iterable, catalog: ProductCatalog, where: str = "") 
                 continue
             if p.unit == APPLICATION and part.rate != 1:
                 out.append(f"{where}{prog.name}: {p.id} is priced per application, so its rate must be 1")
-            rates.setdefault(part.product, set()).add(part.rate)
-    for pid, rs in sorted(rates.items()):
-        if len(rs) > 1:
-            out.append(
-                f"{where}{pid} at {len(rs)} rates ({sorted(rs)}): make two products, the rate in the id"
-            )
     return out

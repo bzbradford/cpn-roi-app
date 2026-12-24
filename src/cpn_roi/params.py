@@ -137,7 +137,14 @@ class PressureClass(Strict):
         description="The severity the inputs echo for the class and the chart marks it at: its trials' "
         "median non-treated severity, rounded to the input's step (the results average over `severities`, D21)."
     )
-    trials: int = Field(ge=0, description="Trials (alfalfa: trial × cut × interval) in the class.")
+    trials: int = Field(
+        ge=0,
+        description="How many of the crop's `class_unit` the class has (trials; alfalfa: "
+        "harvests, a trial's cuts under each cutting interval).",
+    )
+    from_trials: int | None = Field(
+        None, ge=0, description="The trials those harvests come from; null where the unit is the trial."
+    )
     thin: bool = Field(description="Fewer trials than the crop's threshold: few data behind the class.")
     description: str
     severities: list[float] = Field(
@@ -368,6 +375,9 @@ class CropParams(Strict):
     thin_below: int = Field(10, description="A program with fewer trials is flagged thin (D14).")
     class_thin_below: int | None = Field(
         None, description="A pressure class with fewer trials is flagged thin; null when not recorded."
+    )
+    class_unit: Literal["trial", "harvest"] = Field(
+        "trial", description="What a pressure class counts (`trials`) and averages over."
     )
     inputs: dict[str, NumberInput]
     programs: list[Program]

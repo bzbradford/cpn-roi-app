@@ -106,7 +106,8 @@ export function resultsCsv(
     result.products_version,
     result.parameters_version,
   ])
-  return [header, ...lines].map((row) => row.map(csvField).join(',')).join('\r\n') + '\r\n'
+  // the mark at the start tells Excel the file is UTF-8 ("×", "–"); other readers skip it
+  return '\uFEFF' + [header, ...lines].map((row) => row.map(csvField).join(',')).join('\r\n') + '\r\n'
 }
 
 /** A file name for the download: cpn-roi-corn-2026-12-08.csv */

@@ -82,7 +82,7 @@ uv sync                        # Python environment
 bin/dev                        # API (:8000 or next free) + web (:5173 or next free)
 bin/ci                         # every check, Python then web
 bin/types                      # after changing the API: web types and fixtures
-uv run pytest                  # Python tests
+uv run pytest                  # Python tests (-m slow: the sampler's, over a minute; bin/ci runs both)
 uv run ruff format . && uv run ruff check --fix .
 (cd web && pnpm check)         # svelte-check + tsc; also pnpm test, pnpm lint, pnpm format
 (cd worker && pnpm dev)        # the deployed shape locally (Docker), :8787; pnpm run deploy deploys

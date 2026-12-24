@@ -75,6 +75,7 @@
     "upper": 15.0,
     "representative_severity": 7.0,
     "trials": 15,
+    "from_trials": null,
     "thin": false,
     "description": "Non-treated severity 5\u201315%: 15 trials. Results average over those trials' severities (median 7%, mean 7.317%).",
     "severities": [
@@ -148,7 +149,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": 6,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -231,7 +235,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": 9,
+          "class_trials": null,
+          "pressure_class": null
         }
       ]
     },
@@ -277,7 +284,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": 5,
+          "class_trials": 4,
+          "pressure_class": "moderate"
         }
       ]
     }

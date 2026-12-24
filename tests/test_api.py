@@ -513,3 +513,41 @@ def test_a_class_result_is_described_as_an_average(client: TestClient) -> None:
     schema = json.dumps(client.get("/openapi.json").json())
     assert "at the class's representative severity" not in schema
     assert "representative severity" not in inspect.getdoc(calculate).split("inputs:")[0]
+
+
+def test_a_sweeps_thin_flags_are_per_value(client: TestClient) -> None:
+    """Few trials in the class a severity falls in: true for some values only, never the first one's for all."""
+    sw = client.post("/v1/roi/soybean/sweep", json={"vary": "severity"}).json()
+    s = next(x for x in sw["series"] if x["program"] == "Endura @ R3")
+    assert s["thin"] is False  # 21 trials in all
+    assert len(s["thin_at"]) == len(sw["values"]) and 0 < sum(s["thin_at"]) < len(sw["values"])
+    for v, thin in zip(sw["values"], s["thin_at"], strict=True):
+        one = client.post("/v1/roi/soybean", json={"inputs": {"severity": v}}).json()
+        assert next(r for r in one["results"] if r["program"] == "Endura @ R3")["thin"] is thin
+
+
+def test_an_error_does_not_grow_with_the_request(client: TestClient) -> None:
+    for body in (
+        {"programs": list(range(1000, 200_000))},
+        {"programs": list(range(1000, 1099))},
+        {"product_prices": {f"unknown-{i}": 1.0 for i in range(20_000)}},
+        {"costs": {str(i): 1.0 for i in range(5000)}},
+    ):
+        r = client.post("/v1/roi/corn", json=body)
+        assert r.status_code == 422 and len(r.content) < 6000, len(r.content)
+    r = client.post("/v1/roi/corn", json={"programs": list(range(1000, 1099))}).json()
+    assert len(r["detail"]) == 21 and r["detail"][-1]["msg"] == "and 79 more problems"
+
+
+def test_the_thin_flag_and_the_classes_carry_their_counts(client: TestClient) -> None:
+    body = client.post("/v1/roi/soybean", json={"pressure_class": "low"}).json()
+    cobra = next(r for r in body["results"] if r["program"] == "Cobra @ V4/V5")
+    flag = next(f for f in cobra["flags"] if f["kind"] == "thin_data")
+    assert flag["program_trials"] is None and flag["class_trials"] < 5 and flag["pressure_class"] == "low"
+    spec = client.get("/v1/crops/alfalfa").json()
+    assert spec["class_unit"] == "harvest"
+    assert all(c["from_trials"] < c["trials"] for c in spec["pressure_classes"])
+    corn = client.get("/v1/crops/corn").json()
+    assert corn["class_unit"] == "trial" and corn["pressure_classes"][0]["from_trials"] is None
+    xyway = next(p for p in corn["products"] if p["id"] == "xyway-lfr")
+    assert (xyway["rate"], xyway["other_rates"]) == (15.2, [8.35, 10.5])

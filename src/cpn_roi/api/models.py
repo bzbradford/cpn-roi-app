@@ -21,16 +21,17 @@ from ..products import (
     ProductCatalog,
     Quotes,
     application_cost,
-    crop_rates,
     default_prices,
     load_products,
     ordered,
+    product_rates,
     program_cost,
 )
 from ..roi import ProbabilityBasis, field_sd_at
 from ..service import (
     DEFAULT_LEVEL,
     MAX_LEVEL,
+    MAX_LIST,
     MAX_PRICE,
     MAX_SWEEP_VALUES,
     Calculation,
@@ -193,7 +194,12 @@ class PressureClassOut(Out):
         description="The median non-treated severity of the class's trials: its mark on the severity scale (the "
         "class's results average over `severities`)."
     )
-    trials: int
+    trials: int = Field(
+        description="How many trials the class averages over (alfalfa: harvests; the crop spec's `class_unit`)."
+    )
+    from_trials: int | None = Field(
+        description="The trials those harvests come from; null where the class counts trials."
+    )
     thin: bool = Field(description="Few trials in the class.")
     description: str
     severities: list[float] = Field(
@@ -266,7 +272,11 @@ class CropProductOut(Out):
         description="The unit its price is per ('fl oz', 'oz'); 'application': priced per acre per application."
     )
     rate: float = Field(
-        description="Its rate per application in this crop, in its unit (1 for 'application')."
+        description="Its rate per application in this crop, in its unit (1 for 'application'): that of the "
+        "program of this product alone. A program is priced at its own parts' rates."
+    )
+    other_rates: list[float] = Field(
+        description="The other rates the crop's programs apply it at (their trials' usual rates), ascending."
     )
     default_price: float | None = Field(
         description="Default price, $ per unit (full precision); null: none, the user gives it."
@@ -356,6 +366,7 @@ class CropSpecOut(Out):
         description="Diseases a request may name (`disease`): each program's control of that disease is used "
         "in place of its control over the trials' mix. Empty when the crop has no disease choice.",
     )
+    class_unit: str = Field(description="What a pressure class counts: 'trial', or 'harvest' (alfalfa).")
     disease_thin_below: int | None = Field(
         None, description="A program with fewer trials of the named disease is flagged."
     )
@@ -444,7 +455,7 @@ def provenance_out(p: CropParams) -> ProvenanceOut:
 
 
 def crop_products(p: CropParams, catalog: ProductCatalog) -> list[CropProductOut]:
-    rates = crop_rates(p.programs)
+    rates = product_rates(p.programs)
     by = catalog.by_id
     table = load_labels(p.crop)
     labels = {pid: table.of(pid) if table else None for pid in rates}
@@ -455,7 +466,8 @@ def crop_products(p: CropParams, catalog: ProductCatalog) -> list[CropProductOut
             generic=x.generic,
             active_ingredients=x.active_ingredients,
             unit=x.unit,
-            rate=rates[x.id],
+            rate=rates[x.id][0],
+            other_rates=rates[x.id][1:],
             default_price=x.default_price,
             default_price_basis=x.default_price_basis,
             default_price_source=x.default_price_source,
@@ -463,7 +475,7 @@ def crop_products(p: CropParams, catalog: ProductCatalog) -> list[CropProductOut
             default_price_quotes=x.default_price_quotes,
             default_application_cost=None
             if x.default_price is None
-            else application_cost(x.default_price, rates[x.id]),
+            else application_cost(x.default_price, rates[x.id][0]),
             programs=[q.id for q in p.programs if any(part.product == x.id for part in q.parts)],
             not_labeled_for=None
             if (label := labels[x.id]) is None
@@ -524,6 +536,7 @@ def crop_spec(crop: str) -> CropSpecOut:
         default_pressure_class=p.default_pressure_class,
         thin_below=p.thin_below,
         class_thin_below=p.class_thin_below,
+        class_unit=p.class_unit,
         inputs={name: spec_out(name, spec) for name, spec in p.inputs.items()},
         programs=[
             ProgramOut(
@@ -683,6 +696,7 @@ def _request_model(crop: str) -> type[BaseModel]:
             dict[int, float | None],
             Field(
                 default_factory=dict,
+                max_length=MAX_LIST,
                 description="Overrides: product cost for the whole program, $/acre, by program id, used in place "
                 "of its products' prices (the response says so when a price of one of its products is given "
                 f"too), 0 to {MAX_PRICE:,.0f}. null leaves the program out. Most requests need `product_prices` instead.",
@@ -690,7 +704,7 @@ def _request_model(crop: str) -> type[BaseModel]:
         ),
         programs=(
             list[int] | None,
-            Field(None, description="Only these program ids (default: every program)."),
+            Field(None, max_length=MAX_LIST, description="Only these program ids (default: every program)."),
         ),
         level=(
             float,
@@ -752,6 +766,13 @@ class FlagOut(Out):
     value: float | None = None
     observed_min: float | None = None
     observed_max: float | None = None
+    program_trials: int | None = Field(
+        None, description="thin_data: the program's trials, when they are few in all; else null."
+    )
+    class_trials: int | None = Field(
+        None, description="thin_data: its trials in the pressure class used, when those are few; else null."
+    )
+    pressure_class: str | None = Field(None, description="The class `class_trials` counts (its id).")
 
 
 class PartCostOut(Out):
@@ -804,7 +825,8 @@ class ProgramResultOut(Out):
     net_benefit_inner_low: float = Field(description="The net benefit's interval at `inner_level` (80%).")
     net_benefit_inner_high: float
     breakeven_cost: float = Field(
-        description="The total cost at which the expected net benefit is zero, $/acre."
+        description="The total cost at which the expected net benefit is zero, $/acre. Every amount is rounded "
+        "on its own, so this less `total_cost` can differ from `net_benefit` by a cent."
     )
     breakeven_probability: float = Field(
         description="The chance to break even (see probability_note), rounded to 4 decimals: 0 means under "
@@ -817,7 +839,10 @@ class ProgramResultOut(Out):
         "mean square over its trials' severities). Null: not available."
     )
     trials: int = Field(description="Trials behind this program's estimate.")
-    thin: bool = Field(description="Fewer trials than the crop's threshold.")
+    thin: bool = Field(
+        description="Fewer trials than the crop's threshold, in all or in the pressure class used (its "
+        "thin_data flag says which)."
+    )
     flags: list[FlagOut] = Field(description="Caveats on this result: inputs outside its trials, thin data.")
 
 
@@ -1045,7 +1070,10 @@ class SweepSeriesOut(Out):
     program_id: int
     program: str
     total_cost: float = Field(description="Product plus application cost, $/acre (the same at every value).")
-    thin: bool
+    thin: bool = Field(description="Fewer trials in all than the crop's threshold.")
+    thin_at: list[bool] = Field(
+        description="One per value of the varied input: few trials in all, or in the pressure class used there."
+    )
     not_labeled: bool = Field(
         False, description="None of its products is labeled for the disease named (null disease: false)."
     )
@@ -1102,7 +1130,8 @@ def sweep_response(sw: Sweep) -> SweepResponse:
                 program_id=pid,
                 program=rows[0].program,
                 total_cost=rows[0].total_cost,
-                thin=rows[0].thin,
+                thin=programs[pid].data.thin,
+                thin_at=[x.thin for x in rows],
                 not_labeled=any(f.kind == "not_labeled" for f in rows[0].flags),
                 observed_min=rng.min if rng else None,
                 observed_max=rng.max if rng else None,

@@ -9,6 +9,7 @@ import type { RoiResponse } from './api/client'
 import type { CropSpec } from './catalog'
 import {
   classCaution,
+  classCount,
   classDetail,
   describeClass,
   findClass,
@@ -98,6 +99,12 @@ it('cautions when the chosen class holds few trials', () => {
   )
   expect(classCaution(low)).toBeNull()
   expect(classCaution(null)).toBeNull()
+})
+
+it('counts harvests, and the trials they come from, where a class counts those', () => {
+  expect(classCount({ trials: 4, from_trials: 2 })).toBe('4 harvests from 2 trials')
+  expect(classCount({ trials: 1, from_trials: 1 })).toBe('1 harvest from 1 trial')
+  expect(classCount({ trials: 1, from_trials: null })).toBe('1 trial')
 })
 
 it('counts only the programs labeled for the disease named, as the API’s summary does', () => {

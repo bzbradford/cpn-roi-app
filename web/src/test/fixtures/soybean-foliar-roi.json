@@ -238,6 +238,7 @@
     "upper": 20.0,
     "representative_severity": 11.9,
     "trials": 21,
+    "from_trials": null,
     "thin": false,
     "description": "Non-treated severity 5\u201320%: 21 trials. Results average over those trials' severities (median 11.9%, mean 11.572%).",
     "severities": [
@@ -576,7 +577,10 @@
           "input": "yield",
           "value": 55.0,
           "observed_min": 56.96,
-          "observed_max": 76.125
+          "observed_max": 76.125,
+          "program_trials": null,
+          "class_trials": null,
+          "pressure_class": null
         },
         {
           "kind": "thin_data",
@@ -584,7 +588,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": 6,
+          "class_trials": 0,
+          "pressure_class": "moderate"
         }
       ]
     },
@@ -852,7 +859,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": null,
+          "class_trials": 4,
+          "pressure_class": "moderate"
         }
       ]
     },
@@ -935,7 +945,10 @@
           "input": null,
           "value": null,
           "observed_min": null,
-          "observed_max": null
+          "observed_max": null,
+          "program_trials": 8,
+          "class_trials": 2,
+          "pressure_class": "moderate"
         }
       ]
     },

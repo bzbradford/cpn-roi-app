@@ -5,7 +5,7 @@ const smallDecimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }
 
 /** $1,234.50, −$3.00: costs are shown to the cent, never rounded to a coarser step (legacy audit L18) */
 export function formatDollars(value: number): string {
-  return dollars.format(value)
+  return dollars.format(value).replace('-', '−') // a true minus sign, as `formatSignedDollars`
 }
 
 /** 0.8187 → 82% */
@@ -32,9 +32,9 @@ export function formatSignedDollars(value: number): string {
   return value > 0 ? `+${text}` : `−${text}`
 }
 
-/** An axis tick in dollars, without cents when it's whole: 20 → "$20", -2.5 → "-$2.50" */
+/** An axis tick in dollars, without cents when it's whole: 20 → "$20", −2.5 → "−$2.50" */
 export function formatTickDollars(value: number): string {
-  return dollars.format(value).replace(/\.00$/, '')
+  return formatDollars(value).replace(/\.00$/, '')
 }
 
 /** An input's value with its unit: 5 % → "5%", 180 bu/acre → "180 bu/acre", 5 $/bu → "$5.00/bu" */

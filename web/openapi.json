@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CPN Fungicide ROI API",
-    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b125%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. The intervals are for the average over fields and years, not one field's\nrange. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nLabels: with a disease named, programs whose products are not labeled for it (by the Crop Protection Network's efficacy table) are flagged not_labeled and listed last, whatever their net benefit: never recommend one for that disease. Nothing else on the label is checked. Read and follow the label for the crop, disease, rate, timing and harvest interval.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `/mcp`.\n",
+    "description": "\nThe Crop Protection Network's fungicide return-on-investment calculator, from multi-year university\nfungicide trials. For corn, soybean (white mold), soybean (foliar diseases) and alfalfa: each fungicide\nprogram's expected yield benefit, net benefit with a confidence interval, breakeven cost and the chance to\nbreak even, for your yield, prices, disease pressure (a value, or a disease-pressure class) and treatment costs.\nProduct costs come from one price per product and unit (`/v1/products`), shared by every crop: give your\nprices in `product_prices`, or move every default price at once with `default_price_change` (\u00b125%).\n\nThe models are fitted to the trials by a hierarchical meta-analytic model; the published parameters are\nits posterior summaries, and every number here is a closed-form calculation from them. The chance to break\neven (`breakeven_probability`) is the chance the program pays in a field like yours: it includes the\nuncertainty in each program's estimated response and the field-to-field variation in the true benefit,\nnot the trials' plot-level noise. The intervals are for the average over fields and years, not one field's\nrange. Results flag inputs outside a program's trials and programs with few\ntrials.\n\nFungicide efficacy by disease (`/v1/efficacy`, corn so far): each program's percent control of each\ndisease's severity in a typical trial of the same trials (the median over trials), partially pooled, with 95%\nintervals on that and for one new trial.\n\nLabels: with a disease named, programs whose products are not labeled for it (by the Crop Protection Network's efficacy table) are flagged not_labeled and listed last, whatever their net benefit: never recommend one for that disease. Nothing else on the label is checked. Read and follow the label for the crop, disease, rate, timing and harvest interval.\n\nEstimates, not predictions. Every response carries the parameter version, citation and caveats.\nThe same operations are available as MCP tools at `mcp/` beside this API's `v1/` (deployed: `/api/mcp/`, with\nthe trailing slash).\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -701,6 +701,7 @@
               ]
             },
             "type": "object",
+            "maxProperties": 100,
             "title": "Costs",
             "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
@@ -710,7 +711,8 @@
                 "items": {
                   "type": "integer"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -778,6 +780,7 @@
               ]
             },
             "type": "object",
+            "maxProperties": 100,
             "title": "Costs",
             "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
@@ -787,7 +790,8 @@
                 "items": {
                   "type": "integer"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -1138,6 +1142,7 @@
               ]
             },
             "type": "object",
+            "maxProperties": 100,
             "title": "Costs",
             "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
@@ -1147,7 +1152,8 @@
                 "items": {
                   "type": "integer"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -1236,6 +1242,7 @@
               ]
             },
             "type": "object",
+            "maxProperties": 100,
             "title": "Costs",
             "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
@@ -1245,7 +1252,8 @@
                 "items": {
                   "type": "integer"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -1340,7 +1348,15 @@
           "rate": {
             "type": "number",
             "title": "Rate",
-            "description": "Its rate per application in this crop, in its unit (1 for 'application')."
+            "description": "Its rate per application in this crop, in its unit (1 for 'application'): that of the program of this product alone. A program is priced at its own parts' rates."
+          },
+          "other_rates": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Other Rates",
+            "description": "The other rates the crop's programs apply it at (their trials' usual rates), ascending."
           },
           "default_price": {
             "anyOf": [
@@ -1471,6 +1487,7 @@
           "active_ingredients",
           "unit",
           "rate",
+          "other_rates",
           "default_price",
           "default_price_basis",
           "default_price_source",
@@ -1638,6 +1655,11 @@
             "title": "Diseases",
             "description": "Diseases a request may name (`disease`): each program's control of that disease is used in place of its control over the trials' mix. Empty when the crop has no disease choice."
           },
+          "class_unit": {
+            "type": "string",
+            "title": "Class Unit",
+            "description": "What a pressure class counts: 'trial', or 'harvest' (alfalfa)."
+          },
           "disease_thin_below": {
             "anyOf": [
               {
@@ -1698,7 +1720,8 @@
           "thin_below",
           "class_thin_below",
           "inputs",
-          "programs"
+          "programs",
+          "class_unit"
         ],
         "title": "CropSpecOut"
       },
@@ -2383,6 +2406,42 @@
               }
             ],
             "title": "Observed Max"
+          },
+          "program_trials": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Trials",
+            "description": "thin_data: the program's trials, when they are few in all; else null."
+          },
+          "class_trials": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Trials",
+            "description": "thin_data: its trials in the pressure class used, when those are few; else null."
+          },
+          "pressure_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pressure Class",
+            "description": "The class `class_trials` counts (its id)."
           }
         },
         "additionalProperties": false,
@@ -2776,7 +2835,20 @@
           },
           "trials": {
             "type": "integer",
-            "title": "Trials"
+            "title": "Trials",
+            "description": "How many trials the class averages over (alfalfa: harvests; the crop spec's `class_unit`)."
+          },
+          "from_trials": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Trials",
+            "description": "The trials those harvests come from; null where the class counts trials."
           },
           "thin": {
             "type": "boolean",
@@ -2807,6 +2879,7 @@
           "upper",
           "representative_severity",
           "trials",
+          "from_trials",
           "thin",
           "description",
           "severities"
@@ -3711,7 +3784,7 @@
           "breakeven_cost": {
             "type": "number",
             "title": "Breakeven Cost",
-            "description": "The total cost at which the expected net benefit is zero, $/acre."
+            "description": "The total cost at which the expected net benefit is zero, $/acre. Every amount is rounded on its own, so this less `total_cost` can differ from `net_benefit` by a cent."
           },
           "breakeven_probability": {
             "type": "number",
@@ -3738,7 +3811,7 @@
           "thin": {
             "type": "boolean",
             "title": "Thin",
-            "description": "Fewer trials than the crop's threshold."
+            "description": "Fewer trials than the crop's threshold, in all or in the pressure class used (its thin_data flag says which)."
           },
           "flags": {
             "items": {
@@ -4326,6 +4399,7 @@
               ]
             },
             "type": "object",
+            "maxProperties": 100,
             "title": "Costs",
             "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
@@ -4335,7 +4409,8 @@
                 "items": {
                   "type": "integer"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -4404,6 +4479,7 @@
               ]
             },
             "type": "object",
+            "maxProperties": 100,
             "title": "Costs",
             "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
@@ -4413,7 +4489,8 @@
                 "items": {
                   "type": "integer"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -4576,6 +4653,7 @@
               ]
             },
             "type": "object",
+            "maxProperties": 100,
             "title": "Costs",
             "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
@@ -4585,7 +4663,8 @@
                 "items": {
                   "type": "integer"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -4653,6 +4732,7 @@
               ]
             },
             "type": "object",
+            "maxProperties": 100,
             "title": "Costs",
             "description": "Overrides: product cost for the whole program, $/acre, by program id, used in place of its products' prices (the response says so when a price of one of its products is given too), 0 to 10,000. null leaves the program out. Most requests need `product_prices` instead."
           },
@@ -4662,7 +4742,8 @@
                 "items": {
                   "type": "integer"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -4886,7 +4967,16 @@
           },
           "thin": {
             "type": "boolean",
-            "title": "Thin"
+            "title": "Thin",
+            "description": "Fewer trials in all than the crop's threshold."
+          },
+          "thin_at": {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array",
+            "title": "Thin At",
+            "description": "One per value of the varied input: few trials in all, or in the pressure class used there."
           },
           "not_labeled": {
             "type": "boolean",
@@ -4961,6 +5051,7 @@
           "program",
           "total_cost",
           "thin",
+          "thin_at",
           "observed_min",
           "observed_max",
           "yield_benefit",

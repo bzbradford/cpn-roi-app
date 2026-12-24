@@ -36,18 +36,18 @@ user, by name and date ('2024–25 U.S. fungicide cost summary'); `default_price
 (file, column or row, the quotes, the arithmetic); `default_price_quotes` the number of quotes and their range
 in $ per the product's unit (a per-acre quote ÷ the rate it was quoted at), where the quotes are known: the
 summary's and the retailer workbook's, and a legacy default that is a known median of quotes (`LegacyPrice.quotes`:
-Cobra's retailer quotes, Delaro's summary column).
+Delaro's summary column). A retailer quote that can't be right is set aside by name (`RetailerPrice.set_aside`: Cobra's).
 
 **Parts (`PARTS`).** Each published program, per crop, as its products: (product, rate per application in
 the product's unit, uses). `uses` counts applications of the product (R3 fb R5: 2; a seed treatment or an
-in-furrow application: 1, with no sprayer pass); a tank mix is one part per product, sprayed in one pass. The rates are the
-ones each program was priced at before D41 (the legacy rates, the survey crops' trial rates), except where
-the pricing sheet sent to the supplier (`docs/plans/9-product-prices.csv`, "Rate to price at") prices
-a product at another rate, for now (the maintainer, 2026-12-20; the rate basis is theirs to settle): white
-mold's Miravis Neo at 13.7 fl oz (was 16), alfalfa's Quadris at 6 fl oz (was 9). The programs' default costs
+in-furrow application: 1, with no sprayer pass); a tank mix is one part per product, sprayed in one pass. **The rate
+is the one most of the program's own trials applied** (D48, the maintainer, 2026-12-23: at another rate it
+would control disease differently, so the cost has to be of what was tested; `usual_rates`, which
+`tests/test_products.py` holds `PARTS` to where the fits' rows are built). A product can so have several
+rates in a crop: Xyway LFR alone at 15.2 fl oz, before Topguard EQ at 10.5. The programs' default costs
 change only where the one-price rule, a new price or these rates change them (`MOVES`). The publish step
-writes them into the crop files and checks them (`problems`): every part a catalog product, one rate per
-product within a crop, `application` products at rate 1 (`cpn_roi.products.part_problems`); the program's
+writes them into the crop files and checks them (`problems`): every part a catalog product, `application`
+products at rate 1 (`cpn_roi.products.part_problems`); the program's
 rate text names every part's rate and unit, and nothing else but the extras a product allows
 (`Def.rate_text`: Badge SC's 1.5 pt, OxiDate's 128 fl oz per 100 gal); the parts' sprayer passes (`passes`:
 the uses of the parts not applied at planting, summed, or in a tank mix the most of any one) are the
@@ -74,9 +74,11 @@ import csv
 import datetime as dt
 import hashlib
 import json
+import math
 import re
 import statistics
 import sys
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -126,6 +128,7 @@ class RetailerPrice:
 
     row: str
     rate: float
+    set_aside: tuple[tuple[float, str], ...] = ()  # quotes not used: $ per the row's unit, and why
 
 
 @dataclass(frozen=True)
@@ -179,7 +182,17 @@ PRODUCTS: tuple[Def, ...] = (
         "Cobra",
         FL_OZ,
         "Cobra",
-        legacy=LegacyPrice("soybean", "Cobra @ V4/V5", 8, ("retailer", "Cobra")),
+        retailer=RetailerPrice(
+            "Cobra",
+            8,
+            set_aside=(
+                (
+                    153.7 / 128,
+                    "$153.70 per gal beside $42.40 and $43.14: probably $53.70 mistyped (the maintainer, "
+                    "2026-12-23)",
+                ),
+            ),
+        ),
     ),
     Def(
         "delaro",
@@ -334,8 +347,8 @@ PARTS: dict[str, dict[str, tuple[P, ...]]] = {
         "Trivapro (foliar)": (("trivapro", 13.7, 1),),
         "Veltyma (foliar)": (("veltyma", 7, 1),),
         "Xyway LFR (at planting)": (("xyway-lfr", 15.2, 1),),
-        "Xyway LFR (at planting) fb Topguard EQ (foliar)": (("xyway-lfr", 15.2, 1), ("topguard-eq", 5, 1)),
-        "Xyway LFR (at planting) fb Lucento (foliar)": (("xyway-lfr", 15.2, 1), ("lucento", 5, 1)),
+        "Xyway LFR (at planting) fb Topguard EQ (foliar)": (("xyway-lfr", 10.5, 1), ("topguard-eq", 5, 1)),
+        "Xyway LFR (at planting) fb Lucento (foliar)": (("xyway-lfr", 8.35, 1), ("lucento", 5, 1)),
         "Xyway LFR (at planting) fb Trivapro (foliar)": (("xyway-lfr", 15.2, 1), ("trivapro", 13.7, 1)),
     },
     "soybean": {
@@ -347,9 +360,9 @@ PARTS: dict[str, dict[str, tuple[P, ...]]] = {
         "Endura @ R3": (("endura", 8, 1),),
         "Endura @ R1 fb R3": (("endura", 8, 2),),
         "Endura @ Sporecaster": (("endura", 8, 1),),
-        "Miravis Neo @ R3": (("miravis-neo", 13.7, 1),),
+        "Miravis Neo @ R3": (("miravis-neo", 16, 1),),
         "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": (
-            ("fluazinam", 16, 1),
+            ("fluazinam", 12, 1),
             ("miravis-neo", 13.7, 1),
         ),
         "fluazinam (Omega/Lektivar) @ R1 fb R3": (("fluazinam", 16, 2),),
@@ -446,12 +459,18 @@ class Move:
 
 
 # The defaults that move (crop → program → the new default and why): by the one-price rule, the retailer
-# price given to Domark, and the pricing sheet's rates (2026-12-20)
+# price given to Domark (2026-12-20), and the rates and Cobra's quote of D48 (2026-12-23)
 MOVES: dict[str, dict[str, Move]] = {
     "corn": {
         "Quilt Xcel (foliar)": Move(
             14.27,
             f"L34: the legacy $10.50 is the rate (10.5 fl oz), not a price; {SUMMARY_PRICE}, $14.27 at 10.5",
+        ),
+        "Xyway LFR (at planting) fb Topguard EQ (foliar)": Move(
+            27.86, "Xyway LFR at its trials' 10.5 fl oz, $15.87 (was 15.2, $22.98; D48) + Topguard EQ $11.99"
+        ),
+        "Xyway LFR (at planting) fb Lucento (foliar)": Move(
+            31.17, "Xyway LFR at its trials' 8.35 fl oz, $12.62 (was 15.2, $22.98; D48) + Lucento $18.55"
         ),
     },
     "soybean": {
@@ -464,25 +483,22 @@ MOVES: dict[str, dict[str, Move]] = {
         ),
         "Endura @ R1 fb R3": Move(71.44, f"2 × Endura's: {WHITE_MOLD} 2 × $41.32 → {SUMMARY_PRICE}"),
         "Endura @ Sporecaster": Move(35.72, "priced as Endura @ R3"),
-        "Miravis Neo @ R3": Move(
-            23.71,
-            f"{WHITE_MOLD} $27.92 at 16 fl oz → {SUMMARY_PRICE} at 13.7 fl oz, the pricing sheet's rate",
-        ),
+        "Miravis Neo @ R3": Move(27.69, f"{WHITE_MOLD} $27.92 → {SUMMARY_PRICE}, at 16 fl oz"),
         "fluazinam (Omega/Lektivar) @ R3": Move(
             58.75, f"{WHITE_MOLD} $59.04 → {SUMMARY_PRICE} (Omega 500F, $58.75 at 16 fl oz)"
         ),
         "fluazinam (Omega/Lektivar) @ R1 fb Miravis Neo @ R3": Move(
-            82.46,
-            "the sum of its parts at the summary's prices: fluazinam $58.75 + Miravis Neo $23.71 (13.7 fl oz)",
+            67.77,
+            "its parts at the summary's prices and its trials' rates (D48): fluazinam $44.06 (12 fl oz, was 16) + "
+            "Miravis Neo $23.71 (13.7 fl oz)",
         ),
-        "Cobra @ V4/V5 fb Domark @ R3": Move(12.23, f"none → Cobra $2.70 + Domark $9.53 ({RETAILER_QUOTES})"),
+        "Cobra @ V4/V5": Move(2.67, "the retailer quotes' median, without the one of $153.70 per gal"),
+        "Cobra @ V4/V5 fb Domark @ R3": Move(12.20, f"none → Cobra $2.67 + Domark $9.53 ({RETAILER_QUOTES})"),
     },
     "alfalfa": {
         "Aproach": Move(10.23, f"{ALFALFA} $13.59 at 6 fl oz → {SUMMARY_PRICE} ($13.64 at 8 fl oz) at 6"),
         "Priaxor": Move(15.28, f"{ALFALFA} $17.81 at 4 fl oz → {SUMMARY_PRICE} ($19.10 at 5 fl oz) at 4"),
-        "Quadris": Move(
-            7.20, f"{ALFALFA} $14.77 at 9 fl oz → {SUMMARY_PRICE} at 6 fl oz, the pricing sheet's rate"
-        ),
+        "Quadris": Move(7.20, f"{ALFALFA} $14.77 at 9 fl oz → {SUMMARY_PRICE} at its trials' 6 fl oz"),
     },
     "soybean-foliar": {},
 }
@@ -571,8 +587,14 @@ def retailer_price(d: Def, retailer: cost_survey.Retailer) -> Price:
         raise CatalogError(f"{d.id}: the workbook's {rp.row!r} is in {row.unit}, the product in {d.unit}")
     k = row.rate if per_app else 1.0
     assert row.per_unit is not None  # row() checks it has quotes
-    price_ = row.per_unit * k
-    quotes = _quotes(q * k for q in row.quotes)
+    used = list(row.quotes)
+    for q, why in rp.set_aside:
+        hit = next((x for x in used if math.isclose(x, q, rel_tol=1e-9)), None)
+        if hit is None or len(used) == 1:
+            raise CatalogError(f"{d.id}: no quote of ${q:.4f}/{row.unit} to set aside ({why})")
+        used.remove(hit)
+    price_ = statistics.median(used) * k
+    quotes = _quotes(q * k for q in used)
     assert quotes is not None
     created = f", created {retailer.created:%Y-%m-%d}" if retailer.created else ""
     each = ", ".join(f"${q:.4f}" for q in row.quotes)
@@ -582,6 +604,10 @@ def retailer_price(d: Def, retailer: cost_survey.Retailer) -> Price:
         f"{row.unit}), median ${row.per_unit:.4f}/{row.unit} (the workbook's median ${row.median_acre:.2f}/acre "
         f"at {row.rate:g} {row.unit})"
     )
+    for q, why in rp.set_aside:
+        detail += f"; ${q:.4f} set aside: {why}"
+    if rp.set_aside:
+        detail += f"; the median of the other {len(used)}: ${price_ / k:.4f}/{row.unit}"
     if per_app:
         detail += f"; priced per application at {row.rate:g} {row.unit}/acre: ${price_:.2f}"
     year = retailer.created.year if retailer.created else "date not stated"
@@ -785,6 +811,32 @@ def parts(crop: str, name: str) -> list[dict]:
     except KeyError:
         raise CatalogError(f"{crop}: {name} has no parts (pipeline/products.py, PARTS)") from None
     return [{"product": p, "rate": float(r), "uses": int(u)} for p, r, u in got]
+
+
+FL_OZ_PER = {"fl oz": 1.0, "pt": 16.0, "qt": 32.0, "gal": 128.0, "oz": 1.0}
+
+
+def usual_rates(rates: Iterable[str], products: int) -> list[float] | None:
+    """The rate most of a program's trial rows applied each of its products at, from the rows' rate texts
+    ('10.5 fl oz/A fb 5 fl oz/A', 'a + b' in a tank mix), in fl oz or oz: by position for a program of several
+    products, over every application for one. None where a rate isn't per acre (OxiDate's per 100 gal)."""
+    seen: list[Counter[float]] = [Counter() for _ in range(products)]
+    for text in rates:
+        found = [
+            re.fullmatch(r"([\d.]+) (fl oz|oz|pt|qt|gal)/A", x.strip())
+            for x in re.split(r" fb | \+ ", str(text))
+        ]
+        if any(m is None for m in found):
+            continue  # not recorded, or in another unit system (Ontario's L/ha): a few rows
+        got = [round(float(m[1]) * FL_OZ_PER[m[2]], 4) for m in found if m]
+        if products == 1:
+            seen[0].update(set(got))
+        elif len(got) == products:
+            for c, x in zip(seen, got, strict=True):
+                c[x] += 1
+    if not all(seen):
+        return None
+    return [max(c, key=lambda r, c=c: (c[r], r)) for c in seen]
 
 
 def as_parts(x: Iterable) -> list[Part]:

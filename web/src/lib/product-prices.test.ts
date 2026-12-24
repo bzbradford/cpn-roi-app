@@ -9,6 +9,7 @@ function product(over: Partial<Product> & Pick<Product, 'id' | 'name'>): Product
     active_ingredients: null,
     unit: 'fl oz',
     rate: 8,
+    other_rates: [],
     default_price: null,
     default_price_basis: null,
     default_price_source: null,
