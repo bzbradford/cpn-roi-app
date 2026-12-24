@@ -20,7 +20,7 @@
   import Summary from './Summary.svelte'
   import WhatIf from './WhatIf.svelte'
 
-  let { query, crop }: { query: RoiQuery; crop: CropState } = $props()
+  let { query, crop, open }: { query: RoiQuery; crop: CropState; open: boolean } = $props()
 
   const spec = $derived(crop.spec)
   const result = $derived(query.result)
@@ -175,7 +175,7 @@
 
           <Tabs.Content value="whatif" class="pt-4">
             {#if panelTabs.results === 'whatif'}
-              <WhatIf {crop} state={whatIf} />
+              <WhatIf {crop} state={whatIf} {open} />
             {/if}
           </Tabs.Content>
 

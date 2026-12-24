@@ -15,7 +15,9 @@
   import PressureField from './PressureField.svelte'
   import Results from './Results.svelte'
 
-  let { spec }: { spec: CropSpec } = $props()
+  // open: whether this crop's tab is the one showing. A hidden panel keeps its state but asks for nothing;
+  // reopened, it asks if what it would send has changed (a price or field input shared with another crop)
+  let { spec, open = true }: { spec: CropSpec; open?: boolean } = $props()
 
   // The panel is keyed by crop in App, so the spec never changes under one state
   // svelte-ignore state_referenced_locally
@@ -24,7 +26,7 @@
   const query = new RoiQuery(spec.crop as CropId)
 
   $effect(() => {
-    query.update(crop.request)
+    if (open) query.update(crop.request)
   })
   $effect(() => () => query.dispose())
 
@@ -152,6 +154,6 @@
     aria-labelledby={`${spec.crop}-results`}
   >
     <h2 id={`${spec.crop}-results`} class="sr-only">Results</h2>
-    <Results {query} {crop} />
+    <Results {query} {crop} {open} />
   </section>
 </div>

@@ -17,11 +17,11 @@
   import RequestError from './RequestError.svelte'
 
   // The state outlives the tab (choices are kept when the user looks elsewhere and comes back); the sweep is
-  // only asked for while the tab is open
-  let { crop, state }: { crop: CropState; state: WhatIfState } = $props()
+  // only asked for while the tab is open, in the crop that is open
+  let { crop, state, open }: { crop: CropState; state: WhatIfState; open: boolean } = $props()
 
   $effect(() => {
-    state.query.update(state.request)
+    if (open) state.query.update(state.request)
   })
   $effect(() => () => state.query.dispose())
 

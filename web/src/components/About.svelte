@@ -9,12 +9,14 @@
   import { cropFacts } from '@/lib/about'
   import { accuracy } from '@/lib/accuracy'
   import { PRICE_CHANGE } from '@/lib/products'
-  import { CROPS, loadCrop } from '@/lib/catalog'
+  import type { CropSpec } from '@/lib/catalog'
 
   import Outline from './Outline.svelte'
 
+  let { specs }: { specs: Promise<CropSpec[]> } = $props()
+
   const link = 'font-semibold text-brand-700 underline hover:text-brand-800'
-  const facts = Promise.all(CROPS.map((c) => loadCrop(c))).then((specs) => specs.map(cropFacts))
+  const facts = $derived(specs.then((all) => all.map(cropFacts)))
 
   let text: HTMLElement | undefined = $state()
 

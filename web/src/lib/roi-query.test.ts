@@ -107,6 +107,27 @@ describe('RoiQuery', () => {
     expect(q.error).toBeNull()
   })
 
+  it('doesn’t ask again for the request it has answered, but does after an error or once disposed', async () => {
+    let status = 200
+    const fetch = fakeFetch(() => (status === 200 ? [200, roi] : [422, { detail: 'no' }]))
+    const q = new RoiQuery('corn', 0, apiClient(fetch))
+    const ask = async (severity: number) => {
+      q.update(request(severity))
+      await vi.advanceTimersByTimeAsync(1)
+      return fetch.calls.length
+    }
+    expect(await ask(5)).toBe(1)
+    expect(await ask(5)).toBe(1)
+    expect(q.loading).toBe(false)
+    status = 422
+    expect(await ask(6)).toBe(2)
+    status = 200
+    expect(await ask(6)).toBe(3)
+    expect(q.error).toBeNull()
+    q.dispose()
+    expect(await ask(6)).toBe(4)
+  })
+
   it('cancels a pending request when the inputs become unusable', async () => {
     const fetch = fakeFetch(() => [200, roi])
     const q = new RoiQuery('corn', 250, apiClient(fetch))

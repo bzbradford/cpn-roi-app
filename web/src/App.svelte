@@ -5,15 +5,12 @@
   import About from './components/About.svelte'
   import AppHeader from './components/AppHeader.svelte'
   import CropPanel from './components/CropPanel.svelte'
-  import { CROP_LABELS, CROPS, loadCrop, type CropId } from './lib/catalog'
+  import { AppTabs, type View } from './lib/app-tabs.svelte'
+  import { CROP_LABELS, CROPS } from './lib/catalog'
   import { failureMessage } from './lib/retry'
   import { isEmbedded, isFramed, postHeightToParent } from './lib/embed'
 
-  type View = CropId | 'about'
-  let view: View = $state('corn')
-
-  // each crop's spec, asked for once; "Try again" asks anew for a crop that failed
-  const specs = $state(Object.fromEntries(CROPS.map((id) => [id, loadCrop(id)])))
+  const tabs = new AppTabs()
 
   const embedded = isEmbedded(location.search, isFramed())
   onMount(() => (embedded ? postHeightToParent() : undefined))
@@ -28,7 +25,7 @@
 </script>
 
 <Tooltip.Provider>
-  <Tabs.Root bind:value={() => view, (v) => (view = v as View)}>
+  <Tabs.Root bind:value={() => tabs.view, (v) => tabs.open(v as View)}>
     <AppHeader compact={embedded}>
       <Tabs.List
         class="flex flex-wrap gap-1.5 pb-3 md:-mb-px md:flex-nowrap md:gap-1 md:overflow-x-auto md:pb-0"
@@ -60,13 +57,15 @@
     </AppHeader>
 
     <main class="mx-auto max-w-page px-3 py-5 sm:p-6">
+      <!-- Every tab has its panel element, so each tab's aria-controls has a target; what's in it comes when
+           the tab is first opened, and stays -->
       {#each CROPS as id (id)}
         <Tabs.Content value={id}>
-          {#await specs[id]}
+          {#await tabs.crops[id]}
             <p class="text-ink-muted">Loading…</p>
           {:then spec}
             {#if spec}
-              <CropPanel {spec} />
+              <CropPanel {spec} open={tabs.view === id} />
             {/if}
           {:catch error}
             <div class="space-y-2" role="alert">
@@ -74,7 +73,7 @@
               <button
                 type="button"
                 class="rounded-md border border-control px-3 py-1 text-sm font-semibold text-brand-700 hover:border-brand-600"
-                onclick={() => (specs[id] = loadCrop(id))}
+                onclick={() => tabs.retry(id)}
               >
                 Try again
               </button>
@@ -83,7 +82,7 @@
         </Tabs.Content>
       {/each}
       <Tabs.Content value="about">
-        <About />
+        {#if tabs.about}<About specs={tabs.about} />{/if}
       </Tabs.Content>
     </main>
   </Tabs.Root>

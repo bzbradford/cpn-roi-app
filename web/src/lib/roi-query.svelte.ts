@@ -1,3 +1,5 @@
+import { untrack } from 'svelte'
+
 import {
   ApiError,
   apiClient,
@@ -42,8 +44,13 @@ export class ApiQuery<Req, Res> {
 
   readonly delayMs: number
 
-  /** Ask for this request (after the delay); null clears nothing but cancels what's pending */
+  /**
+   * Ask for this request (after the delay), unless it's the one already answered or on its way (a crop's tab
+   * reopened with nothing changed); null clears nothing but cancels what's pending
+   */
   update(request: Req | null) {
+    const same = request !== null && JSON.stringify(request) === JSON.stringify(this.#last)
+    if (same && untrack(() => this.loading || this.error === null)) return
     clearTimeout(this.#timer)
     this.#controller?.abort()
     this.#last = request
@@ -64,9 +71,11 @@ export class ApiQuery<Req, Res> {
     void this.#fetch(this.#last)
   }
 
+  /** Stop asking; the next `update` asks afresh */
   dispose() {
     clearTimeout(this.#timer)
     this.#controller?.abort()
+    this.#last = null
   }
 
   async #fetch(request: Req) {
