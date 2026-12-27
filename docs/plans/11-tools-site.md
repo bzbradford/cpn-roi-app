@@ -1,6 +1,6 @@
 # 11. A Crop Protection Network tools site (2026-12-13)
 
-**Status:** building. Direction decided 2026-12-27 (D52); steps 1 and 2 are built in `../cpn-tools-site`; steps 3 and 4 are done (the seed tool on its `tools-toolbar` branch). Nothing is deployed. Rewritten 2026-12-27; the first version, with one subdomain per tool, is in git history.
+**Status:** building. Direction decided 2026-12-27 (D52); steps 1 and 2 are built in `../cpn-tools-site`; steps 3 and 4 are done, and since 2026-12-27 a preview is live at https://tools.cpn-tools.workers.dev beside the old addresses (step 5, all but the redirects). Rewritten 2026-12-27; the first version, with one subdomain per tool, is in git history.
 
 One site for the Crop Protection Network's decision tools, split off from cropprotectionnetwork.org so they can move faster than the main site: one address, one look, and a toolbar on every page to switch between tools. Its code is in `../cpn-tools-site`.
 
@@ -39,7 +39,7 @@ One site for the Crop Protection Network's decision tools, split off from croppr
 
 ## Tested locally (2026-12-27)
 
-`wrangler dev` with the three existing Workers behind the router, in Chromium: every page, script, image and API call loaded with no failed requests, including the calculator's charts, the seed tool's tabs and Back button, and a trial summaries chapter with all its figures. Service bindings to the two static-only Workers work locally; that is still to be confirmed on Cloudflare itself. The seed tool and the trial summaries needed no changes. This app needs three:
+`wrangler dev` with the three existing Workers behind the router, in Chromium: every page, script, image and API call loaded with no failed requests, including the calculator's charts, the seed tool's tabs and Back button, and a trial summaries chapter with all its figures. Service bindings to the two static-only Workers work, on Cloudflare too (2026-12-27). The seed tool and the trial summaries needed no changes. This app needs three:
 
 - **The web build's API address:** done on the branch: the app finds its API beside itself, so one build works at `/` and under `/roi/`.
 - **The API docs page** loaded its schema from `/api/openapi.json`, outside `/roi/`. Done: the router names the prefix it strips in `X-Forwarded-Prefix`, and the API puts it back. (On AWS, where CloudFront strips nothing, set `CPN_ROI_ROOT_PATH=/roi/api` instead.)
