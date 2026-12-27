@@ -73,7 +73,7 @@ The maintainer tracks who and when in the gitignored `tmp/TODO.md`; record answe
   - *Northern corn leaf blight:* seven products rated very good show 22–39%, about what Tilt, rated good, shows (30%, −1 to 51, 9 trials): Delaro 22 (−6 to 43, 12), Proline 29 (−16 to 57, 3), Aproach Prima 30 (−1 to 52, 8), Delaro Complete 31 (9 to 48, 13), Headline AMP 32 (13 to 46, 26), Quilt Xcel 37 (12 to 54, 9), Trivapro 39 (22 to 52, 29). Revytek (79) and Veltyma (73), rated highest, do lead.
   - *Gray leaf spot:* Quadris, rated excellent, shows 55% (44 to 64, 10 trials), level with Tilt, rated good (54%, 43 to 63, 8), and below Revytek and Veltyma (74 each).
   - *Asked:* does this match what the group sees? Could timing explain it (our trials pool V10 to R3), late infection after a VT spray, or strobilurin resistance in gray leaf spot?
-- **The CPN website team:** DNS for a custom domain (no rush; [plan 11](plans/11-tools-site.md)).
+- **UW–Madison IT:** a hostname for the tools site (likely `agtools.cals.wisc.edu`) and an AWS account ([plan 11](plans/11-tools-site.md)).
 
 ## Answered
 

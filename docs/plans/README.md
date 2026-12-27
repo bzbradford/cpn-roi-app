@@ -20,6 +20,6 @@ Plans 1–10 were named by date until 2026-12-23.
 | 8 | [Soybean foliar diseases as a crop](8-soybean-foliar-crop.md) | 2026-12-18 | Live (D39); phase 6, a disease choice, later |
 | 9 | [Product prices wanted](9-product-prices.md) (`.xlsx` to send, `.csv` read by people and diffs) | 2026-12-18 | Waits on the supplier |
 | 10 | [One cost per product](10-product-costs.md) | 2026-12-19 | Done, live (D40, D41) |
-| 11 | [A CPN tools site](11-tools-site.md) | 2026-12-13 | An idea, not decided |
+| 11 | [A CPN tools site](11-tools-site.md) | 2026-12-13 | Building (D52): the site and shared look built locally, nothing deployed |
 | 12 | [Whole-app review](12-app-review.md) | 2026-12-23 | Closed: 60 of 70 findings done; the rest in `PLAN.md` |
 | 13 | [Splitting the long modules](13-module-splits.md) | 2026-12-24 | Done: steps 1, 2 and 6 |

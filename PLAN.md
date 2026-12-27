@@ -55,6 +55,7 @@ The numbers are [plan 12](docs/plans/12-app-review.md)'s, which has the evidence
 
 ### API and hosting
 
+- **The CPN tools site** (D52): this calculator beside the other tools under one address, with a shared toolbar ([plan 11](docs/plans/11-tools-site.md)).
 - **CI on GitHub Actions** running `bin/ci` on every push (the deploy workflow runs it since plan 12), and **pyright** for the Python side.
 - **Rate limiting** at the edge (Cloudflare).
 - **A deploy can leave the old API container serving** (seen 2026-12-24, `docs/deploy.md`): find out why the image check misses it.
@@ -72,7 +73,7 @@ The numbers are [plan 12](docs/plans/12-app-review.md)'s, which has the evidence
 
 ## Ideas, not decided
 
-- **A CPN tools site** gathering this calculator with the other tools ([plan 11](docs/plans/11-tools-site.md)).
+- **A trial data repository:** an app over the curated trial data, after the tools site; `trial-data/` moves to its own repo first ([plan 11](docs/plans/11-tools-site.md#later-a-trial-data-repository)).
 - **The Crop Risk Tool's output mapped to the pressure classes,** for the chat agent (D21), with that tool's owners.
 - **A faster corn fit.**
 - **Publishing parameters from GitHub Actions:** would need the trial data somewhere private; today they are only on the maintainer's machine.
