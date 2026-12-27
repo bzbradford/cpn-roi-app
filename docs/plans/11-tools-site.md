@@ -9,7 +9,7 @@ One site for the Crop Protection Network's decision tools, split off from croppr
 - **Separate apps under a small parent site.** Each tool keeps its own repo, release schedule and deploy, so a broken deploy breaks one tool, not the site.
 - **One hostname, one path per tool,** not a subdomain each: a new tool needs no new DNS name or certificate.
 - **Links, not iframes.** Each app carries the toolbar itself and switching tools is a normal page load, so links, the Back button and phone layouts keep working. Iframes stay for embedding a single tool in another site.
-- **Header:** a slim white toolbar with the logos, above the dark green title band this app has now. The CPN green theme stays. The band has a second tone, cream with green text, which the seed tool keeps.
+- **Header:** a slim white toolbar with the logos, above the dark green title band this app has now. The CPN green theme stays. Every tool's band is set up as this app's is: a yellow label for the kind of tool, the title, a sentence, then any tabs. Text is in Red Hat Text (UW–Madison's web font), headings in Roboto Condensed, with CPN's new logo.
 - **Trial summaries are a top-level toolbar item.**
 - **Hosting:** Cloudflare (`*.workers.dev`) now, a UW–Madison AWS account later. The likely address is `agtools.cals.wisc.edu`, with CPN and UW–Madison branding side by side.
 
