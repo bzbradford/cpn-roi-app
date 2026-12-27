@@ -30,7 +30,7 @@ The rule (the soybean foliar statistics plan's §5.3, adopted for every crop sys
   variance every weight in the fits depends on.
 
 Nothing here changes the ingest or the fits: removing plots automatically trims real field variability
-and shrinks the error variances. An error found is fixed at its source, in trial-data/, and comes back
+and shrinks the error variances. An error found is fixed at its source, in cpn-trial-data, and comes back
 through the next export.
 """
 
@@ -211,7 +211,7 @@ def report(crop: Crop, rows: pd.DataFrame, summary: pd.DataFrame) -> str:
         "Externally studentized residuals of value ~ treatment + rep (OLS), per unit and measure, on the plots "
         "the ingest keeps (`pipeline/outliers.py`). **Nothing is removed**: the fits use every plot. A flagged "
         "plot is for the curation team to check against the raw data; an error is fixed at its source in "
-        "`trial-data/` and comes back through the next export.",
+        "`cpn-trial-data` and comes back through the next export.",
         "",
         f"Flag: |t| > {FLAG:g}. Counted only: |t| > {WATCH:g} (listed in outliers.csv). Expected by chance: under "
         "normal errors each plot's t follows Student's t on the unit's residual df − 1, summed over the plots "

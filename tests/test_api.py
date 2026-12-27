@@ -431,13 +431,13 @@ def test_served_under_a_prefix(client: TestClient) -> None:
 
 
 def test_served_under_the_tools_sites_prefix(client: TestClient) -> None:
-    """The tools site's router strips /roi and names it in X-Forwarded-Prefix: the same routes answer, and the docs
-    page and the schema's server point under /roi/api. Anything but one plain segment is ignored."""
+    """The tools site's router strips /fungicide-roi and names it in X-Forwarded-Prefix: the same routes answer, and the docs
+    page and the schema's server point under /fungicide-roi/api. Anything but one plain segment is ignored."""
     c = TestClient(app, root_path="/api")
-    roi = {"X-Forwarded-Prefix": "/roi"}
+    roi = {"X-Forwarded-Prefix": "/fungicide-roi"}
     assert c.get("/api/v1/crops", headers=roi).status_code == 200
-    assert "'/roi/api/openapi.json'" in c.get("/api/docs", headers=roi).text
-    assert c.get("/api/openapi.json", headers=roi).json()["servers"][0] == {"url": "/roi/api"}
+    assert "'/fungicide-roi/api/openapi.json'" in c.get("/api/docs", headers=roi).text
+    assert c.get("/api/openapi.json", headers=roi).json()["servers"][0] == {"url": "/fungicide-roi/api"}
     r = c.post(
         "/api/mcp/",
         headers={**MCP_HEADERS, **roi},

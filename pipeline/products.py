@@ -8,7 +8,7 @@ and each crop's program parts → `params/products.json` (schema `cpn_roi.produc
 by its active ingredients, D38, takes them as its id: `azoxystrobin-propiconazole`, `fluazinam`,
 `chlorothalonil-720`), the name as the programs write it, `generic` (the active ingredients, for those
 products: they are listed after the branded ones), the active ingredients from the product list
-(`trial-data/curation/schema/ingredients.csv`, by the product named in `curation`), and the unit its price
+(`cpn-trial-data/curation/schema/ingredients.csv`, by the product named in `curation`), and the unit its price
 is per. Liquids are in fl oz, Endura (a water-dispersible granule) in oz. Badge SC's label rate is 1.5 pt;
 it is priced per fl oz like every other liquid (1.5 pt = 24 fl oz), so the per-unit view needs no pints.
 A product with no per-acre rate is priced per application (unit `application`): OxiDate 2.0 (its rate is
@@ -86,9 +86,10 @@ from pathlib import Path
 from cpn_roi.params import PARAMS_DIR, Part
 from cpn_roi.products import APPLICATION, ProductCatalog, part_problems, program_cost
 from pipeline import costs as cost_survey
+from pipeline.trial_data import TRIAL_DATA
 
 ROOT = Path(__file__).resolve().parents[1]
-INGREDIENTS = ROOT / "trial-data/curation/schema/ingredients.csv"
+INGREDIENTS = TRIAL_DATA / "curation/schema/ingredients.csv"
 LEGACY_PARAMS = ROOT / "pipeline/legacy/params"
 CATALOG_FILE = PARAMS_DIR / "products.json"
 FL_OZ, OZ = "fl oz", "oz"
@@ -514,7 +515,9 @@ def slug(name: str) -> str:
 def ingredients(path: Path = INGREDIENTS) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     if not path.exists():
-        return out
+        raise CatalogError(
+            f"{path}: the ingredient list is not here (it is in the trial-data project, trial_data.py)"
+        )
     with path.open(newline="") as f:
         for r in csv.DictReader(f):
             out.setdefault(r["product"], []).append(r["active_ingredient"])

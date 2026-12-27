@@ -4,7 +4,7 @@
     bin/import-trial-data [SYSTEM ...] [--from DIR]
 
 DIR holds one folder per crop system, each with export.json and the tables it lists (default:
-trial-data/exports, or $CPN_TRIAL_EXPORTS once the curation project lives elsewhere). Every table is
+exports/ in the trial-data project: ../cpn-trial-data, or $CPN_TRIAL_DATA). Every table is
 checked against the SHA-256 in export.json before anything is copied; a system's folder is replaced as a
 whole, so pipeline/data/<system>/ is always one export, never a mix.
 """
@@ -23,7 +23,7 @@ DEST = ROOT / "pipeline" / "data"
 
 
 def main(argv: list[str]) -> int:
-    source = Path(os.environ.get("CPN_TRIAL_EXPORTS", ROOT / "trial-data" / "exports"))
+    source = Path(os.environ.get("CPN_TRIAL_DATA") or ROOT.parent / "cpn-trial-data") / "exports"
     if "--from" in argv:
         i = argv.index("--from")
         source = Path(argv[i + 1])

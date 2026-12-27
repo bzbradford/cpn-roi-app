@@ -2,7 +2,7 @@
 
 The roadmap: what's next and what's left, a line or two each. An item we decide to tackle gets a numbered plan in [docs/plans/](docs/plans/README.md) with the details, and is linked here. A finished item leaves this file. Open questions are in [docs/questions.md](docs/questions.md), with what waits on other people; decisions in [docs/decisions.md](docs/decisions.md).
 
-**Now (2026-12-24):** everything on `main` is live (redeployed 2026-12-27 with the CPN tools' shared look, also under https://tools.cpn-tools.workers.dev/roi/): the calculator with four crops (corn, white mold, soybean foliar, alfalfa) at `roi.cpn-tools.workers.dev`, on the parameters in `params/`, and the trial summaries at `trials.cpn-tools.workers.dev`.
+**Now (2026-12-27):** everything on `main` is live: the calculator with four crops (corn, white mold, soybean foliar, alfalfa), on the parameters in `params/`, and the trial summaries. Both are on the CPN tools site (https://tools.cpn-tools.workers.dev), in the shared look, and at their own addresses (`roi.` and `trials.cpn-tools.workers.dev`). The plan for the tools as a set, AWS and the hostname included, is `../cpn-tools-site/PLAN.md`.
 
 ## Next
 
@@ -55,7 +55,6 @@ The numbers are [plan 12](docs/plans/12-app-review.md)'s, which has the evidence
 
 ### API and hosting
 
-- **The CPN tools site** (D52): this calculator beside the other tools under one address, with a shared toolbar ([plan 11](docs/plans/11-tools-site.md)).
 - **CI on GitHub Actions** running `bin/ci` on every push (the deploy workflow runs it since plan 12), and **pyright** for the Python side.
 - **Rate limiting** at the edge (Cloudflare).
 - **A deploy can leave the old API container serving** (seen 2026-12-24, `docs/deploy.md`): find out why the image check misses it.
@@ -73,7 +72,6 @@ The numbers are [plan 12](docs/plans/12-app-review.md)'s, which has the evidence
 
 ## Ideas, not decided
 
-- **A trial data repository:** an app over the curated trial data, after the tools site; `trial-data/` moves to its own repo first ([plan 11](docs/plans/11-tools-site.md#later-a-trial-data-repository)).
 - **The Crop Risk Tool's output mapped to the pressure classes,** for the chat agent (D21), with that tool's owners.
 - **A faster corn fit.**
 - **Publishing parameters from GitHub Actions:** would need the trial data somewhere private; today they are only on the maintainer's machine.

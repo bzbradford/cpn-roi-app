@@ -26,7 +26,7 @@ Programs (docs/decisions.md D14): products × placement, label rates pooled.
   rate is still checked. A generic tank-mixed with an additive stays out under the additive rule. A generic
   whose name gives no ingredients would stay out. **Changed 2026-12-18** (the maintainer), after corn's last
   published fit (`2026-12-17-0626648`), which left every generic out (D14's 'generic-product trials'); set
-  before the 2026 corn export was opened (`pipeline/data/corn-foliar/` and `trial-data/exports/corn-foliar/`
+  before the 2026 corn export was opened (`pipeline/data/corn-foliar/` and `cpn-trial-data/exports/corn-foliar/`
   held 235 trials of 2019–2025, none of 2026), so it is one of the rules D36's tests freeze. Every corn
   generic is from 2025, so on the 2019–2025 trials none meets D14's two-year minimum and the published
   programs do not change.
@@ -96,13 +96,14 @@ from pipeline.fit.products import GENERICS_RULE as SHARED_GENERICS_RULE
 from pipeline.fit.products import generic_name, is_generic, published_name
 from pipeline.fit.report import md_table
 from pipeline.fit.theta import ThetaFit, fit_theta, mean_of_ratios
+from pipeline.trial_data import TRIAL_DATA
 
 CROP = "corn"
 SYSTEM = "corn-foliar"
 ROOT = Path(__file__).resolve().parents[2]
 PARAMS = ROOT / "pipeline" / "legacy" / "params" / "corn.json"  # the legacy app's (pipeline.import_legacy)
 # The legacy fit input 2019–2024 (gitignored reference, read-only); parity only, skipped when absent.
-LEGACY_CSV = ROOT / "trial-data/data/corn-foliar/reference/corn_2019-2024_fit-input.csv"
+LEGACY_CSV = TRIAL_DATA / "data/corn-foliar/reference/corn_2019-2024_fit-input.csv"
 
 AT_PLANTING = {"in-furrow", "2x2", "2x0"}
 PLAIN_METHODS = {"", "foliar", "ground", "aerial", "chemigation"}

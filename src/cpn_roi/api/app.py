@@ -75,7 +75,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 # the container as is), CPN_ROI_ROOT_PATH=/api routes it and gives the docs page and OpenAPI's server URL the
 # prefix. A proxy that strips the prefix (the Vite dev server) needs no root path. Stripping and setting
 # it together breaks the mounted MCP app.
-# On the CPN tools site the API is one level deeper, /roi/api/...: its router strips /roi and names it in
+# On the CPN tools site the API is one level deeper, /fungicide-roi/api/...: its router strips /fungicide-roi and names it in
 # X-Forwarded-Prefix, and this puts it back, so that the docs page and the server URL are right there too.
 class ForwardedPrefix:
     """Restores the path prefix a proxy stripped (one path segment, else the header is ignored)."""

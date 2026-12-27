@@ -65,7 +65,7 @@ WITHHELD: dict[tuple[str, str], str | None] = {
     "that are not known, and irrigation equipment and soilborne diseases damaged part of the trial",
 }
 
-# problem ID → (key of its text in trial-data/problems.md's index, what the book says)
+# problem ID → (key of its text in cpn-trial-data/problems.md's index, what the book says)
 PROBLEMS: dict[str, tuple[str, str | None]] = {
     "DI2": (
         "978d9c4b03",

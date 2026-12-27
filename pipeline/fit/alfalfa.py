@@ -68,11 +68,12 @@ from pipeline.fit.lmm import LmmFit
 from pipeline.fit.meta import MetaFit
 from pipeline.fit.prepare import Skip
 from pipeline.fit.theta import ThetaFit, fit_theta
+from pipeline.trial_data import TRIAL_DATA
 
 CROP = "alfalfa"
 ROOT = Path(__file__).resolve().parents[2]
 PARAMS = ROOT / "pipeline" / "legacy" / "params" / "alfalfa.json"  # the legacy app's (pipeline.import_legacy)
-LEGACY_ROWS = ROOT / "trial-data" / "data" / "alfalfa-foliar" / "reference" / "alfalfa_250109_pipeline.csv"
+LEGACY_ROWS = TRIAL_DATA / "data" / "alfalfa-foliar" / "reference" / "alfalfa_250109_pipeline.csv"
 
 TERMS = ["intercept", "duration_40", "defoliation"]  # the published form's terms (params/alfalfa.json)
 LEGACY_TERMS = [*TERMS, "rfq"]  # the legacy model's, and the published form's before D24
@@ -920,7 +921,7 @@ def parity(m, every, lmm, th_def, th_rfq, legacy, legacy_ours) -> dict:
         ]
     )
     if not LEGACY_ROWS.is_file():
-        out["legacy_rows"] = "legacy per-trial dataset not found (trial-data/data/…/reference/)"
+        out["legacy_rows"] = "legacy per-trial dataset not found (cpn-trial-data/data/…/reference/)"
         return out
     ref = pd.read_csv(LEGACY_ROWS, na_values=["MISSING_VALUE"])
     keep = ref.groupby("fungicide").filter(lambda x: len(x) >= 4)

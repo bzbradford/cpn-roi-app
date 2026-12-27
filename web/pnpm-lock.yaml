@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@cpn/ui':
-        specifier: github:bzbradford/cpn-tools-site#10229f77c746446b1a5bca3c10681098809e685a&path:/packages/cpn-ui
-        version: https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/10229f77c746446b1a5bca3c10681098809e685a#path:/packages/cpn-ui(svelte@5.60.2(@typescript-eslint/types@8.75.0))
+        specifier: github:bzbradford/cpn-tools-site#534d87d570514e9b9ed60ec773ba07a5a2578839&path:/packages/cpn-ui
+        version: https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/534d87d570514e9b9ed60ec773ba07a5a2578839#path:/packages/cpn-ui(svelte@5.60.2(@typescript-eslint/types@8.75.0))
       bits-ui:
         specifier: ^2.24.0
         version: 2.24.0(@internationalized/date@3.12.4)(svelte@5.60.2(@typescript-eslint/types@8.75.0))
@@ -120,8 +120,8 @@ packages:
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
-  '@cpn/ui@https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/10229f77c746446b1a5bca3c10681098809e685a#path:/packages/cpn-ui':
-    resolution: {gitHosted: true, integrity: sha512-4yHwxIt3NgpRPGSJmHBmnuQ6LaQWgFVfiIXRxINxKf7jG4TlFUG19Ur7FQB3Vmq1tAKDKRkM4KAm8UOhIBP3gg==, path: /packages/cpn-ui, tarball: https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/10229f77c746446b1a5bca3c10681098809e685a}
+  '@cpn/ui@https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/534d87d570514e9b9ed60ec773ba07a5a2578839#path:/packages/cpn-ui':
+    resolution: {gitHosted: true, integrity: sha512-9GMo1fMMFSr1ZsbyGXsnY/SrzJfyepIAjihXSx2n8EHIUJdpGJooG/Jk8ZX0M71x5QEd86Q8UKSDT0lyx4ma8Q==, path: /packages/cpn-ui, tarball: https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/534d87d570514e9b9ed60ec773ba07a5a2578839}
     version: 0.1.0
     peerDependencies:
       svelte: ^5.57.0
@@ -1765,7 +1765,7 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@cpn/ui@https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/10229f77c746446b1a5bca3c10681098809e685a#path:/packages/cpn-ui(svelte@5.60.2(@typescript-eslint/types@8.75.0))':
+  '@cpn/ui@https://codeload.github.com/bzbradford/cpn-tools-site/tar.gz/534d87d570514e9b9ed60ec773ba07a5a2578839#path:/packages/cpn-ui(svelte@5.60.2(@typescript-eslint/types@8.75.0))':
     dependencies:
       svelte: 5.60.2(@typescript-eslint/types@8.75.0)
 

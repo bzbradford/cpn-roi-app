@@ -1,6 +1,6 @@
 # Deploying to Cloudflare
 
-How the calculator runs on Cloudflare (D2), and what the account needs. The trial summaries are a second, separate deploy ([below](#the-trial-summaries-site), D31). Checked against Cloudflare's docs on 2026-12-08 (the scheduling policy on 2026-12-13); Containers is still labelled beta, so check the linked pages before relying on exact numbers.
+How the calculator runs on Cloudflare (D2), and what the account needs. How the tools are served together, and moving to AWS, are in `../cpn-tools-site/docs/deploy.md`. The trial summaries are a second, separate deploy ([below](#the-trial-summaries-site), D31). Checked against Cloudflare's docs on 2026-12-08 (the scheduling policy on 2026-12-13); Containers is still labelled beta, so check the linked pages before relying on exact numbers.
 
 ## Shape
 
@@ -9,7 +9,7 @@ One Worker serves everything at one address:
 - the static web build (`web/dist`) as **Workers static assets**;
 - `/api` and `/api/*` go to the Worker's code first (`assets.run_worker_first`), which forwards the request **unchanged** to the API **container** (this repo's `Dockerfile`, uvicorn on 8080). The container runs with `CPN_ROI_ROOT_PATH=/api`, so FastAPI routes the prefix and the docs page (`/api/docs`) points at `/api/openapi.json`. (Stripping the prefix *and* setting a root path breaks the mounted MCP app; the Vite dev server strips and sets none.)
 
-Because the web app and the API share an origin, the web build calls `/api` beside it (`/roi/api` on the CPN tools site, `web/src/lib/tools-site.ts`) and needs no CORS. The CPN website embeds the page in an iframe, so it doesn't need the CPN domain to work: a `*.workers.dev` address is enough to start.
+Because the web app and the API share an origin, the web build calls `/api` beside it (`/fungicide-roi/api` on the CPN tools site, `web/src/lib/tools-site.ts`) and needs no CORS. The CPN website embeds the page in an iframe, so it doesn't need the CPN domain to work: a `*.workers.dev` address is enough to start.
 
 The files, in `worker/` (its own pnpm package):
 

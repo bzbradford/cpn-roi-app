@@ -17,9 +17,10 @@ from pipeline import ingest
 from pipeline.fit import prepare
 from pipeline.ingest import UNIT
 from pipeline.summaries import wording
+from pipeline.trial_data import TRIAL_DATA
 
 REPO = Path(__file__).resolve().parents[2]
-PROBLEMS = REPO / "trial-data" / "problems.md"
+PROBLEMS = TRIAL_DATA / "problems.md"
 MIN_TRIALS = 5  # programs with fewer trials are listed, not plotted
 
 
@@ -493,7 +494,7 @@ def in_system(cell: str, crop: str) -> bool:
 
 
 def problems(crop: str, path: Path = PROBLEMS) -> pd.DataFrame:
-    """The index of trial-data/problems.md, for one crop (and those for all systems), in the book's own words:
+    """The index of cpn-trial-data/problems.md, for one crop (and those for all systems), in the book's own words:
     `problem` is the reviewed wording (`wording.problem`; `waiting` holds the note's key where there is none yet), and the
     other columns keep only their fixed terms and question IDs. Which crops an entry
     covers: `in_system`."""

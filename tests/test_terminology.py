@@ -2,7 +2,7 @@
 "untreated". This scans what users read (the parameter files the API serves, the OpenAPI schema and MCP
 docs, the web app, the trial summaries) and the code that writes them, so an "untreated" can't come back
 in a new description. The trial data's treatment names get the same wording at export
-(`trial-data/curation/export.py`, `non_treated`); the product id `Nontreated` is a code, not text, and
+(`cpn-trial-data/curation/export.py`, `non_treated`); the product id `Nontreated` is a code, not text, and
 stays. The docs under `docs/` keep their wording where it is a record (reviews, history, audits).
 """
 

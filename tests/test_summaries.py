@@ -354,7 +354,7 @@ def test_every_page_gets_the_tools_header(tmp_path) -> None:
         .startswith(r'<html><body class="x">' "\n" r"<header>\1</header><main>")
     )
     header = (book.SOURCES / "_header.html").read_text()
-    assert "/trials/" in header and "What the fungicide trials show" in header
+    assert "/trial-summaries/" in header and "What the fungicide trials show" in header
 
 
 def test_rows_have_the_checks_error_in_the_interval_and_disease_prevented_as_a_reduction(monkeypatch):

@@ -45,6 +45,8 @@ describe('apiBase', () => {
   })
 
   it('is beside the app on the tools site', () => {
-    expect(apiBase('https://tools.example.org/roi/?x=1')).toBe('https://tools.example.org/roi/api')
+    expect(apiBase('https://tools.example.org/fungicide-roi/?x=1')).toBe(
+      'https://tools.example.org/fungicide-roi/api',
+    )
   })
 })

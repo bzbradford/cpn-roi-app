@@ -1,6 +1,6 @@
 # Questions
 
-The questions about the calculator and its methods (Q#): open, waiting on others, and answered. Questions about the trial data for the people who ran the trials (A#, C#, F#, K#, S#) are in `trial-data/questions.md`.
+The questions about the calculator and its methods (Q#): open, waiting on others, and answered. Questions about the trial data for the people who ran the trials (A#, C#, F#, K#, S#) are in `../cpn-trial-data/questions.md`.
 
 Ids are never renumbered or reused; the next is Q23. An answered question moves to *Answered* with its answer, who gave it (by role) and the date; if the answer is a decision, that goes in `docs/decisions.md` (D#). Q1–Q3 and some early uses of Q7–Q11 (in D14) predate this list and were settled with D12–D14.
 
@@ -59,7 +59,7 @@ Ids are never renumbered or reused; the next is Q23. An answered question moves 
 The maintainer tracks who and when in the gitignored `tmp/TODO.md`; record answers here and in `docs/legacy-audit.md`.
 
 - **The supplier:** current prices for the 35 products of [plan 9](plans/9-product-prices.md). They go into `pipeline/products.py` as `supplier` prices per unit, and the catalog is republished alone (D41). Six products have no default until then: Badge SC, chlorothalonil 720, Folicur, OxiDate 2.0, Topsin 4.5 FL, Viatude.
-- **The trial teams:** the open questions in `trial-data/questions.md`, to be sent. What matters most to the published numbers:
+- **The trial teams:** the open questions in `../cpn-trial-data/questions.md`, to be sent. What matters most to the published numbers:
   - *Soybean foliar:* F14 and F8 (2026 and 2024 yields that look odd: its validation leans on them, rerun it once answered); F5 and F10 (product identity); F6 and F19 (severity scales, rating dates and leaf layers); F18 and F22 (rates and products against the protocol).
   - *Corn:* C27 (when the southern trials were rated), C26, C25, C28–C30.
   - *White mold:* S15 (how each state rated it), which could reopen the 2009–16 trials (D34).
@@ -73,7 +73,7 @@ The maintainer tracks who and when in the gitignored `tmp/TODO.md`; record answe
   - *Northern corn leaf blight:* seven products rated very good show 22–39%, about what Tilt, rated good, shows (30%, −1 to 51, 9 trials): Delaro 22 (−6 to 43, 12), Proline 29 (−16 to 57, 3), Aproach Prima 30 (−1 to 52, 8), Delaro Complete 31 (9 to 48, 13), Headline AMP 32 (13 to 46, 26), Quilt Xcel 37 (12 to 54, 9), Trivapro 39 (22 to 52, 29). Revytek (79) and Veltyma (73), rated highest, do lead.
   - *Gray leaf spot:* Quadris, rated excellent, shows 55% (44 to 64, 10 trials), level with Tilt, rated good (54%, 43 to 63, 8), and below Revytek and Veltyma (74 each).
   - *Asked:* does this match what the group sees? Could timing explain it (our trials pool V10 to R3), late infection after a VT spray, or strobilurin resistance in gray leaf spot?
-- **UW–Madison IT:** a hostname for the tools site (likely `agtools.cals.wisc.edu`) and an AWS account ([plan 11](plans/11-tools-site.md)).
+- **UW–Madison IT:** a hostname for the tools site (likely `agtools.cals.wisc.edu`) and an AWS account (`../cpn-tools-site/PLAN.md`).
 
 ## Answered
 

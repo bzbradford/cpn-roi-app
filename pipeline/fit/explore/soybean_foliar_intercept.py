@@ -36,7 +36,7 @@ With 2022–2026 soybean foliar has 5 years, so year and program × year are can
    (b) trials with no foliar rating at all; (c) trials where neither frogeye leaf spot nor Septoria brown
    spot was recorded; (d) trials where neither was found above 0. The export cannot tell a recorded 0 from a
    0 added for a disease not recorded (DI50: the teams record only the diseases they find), so (b) and (c)
-   read each clean workbook's Provenance (`trial-data/data/soybean-foliar/clean/<trial>.xlsx`, the
+   read each clean workbook's Provenance (`cpn-trial-data/data/soybean-foliar/clean/<trial>.xlsx`, the
    'blank ratings read as 0' line: "the trial has no foliar rating", or the diseases set to 0). Read only.
 5. *odd trials out*: (a) DI46's two (`soybean_foliar.ODD`: 2025 AL Tallassee, 2024 MS Stoneville);
    (b) Tallassee alone.
@@ -85,7 +85,6 @@ import re  # noqa: E402
 import time  # noqa: E402
 from concurrent.futures import ProcessPoolExecutor  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
-from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -99,11 +98,11 @@ from pipeline.fit.explore.corn_slopes import _jsonable  # noqa: E402
 from pipeline.fit.meta import MetaFit, fit_meta  # noqa: E402
 from pipeline.fit.report import md_table  # noqa: E402
 from pipeline.fit.theta import fit_theta  # noqa: E402
+from pipeline.trial_data import TRIAL_DATA  # noqa: E402
 
 SYSTEM = "soybean-foliar"
 OUT = ingest.BUILD / SYSTEM
-ROOT = Path(__file__).resolve().parents[3]
-CLEAN = ROOT / "trial-data" / "data" / SYSTEM / "clean"
+CLEAN = TRIAL_DATA / "data" / SYSTEM / "clean"
 CUTS, LABELS = sf.CUTS, sf.LABELS
 ODD = sf.ODD
 TALLASSEE = ("2025_AL_Tallassee",)

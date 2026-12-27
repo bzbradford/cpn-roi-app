@@ -6,7 +6,12 @@ Guidance for Claude Code when working in this repository.
 
 CPN Fungicide ROI: a rebuild of the Crop Protection Network's Fungicide ROI Calculator (an R Shiny app on campus Posit Connect, copied with its source data into `tmp/~reference/cpn-roi-tools/`) as a Python pipeline and API with a Svelte frontend. The API is the product: the web app, the CPN chat agent and outside users all call the same endpoints, so every number has one implementation.
 
-It is one service in the Crop Protection Network's modernization of its decision tools. Peer projects, for reference only (borrow what fits, don't copy by default):
+It is one of the Crop Protection Network's decision tools, served together at https://tools.cpn-tools.workers.dev. `../cpn-tools-site/CLAUDE.md` describes the set, how the repos depend on each other and the conventions they share; its `PLAN.md` is the plan for them together. Read both before work that touches more than this app.
+
+- `../cpn-tools-site`: the parent site, the router (this app is under `/fungicide-roi/`, the trial summaries under `/trial-summaries/`) and the shared look, `@cpn/ui`.
+- `../cpn-trial-data`: the curated trial data, whose exports the pipeline reads.
+
+Other projects, for reference only (borrow what fits, don't copy by default):
 
 - `../agweather2`: weather and disease/insect models (Django, Svelte via Inertia, uv workspace). Its "evaluate ported logic critically" practice applies here too.
 - `../wisp3`: irrigation scheduling (Rails, Svelte via Inertia, ECharts charts with pure option builders).
@@ -26,10 +31,10 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - `docs/reviews/`: the statistical reviews, the leave-one-year-out validation report and the whole-app review's eight reports (`2026-12-23-app-review/`), as written (history; their outcomes are in the decisions and `docs/methods.md`).
 - `docs/history/`: `pipeline-log.md`, the dated record of the fits as written at the time (still added to), and `handoffs.md`, the session handoffs up to 2026-12-20 (closed).
 - `docs/legacy-audit.md`: what we found checking the legacy code and data (L# IDs, never renumbered), and what we did about each. Check it before porting anything.
-- `docs/deploy.md`: the Cloudflare deployment (Worker + static assets + API container), account setup and cost.
+- `docs/deploy.md`: the Cloudflare deployment (Worker + static assets + API container), the trial summaries' own deploy, account setup and cost.
 - `pipeline/README.md`: how the pipeline runs, from trial-data exports to `params/`: each step, its modules, rules and outputs. The models and why are in `docs/methods.md`; the dated results in `docs/history/pipeline-log.md`.
 - `docs/source-data.md`: the trial data and original analyses per crop, where each legacy parameter comes from, and what's missing for a reproducible pipeline.
-- `trial-data/`: the trial-data curation project, self-contained (own `pyproject.toml`, README, docs) so it can move to its own repo later. Its `README.md` (workflow, export contract), `problems.md` (problems in the data and the original analyses, DI#), `questions.md` (for the trial teams), `docs/data-inventory.md` (what we hold) and `docs/data-template.md` (the one-workbook-per-trial format).
+- `../cpn-trial-data`: the trial-data curation project, its own repo since 2026-12-27 (cloned beside this one, or `$CPN_TRIAL_DATA`; `pipeline/trial_data.py`). Its `README.md` (workflow, export contract), `problems.md` (problems in the data and the original analyses, DI#) and `questions.md` (for the trial teams).
 - `tmp/`: gitignored reference material (legacy app, the original analysis repos, cost surveys, UI edit notes, the agent prototype) and the maintainer's private `tmp/TODO.md`. Read-only.
 
 ## Architecture
@@ -42,7 +47,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 ## Rules
 
 - **Evaluate ported code and data critically.** Most of the legacy work predates careful review. Before porting a calculation, a parameter or a default, check it against its source (the original analysis code, the papers, the cost surveys), then keep, fix or replace it, and record the finding in `docs/legacy-audit.md`. A parity test against the legacy R output tells us where we differ and why; it is not a requirement to match.
-- **Check new trial data against its protocol first.** When incoming data has a treatment protocol, or one already exists for that year, cross-reference every trial's treatment codes against it (product, rate, timing) to find inconsistencies before writing or changing the adapter (`trial-data/README.md`). A cooperator's code decides what a treatment is; without one, the product stays as written. Generics are grouped by active ingredients, apart from the brand they copy.
+- **Check new trial data against its protocol first.** When incoming data has a treatment protocol, or one already exists for that year, cross-reference every trial's treatment codes against it (product, rate, timing) to find inconsistencies before writing or changing the adapter (`../cpn-trial-data/README.md`). A cooperator's code decides what a treatment is; without one, the product stays as written. Generics are grouped by active ingredients, apart from the brand they copy.
 - **One implementation.** REST, MCP and the web app all go through `service.calculate`; the API layer only translates. A new input or crop belongs in the parameter files, not in the API code.
 - **Every number is traceable.** Parameters carry their source, data years, model version and citation; API responses echo the inputs used, the defaults applied and the parameter version.
 - **Statistical terms mean what they say.** An interval labelled 95% is a 95% interval; a probability states what uncertainty it includes. Prefer exact calculations to unseeded simulation.
@@ -58,7 +63,7 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 - **Look:** the toolbar, title band, fonts, logos and shared Tailwind v4 tokens come from `@cpn/ui` (`../cpn-tools-site/packages/cpn-ui`, pinned to a commit in `web/package.json`); the results' own tokens are in `src/app.css`. Use the tokens (`bg-surface`, `text-ink`, `border-control`, `text-gain` …), not raw palette colors. Yellow is for accents on green, never text on white.
 - **Controls:** Bits UI where a control needs it (Tabs, Tooltip, RadioGroup), else native elements. Range inputs go through `Slider`, dollar amounts through `CostInput` (to the cent, L18; `decimals` for prices per unit), notes through `Tip` on the text they explain, not on (i) buttons.
 - **Charts:** ECharts through pure, unit-tested option builders (`src/lib/charts/`, D7), rendered by `Chart.svelte`. `--color-series-*` for compared programs, keyed to the program, not its rank; `gain`/`loss` only for profit and loss.
-- **The API** is called only through `src/lib/api/client.ts` (`/api`, or `/roi/api` on the tools site: `src/lib/tools-site.ts`). After an API change, run `bin/types`, then fix what the type checker finds.
+- **The API** is called only through `src/lib/api/client.ts` (`/api`, or `/fungicide-roi/api` on the tools site: `src/lib/tools-site.ts`). After an API change, run `bin/types`, then fix what the type checker finds.
 - **The iframe:** relative asset paths (`base: './'`), no CDN resources.
 - **Accessibility:** every control has a label; errors are tied to their input with `aria-describedby`.
 - **Visual changes:** make them, let the maintainer look in their own dev server, then add tests once the behaviour settles.
@@ -74,7 +79,6 @@ Module docstrings and header comments hold the details; this is the map.
 - `tests/`: pytest; `fixtures/legacy/` holds the legacy app's outputs over input grids.
 - `web/src/`: `lib/` pure TypeScript and its tests, plus the runes state (`*.svelte.ts`); `components/` render state, tests beside them. `api/schema.d.ts`, `openapi.json` and `test/fixtures/` are generated by `bin/types`.
 - `worker/`: the Cloudflare Worker and its configs, its own pnpm package; CI deploys by hand (`.github/workflows/deploy.yml`).
-- `trial-data/`: the separate curation project (run `uv` from inside it). Nothing in the ROI code imports from it.
 
 ## Commands
 
@@ -88,7 +92,7 @@ uv run ruff format . && uv run ruff check --fix .
 (cd web && pnpm check)         # svelte-check + tsc; also pnpm test, pnpm lint, pnpm format
 (cd worker && pnpm dev)        # the deployed shape locally (Docker), :8787; pnpm run deploy deploys
 bin/publish-summaries          # render and deploy the trial summaries (--preview: serve only)
-bin/import-trial-data          # trial-data/exports/ → pipeline/data/
+bin/import-trial-data          # ../cpn-trial-data/exports/ → pipeline/data/
 ```
 
 The pipeline's commands, in order, are in `pipeline/README.md`. Publishing runs from a clean commit, then `bin/types`.

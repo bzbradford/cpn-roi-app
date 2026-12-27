@@ -2,11 +2,11 @@
 
 From the curated trial data to the parameter files the API serves (`params/<crop>.json`). Each step reads only the previous step's output. Every published number traces back to an export checksum.
 
-**Where to read more:** `docs/methods.md` for the models and why; `docs/decisions.md` for the decisions (D#); `docs/history/pipeline-log.md` for the dated record of every fit, publish and validation run; `docs/legacy-audit.md` for what we found in the legacy app (L#); `trial-data/problems.md` for problems in the data (DI#).
+**Where to read more:** `docs/methods.md` for the models and why; `docs/decisions.md` for the decisions (D#); `docs/history/pipeline-log.md` for the dated record of every fit, publish and validation run; `docs/legacy-audit.md` for what we found in the legacy app (L#); `../cpn-trial-data/problems.md` for problems in the data (DI#).
 
 
 ```
-trial-data/exports/<system>/   (the curation project's hand-off, trial-data/README.md)
+../cpn-trial-data/exports/<system>/   (the curation project's hand-off, its README.md)
    │  bin/import-trial-data     copy, checksums verified
    ▼
 pipeline/data/<system>/
@@ -23,19 +23,19 @@ pipeline/build/<crop>/fit.json, report.md, fit_rows.csv
    ▼
 params/<crop>.json             served by the API (src/cpn_roi); build/<crop>/publish.md, its checks
 
-trial-data/data/costs/raw/     the cost summary (gitignored, checksum in the manifest)
+../cpn-trial-data/data/costs/raw/     the cost summary (gitignored, checksum in the manifest)
    │  pipeline/costs.py         its columns: U.S. medians, $/acre and $ per unit
    │  pipeline/products.py      the product catalog: one default price per product and unit (D41)
    ▼
 params/products.json           served by the API with every crop; published before the crops (their parts are checked against it)
 ```
 
-`build/` and `data/` are gitignored. The fits cap BLAS at one thread (`pipeline/__init__.py`, so every entry point gives the same numbers; their matrices are a few hundred square, where threads cost more than they gain). Corn's fit is the slow one (about 42 minutes when last timed, at D22: its form comparison, moderators, sensitivity fits and θ gradients, every fit estimating the heterogeneity's severity slope, D21); soybean's and alfalfa's take minutes, soybean foliar's about 17. Commands are in CLAUDE.md. Decisions are in `docs/decisions.md` (D12–D16 set up this pipeline). Findings and their status are in `docs/legacy-audit.md` (L#), and data problems in `trial-data/problems.md` (DI#).
+`build/` and `data/` are gitignored. The fits cap BLAS at one thread (`pipeline/__init__.py`, so every entry point gives the same numbers; their matrices are a few hundred square, where threads cost more than they gain). Corn's fit is the slow one (about 42 minutes when last timed, at D22: its form comparison, moderators, sensitivity fits and θ gradients, every fit estimating the heterogeneity's severity slope, D21); soybean's and alfalfa's take minutes, soybean foliar's about 17. Commands are in CLAUDE.md. Decisions are in `docs/decisions.md` (D12–D16 set up this pipeline). Findings and their status are in `docs/legacy-audit.md` (L#), and data problems in `../cpn-trial-data/problems.md` (DI#).
 
 ## Commands, in order
 
 ```bash
-bin/import-trial-data                            # trial-data/exports/<system>/ → pipeline/data/ (checksums verified)
+bin/import-trial-data                            # ../cpn-trial-data/exports/<system>/ → pipeline/data/ (checksums verified)
 uv run python -m pipeline.ingest                 # → build/<crop>/trials.csv
 uv run python -m pipeline.fit.corn --rows        # corn: its rows → build/corn/fit_rows.csv, which the efficacy fit reads
 uv run python -m pipeline.fit.efficacy           # corn θ by disease → build/corn/efficacy.json (~8 min; --quick skips the sensitivity refits)
@@ -67,11 +67,11 @@ The rules are in the module docstring. In brief:
   - Alfalfa: defoliation.
   - Soybean foliar diseases (`soybean-foliar`, Q17): the main foliar disease's severity as recorded, scales not stated (DI44): the export converts the class scales it infers to % (trial-data DI51; `class_scale_trials` lists those trials), `SCALE_SUSPECT` the trials still in doubt. Diseases a trial didn't record are 0 in the export (trial-data DI50), so every trial has a severity; a trial with every severity 0 has the main disease `none found`. Ingested for the trial summaries and the fit (`fit/soybean_foliar.py`); published as its own crop since 2026-12-19 (D39).
 - **Alfalfa only:** insecticides are treated as absent. Insecticide-only plots are checks, and a fungicide + insecticide plot pools with the fungicide alone (D14).
-- **Corn means-only trials:** none since the 2026-12-14 export: the 2021 uniform and 2021–22 Xyway trials (42), which entered from the coordinator's means (`data_level = means`, no df), now come from their plots (`trial-data/problems.md` DI1, DI39). Corn was refitted and republished on them on 2026-12-14 (`2026-12-14-ab96e51`, with D29's θ cap); results in `docs/history/pipeline-log.md` that mention means-only trials describe the fits before. The code still handles a means-only trial (`prepare.moderation` imputes its df). A trial's non-treated checks are pooled (the 2021 uniform protocol has two, codes 1 and 7; the coordinator's analyses used code 1 only).
+- **Corn means-only trials:** none since the 2026-12-14 export: the 2021 uniform and 2021–22 Xyway trials (42), which entered from the coordinator's means (`data_level = means`, no df), now come from their plots (`../cpn-trial-data/problems.md` DI1, DI39). Corn was refitted and republished on them on 2026-12-14 (`2026-12-14-ab96e51`, with D29's θ cap); results in `docs/history/pipeline-log.md` that mention means-only trials describe the fits before. The code still handles a means-only trial (`prepare.moderation` imputes its df). A trial's non-treated checks are pooled (the 2021 uniform protocol has two, codes 1 and 7; the coordinator's analyses used code 1 only).
 
 ## Plot outlier flags (`outliers.py`)
 
-`uv run python -m pipeline.outliers [crop ...]` (about 30 s for all four) → `build/<crop>/outliers.csv` and `outliers.md`: plots for the curation team to check against the raw data. **Flagged, never removed**: the ingest and the fits use every kept plot, and an error found is fixed at its source in `trial-data/`. The rules are in the module docstring. In brief:
+`uv run python -m pipeline.outliers [crop ...]` (about 30 s for all four) → `build/<crop>/outliers.csv` and `outliers.md`: plots for the curation team to check against the raw data. **Flagged, never removed**: the ingest and the fits use every kept plot, and an error found is fixed at its source in `../cpn-trial-data/`. The rules are in the module docstring. In brief:
 - **The same plots as the ingest:** it reads the export through the ingest's own functions (`prepared_plots`, `measure_values`), so the units, measures (yield, alfalfa RFQ, the severity), excluded plots and alfalfa's fungicide-only pooling match.
 - **The rule** (the soybean foliar statistics plan, §5.3): per unit and measure, each plot's externally studentized residual from the ingest's own model, value ~ treatment + rep (OLS); flagged at |t| > 4, counted at |t| > 3. Units without a check, or with residual df under 2, are skipped.
 - **Chance and weight:** the report gives the number of flags expected by chance (t on the unit's df − 1, so small units flag often: units with leave-one-out df under 5 are counted apart), and for each flagged plot the unit's MSE without it, the error variance the fits' weights rest on.
@@ -152,7 +152,7 @@ The legacy app's parameters moved to `pipeline/legacy/params/` (`import_legacy.p
 ## The product catalog (`products.py`, D40, D41)
 
 `uv run python -m pipeline.products` prints the catalog and each crop's moved defaults; `--write` writes `params/products.json` (from a clean commit; `--allow-dirty` records the commit as `-dirty`). Its version is `<publish date>-<hash of the content>`, kept when the content is unchanged. Then republish the crops (their parts are checked against it) and run `bin/types`. The rules are in the module docstring. In brief:
-- **One row per product** (`PRODUCTS`, 32): id (a slug of the name; products grouped by active ingredients take those: `azoxystrobin-propiconazole`, `fluazinam`, `chlorothalonil-720`), name as the programs write it, `generic`, active ingredients (from `trial-data/curation/schema/ingredients.csv`), unit (`fl oz`; Endura `oz`; Badge SC per fl oz, its 1.5 pt being 24 fl oz; Heads Up and OxiDate 2.0 per `application`, no per-acre rate).
+- **One row per product** (`PRODUCTS`, 32): id (a slug of the name; products grouped by active ingredients take those: `azoxystrobin-propiconazole`, `fluazinam`, `chlorothalonil-720`), name as the programs write it, `generic`, active ingredients (from `../cpn-trial-data/curation/schema/ingredients.csv`), unit (`fl oz`; Endura `oz`; Badge SC per fl oz, its 1.5 pt being 24 fl oz; Heads Up and OxiDate 2.0 per `application`, no per-acre rate).
 - **The default price, one per product:** the 2024–25 cost summary's U.S. median ÷ its column's rate where it prices the same product or, for a product grouped by its ingredients, one of them (`SurveyPrice`); else the legacy default ÷ its rate where a legacy program is that product alone (`LegacyPrice`: Delaro, whose column gives no rate; Headline, which the summary prices only as Headline SC); else the median of the soybean program cost workbook's retailer quotes (`RetailerPrice`, basis `retailer`: Domark, and Cobra without the quote set aside); else null with the reason. No proxies (D39): Topsin 4.5 FL, Folicur, chlorothalonil 720, Viatude, Badge SC and OxiDate 2.0 have none. Each priced product has a short source for users (`default_price_source`), the full provenance (`default_price_detail`) and, where known, its quotes' count and range in $ per unit (`default_price_quotes`; a legacy default's where it is a known median: `LegacyPrice.quotes`). Where each comes from: `docs/source-data.md`.
 - **Parts** (`PARTS`): every published program per crop, as (product, rate, uses), at the rate most of the program's own trials applied (D48; `usual_rates`, checked by `tests/test_products.py` where the fits' rows are built; `publish.RATE_FIX` and `NEW` write the rate texts). A product can have several rates in a crop: the spec gives the one it is used at alone (`rate`) and the others (`other_rates`). A tank mix is a part per product sprayed in one pass; an at-planting product (Xyway LFR in furrow) is a use with no pass.
 - **The move from per-program defaults:** `PREVIOUS` holds each program's default before D41; at the catalog's prices each costs the same, except the moves in `MOVES` (corn's Quilt Xcel, L34; white mold's Delaro Complete, Endura, Miravis Neo and fluazinam, and its Domark program, priced now; alfalfa's Aproach, Priaxor and Quadris: L35; the trials' rates and Cobra's quote of D48). A later catalog publish that changes prices should empty `PREVIOUS` (or set it to the costs then served).
@@ -165,9 +165,9 @@ The legacy app's parameters moved to `pipeline/legacy/params/` (`import_legacy.p
 ## The cost survey (`costs.py`)
 
 `uv run python -m pipeline.costs` lists the survey's columns. The rules are in the module docstring. In brief:
-- **The survey:** the 2024–25 U.S. fungicide cost summary (`trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`, created 2025-04-01). `read_survey` takes each column's heading (product, rate and unit parsed from it), its "U.S.Median" row ($/acre at that rate), $ per unit and the quotes (the filled cells of the 22 locations, MW1–12, NE, S1–9), and stops if the workbook's median isn't the median of its quotes.
-- **The retailer quotes:** the soybean program cost workbook (`trial-data/data/costs/raw/soybean-program-costs.xlsx`, created 2025-04-25, white mold's legacy source). `read_retailer` reads its "Product Price Points" sheet: each row's applied rate and unit, up to three retailers' prices as quoted (per gal, per oz, per 200 oz) read as $ per unit; a row is used only when the quotes' median at its rate is the workbook's own median, to the cent.
-- **Read from `trial-data/data/`,** not `pipeline/data/`: cost surveys aren't part of the export contract, so `bin/import-trial-data` doesn't copy them. The file is gitignored there and checked against its SHA-256 in `trial-data/data/manifest.csv` (committed); `Survey.provenance()` records the checksum.
+- **The survey:** the 2024–25 U.S. fungicide cost summary (`../cpn-trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`, created 2025-04-01). `read_survey` takes each column's heading (product, rate and unit parsed from it), its "U.S.Median" row ($/acre at that rate), $ per unit and the quotes (the filled cells of the 22 locations, MW1–12, NE, S1–9), and stops if the workbook's median isn't the median of its quotes.
+- **The retailer quotes:** the soybean program cost workbook (`../cpn-trial-data/data/costs/raw/soybean-program-costs.xlsx`, created 2025-04-25, white mold's legacy source). `read_retailer` reads its "Product Price Points" sheet: each row's applied rate and unit, up to three retailers' prices as quoted (per gal, per oz, per 200 oz) read as $ per unit; a row is used only when the quotes' median at its rate is the workbook's own median, to the cent.
+- **Read from `../cpn-trial-data/data/`,** not `pipeline/data/`: cost surveys aren't part of the export contract, so `bin/import-trial-data` doesn't copy them. The file is gitignored there and checked against its SHA-256 in `../cpn-trial-data/data/manifest.csv` (committed); `Survey.provenance()` records the checksum.
 - **Used by:** the product catalog (`products.py`): until D41 this module held soybean foliar's per-program rules (D39, item 6), which became the catalog's per-product rules with the same matches and nulls. The prices are interim until the maintainer's price request is answered; its prices then go into the catalog (a supplier basis).
 
 ## Efficacy by disease (`fit/efficacy.py`, `publish_efficacy.py`; corn, D26)
@@ -193,7 +193,7 @@ A Quarto book describing the cleaned trial data, a chapter per crop system (cove
 
 - **Trials the negative-control screen flags** (D21, `prepare.crop_negative_controls`, run for every crop) are left out of every average, chart and table of results, so of everything under *Disease pressure* and *Yield response* and of the trials' CV; each of those sections names them and why. What was run still counts them (coverage, the map, trials by year and state), and the lists of single trials show them marked ‡ (the largest losses and gains, CVs over 20%, the trial list). In code, `Chapter.d` holds the averaged rows, `Chapter.every` all of them; each figure's subtitle counts the trials drawn.
 - **Trials withheld from the export** (`export.json`'s `withheld`, `data.withheld_trials`) are in no count, figure or average; each chapter names them, with why, under *Trials not included* after its trial list, but for a copy of another trial, which nobody misses (`None` in `wording.WITHHELD`).
-- **The data's notes are never printed.** `data.export_tables` drops the export's free text (`INTERNAL_COLUMNS`), and `data.problems` reads `trial-data/problems.md` for its IDs and fixed terms only (an entry whose System cell lists several crops is in each one's chapter). What the book says instead is in `wording.py`, reviewed for a public reader and tied to the note it was written for by a hash of its text. A new or edited note shows a neutral default, and the build prints which notes are waiting for a wording, with the key to file it under.
+- **The data's notes are never printed.** `data.export_tables` drops the export's free text (`INTERNAL_COLUMNS`), and `data.problems` reads `../cpn-trial-data/problems.md` for its IDs and fixed terms only (an entry whose System cell lists several crops is in each one's chapter). What the book says instead is in `wording.py`, reviewed for a public reader and tied to the note it was written for by a hash of its text. A new or edited note shows a neutral default, and the build prints which notes are waiting for a wording, with the key to file it under.
 
 ## The legacy app (`legacy/`, `import_legacy.py`)
 

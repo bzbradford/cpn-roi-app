@@ -205,6 +205,7 @@ def test_a_problem_of_several_crops_is_in_each_ones_chapter_only(tmp_path):
     }
 
 
+@pytest.mark.skipif(not D.PROBLEMS.exists(), reason="the problem list is in cpn-trial-data")
 def test_every_listed_problem_reaches_a_chapter_or_is_about_costs():
     lines = [line for line in D.PROBLEMS.read_text().splitlines() if line.startswith("| DI")]
     rows = [D._ROW.match(line) for line in lines]
@@ -247,6 +248,7 @@ def test_status_kind_and_questions_keep_only_their_terms():
     assert wording.question_ids("C13–C17, S4 (ask them)") == "C13–C17, S4"
 
 
+@pytest.mark.skipif(not D.PROBLEMS.exists(), reason="the problem list is in cpn-trial-data")
 def test_the_problem_list_is_never_shown_as_written():
     raw = {m.group(1).strip(): m.group(3).strip() for line in D.PROBLEMS.read_text().splitlines()
            if (m := D._ROW.match(line))}  # fmt: skip

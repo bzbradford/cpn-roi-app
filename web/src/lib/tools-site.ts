@@ -1,8 +1,8 @@
 /**
- * The CPN tools site serves this app under /roi/, beside the other tools (docs/plans/11-tools-site.md); it is
+ * The CPN tools site serves this app under /fungicide-roi/, beside the other tools (../cpn-tools-site); it is
  * also served at the root of its own address. One build works at both.
  */
-const TOOLS_SITE_PATH = '/roi/'
+const TOOLS_SITE_PATH = '/fungicide-roi/'
 
 const onToolsSite = (pathname: string) => pathname.startsWith(TOOLS_SITE_PATH)
 

@@ -185,7 +185,7 @@ def test_read_survey_rejects_a_text_quote(tmp_path):
         read_survey(workbook(tmp_path / "bad.xlsx", quotes={"Tilt 4 fl oz": [3.23, "n/a"]}))
 
 
-@pytest.mark.skipif(not costs.SURVEY.exists(), reason="the cost survey is gitignored (trial-data/data/)")
+@pytest.mark.skipif(not costs.SURVEY.exists(), reason="the cost survey is gitignored (cpn-trial-data/data/)")
 def test_the_real_survey():
     s = read_survey()
     assert s.sha256 == costs.manifest_sha256(costs.SURVEY)

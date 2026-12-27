@@ -3,7 +3,7 @@
     uv run python -m pipeline.legacy.compare_ingest
 
 Reads pipeline/build/<crop>/trials.csv and the legacy datasets kept with the trial data
-(trial-data/data/<system>/reference/, gitignored; skipped when absent): corn's fit input, soybean's
+(cpn-trial-data/data/<system>/reference/, gitignored; skipped when absent): corn's fit input, soybean's
 pipeline output, alfalfa's pipeline output. For each legacy row it looks for the ingested row of the same
 trial with the same treated mean, then compares the check mean, plot count and MSE. Legacy rows that pool
 treatments the ingest keeps apart (rates, methods, timings: trial-data problems DI10, DI15, DI16) find no
@@ -14,14 +14,14 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from pipeline.ingest import BUILD, DATA
+from pipeline.trial_data import TRIAL_DATA
 
-REFERENCE = Path(__file__).resolve().parents[2] / "trial-data" / "data"
+REFERENCE = TRIAL_DATA / "data"
 
 LEGACY = {
     # crop: (system, file, trial column, treated, check, n, mse, tolerance on means)

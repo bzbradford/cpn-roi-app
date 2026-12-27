@@ -5,7 +5,7 @@ How the calculator's numbers are made: from the trial data to the parameter file
 - **Currently adopted:** the models and rules in force today, per pipeline step and per crop, in enough detail to follow them without reading the code.
 - **Approaches tried:** what was tried and passed over, superseded, parked or deferred, each in brief with the reason.
 
-Decisions (D#) are in `docs/decisions.md`, questions (Q#) in `docs/questions.md`, legacy-audit findings (L#) in `docs/legacy-audit.md`, data problems (DI#) in `trial-data/problems.md`. How to run each step is in `pipeline/README.md`; the dated record of the fits, as written at the time, in `docs/history/pipeline-log.md`; the reviews in `docs/reviews/`. Update this document when a decision changes a method: the adopted part describes what is in force, and a method it replaces moves to the approaches tried.
+Decisions (D#) are in `docs/decisions.md`, questions (Q#) in `docs/questions.md`, legacy-audit findings (L#) in `docs/legacy-audit.md`, data problems (DI#) in `../cpn-trial-data/problems.md`. How to run each step is in `pipeline/README.md`; the dated record of the fits, as written at the time, in `docs/history/pipeline-log.md`; the reviews in `docs/reviews/`. Update this document when a decision changes a method: the adopted part describes what is in force, and a method it replaces moves to the approaches tried.
 
 ## Currently adopted
 
@@ -18,7 +18,7 @@ The calculator answers one question per crop: for a field with a given expected 
 The work runs in one direction, each step reading only the previous step's output:
 
 ```
-trial workbooks ─ trial-data/ (curation) ─ exports/<system>/            one export per crop system
+trial workbooks ─ ../cpn-trial-data/ (curation) ─ exports/<system>/            one export per crop system
    bin/import-trial-data (checksums verified) ─ pipeline/data/<system>/
    pipeline/ingest.py      ─ build/<crop>/trials.csv                    one row per trial × unit × treatment
    pipeline/fit/efficacy.py ─ build/corn/efficacy.json                  corn only: θ by program × disease
@@ -33,11 +33,11 @@ The pipeline is Python only; R is used as a test oracle (lme4, metafor, clubSand
 
 ### 2. Data
 
-#### 2.1 Curation and export (`trial-data/`)
+#### 2.1 Curation and export (`../cpn-trial-data/`)
 
-Trial data are curated in a self-contained project (`trial-data/`, D13; its `README.md` is the reference). Each source format has an adapter, run once, that brings its trials into **one Excel workbook per trial** in a common data template (`trial-data/docs/data-template.md`); from then on the clean workbook is the source of truth, fixed in place with a provenance entry, and raw files never change. A validator checks every workbook. Parity checks compare the curated trials with the legacy analysis datasets and the coordinators' ANOVA workbooks (`trial-data/curation/checks/`).
+Trial data are curated in a self-contained project (`../cpn-trial-data`, D13; its `README.md` is the reference). Each source format has an adapter, run once, that brings its trials into **one Excel workbook per trial** in a common data template (`../cpn-trial-data/docs/data-template.md`); from then on the clean workbook is the source of truth, fixed in place with a provenance entry, and raw files never change. A validator checks every workbook. Parity checks compare the curated trials with the legacy analysis datasets and the coordinators' ANOVA workbooks (`../cpn-trial-data/curation/checks/`).
 
-Each crop system (`corn-foliar`, `soybean-white-mold`, `soybean-foliar`, `alfalfa-foliar`) is exported as tidy long tables (`trials`, `treatments`, `plots`, `harvests`, `ratings`, `trial_means`, the product and label-rate lists) with an `export.json` holding a data dictionary and each table's SHA-256. Excluded plots stay in the tables with their flag; the consumer decides. Problems found in the data are recorded as DI# in `trial-data/problems.md`, questions for the trial teams in `trial-data/questions.md`.
+Each crop system (`corn-foliar`, `soybean-white-mold`, `soybean-foliar`, `alfalfa-foliar`) is exported as tidy long tables (`trials`, `treatments`, `plots`, `harvests`, `ratings`, `trial_means`, the product and label-rate lists) with an `export.json` holding a data dictionary and each table's SHA-256. Excluded plots stay in the tables with their flag; the consumer decides. Problems found in the data are recorded as DI# in `../cpn-trial-data/problems.md`, questions for the trial teams in `../cpn-trial-data/questions.md`.
 
 Since the 2026-12-14 export every corn trial in the fit comes from plot data (DI1 resolved; DI39); the `trial_means` table (trials known only from their means) is empty for corn.
 
@@ -55,7 +55,7 @@ The ingest turns plots into one row per **trial × unit × treatment**:
   - Alfalfa: defoliation (%) on each cut's total foliar row.
   - **A trial never rated for disease enters at 0%** (corn and soybean foliar; trial-data DI50): the teams scout for every foliar disease and record only what they find, so a blank rating means not found. In the fits, 15 of corn's 220 trials (113 rows) and 24 of soybean foliar's 97 (221 rows) are at 0 because no disease was recorded in them (`none found`), many of them never rated. If some of them had disease, their benefit is credited to the baseline. The sensitivity is small: without those 15, corn's median expected benefit moves by +0.11 / +0.02 / −0.02 / −0.17 points (none or trace / low / moderate / high) and soybean foliar's by at most 0.05 points at any severity. Both crops' reports carry the fit without them.
 - **Alfalfa: fungicides only** (D14). Insecticides are treated as absent: an insecticide-only treatment is a check, and a fungicide + insecticide treatment is pooled plot by plot with the same fungicide alone before means and MSE.
-- **Plot outlier flags** (`pipeline/outliers.py`, D34): from the same additive model per unit and measure, each plot's externally studentized residual; plots with |t| > 4 are listed in `build/<crop>/outliers.md` for the curation team, with the unit's MSE without the plot and the number of flags expected by chance (Student's t on the unit's df − 1; units with under 5 error df flag often by chance, alfalfa's 2019 strip-like units especially). Nothing is removed: a data error is fixed at the source in `trial-data/`.
+- **Plot outlier flags** (`pipeline/outliers.py`, D34): from the same additive model per unit and measure, each plot's externally studentized residual; plots with |t| > 4 are listed in `build/<crop>/outliers.md` for the curation team, with the unit's MSE without the plot and the number of flags expected by chance (Student's t on the unit's df − 1; units with under 5 error df flag often by chance, alfalfa's 2019 strip-like units especially). Nothing is removed: a data error is fixed at the source in `../cpn-trial-data/`.
 - **Corn by disease** (for the efficacy fit and the disease mix): `ingest_diseases` writes `build/corn/diseases.csv`, one row per unit × treatment × named disease rated, with treated and check means, plot counts, the unit's mean over all its plots and the MSE from the same model.
 
 #### 2.3 Programs and rows in the fits
@@ -436,7 +436,7 @@ This section lists every statistical approach the project tried and then superse
 
 Status words: *superseded* (replaced by a later approach), *rejected* (tested and not adopted), *parked* (promising, waiting on data or a decision), *deferred to the 2026 trials* (frozen now and tested prospectively), *diagnostic only* (kept as a report, never changes a published number), *open* (no decision yet), *not pursued* (discussed, not built).
 
-Pointers: D# are in `docs/decisions.md`; Q# in `docs/questions.md`; L# is `docs/legacy-audit.md`; DI# is `trial-data/problems.md`. Reviews A, B and C are `docs/reviews/2026-12-12-statistical-review-a.md`, `-b.md` and `docs/reviews/2026-12-13-statistical-review-c.md`; the validation write-up is `docs/reviews/2026-12-12-loyo-validation.md`; "the statistics ideas" is `docs/plans/2-statistics-ideas.md`. The dated sections of the pipeline's record are in `docs/history/pipeline-log.md` under their original titles.
+Pointers: D# are in `docs/decisions.md`; Q# in `docs/questions.md`; L# is `docs/legacy-audit.md`; DI# is `../cpn-trial-data/problems.md`. Reviews A, B and C are `docs/reviews/2026-12-12-statistical-review-a.md`, `-b.md` and `docs/reviews/2026-12-13-statistical-review-c.md`; the validation write-up is `docs/reviews/2026-12-12-loyo-validation.md`; "the statistics ideas" is `docs/plans/2-statistics-ideas.md`. The dated sections of the pipeline's record are in `docs/history/pipeline-log.md` under their original titles.
 
 ### The legacy analyses
 

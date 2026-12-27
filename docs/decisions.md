@@ -59,7 +59,8 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D49 | Corn's default application cost is $12 per acre; the other crops stay at $10 | published 2026-12-24 (corn `2026-12-23-9e0076e`) |
 | D50 | Programs in three groups by whether they are expected to pay ($3/acre band); no single best program named, in the API or the app | built and deployed 2026-12-24 |
 | D51 | The public book leaves screened trials out of its averages, and prints only wording reviewed for the public | built 2026-12-24 |
-| D52 | One tools site, one path per tool, later on UW–Madison AWS | building (plan 11) |
+| D52 | One tools site, one path per tool, later on UW–Madison AWS | live as a preview; kept in `cpn-tools-site` |
+| D53 | The trial data in their own repo, `cpn-trial-data` | done 2026-12-27; carries out D13 |
 
 ## Decisions
 
@@ -297,7 +298,8 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
   - **The app** gives ranges over the programs expected to pay instead of the best return and chance. It says "treat them as a set of options, not a ranking" on a check made for each result: whether the programs' returns differ by less than the smallest margin (half the 95% interval) among them. All pairs do at every crop's default inputs; at high pressure (corn, soybean foliar) only most do, and the sentence then says "most of the differences". This compares the gaps with each estimate's own uncertainty; it is not a test of the differences, whose uncertainty can be smaller because the estimates share trials and coefficients. The headline, two tiles and the chart come first; how sure the answer is and the "set of options" sentence go below the chart.
 - **D51 (2026-12-24, the maintainer; the whole-app review, items 62 and 63). The public trial summaries.** (1) A trial the calculator's negative-control screen rejects (D21; today only 2025 AL Escambia) is left out of every average, class and results figure of the book, and stays, marked, in the coverage counts and the lists of single trials. (2) The trial data's own notes (exclusion and withholding reasons, the problem list) are never printed: each has a wording written for a public reader, tied to the note's text, and a new or edited note shows a neutral default until someone words it. (3) Withheld trials are listed by name with such a reason, but for a copy of another trial (DI35, DI56), which nobody misses.
 
-- **D52 (2026-12-27, the maintainer). One tools site, one path per tool.** The CPN tools go under one hostname (`/roi/`, `/trials/`, `/seed/`, `/risk/`), each still its own app, repo and deploy, with a shared toolbar and theme. Paths rather than a subdomain per tool, as plan 11 first had it: a new tool then needs no new DNS name. It runs on Cloudflare (D2) until a UW–Madison AWS account and hostname are ready (likely `agtools.cals.wisc.edu`), with CPN and UW–Madison branding together and the CPN green theme kept. The trial summaries stay a separate deploy (D31) and get their own toolbar item. Details: [plan 11](plans/11-tools-site.md).
+- **D52 (2026-12-27, the maintainer). One tools site, one path per tool.** The CPN tools go under one address, each still its own app, repo and deploy, with a shared toolbar and look: this app at `/fungicide-roi/`, the trial summaries (still a separate deploy, D31) at `/trial-summaries/`. Decisions about the tools as a set are kept in `../cpn-tools-site/docs/decisions.md` from here on.
+- **D53 (2026-12-27, the maintainer). The trial data in their own repo.** `trial-data/` moved to `cpn-trial-data`, with its history, as D13 foresaw; its app to browse the data will live there too. It is cloned beside this repo, or found through `$CPN_TRIAL_DATA` (`pipeline/trial_data.py`). Older entries, plans and reviews still say `trial-data/`. The API, the web app and their deploy need none of it; four tests that read its files skip without it.
 
 ## Questions
 

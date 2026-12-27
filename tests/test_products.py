@@ -206,6 +206,7 @@ def test_legacy_price_and_none() -> None:
         )
 
 
+@pytest.mark.skipif(not cat.INGREDIENTS.exists(), reason="the ingredient list is in cpn-trial-data")
 def test_the_catalog_from_the_rules(survey, tmp_path) -> None:
     defs = [
         cat.Def("affiance", "Affiance", "fl oz", "Affiance", survey=cat.SurveyPrice("Affiance 15 fl oz")),

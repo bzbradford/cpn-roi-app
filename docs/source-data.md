@@ -57,7 +57,7 @@ The NMA ran in SAS (`results-metanalysis.html`, `Results.xlsx`); its `.sas` scri
 
 ## Soybean (foliar diseases)
 
-New on 2026-12-14, not a legacy crop: the 2022–2025 uniform fungicide trials for foliar diseases (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight; 91 trials), as the original analyst's pipeline input (`tmp/soybean-foliar/`), curated as `trial-data/` system `soybean-foliar` (problems DI41–DI46). The legacy app has no foliar soybean model, and we have no analysis of these trials, no protocol and no cooperators' files; how the crop enters the calculator is `PLAN.md` Q17. The 2026 trials (19, received 2026-12-15) came as the cooperators' own sheets gathered into one workbook with the protocol's treatment codes (`tmp/soybean-uft-2026/`, DI48).
+New on 2026-12-14, not a legacy crop: the 2022–2025 uniform fungicide trials for foliar diseases (frogeye leaf spot, Septoria brown spot, Cercospora leaf blight; 91 trials), as the original analyst's pipeline input (`tmp/soybean-foliar/`), curated as `../cpn-trial-data/` system `soybean-foliar` (problems DI41–DI46). The legacy app has no foliar soybean model, and we have no analysis of these trials, no protocol and no cooperators' files; how the crop enters the calculator is `PLAN.md` Q17. The 2026 trials (19, received 2026-12-15) came as the cooperators' own sheets gathered into one workbook with the protocol's treatment codes (`tmp/soybean-uft-2026/`, DI48).
 
 ## Alfalfa
 
@@ -81,9 +81,9 @@ Raw data: `1_data/raw_data/` (105 workbooks, one per trial × cut × variety, 20
 
 | Step | Now |
 | --- | --- |
-| Raw plot data | Collected per crop system into `trial-data/` (`trial-data/docs/data-inventory.md`): corn from the upload-tool workbooks and the coordinator's plot workbooks (every corn trial from its plots since 2026-12-14, DI1), soybean white mold from the standardised environment files, alfalfa from the 135 upload-tool workbooks at full precision, checked against the research station's own workbooks (trial-data DI49), soybean foliar from the original analyst's pipeline input. |
-| Merge, name standardisation, cleaning | `trial-data/curation/` adapters into one workbook per trial, with the product list and every problem found recorded (`trial-data/problems.md`, DI#). |
-| Plot → per-trial means and MSE | `pipeline/ingest.py` (arithmetic means, MSE from `value ~ treatment + rep`). Checked against the coordinator's 2019–2022 corn ANOVAs (`trial-data/curation/checks/`: the parity checks for each source; the exceptions are explained in `trial-data/problems.md`, e.g. DI39) and against the legacy per-trial datasets (`pipeline/legacy/compare_ingest.py`). |
+| Raw plot data | Collected per crop system into `../cpn-trial-data/` (`../cpn-trial-data/docs/data-inventory.md`): corn from the upload-tool workbooks and the coordinator's plot workbooks (every corn trial from its plots since 2026-12-14, DI1), soybean white mold from the standardised environment files, alfalfa from the 135 upload-tool workbooks at full precision, checked against the research station's own workbooks (trial-data DI49), soybean foliar from the original analyst's pipeline input. |
+| Merge, name standardisation, cleaning | `../cpn-trial-data/curation/` adapters into one workbook per trial, with the product list and every problem found recorded (`../cpn-trial-data/problems.md`, DI#). |
+| Plot → per-trial means and MSE | `pipeline/ingest.py` (arithmetic means, MSE from `value ~ treatment + rep`). Checked against the coordinator's 2019–2022 corn ANOVAs (`../cpn-trial-data/curation/checks/`: the parity checks for each source; the exceptions are explained in `../cpn-trial-data/problems.md`, e.g. DI39) and against the legacy per-trial datasets (`pipeline/legacy/compare_ingest.py`). |
 | Fits | Refitted from those tables (`pipeline/fit/`, `docs/methods.md`); the legacy fits are reproduced only for the parity tests (`pipeline/import_legacy.py`). |
 | Default costs | One product catalog for every crop (D41, 2026-12-20; `pipeline/products.py` → `params/products.json`): a price per product and unit, the 2024–25 U.S. cost summary's where it prices the product (`pipeline/costs.py` reads it); below, *Product prices*. |
 
@@ -93,9 +93,9 @@ So the original analysts' missing code (the upload tool's repos, the soybean cle
 
 Every crop's default product costs come from one catalog, `params/products.json`, written by `pipeline/products.py` (its docstring has the rules). A product has one default price per unit for every crop; each program is priced from its parts (product, rate in that crop, uses). Sources:
 
-- **The 2024–25 U.S. fungicide cost summary** (`trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`, created 2025-04-01, gitignored, SHA-256 in `trial-data/data/manifest.csv`; read by `pipeline/costs.py`): one column per product, priced per acre at the rate in its heading at 22 locations; the "U.S.Median" row ÷ the heading's rate is the price per unit.
+- **The 2024–25 U.S. fungicide cost summary** (`../cpn-trial-data/data/costs/raw/2024-25_fungicide-costs_US_all.xlsx`, created 2025-04-01, gitignored, SHA-256 in `../cpn-trial-data/data/manifest.csv`; read by `pipeline/costs.py`): one column per product, priced per acre at the rate in its heading at 22 locations; the "U.S.Median" row ÷ the heading's rate is the price per unit.
 - **The legacy calculator's default costs** (`pipeline/legacy/params/`), ÷ the legacy rate, where a legacy program is the product alone and the summary does not price it.
-- **The soybean program cost workbook's retailer quotes** (`trial-data/data/costs/raw/soybean-program-costs.xlsx`, created 2025-04-25, white mold's legacy source; read by `pipeline/costs.py`, `read_retailer`): their median, where neither of the above prices the product (Domark; the maintainer, 2026-12-20). Its Topsin and OxiDate 2.0 quotes are noted on those products, not used.
+- **The soybean program cost workbook's retailer quotes** (`../cpn-trial-data/data/costs/raw/soybean-program-costs.xlsx`, created 2025-04-25, white mold's legacy source; read by `pipeline/costs.py`, `read_retailer`): their median, where neither of the above prices the product (Domark; the maintainer, 2026-12-20). Its Topsin and OxiDate 2.0 quotes are noted on those products, not used.
 - Unused: the 2025 alfalfa cost survey (alfalfa's legacy source).
 
 Each product carries a short source for users (`default_price_source`), the full provenance (`default_price_detail`) and the number and range of its quotes in $ per unit where known (`default_price_quotes`). The rate a crop prices a product at is the pricing sheet's "Rate to price at" (`docs/plans/9-product-prices.csv`), for now.

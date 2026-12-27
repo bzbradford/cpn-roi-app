@@ -13,10 +13,10 @@ is a liquid, fl oz). A cell is read otherwise only where `QUOTE_FIX` says so, ch
 written: MW10's Endura, $4.48, is a price per oz, read as $35.84/acre at 8 oz; the column's median is then
 recomputed ($35.72, the workbook's $33.425).
 
-**Where it is read from.** `trial-data/data/costs/raw/` (gitignored, backed up outside git, as the trial
-data), verified against the SHA-256 in `trial-data/data/manifest.csv` (committed). Cost surveys are not part
+**Where it is read from.** `cpn-trial-data/data/costs/raw/` (gitignored, backed up outside git, as the trial
+data), verified against the SHA-256 in `cpn-trial-data/data/manifest.csv` (committed). Cost surveys are not part
 of the trial-data export contract, so `bin/import-trial-data` doesn't copy them; the fits read
-`trial-data/data/<system>/reference/` the same way for their parity checks. The workbook's checksum goes in
+`cpn-trial-data/data/<system>/reference/` the same way for their parity checks. The workbook's checksum goes in
 `Survey.provenance()`.
 
 **The retailer quotes** (`RETAILER`, `read_retailer`): the soybean program cost workbook (white mold's legacy
@@ -43,8 +43,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "trial-data/data"
+from pipeline.trial_data import TRIAL_DATA
+
+DATA = TRIAL_DATA / "data"
 MANIFEST = DATA / "manifest.csv"
 SURVEY = DATA / "costs/raw/2024-25_fungicide-costs_US_all.xlsx"
 SURVEY_TITLE = "2024–25 U.S. fungicide cost summary"
@@ -168,7 +169,7 @@ def sha256(path: Path) -> str:
 
 
 def manifest_sha256(path: Path, manifest: Path = MANIFEST) -> str | None:
-    """The checksum `trial-data/data/manifest.csv` records for a file under `trial-data/data/` (None: not
+    """The checksum `cpn-trial-data/data/manifest.csv` records for a file under `cpn-trial-data/data/` (None: not
     there, or not listed)."""
     try:
         rel = path.resolve().relative_to(DATA.resolve()).as_posix()
@@ -194,8 +195,8 @@ def read_survey(
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
-            f"{path}: the cost survey is not here (trial-data/data/ is gitignored and backed up outside git: "
-            "restore it and check it against trial-data/data/manifest.csv)"
+            f"{path}: the cost survey is not here (cpn-trial-data/data/ is gitignored and backed up outside git: "
+            "restore it and check it against cpn-trial-data/data/manifest.csv)"
         )
     digest = sha256(path)
     want = manifest_sha256(path)
@@ -349,8 +350,8 @@ def read_retailer(path: Path = RETAILER, title: str = RETAILER_TITLE) -> Retaile
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
-            f"{path}: the retailer workbook is not here (trial-data/data/ is gitignored and backed up outside "
-            "git: restore it and check it against trial-data/data/manifest.csv)"
+            f"{path}: the retailer workbook is not here (cpn-trial-data/data/ is gitignored and backed up outside "
+            "git: restore it and check it against cpn-trial-data/data/manifest.csv)"
         )
     digest = sha256(path)
     want = manifest_sha256(path)

@@ -5,7 +5,6 @@ web
 tests
 pipeline
 docs
-trial-data
 reports
 worker
 **/__pycache__
