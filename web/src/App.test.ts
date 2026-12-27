@@ -56,6 +56,7 @@ async function newCalls() {
 const open = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
 const panel = (name: string) => within(screen.getByRole('tabpanel', { name }))
 const yieldBox = (crop: string) => panel(crop).getByRole('textbox', { name: /^Yield/ })
+const yieldBoxIn = (crop: string) => panel(crop).getByRole('textbox', { name: /yield/i })
 const MOLD = 'Soybean: white mold'
 const FOLIAR = 'Soybean: foliar diseases'
 
@@ -75,6 +76,22 @@ it('gives every tab a panel to control, opened or not', () => {
     expect(controlled).toHaveAttribute('role', 'tabpanel')
     expect(controlled).toHaveAttribute('aria-labelledby', tab.id)
   }
+})
+
+it('comes back to the same tab and inputs after leaving the page', async () => {
+  const page = render(App)
+  await open('Alfalfa')
+  await newCalls()
+  const box = yieldBoxIn('Alfalfa')
+  await fireEvent.input(box, { target: { value: '1.7' } })
+  await settle()
+  page.unmount()
+  resetSharedFields()
+  resetPanelTabs()
+  render(App)
+  await settle()
+  expect(screen.getByRole('tab', { name: 'Alfalfa' })).toHaveAttribute('aria-selected', 'true')
+  expect(yieldBoxIn('Alfalfa')).toHaveValue('1.7')
 })
 
 it('keeps a crop’s inputs on return, and asks for nothing when nothing changed', async () => {

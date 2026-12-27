@@ -8,6 +8,7 @@ pipeline/build/summaries/book/ (open index.html).
 from __future__ import annotations
 
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -1841,6 +1842,17 @@ def edition() -> str:
     return f"Built on {time.strftime('%Y-%m-%d')} from commit `{commit}`."
 
 
+def add_header(book: Path, header: str) -> None:
+    """The CPN tools' toolbar and title band at the top of every page. Quarto's own include-before-body puts it
+    in the text column, beside the menus. The link that skips to the text stays first."""
+    for page in sorted(book.glob("*.html")):
+        text = page.read_text()
+        body = re.search(r'<body[^>]*>(<a id="quarto-skip-link".*?</a>)?', text)
+        if body is None:
+            raise ValueError(f"{page}: no <body> to put the header in")
+        page.write_text(text[: body.end()] + "\n" + header + text[body.end() :])
+
+
 def build(crops: list[str], out: Path = OUT, render: bool = True) -> Path:
     src = out / "src"
     if src.exists():
@@ -1864,6 +1876,7 @@ def build(crops: list[str], out: Path = OUT, render: bool = True) -> Path:
         )
     if render:
         subprocess.run(["quarto", "render", str(src), "--quiet"], check=True)
+        add_header(out / "book", (SOURCES / "_header.html").read_text())
     return out / "book"
 
 

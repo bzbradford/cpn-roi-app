@@ -26,6 +26,7 @@ import {
   type ProductChecks,
   type UserPrices,
 } from './products'
+import { asRecord, load, oneOf, save } from './saved'
 
 /** The prices, checks, view and adjustment every crop shares */
 export class ProductPrices {
@@ -75,6 +76,27 @@ export class ProductPrices {
     return Object.keys(this.prices).length > 0 || this.change !== 0
   }
 
+  /** Keep the prices, checks, view and adjustment for the visit */
+  save() {
+    const { prices, checks, view, change } = this
+    save('prices', { prices, checks, view, change })
+  }
+
+  /** Those kept from earlier in the visit */
+  restore() {
+    const saved = load('prices')
+    this.prices = Object.fromEntries(
+      Object.entries(asRecord(saved.prices)).filter(
+        (e): e is [string, number | null] => e[1] === null || (typeof e[1] === 'number' && e[1] >= 0),
+      ),
+    )
+    this.checks = Object.fromEntries(
+      Object.entries(asRecord(saved.checks)).filter((e): e is [string, boolean] => typeof e[1] === 'boolean'),
+    )
+    this.view = oneOf(['application', 'unit'], saved.view) ?? this.view
+    if (typeof saved.change === 'number') this.change = saved.change
+  }
+
   /** Prices back to the defaults and the adjustment to 0; the checks and the view stay */
   reset() {
     this.prices = {}
@@ -86,7 +108,10 @@ export class ProductPrices {
 let shared: ProductPrices | undefined
 
 export function productPrices(): ProductPrices {
-  shared ??= new ProductPrices()
+  if (!shared) {
+    shared = new ProductPrices()
+    shared.restore()
+  }
   return shared
 }
 

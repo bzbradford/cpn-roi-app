@@ -6,6 +6,7 @@ uv run uvicorn cpn_roi.api.app:app --reload
 import json
 import math
 import os
+import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
@@ -16,6 +17,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .. import __version__
 from ..efficacy import EfficacyParams, QueryError, efficacy_crops, load_efficacy, query
@@ -72,6 +75,24 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 # the container as is), CPN_ROI_ROOT_PATH=/api routes it and gives the docs page and OpenAPI's server URL the
 # prefix. A proxy that strips the prefix (the Vite dev server) needs no root path. Stripping and setting
 # it together breaks the mounted MCP app.
+# On the CPN tools site the API is one level deeper, /roi/api/...: its router strips /roi and names it in
+# X-Forwarded-Prefix, and this puts it back, so that the docs page and the server URL are right there too.
+class ForwardedPrefix:
+    """Restores the path prefix a proxy stripped (one path segment, else the header is ignored)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            prefix = Headers(scope=scope).get("x-forwarded-prefix", "")
+            if re.fullmatch(r"/[a-z0-9-]{1,40}", prefix):
+                scope = dict(scope)
+                scope["path"] = prefix + scope["path"]
+                scope["root_path"] = prefix + scope.get("root_path", "")
+        await self.app(scope, receive, send)
+
+
 app = FastAPI(
     title="CPN Fungicide ROI API",
     version=__version__,
@@ -79,6 +100,7 @@ app = FastAPI(
     lifespan=lifespan,
     root_path=os.environ.get("CPN_ROI_ROOT_PATH", ""),
 )
+app.add_middleware(ForwardedPrefix)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # public, read-only, no credentials

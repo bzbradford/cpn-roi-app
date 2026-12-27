@@ -6,6 +6,8 @@ import { afterEach } from 'vitest'
 import { resetProductPrices } from '@/lib/product-prices.svelte'
 
 afterEach(() => cleanup())
+// what a visit keeps (lib/saved.ts)
+afterEach(() => sessionStorage.clear())
 
 // jsdom has no matchMedia: answer "doesn't match" (a narrow screen)
 globalThis.matchMedia ??= ((query: string) => ({

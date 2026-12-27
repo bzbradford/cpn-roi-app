@@ -13,9 +13,11 @@ import {
 } from './inputs'
 import { CropPrices, productPrices, type ProductPrices } from './product-prices.svelte'
 import { CUSTOM, findClass, severityFor } from './pressure'
+import { asRecord, load, save } from './saved'
 
 /** Field inputs held in common by the crops of one group (SHARED_FIELD): the store, and which inputs */
 export interface SharedField {
+  group: string
   values: Record<string, number | null>
   names: readonly string[]
 }
@@ -29,11 +31,29 @@ export function sharedField(spec: CropSpec): SharedField | undefined {
   if (!share) return undefined
   let values = stores[share.group]
   if (!values) {
-    const fresh = $state(Object.fromEntries(share.inputs.map((n) => [n, spec.inputs[n]?.default ?? null])))
+    const saved = usable(spec, load(`field:${share.group}`))
+    const fresh = $state(
+      Object.fromEntries(share.inputs.map((n) => [n, saved[n] ?? spec.inputs[n]?.default ?? null])),
+    )
     stores[share.group] = fresh
     values = fresh
   }
-  return { values, names: share.inputs }
+  return { group: share.group, values, names: share.inputs }
+}
+
+/** Keep a shared field for the visit */
+export function saveSharedField({ group, values }: SharedField) {
+  save(`field:${group}`, values)
+}
+
+/** The saved values this crop still takes: a known input, a number, in its range */
+function usable(spec: CropSpec, saved: Record<string, unknown>): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(saved).filter((entry): entry is [string, number] => {
+      const input = Object.hasOwn(spec.inputs, entry[0]) ? spec.inputs[entry[0]] : undefined
+      return input !== undefined && typeof entry[1] === 'number' && inputError(entry[1], input) === null
+    }),
+  )
 }
 
 /** Forget the shared stores (tests: they outlive a panel) */
@@ -162,6 +182,26 @@ export class CropState {
   get programSelection(): 'all' | 'none' | 'some' {
     const n = this.spec.programs.filter((p) => this.selected[p.id]).length
     return n === this.spec.programs.length ? 'all' : n === 0 ? 'none' : 'some'
+  }
+
+  /** Keep the crop's own inputs for the visit; the shared field and the prices are kept by theirs */
+  save() {
+    const { pressureClass, disease } = this
+    save(`crop:${this.spec.crop}`, { values: this.#own, pressureClass, disease })
+  }
+
+  /** The inputs kept from earlier in the visit; what is missing or no longer fits stays at its default */
+  restore() {
+    const saved = load(`crop:${this.spec.crop}`)
+    const values = usable(this.spec, asRecord(saved.values))
+    for (const [name, value] of Object.entries(values))
+      if (Object.hasOwn(this.#own, name)) this.#own[name] = value
+    if (typeof saved.disease === 'string') this.chooseDisease(saved.disease)
+    if (typeof saved.pressureClass === 'string' && findClass(this.spec, saved.pressureClass))
+      this.choosePressure(saved.pressureClass)
+    // a custom severity: only with its value, or a class's would be taken for the user's own
+    else if (saved.pressureClass === null && Object.hasOwn(values, this.spec.severity_input))
+      this.choosePressure(CUSTOM)
   }
 
   /** Field inputs back to their defaults; prices, costs and checks untouched */

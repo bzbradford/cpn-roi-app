@@ -55,6 +55,13 @@ bin/publish-summaries --preview   # render, then serve it as deployed on http://
 bin/publish-summaries --no-render # deploy the book already built
 ```
 
+The top of every page is the CPN tools' toolbar and title band, `reports/trial-summaries/_header.html`: generated, never edited here. When the shared look or the list of tools changes, export it again from `../cpn-tools-site` (and copy the font files if they changed), then publish:
+
+```bash
+pnpm export:toolbar trials ../cpn-roi-app/reports/trial-summaries/_header.html "What the fungicide trials show" \
+  "Trial summaries" "Where the university trials behind the Fungicide ROI Calculator ran, how much disease they had, and how yields responded."
+```
+
 It refuses uncommitted changes in `pipeline/` or `reports/trial-summaries/` (`--allow-dirty` overrides; the page then says `-dirty`), because the book's front page names the exports and the commit it was built from: that line is how to tell what the live site shows. Same login as the calculator (`npx wrangler login` once, from `worker/`); no Docker needed. Cost: static assets are served without running the Worker, so nothing beyond the plan.
 
 ## Account setup (the project lead and the maintainer)

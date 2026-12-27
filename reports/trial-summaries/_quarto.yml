@@ -4,6 +4,9 @@
 project:
   type: book
   output-dir: ../book
+  resources:
+    - "*.woff2"
+    - "*-OFL.txt"
 
 book:
   title: "What the fungicide trials show"
@@ -20,6 +23,10 @@ format:
   html:
     theme: cosmo
     css: styles.css
+    grid:  # as wide as the other CPN tools
+      sidebar-width: 250px
+      body-width: 880px
+      margin-width: 260px
     toc: true
     toc-depth: 3
     toc-expand: true  # the h3 entries always shown, not only inside the section being read

@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from pipeline.summaries import book
 from pipeline.summaries import data as D
 
 
@@ -342,6 +343,18 @@ def test_the_book_does_not_call_a_published_crop_missing() -> None:
     ).read_text()
     for stale in ("still to be decided", "doesn't offer that system", "Not yet a crop"):
         assert stale not in text
+
+
+def test_every_page_gets_the_tools_header(tmp_path) -> None:
+    (tmp_path / "a.html").write_text('<html><body class="x"><main>text</main></body></html>')
+    book.add_header(tmp_path, r"<header>\1</header>")
+    assert (
+        (tmp_path / "a.html")
+        .read_text()
+        .startswith(r'<html><body class="x">' "\n" r"<header>\1</header><main>")
+    )
+    header = (book.SOURCES / "_header.html").read_text()
+    assert "/trials/" in header and "What the fungicide trials show" in header
 
 
 def test_rows_have_the_checks_error_in_the_interval_and_disease_prevented_as_a_reduction(monkeypatch):

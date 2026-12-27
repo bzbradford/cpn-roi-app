@@ -4,6 +4,7 @@
  * for once and shared by its crop's tab and About; one that failed is not kept, so the next ask is a new one.
  */
 import { CROPS, loadCrop, type CropId, type CropSpec } from './catalog'
+import { load, oneOf, save } from './saved'
 
 export type View = CropId | 'about'
 
@@ -19,7 +20,13 @@ export class AppTabs {
   #aboutFailed = false
 
   constructor() {
-    this.open(this.#view)
+    // the tab open earlier in the visit
+    this.open(oneOf<View>([...CROPS, 'about'], load('tabs').view) ?? this.#view)
+  }
+
+  /** Keep the open tab for the visit */
+  save() {
+    save('tabs', { view: this.view })
   }
 
   get view(): View {

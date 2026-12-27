@@ -430,6 +430,24 @@ def test_served_under_a_prefix(client: TestClient) -> None:
     assert r.json()["result"]["tools"]
 
 
+def test_served_under_the_tools_sites_prefix(client: TestClient) -> None:
+    """The tools site's router strips /roi and names it in X-Forwarded-Prefix: the same routes answer, and the docs
+    page and the schema's server point under /roi/api. Anything but one plain segment is ignored."""
+    c = TestClient(app, root_path="/api")
+    roi = {"X-Forwarded-Prefix": "/roi"}
+    assert c.get("/api/v1/crops", headers=roi).status_code == 200
+    assert "'/roi/api/openapi.json'" in c.get("/api/docs", headers=roi).text
+    assert c.get("/api/openapi.json", headers=roi).json()["servers"][0] == {"url": "/roi/api"}
+    r = c.post(
+        "/api/mcp/",
+        headers={**MCP_HEADERS, **roi},
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+    )
+    assert r.status_code == 200, r.text
+    for bad in ("//evil.example", "/a/b", "/<script>", "roi"):
+        assert "'/api/openapi.json'" in c.get("/api/docs", headers={"X-Forwarded-Prefix": bad}).text
+
+
 def test_soybean_foliar_routes_and_operation_ids(client: TestClient) -> None:
     """The crop id keeps its hyphen in the routes; operation ids are identifiers (`roi_soybean_foliar`)."""
     paths = client.get("/openapi.json").json()["paths"]

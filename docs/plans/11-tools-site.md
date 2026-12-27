@@ -1,6 +1,6 @@
 # 11. A Crop Protection Network tools site (2026-12-13)
 
-**Status:** building. Direction decided 2026-12-27 (D52); steps 1 and 2 are built in `../cpn-tools-site`; step 3 is done for the seed tool and this app on their `tools-toolbar` branches. Nothing is deployed. Rewritten 2026-12-27; the first version, with one subdomain per tool, is in git history.
+**Status:** building. Direction decided 2026-12-27 (D52); steps 1 and 2 are built in `../cpn-tools-site`; steps 3 and 4 are done (the seed tool on its `tools-toolbar` branch). Nothing is deployed. Rewritten 2026-12-27; the first version, with one subdomain per tool, is in git history.
 
 One site for the Crop Protection Network's decision tools, split off from cropprotectionnetwork.org so they can move faster than the main site: one address, one look, and a toolbar on every page to switch between tools. Its code is in `../cpn-tools-site`.
 
@@ -42,7 +42,7 @@ One site for the Crop Protection Network's decision tools, split off from croppr
 `wrangler dev` with the three existing Workers behind the router, in Chromium: every page, script, image and API call loaded with no failed requests, including the calculator's charts, the seed tool's tabs and Back button, and a trial summaries chapter with all its figures. Service bindings to the two static-only Workers work locally; that is still to be confirmed on Cloudflare itself. The seed tool and the trial summaries needed no changes. This app needs three:
 
 - **The web build's API address:** done on the branch: the app finds its API beside itself, so one build works at `/` and under `/roi/`.
-- **The API docs page** still loads its schema from `/api/openapi.json`, which is outside `/roi/`, so it fails there. The API needs `CPN_ROI_ROOT_PATH=/roi/api`, and the router and the Worker must then pass `/roi/api/...` through unstripped (stripping and setting a root path breaks the MCP app).
+- **The API docs page** loaded its schema from `/api/openapi.json`, outside `/roi/`. Done: the router names the prefix it strips in `X-Forwarded-Prefix`, and the API puts it back. (On AWS, where CloudFront strips nothing, set `CPN_ROI_ROOT_PATH=/roi/api` instead.)
 - **MCP refuses unknown hosts** (421 for the future hostname): add each new hostname to `ALLOWED_HOSTS` (done on the branch for `tools.cpn-tools.workers.dev`).
 
 ## Steps
@@ -50,7 +50,7 @@ One site for the Crop Protection Network's decision tools, split off from croppr
 1. **Routing test.** Done locally.
 2. **`cpn-ui`,** first version: tokens, logos, toolbar, title band, footer. Then the real home and risk pages. Built locally; for the maintainer to look at.
 3. **The toolbar in each app:** seed, then this one, then the trial summaries. Left out of embedded, printed and offline versions. It scrolls away rather than pinning, because the seed tool's tab bar pins to the top.
-4. **This app's changes** above, and keep the calculator's inputs for the visit: today they are lost on leaving the page, which matters once switching tools is one click.
+4. **This app's changes** above, and the calculator's inputs kept for the visit (`web/src/lib/saved.ts`). Done.
 5. **Deploy `tools`** beside the existing addresses, check it, then redirect the old ones. Keep the seed tool's old `data/` address answering, since downloaded offline copies check it for updates; retire its GitHub Pages copy.
 6. **Move to AWS** once the account and hostname exist.
 

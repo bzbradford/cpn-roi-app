@@ -3,7 +3,7 @@
   import { tick } from 'svelte'
 
   import type { CropId, CropSpec } from '@/lib/catalog'
-  import { CropState, sharedField } from '@/lib/crop-state.svelte'
+  import { CropState, saveSharedField, sharedField } from '@/lib/crop-state.svelte'
   import { fieldInputs, tabMarker } from '@/lib/inputs'
   import { panelTabs, type InputsTab } from '@/lib/panel-tabs.svelte'
   import { RoiQuery } from '@/lib/roi-query.svelte'
@@ -21,7 +21,12 @@
 
   // The panel is keyed by crop in App, so the spec never changes under one state
   // svelte-ignore state_referenced_locally
-  const crop = new CropState(spec, sharedField(spec))
+  const shared = sharedField(spec)
+  // svelte-ignore state_referenced_locally
+  const crop = new CropState(spec, shared)
+  crop.restore()
+  $effect(() => crop.save())
+  $effect(() => shared && saveSharedField(shared))
   // svelte-ignore state_referenced_locally
   const query = new RoiQuery(spec.crop as CropId)
 

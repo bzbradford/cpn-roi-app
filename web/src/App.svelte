@@ -10,8 +10,15 @@
   import { CROP_LABELS, CROPS } from './lib/catalog'
   import { failureMessage } from './lib/retry'
   import { isEmbedded, isFramed, postHeightToParent } from './lib/embed'
+  import { restorePanelTabs, savePanelTabs } from './lib/panel-tabs.svelte'
+  import { productPrices } from './lib/product-prices.svelte'
 
   const tabs = new AppTabs()
+  restorePanelTabs()
+  // Kept for the visit (lib/saved.ts); each crop's inputs are kept by its panel
+  $effect(() => tabs.save())
+  $effect(() => savePanelTabs())
+  $effect(() => productPrices().save())
 
   const embedded = isEmbedded(location.search, isFramed())
   onMount(() => (embedded ? postHeightToParent() : undefined))

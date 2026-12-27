@@ -1,20 +1,29 @@
-/* CPN colors (web/src/app.css): green headings and links, quiet tables. */
-:root {
-  --cpn-green: #0b6623;
-  --cpn-green-dark: #084d1a;
-  --cpn-ink: #233b2d;
-  --cpn-line: #dce2d7;
-}
-body { color: var(--cpn-ink); font-family: Arial, "Liberation Sans", sans-serif; }
-h1, h2, h3, .title { color: var(--cpn-green-dark); font-family: "Roboto Condensed", Arial, sans-serif; }
-a { color: var(--cpn-green); }
+/* The CPN tools' look (@cpn/ui): the --color-*, --font-* and --container-page variables come with the toolbar,
+   in _header.html, which pipeline/summaries/book.py puts at the top of every page. */
+@font-face { font-family: "Red Hat Text"; src: url("red-hat-text.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Red Hat Text"; src: url("red-hat-text-italic.woff2") format("woff2"); font-weight: 300 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Roboto Condensed"; src: url("roboto-condensed.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+html:root { font-size: 16px; }
+body { color: var(--color-ink); font-family: var(--font-sans); }
+h1, h2, h3, .quarto-title .title { color: var(--color-brand-700); font-family: var(--font-heading); }
+#quarto-content a { color: var(--color-brand-600); }
+#quarto-sidebar .sidebar-link.active { color: var(--color-brand-700); font-weight: 700; }
+/* The band above names the book: not again in the menu, nor on the first page (the one with a subtitle). */
+.sidebar-title, #title-block-header:has(.subtitle) { display: none; }
+figcaption, caption { color: var(--color-ink-muted) !important; }
+/* On a phone a wide table scrolls by itself, not the page. */
+@media (max-width: 767px) { #quarto-content table { display: block; max-width: 100%; overflow-x: auto; } }
+/* On narrow screens Quarto fixes its chapter menu to the top of the window, over the toolbar: it sticks there
+   instead, once the toolbar has scrolled away. */
+#quarto-header.fixed-top { position: sticky; transform: none; }
+body { padding-top: 0 !important; }
 table { font-size: 0.85rem; }
-table td, table th { border-color: var(--cpn-line) !important; }
+table td, table th { border-color: var(--color-line) !important; }
 .trial-list table { font-size: 0.78rem; }
 /* Figures are drawn 1400 px wide (pipeline/summaries/figures.py) for the ~700 px column: show each at the
    column's width, so every figure has the same scale. */
 .quarto-figure img.figure-img { width: 100%; height: auto; }
 /* The table of contents: the section being read in CPN green and bold, with a green bar (Quarto's default is a
    thin grey bar and the theme's blue, easy to miss). */
-#TOC .nav-link.active { color: var(--cpn-green) !important; font-weight: 700; border-left-color: var(--cpn-green) !important; border-left-width: 3px !important; }
-#TOC .nav-link:hover { color: var(--cpn-green-dark); }
+#TOC .nav-link.active { color: var(--color-brand-600) !important; font-weight: 700; border-left-color: var(--color-brand-600) !important; border-left-width: 3px !important; }
+#TOC .nav-link:hover { color: var(--color-brand-700); }
