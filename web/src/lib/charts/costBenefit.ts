@@ -4,7 +4,7 @@ import { formatDollars, formatTickDollars } from '../format'
 import { PAY_COLOR, countGroups } from '../paying'
 import type { EChartsCoreOption } from './echarts'
 import { niceRange, programTooltip, type CustomApi } from './netBenefit'
-import { withAlpha, type Palette } from './palette'
+import { CHART_FONT, withAlpha, type Palette } from './palette'
 
 export const COST_BENEFIT_HEIGHT = 420
 
@@ -60,7 +60,7 @@ export function costBenefitOption(
     animation: false,
     aria: { enabled: true, label: { description: describeCostBenefit(results, muted) } },
     grid: { top: 24, bottom: 48, left: 16, right: narrow ? 12 : 24, containLabel: true },
-    textStyle: { fontFamily: 'Arial, sans-serif', color: palette.ink, fontSize },
+    textStyle: { fontFamily: CHART_FONT, color: palette.ink, fontSize },
     tooltip: {
       trigger: 'item',
       confine: true,
@@ -107,7 +107,11 @@ export function costBenefitOption(
                 type: 'text',
                 x: at(x.min, y.max)[0] + 8,
                 y: at(x.min, y.max)[1] + 8,
-                style: { text: 'Pays on average ▴', fill: palette.gain, font: `bold ${fontSize}px Arial` },
+                style: {
+                  text: 'Pays on average ▴',
+                  fill: palette.gain,
+                  font: `bold ${fontSize}px ${CHART_FONT}`,
+                },
               },
               {
                 type: 'text',
@@ -116,7 +120,7 @@ export function costBenefitOption(
                 style: {
                   text: '▾ Not profitable',
                   fill: palette.loss,
-                  font: `bold ${fontSize}px Arial`,
+                  font: `bold ${fontSize}px ${CHART_FONT}`,
                   align: 'right',
                   verticalAlign: 'bottom',
                 },
@@ -129,7 +133,7 @@ export function costBenefitOption(
                 style: {
                   text: 'Breakeven',
                   fill: palette.muted,
-                  font: `${fontSize - 1}px Arial`,
+                  font: `${fontSize - 1}px ${CHART_FONT}`,
                   align: 'right',
                   verticalAlign: 'top',
                 },

@@ -13,6 +13,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@cpn/ui": "github:bzbradford/cpn-tools-site#10229f77c746446b1a5bca3c10681098809e685a&path:/packages/cpn-ui",
     "bits-ui": "^2.24.0",
     "echarts": "^6.1.0",
     "openapi-fetch": "^0.17.0"

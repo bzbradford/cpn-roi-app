@@ -11,7 +11,7 @@ import {
 } from '../format'
 import { PAY_COLOR, PAY_GROUPS, byPayGroup, countGroups } from '../paying'
 import type { EChartsCoreOption } from './echarts'
-import { withAlpha, type Palette } from './palette'
+import { CHART_FONT, withAlpha, type Palette } from './palette'
 
 /** Pixels per program row at least, so the chart grows with the number of programs */
 export const ROW_HEIGHT = 34
@@ -28,7 +28,7 @@ function labels(width: number): { width: number; fontSize: number; lineHeight: n
   }
 }
 
-/** Lines a label takes when wrapped at words into `width` px (Arial averages about 0.5 em a character) */
+/** Lines a label takes when wrapped at words into `width` px (the chart font averages about 0.5 em a character) */
 export function wrappedLines(text: string, width: number, fontSize: number): number {
   const room = Math.max(1, Math.floor(width / (fontSize * 0.5)))
   let lines = 1
@@ -191,7 +191,7 @@ export function netBenefitOption(
           style: {
             text: heading.text,
             fill: palette.ink,
-            font: `bold ${narrow ? 12 : 13}px Arial`,
+            font: `bold ${narrow ? 12 : 13}px ${CHART_FONT}`,
             verticalAlign: 'middle',
           },
         },
@@ -204,7 +204,7 @@ export function netBenefitOption(
     animation: false,
     aria: { enabled: true, label: { description: describe(results, pct, innerPct, muted) } },
     grid: { ...GRID, containLabel: true },
-    textStyle: { fontFamily: 'Arial, sans-serif', color: palette.ink, fontSize },
+    textStyle: { fontFamily: CHART_FONT, color: palette.ink, fontSize },
     tooltip: {
       trigger: 'item',
       confine: true,

@@ -1,16 +1,22 @@
 <script lang="ts">
+  import { TitleBand, Toolbar } from '@cpn/ui'
+  import logo from '@cpn/ui/assets/cpn-logo.png'
   import type { Snippet } from 'svelte'
 
-  import logo from '@/assets/cpn-logo-2022.png'
+  import { showsToolbar } from '@/lib/tools-site'
 
-  // compact: embedded in the CPN website, which has its own header; only the title band and tabs remain
+  // The CPN tools' toolbar and title band (@cpn/ui), the band with the app's tabs. At this app's own address,
+  // where the toolbar's links wouldn't work, a plain bar with the logo stands in.
+  // compact: embedded in the CPN website, which has its own header; only the title and tabs remain
   let { compact = false, children }: { compact?: boolean; children: Snippet } = $props()
 </script>
 
-<header>
-  {#if !compact}
-    <div class="border-t-4 border-b border-t-brand-600 border-b-line bg-surface-raised">
-      <div class="mx-auto flex max-w-page items-center justify-between gap-6 px-3 py-2.5 sm:px-6">
+{#if !compact}
+  {#if showsToolbar(location.pathname, import.meta.env.DEV)}
+    <Toolbar current="roi" />
+  {:else}
+    <header class="border-t-4 border-b border-t-brand-600 border-b-line bg-surface-raised">
+      <div class="mx-auto flex max-w-page items-center justify-between gap-6 p-3 sm:px-6">
         <a
           href="https://cropprotectionnetwork.org/"
           target="_blank"
@@ -18,39 +24,24 @@
           aria-label="Crop Protection Network home (opens in a new tab)"
           class="shrink"
         >
-          <img
-            src={logo}
-            width="678"
-            height="272"
-            alt="Crop Protection Network — A Product of Land Grant Universities"
-            class="block h-auto w-40 sm:w-52"
-          />
+          <img src={logo} width="640" height="232" alt="Crop Protection Network" class="block h-11 w-auto" />
         </a>
         <span class="text-right text-xs font-bold tracking-widest text-ink-muted uppercase">
           Decision tools
         </span>
       </div>
-    </div>
+    </header>
   {/if}
+{/if}
 
-  <div class="border-b-[6px] border-accent bg-brand-700 text-white">
-    <div class="mx-auto max-w-page px-3 sm:px-6">
-      <div class={compact ? 'pt-4 pb-3' : 'pt-5 pb-4 sm:pt-7 sm:pb-5'}>
-        <p class="flex items-center gap-2.5 text-xs font-bold tracking-[0.15em] text-yellow uppercase">
-          <span class="h-1 w-6 rounded-full bg-yellow" aria-hidden="true"></span>
-          Fungicide return on investment
-        </p>
-        <h1 class={['mt-1.5 font-bold', compact ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl']}>
-          Fungicide ROI Calculator
-        </h1>
-        {#if !compact}
-          <p class="mt-2 hidden max-w-3xl text-base/relaxed text-white/85 sm:block">
-            Which fungicide programs are likely to pay for themselves in your field? Estimates from multi-year
-            university trials, for your yield, prices, disease pressure and costs.
-          </p>
-        {/if}
-      </div>
-      {@render children()}
-    </div>
-  </div>
-</header>
+<section aria-label="Fungicide ROI Calculator">
+  <TitleBand
+    eyebrow="Fungicide return on investment"
+    title="Fungicide ROI Calculator"
+    intro={compact
+      ? undefined
+      : 'Which fungicide programs are likely to pay for themselves in your field? Estimates from multi-year university trials, for your yield, prices, disease pressure and costs.'}
+  >
+    {@render children()}
+  </TitleBand>
+</section>

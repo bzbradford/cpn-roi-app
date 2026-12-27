@@ -55,10 +55,10 @@ All project context lives in the repo, not in Claude's memory, so anyone can rea
 
 ## Frontend conventions
 
-- **Look:** the CPN palette and type of the seed-treatment tool (`../whats-on-your-seed-v2/src/styles/base.css`), as Tailwind v4 design tokens in `src/app.css`. Use the tokens (`bg-surface`, `text-ink`, `border-control`, `text-gain` …), not raw palette colors. Yellow is for accents on green, never text on white.
+- **Look:** the toolbar, title band, fonts, logos and shared Tailwind v4 tokens come from `@cpn/ui` (`../cpn-tools-site/packages/cpn-ui`, pinned to a commit in `web/package.json`); the results' own tokens are in `src/app.css`. Use the tokens (`bg-surface`, `text-ink`, `border-control`, `text-gain` …), not raw palette colors. Yellow is for accents on green, never text on white.
 - **Controls:** Bits UI where a control needs it (Tabs, Tooltip, RadioGroup), else native elements. Range inputs go through `Slider`, dollar amounts through `CostInput` (to the cent, L18; `decimals` for prices per unit), notes through `Tip` on the text they explain, not on (i) buttons.
 - **Charts:** ECharts through pure, unit-tested option builders (`src/lib/charts/`, D7), rendered by `Chart.svelte`. `--color-series-*` for compared programs, keyed to the program, not its rank; `gain`/`loss` only for profit and loss.
-- **The API** is called only through `src/lib/api/client.ts` (`VITE_API_URL`, default `/api`). After an API change, run `bin/types`, then fix what the type checker finds.
+- **The API** is called only through `src/lib/api/client.ts` (`/api`, or `/roi/api` on the tools site: `src/lib/tools-site.ts`). After an API change, run `bin/types`, then fix what the type checker finds.
 - **The iframe:** relative asset paths (`base: './'`), no CDN resources.
 - **Accessibility:** every control has a label; errors are tied to their input with `aria-describedby`.
 - **Visual changes:** make them, let the maintainer look in their own dev server, then add tests once the behaviour settles.

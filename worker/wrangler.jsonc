@@ -28,7 +28,7 @@
   // restarts the Durable Object (src/index.ts); 'dev' for `pnpm dev`.
   "define": { "DEPLOY_ID": "'dev'" },
   "vars": {
-    // The workers.dev address (the account's subdomain is cpn-tools); add a custom domain when there is one.
-    "ALLOWED_HOSTS": "roi.cpn-tools.workers.dev",
+    // The app's own address and the CPN tools site's; add a custom domain when there is one.
+    "ALLOWED_HOSTS": "roi.cpn-tools.workers.dev,tools.cpn-tools.workers.dev",
   },
 }

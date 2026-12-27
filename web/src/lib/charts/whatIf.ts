@@ -4,7 +4,7 @@ import { formatDollars, formatPercent, formatProbability, formatTickDollars, for
 import { PAY_GROUPS, PAY_LABELS, byPayGroup } from '../paying'
 import type { EChartsCoreOption } from './echarts'
 import { escapeHtml, niceRange } from './netBenefit'
-import { withAlpha, type Palette } from './palette'
+import { CHART_FONT, withAlpha, type Palette } from './palette'
 
 export const WHAT_IF_HEIGHT = 380
 /** Programs drawn in color at once: the palette's series colors, every pair distinct */
@@ -204,7 +204,7 @@ export function whatIfOption(input: WhatIfInput, palette: Palette, width = 800):
     animation: false,
     aria: { enabled: true, label: { description: describeWhatIf(input) } },
     grid: { top: 24, bottom: 48, left: 30, right: endLabels ? 132 : 16, containLabel: true },
-    textStyle: { fontFamily: 'Arial, sans-serif', color: palette.ink, fontSize },
+    textStyle: { fontFamily: CHART_FONT, color: palette.ink, fontSize },
     tooltip: {
       trigger: 'axis',
       confine: true,

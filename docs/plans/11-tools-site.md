@@ -1,6 +1,6 @@
 # 11. A Crop Protection Network tools site (2026-12-13)
 
-**Status:** building. Direction decided 2026-12-27 (D52); steps 1 and 2 are built locally in `../cpn-tools-site`, nothing is deployed. Rewritten 2026-12-27; the first version, with one subdomain per tool, is in git history.
+**Status:** building. Direction decided 2026-12-27 (D52); steps 1 and 2 are built in `../cpn-tools-site`; step 3 is done for the seed tool and this app on their `tools-toolbar` branches. Nothing is deployed. Rewritten 2026-12-27; the first version, with one subdomain per tool, is in git history.
 
 One site for the Crop Protection Network's decision tools, split off from cropprotectionnetwork.org so they can move faster than the main site: one address, one look, and a toolbar on every page to switch between tools. Its code is in `../cpn-tools-site`.
 
@@ -9,7 +9,7 @@ One site for the Crop Protection Network's decision tools, split off from croppr
 - **Separate apps under a small parent site.** Each tool keeps its own repo, release schedule and deploy, so a broken deploy breaks one tool, not the site.
 - **One hostname, one path per tool,** not a subdomain each: a new tool needs no new DNS name or certificate.
 - **Links, not iframes.** Each app carries the toolbar itself and switching tools is a normal page load, so links, the Back button and phone layouts keep working. Iframes stay for embedding a single tool in another site.
-- **Header:** a slim white toolbar with the logos, above the dark green title band this app has now. The CPN green theme stays. Every tool's band is set up as this app's is: a yellow label for the kind of tool, the title, a sentence, then any tabs. Text is in Red Hat Text (UW–Madison's web font), headings in Roboto Condensed, with CPN's new logo.
+- **Header:** a slim white toolbar with the logos, above the dark green title band this app has now. The colors are CPN's 2026 brand colors, on trial: the tools' own stay commented in `@cpn/ui`'s `tokens.css`. Every tool's band is set up as this app's is: a yellow label for the kind of tool, the title, a sentence, then any tabs. Text is in Red Hat Text (UW–Madison's web font), headings in Roboto Condensed, with CPN's new logo.
 - **Trial summaries are a top-level toolbar item.**
 - **Hosting:** Cloudflare (`*.workers.dev`) now, a UW–Madison AWS account later. The likely address is `agtools.cals.wisc.edu`, with CPN and UW–Madison branding side by side.
 
@@ -41,9 +41,9 @@ One site for the Crop Protection Network's decision tools, split off from croppr
 
 `wrangler dev` with the three existing Workers behind the router, in Chromium: every page, script, image and API call loaded with no failed requests, including the calculator's charts, the seed tool's tabs and Back button, and a trial summaries chapter with all its figures. Service bindings to the two static-only Workers work locally; that is still to be confirmed on Cloudflare itself. The seed tool and the trial summaries needed no changes. This app needs three:
 
-- **The web build's API address:** `VITE_API_URL=api` (relative) instead of `/api`. A build setting; no code changes.
+- **The web build's API address:** done on the branch: the app finds its API beside itself, so one build works at `/` and under `/roi/`.
 - **The API docs page** still loads its schema from `/api/openapi.json`, which is outside `/roi/`, so it fails there. The API needs `CPN_ROI_ROOT_PATH=/roi/api`, and the router and the Worker must then pass `/roi/api/...` through unstripped (stripping and setting a root path breaks the MCP app).
-- **MCP refuses unknown hosts** (421 for the future hostname): add each new hostname to `ALLOWED_HOSTS`.
+- **MCP refuses unknown hosts** (421 for the future hostname): add each new hostname to `ALLOWED_HOSTS` (done on the branch for `tools.cpn-tools.workers.dev`).
 
 ## Steps
 

@@ -4,7 +4,7 @@
   import type { ECharts } from 'echarts/core'
 
   import type { EChartsCoreOption } from '@/lib/charts/echarts'
-  import { readPalette, type Palette } from '@/lib/charts/palette'
+  import { CHART_FONT, readPalette, type Palette } from '@/lib/charts/palette'
 
   import Loading from './Loading.svelte'
 
@@ -37,7 +37,11 @@
       if (chart) chart.resize()
       else if (!starting) {
         starting = true
-        void import('@/lib/charts/echarts').then(({ echarts }) => {
+        // A canvas isn't redrawn when a font arrives, so wait for it too (without it, the fallback is used)
+        const fonts = ['', 'bold '].map((weight) => document.fonts?.load(`${weight}13px ${CHART_FONT}`))
+        const load = import('@/lib/charts/echarts')
+        void Promise.allSettled(fonts).then(async () => {
+          const { echarts } = await load
           if (!disposed) chart = echarts.init(element, undefined, { renderer: 'canvas' })
         })
       }

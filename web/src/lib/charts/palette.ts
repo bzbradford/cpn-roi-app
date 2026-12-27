@@ -29,13 +29,16 @@ const TOKENS: Record<Single, string> = {
 }
 const SERIES_TOKENS = ['--color-series-1', '--color-series-2', '--color-series-3', '--color-series-4']
 
+/** The charts' font: the page's (--font-sans). Drawn on a canvas, so Chart.svelte loads it before the first draw */
+export const CHART_FONT = "'Red Hat Text', sans-serif"
+
 /** Fallbacks for tests and for a stylesheet that hasn't loaded */
 export const DEFAULT_PALETTE: Palette = {
   ink: '#233b2d',
   muted: '#566359',
   line: '#dce2d7',
-  brand: '#084d1a',
-  accent: '#a7c339',
+  brand: '#00572f',
+  accent: '#6ba041',
   gain: '#0b6623',
   loss: '#9c4239',
   surface: '#ffffff',

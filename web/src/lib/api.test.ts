@@ -43,4 +43,8 @@ describe('apiBase', () => {
     expect(apiBase('https://roi.example.org/')).toBe('https://roi.example.org/api')
     expect(apiBase('https://roi.example.org/embed/corn?x=1')).toBe('https://roi.example.org/api')
   })
+
+  it('is beside the app on the tools site', () => {
+    expect(apiBase('https://tools.example.org/roi/?x=1')).toBe('https://tools.example.org/roi/api')
+  })
 })
