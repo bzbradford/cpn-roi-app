@@ -55,7 +55,7 @@ bin/publish-summaries --preview   # render, then serve it as deployed on http://
 bin/publish-summaries --no-render # deploy the book already built
 ```
 
-The top of every page is the CPN tools' toolbar and title band, `reports/trial-summaries/_header.html`: generated, never edited here. When the shared look or the list of tools changes, export it again from `../cpn-tools-site` (and copy the font files if they changed), then publish:
+The top of every page is the CPN tools' toolbar and title band, `reports/trial-summaries/_header.html`: generated, never edited here. When the shared look or the list of tools changes, export it again from `../cpn-tools-site` (and copy the font files if they changed; the figures use both, their colors set at the top of `pipeline/summaries/figures.py`), then publish:
 
 ```bash
 pnpm export:toolbar trials ../cpn-roi-app/reports/trial-summaries/_header.html "What the fungicide trials show" \

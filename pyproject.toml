@@ -25,6 +25,8 @@ dev = [
     "watchfiles>=1.3.0",
 ]
 summaries = [
+    "brotli>=1.2.1",
+    "fonttools>=4.69.1",
     "matplotlib>=3.11.2",
 ]
 

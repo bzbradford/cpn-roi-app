@@ -1,4 +1,6 @@
-"""The trial summaries' figures (matplotlib, static PNG). Colors are the web app's tokens (web/src/app.css).
+"""The trial summaries' figures (matplotlib, static PNG). The colors and fonts are the CPN tools'
+shared look (@cpn/ui): the tokens in reports/trial-summaries/_header.html (a test checks they agree) and the
+book's own font files, so the figures come out the same on any machine.
 
 Every figure is the same fixed width, `WIDTH` × `DPI` = 1400 px, shown at the book's ~700 px column: twice
 the display resolution, so text set in points reads at about 1.4 px per point (9.5 pt body ≈ 13 px, 8.5 pt
@@ -14,6 +16,7 @@ adds the note to the caption."""
 
 from __future__ import annotations
 
+import tempfile
 import textwrap
 from collections.abc import Collection
 from itertools import pairwise
@@ -26,16 +29,37 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 from matplotlib import font_manager
 
-BRAND = "#0b6623"
+GREEN = "#347a3e"  # --color-brand-600: the marks
+BRAND = "#00572f"  # --color-brand-700: titles, and fills that carry white text
 INK = "#233b2d"
 MUTED = "#566359"
 LINE = "#dce2d7"
 MEANS = "#c86a12"  # series-2: means-only trials, set apart from plot-level ones
 
-_installed = {f.name for f in font_manager.fontManager.ttflist}
-FONTS = [f for f in ("Arial", "Liberation Sans", "DejaVu Sans") if f in _installed] or ["sans-serif"]
+SOURCES = Path(__file__).resolve().parents[2] / "reports" / "trial-summaries"
+_fonts = tempfile.TemporaryDirectory(prefix="cpn-figure-fonts-")  # removed when Python exits
+
+
+def _add_font(file: str, family: str, weight: int, style: str = "Regular") -> str:
+    """One weight of the book's variable web fonts, as the plain TrueType file matplotlib reads."""
+    font = instancer.instantiateVariableFont(TTFont(SOURCES / file), {"wght": weight})
+    font.flavor = None
+    for name_id, text in ((1, family), (2, style), (4, f"{family} {style}")):
+        font["name"].setName(text, name_id, 3, 1, 0x409)
+    path = Path(_fonts.name) / f"{Path(file).stem}-{weight}.ttf"
+    font.save(path)
+    font_manager.fontManager.addfont(path)
+    return family
+
+
+SANS = _add_font("red-hat-text.woff2", "Red Hat Text", 400)
+_add_font("red-hat-text-italic.woff2", "Red Hat Text", 400, "Italic")
+HEADING = _add_font("roboto-condensed.woff2", "Roboto Condensed", 700, "Bold")
+FONTS = [SANS, "DejaVu Sans"]  # the second, which matplotlib brings, for a sign the first doesn't have
 
 plt.rcParams.update(
     {
@@ -122,7 +146,9 @@ def start(height: float, head: Head, *, layout: bool = True) -> tuple[plt.Figure
     else:
         fig.subplots_adjust(0, 0, 1, 1 - band / total)
     x, y = PAD / WIDTH, 1 - PAD / total
-    fig.text(x, y, head.title, ha="left", va="top", fontsize=TITLE_SIZE, weight="bold", color=INK)
+    fig.text(
+        x, y, head.title, ha="left", va="top", fontsize=TITLE_SIZE, family=HEADING, weight="bold", color=BRAND
+    )
     if sub:
         y -= TITLE_SIZE * 1.3 / 72 / total
         fig.text(
@@ -209,7 +235,7 @@ def trials_by_year(trials: pd.DataFrame, path: Path, *, head: Head) -> Fig:
     t = t.reindex(years, fill_value=0)
     fig, ax = start(2.6, head)
     bottom = np.zeros(len(t))
-    for level, color, label in (("plots", BRAND, "plot data"), ("means", MEANS, "trial means only")):
+    for level, color, label in (("plots", GREEN, "plot data"), ("means", MEANS, "trial means only")):
         if level not in t:
             continue
         ax.bar(t.index, t[level], bottom=bottom, color=color, width=0.7, label=label, edgecolor="white")
@@ -300,7 +326,7 @@ def strip(
     outside = 0
     for i, c in enumerate(order):
         v = df.loc[df[cat] == c, value].to_numpy(float)
-        col = MEANS if c in accent else BRAND
+        col = MEANS if c in accent else GREEN
         stats = box_stats(v, fwd, back)
         ax.bxp(
             [stats],
@@ -378,18 +404,18 @@ def benefit_vs_severity(
         x[has],
         np.clip(y[has] - hw[has], lo, hi),
         np.clip(y[has] + hw[has], lo, hi),
-        color=BRAND,
+        color=GREEN,
         alpha=0.12,
         linewidth=0.8,
     )
     inside = (y >= lo) & (y <= hi)
-    ax.scatter(x[inside], y[inside], s=10, color=BRAND, alpha=0.55, linewidths=0, zorder=3)
+    ax.scatter(x[inside], y[inside], s=10, color=GREEN, alpha=0.55, linewidths=0, zorder=3)
     ax.scatter(
         x[~inside],
         np.clip(y[~inside], lo, hi),
         s=14,
         facecolors="none",
-        edgecolors=BRAND,
+        edgecolors=GREEN,
         linewidths=0.8,
         zorder=3,
     )
@@ -440,14 +466,14 @@ def control_forest(
         y,
         np.clip(c["lo"].to_numpy(float), lo, hi),
         np.clip(c["hi"].to_numpy(float), lo, hi),
-        color=withalpha(BRAND, 0.45),
+        color=withalpha(GREEN, 0.45),
         linewidth=5,
         zorder=3,
     )
     thin = c["thin"].to_numpy(bool)
     est = c["control"].to_numpy(float)
-    ax.scatter(est[~thin], y[~thin], s=30, color=BRAND, edgecolors="white", linewidths=0.6, zorder=4)
-    ax.scatter(est[thin], y[thin], s=30, facecolors="white", edgecolors=BRAND, linewidths=1.4, zorder=4)
+    ax.scatter(est[~thin], y[~thin], s=30, color=GREEN, edgecolors="white", linewidths=0.6, zorder=4)
+    ax.scatter(est[thin], y[thin], s=30, facecolors="white", edgecolors=GREEN, linewidths=1.4, zorder=4)
     ax.axvline(0, color=INK, linewidth=0.8, zorder=1)
     if mean is not None:
         ax.axvline(mean, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)), zorder=1)
@@ -488,13 +514,13 @@ def check_scatter(
     fig, ax = start(3.9, head)
     inside = (y >= lo) & (y <= hi)
     size = 8 + 4 * n
-    ax.scatter(xs[inside], y[inside], s=size[inside], color=BRAND, alpha=0.45, linewidths=0, zorder=3)
+    ax.scatter(xs[inside], y[inside], s=size[inside], color=GREEN, alpha=0.45, linewidths=0, zorder=3)
     ax.scatter(
         xs[~inside],
         np.clip(y[~inside], lo, hi),
         s=size[~inside],
         facecolors="none",
-        edgecolors=BRAND,
+        edgecolors=GREEN,
         linewidths=0.8,
         zorder=3,
     )
@@ -550,7 +576,7 @@ def site_map(sites: pd.DataFrame, shapes: list[dict], path: Path, *, states: set
     x0, x1, y0, y1 = cx - span / 2, cx + span / 2, cy - span / 3.2, cy + span / 3.2
     fig, ax = start(WIDTH / 1.6, head, layout=False)
     for s in shapes:
-        face = withalpha(BRAND, 0.10) if s["code"] in states else "white"
+        face = withalpha(GREEN, 0.10) if s["code"] in states else "white"
         for ring in s["rings"]:
             a = np.asarray(ring)
             rx, ry = albers(a[:, 0], a[:, 1])
@@ -558,14 +584,14 @@ def site_map(sites: pd.DataFrame, shapes: list[dict], path: Path, *, states: set
                 continue
             ax.fill(rx, ry, facecolor=face, edgecolor=MUTED, linewidth=0.5, zorder=1)
     n = sites["trials"].to_numpy(float)
-    ax.scatter(x, y, s=14 + 10 * n, color=BRAND, alpha=0.7, edgecolors="white", linewidths=0.6, zorder=3)
+    ax.scatter(x, y, s=14 + 10 * n, color=GREEN, alpha=0.7, edgecolors="white", linewidths=0.6, zorder=3)
     ax.set_xlim(x0, x1)
     ax.set_ylim(y0, y1)
     ax.set_aspect("equal")
     ax.axis("off")
     for k in sorted({1, int(np.median(n)), int(n.max())}):
         ax.scatter(
-            [], [], s=14 + 10 * k, color=BRAND, alpha=0.7, edgecolors="white", label=plural(k, "trial")
+            [], [], s=14 + 10 * k, color=GREEN, alpha=0.7, edgecolors="white", label=plural(k, "trial")
         )
     ax.legend(
         loc="lower left",
@@ -604,7 +630,7 @@ def program_year_grid(t: pd.DataFrame, path: Path, *, thin: int = 3, limit: floa
                 linewidth=1.5,
             )
         )
-        ink = MUTED if weak else ("white" if a > 0.45 else INK)
+        ink = MUTED if weak else ("white" if a > 0.65 else INK)  # whichever reads better on the cell
         ax.text(
             j,
             yc,
@@ -659,13 +685,13 @@ def benefit_vs_prevented(
     x, y = d["prevented"].to_numpy(float), d["benefit_pct"].to_numpy(float)
     fig, ax = start(3.9, head)
     inside = (y >= lo) & (y <= hi)
-    ax.scatter(x[inside], y[inside], s=10, color=BRAND, alpha=0.4, linewidths=0, zorder=3)
+    ax.scatter(x[inside], y[inside], s=10, color=GREEN, alpha=0.4, linewidths=0, zorder=3)
     ax.scatter(
         x[~inside],
         np.clip(y[~inside], lo, hi),
         s=14,
         facecolors="none",
-        edgecolors=BRAND,
+        edgecolors=GREEN,
         linewidths=0.8,
         zorder=3,
     )
@@ -725,9 +751,9 @@ def effect_forest(
     y = r.centers
     off = 0.11 * r.unit / 0.25
     est, lo, hi = (t[c].to_numpy(float) for c in ("estimate", "lo", "hi"))
-    ax.hlines(y - off / 2, lo, hi, color=withalpha(BRAND, 0.45), linewidth=5, zorder=3)
+    ax.hlines(y - off / 2, lo, hi, color=withalpha(GREEN, 0.45), linewidth=5, zorder=3)
     ax.scatter(
-        est, y - off / 2, s=30, color=BRAND, edgecolors="white", linewidths=0.6, zorder=4, label=series[0]
+        est, y - off / 2, s=30, color=GREEN, edgecolors="white", linewidths=0.6, zorder=4, label=series[0]
     )
     if "estimate_2" in t:
         e2, l2, h2 = (t[c].to_numpy(float) for c in ("estimate_2", "lo_2", "hi_2"))

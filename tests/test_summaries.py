@@ -379,3 +379,22 @@ def test_rows_have_the_checks_error_in_the_interval_and_disease_prevented_as_a_r
     assert r["half_width"] == pytest.approx(2.228139 * math.sqrt(100 * (1 / 4 + 1 / 2)), rel=1e-6)
     assert r["half_width_pct"] == pytest.approx(r["half_width"] / 2)
     assert r["prevented"] == 18.0 and r["benefit_pct"] == pytest.approx(5.0)
+
+
+def test_the_figures_have_the_tools_colors_and_fonts() -> None:
+    from pipeline.summaries import figures as F
+
+    header = (book.SOURCES / "_header.html").read_text()
+    tokens = dict(re.findall(r"--color-([\w-]+): (#[0-9a-f]{3,6});", header))
+    assert (tokens["brand-600"], tokens["brand-700"]) == (F.GREEN, F.BRAND)
+    assert (tokens["ink"], tokens["ink-muted"], tokens["line"]) == (F.INK, F.MUTED, F.LINE)
+    for family, weight, style in (
+        (F.SANS, 400, "normal"),
+        (F.SANS, 400, "italic"),
+        (F.HEADING, 700, "normal"),
+    ):
+        found = F.font_manager.findfont(
+            F.font_manager.FontProperties(family=family, weight=weight, style=style),
+            fallback_to_default=False,
+        )
+        assert found.startswith(F._fonts.name)
