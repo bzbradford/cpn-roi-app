@@ -37,6 +37,14 @@ CHAPTERS = {
     "soybean-foliar": "soybean-foliar",
     "alfalfa": "alfalfa-foliar",
 }
+# The tabs over every page, in the order of _quarto.yml's chapters; crops named as on the calculator's tabs
+TABS = {
+    "index": "About",
+    "corn-foliar": "Corn",
+    "soybean-white-mold": "Soybean: white mold",
+    "soybean-foliar": "Soybean: foliar diseases",
+    "alfalfa-foliar": "Alfalfa",
+}
 
 
 # ── markdown helpers ──
@@ -1842,15 +1850,35 @@ def edition() -> str:
     return f"Built on {time.strftime('%Y-%m-%d')} from commit `{commit}`."
 
 
+# On narrow screens the menu opens over the text, and Quarto leaves it open when a section is picked
+CLOSE_MENU = """<script>
+document.addEventListener('click', (event) => {
+  if (event.target.closest('#quarto-sidebar.show #TOC a')) document.querySelector('.quarto-btn-toggle').click()
+})
+</script>"""
+
+
+def chapter_tabs(current: str) -> str:
+    """The chapters as tabs at the foot of the title band: plain links, the page being read marked."""
+    links = "".join(
+        f'<li><a href="./{slug}.html"{' aria-current="page"' if slug == current else ""}>{label}</a></li>'
+        for slug, label in TABS.items()
+    )
+    return f'<nav class="chapter-tabs" aria-label="Chapters"><ul>{links}</ul></nav>'
+
+
 def add_header(book: Path, header: str) -> None:
-    """The CPN tools' toolbar and title band at the top of every page. Quarto's own include-before-body puts it
-    in the text column, beside the menus. The link that skips to the text stays first."""
+    """The CPN tools' toolbar and title band at the top of every page, then the chapters' tabs. Quarto's own
+    include-before-body puts it in the text column, beside the menu. The link that skips to the text stays
+    first."""
     for page in sorted(book.glob("*.html")):
         text = page.read_text()
         body = re.search(r'<body[^>]*>(<a id="quarto-skip-link".*?</a>)?', text)
         if body is None:
             raise ValueError(f"{page}: no <body> to put the header in")
-        page.write_text(text[: body.end()] + "\n" + header + text[body.end() :])
+        page.write_text(
+            text[: body.end()] + "\n" + header + chapter_tabs(page.stem) + CLOSE_MENU + text[body.end() :]
+        )
 
 
 def build(crops: list[str], out: Path = OUT, render: bool = True) -> Path:

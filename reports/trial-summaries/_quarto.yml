@@ -23,13 +23,13 @@ format:
   html:
     theme: cosmo
     css: styles.css
-    grid:  # as wide as the other CPN tools
-      sidebar-width: 250px
-      body-width: 880px
-      margin-width: 260px
     toc: true
     toc-depth: 3
     toc-expand: true  # the h3 entries always shown, not only inside the section being read
+    toc-location: left  # the one menu beside the text; the chapters are tabs above it (book.py, `chapter_tabs`)
+    toc-title: "On this page"
+    language:
+      search-text-placeholder: "Search the report"
     number-sections: false
     fig-responsive: true
     lang: en

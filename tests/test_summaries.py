@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -351,10 +352,18 @@ def test_every_page_gets_the_tools_header(tmp_path) -> None:
     assert (
         (tmp_path / "a.html")
         .read_text()
-        .startswith(r'<html><body class="x">' "\n" r"<header>\1</header><main>")
+        .startswith(r'<html><body class="x">' "\n" r'<header>\1</header><nav class="chapter-tabs"')
     )
     header = (book.SOURCES / "_header.html").read_text()
     assert "/trial-summaries/" in header and "What the fungicide trials show" in header
+
+
+def test_the_tabs_are_the_books_chapters_with_the_page_being_read_marked() -> None:
+    config = (book.SOURCES / "_quarto.yml").read_text()
+    assert re.findall(r"^    - (\S+)\.qmd$", config, re.M) == list(book.TABS)
+    tabs = book.chapter_tabs("corn-foliar")
+    assert tabs.count("aria-current") == 1
+    assert '<a href="./corn-foliar.html" aria-current="page">Corn</a>' in tabs
 
 
 def test_rows_have_the_checks_error_in_the_interval_and_disease_prevented_as_a_reduction(monkeypatch):

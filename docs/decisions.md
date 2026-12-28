@@ -61,6 +61,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 | D51 | The public book leaves screened trials out of its averages, and prints only wording reviewed for the public | built 2026-12-24 |
 | D52 | One tools site, one path per tool, later on UW–Madison AWS | live as a preview; kept in `cpn-tools-site` |
 | D53 | The trial data in their own repo, `cpn-trial-data` | done 2026-12-27; carries out D13 |
+| D54 | The trial summaries' chapters as tabs, one menu beside the text | built 2026-12-28 |
 
 ## Decisions
 
@@ -300,6 +301,7 @@ Ids are never renumbered. A later decision that changes an earlier one says so (
 
 - **D52 (2026-12-27, the maintainer). One tools site, one path per tool.** The CPN tools go under one address, each still its own app, repo and deploy, with a shared toolbar and look: this app at `/fungicide-roi/`, the trial summaries (still a separate deploy, D31) at `/trial-summaries/`. Decisions about the tools as a set are kept in `../cpn-tools-site/docs/decisions.md` from here on.
 - **D53 (2026-12-27, the maintainer). The trial data in their own repo.** `trial-data/` moved to `cpn-trial-data`, with its history, as D13 foresaw; its app to browse the data will live there too. It is cloned beside this repo, or found through `$CPN_TRIAL_DATA` (`pipeline/trial_data.py`). Older entries, plans and reviews still say `trial-data/`. The API, the web app and their deploy need none of it; four tests that read its files skip without it.
+- **D54 (2026-12-28, the maintainer). The trial summaries' chapters as tabs, one menu beside the text.** The book had two small menus of the same size, chapters on the left and the page's contents on the right, and it wasn't plain how to move through it. The chapters are now tabs at the foot of the title band, as in the calculator, in sight while the page scrolls; the left menu is only what is on the page, and the text has the right column's space. On narrow screens the tabs wrap and scroll away, and a “Contents” bar opens the chapters and sections. It stays a Quarto book: the tabs are plain links that `pipeline/summaries/book.py` adds with the toolbar, and Quarto's menu, search and page addresses are its own.
 
 ## Questions
 
